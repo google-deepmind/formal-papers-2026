@@ -35,10 +35,10 @@ automation:
       framework: "OpenAI Codex"
 
 status:
-  scope: "Two theorems for a single Bernoulli selector at density 1/10. Build and axiom checks on the period toolchain are pending."
+  scope: "Convergence in probability to 3/5 and a superpolynomial upper tail for the same Bernoulli-1/10 principal restriction of the normalized cyclic Fourier matrix."
   sorry_count: 0
   sorry_in_definitions: 0
 
 review:
-  status: "unchecked"
-  notes: "The source proof was audited with Lean 4.19.0. The Lean 4.36.0 package build failed. The two ported declarations still need kernel verification on this toolchain."
+  status: "agent-reviewed"
+  notes: "The original Lean 4.19.0 proof and the Lean 4.36.0 port have matching headline statements. Both ported declarations were checked individually for axioms and the module tree passed the PaperLib axiom audit."

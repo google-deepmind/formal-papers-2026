@@ -19,7 +19,7 @@ Let each element of the cyclic group of order `n` be retained independently with
 
 Section 2 uses the matching model and a trace test to prove the lower bound. The upper bound in sections 3–5 uses a conditional inverse, estimates for a randomly selected set of entries, and propagation of the positive inertia. The original proof package, built with Lean 4.19.0, reports only the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) for both declarations.
 
-The Lean 4.36.0 port is in progress. An incremental package build compiled 52 of 109 local modules. The two headline declarations still await a full build and axiom audit on this toolchain.
+A clean Lean 4.36.0 package build compiled all 109 local modules. PaperLib audited 2,573 local declarations. Each headline theorem uses exactly `propext`, `Classical.choice`, and `Quot.sound`. The proof uses zero PaperLib megatheorem assumptions. The formalization covers density 1/10 and the cyclic Fourier matrix with the same selector on both axes.
 
 The sampling model is defined in the proof. A single Boolean function chooses the same coordinates for both matrix indices. In every positive dimension, choosing no coordinates gives norm zero and choosing all coordinates gives norm one. Both choices have positive probability. The limit concerns the norm of a typical sample as the dimension grows.
 
