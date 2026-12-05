@@ -418,7 +418,7 @@ section Fourier
 variable (N : ℕ) [NeZero N]
 
 /-- The normalized cyclic discrete Fourier matrix in the character convention of mathlib. -/
-def fourierMatrix : Matrix (ZMod N) (ZMod N) ℂ := fun i j =>
+@[expose] def fourierMatrix : Matrix (ZMod N) (ZMod N) ℂ := fun i j =>
   ((Real.sqrt N : ℂ)⁻¹) * ZMod.stdAddChar (-(j * i))
 
 theorem fourierMatrix_mulVec (f : ZMod N → ℂ) (i : ZMod N) :

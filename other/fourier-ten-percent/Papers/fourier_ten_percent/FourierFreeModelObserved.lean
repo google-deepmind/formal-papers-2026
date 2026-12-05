@@ -25,24 +25,28 @@ public noncomputable section
 namespace FourierFreeModel
 open Matrix
 open FourierPencilComparison
-open scoped Classical
 
 variable {B J I Ω : Type*} [DecidableEq B] [Monoid J] [Fintype J] [DecidableEq J]
   [Fintype I]
 
-def sampledAtoms (U : B → Matrix I I ℂ) (color : B → I → Ω → J) (σ : I → Ω) (a : B×J) :
+open Classical in
+/-- The sampled color projector conjugated into the basis indexed by the label. -/
+@[expose] def sampledAtoms (U : B → Matrix I I ℂ) (color : B → I → Ω → J) (σ : I → Ω) (a : B × J) :
     Matrix I I ℂ :=
   U a.1 * diagonal (fun i => if color a.1 i (σ i) = a.2 then 1 else 0) * (U a.1)ᴴ
 
-def entryObservation (U : B → Matrix I I ℂ) (s t : B) (i j : I) :
+open Classical in
+/-- The real-linear functional taking the $(i,j)$ entry of $(U_s)^* X U_t$. -/
+@[expose] def entryObservation (U : B → Matrix I I ℂ) (s t : B) (i j : I) :
     Matrix I I ℂ →ₗ[ℝ] ℂ where
   toFun X := FourierWordProbability.observe U s t X i j
   map_add' x y := by simp [FourierWordProbability.observe,Matrix.mul_add,Matrix.add_mul]
-  map_smul' r x := by simp [FourierWordProbability.observe,Matrix.mul_smul,Matrix.smul_mul]
+  map_smul' r x := by simp [FourierWordProbability.observe]
 
 omit [Monoid J] [Fintype J] in
+open Classical in
 theorem sampledAtoms_orthogonal (U : B → Matrix I I ℂ) (unitary : ∀ s, (U s)ᴴ * U s = 1)
-    (color : B → I → Ω → J) (σ : I → Ω) (a b : B×J) (h : a.1=b.1) :
+    (color : B → I → Ω → J) (σ : I → Ω) (a b : B × J) (h : a.1 = b.1) :
     sampledAtoms U color σ a * sampledAtoms U color σ b =
       (if a=b then 1 else 0 : ℝ) • sampledAtoms U color σ a := by
   obtain ⟨s,k⟩ := a
@@ -68,9 +72,10 @@ theorem sampledAtoms_orthogonal (U : B → Matrix I I ℂ) (unitary : ∀ s, (U 
     simp [hk]
 
 omit [DecidableEq B] [Monoid J] in
+open Classical in
 theorem sampledAtoms_center (p : ColorMass B J) (U : B → Matrix I I ℂ)
     (unitary : ∀ s, (U s)ᴴ * U s = 1) (color : B → I → Ω → J)
-    (σ : I → Ω) (a : B×J) :
+    (σ : I → Ω) (a : B × J) :
     FourierCenteredWords.centered (fun a : B×J => (p a.1).val a.2) (sampledAtoms U color σ) a =
       FourierWordProbability.letter U (fun a u z => indicatorCentered p a (color a.1 u z)) σ a := by
   let d := fun i => if color a.1 i (σ i)=a.2 then (1:ℂ) else 0
@@ -81,18 +86,19 @@ theorem sampledAtoms_center (p : ColorMass B J) (U : B → Matrix I I ℂ)
     by_cases h : i=j
     · subst j
       by_cases h' : color a.1 i (σ i) = a.2 <;> simp [indicatorCentered,d,r,h',Complex.real_smul]
-    · simp [diagonal_apply, Matrix.one_apply,h]
+    · simp [h]
   change _ = U a.1 * diagonal (fun i => (indicatorCentered p a (color a.1 i (σ i)) : ℂ)) * (U a.1)ᴴ
   rw [hd,Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_smul,Matrix.mul_one,Matrix.smul_mul,
     (mul_eq_one_comm.mp (unitary a.1))]
   rfl
 
+open Classical in
 /-- The high-moment event for actual observed reduced-word entries yields the
 correct free conditional comparison for any finite projection polynomial. -/
 theorem observed_polynomial_comparison (p : ColorMass B J) (U : B → Matrix I I ℂ)
     (unitary : ∀ s, (U s)ᴴ * U s = 1) (color : B → I → Ω → J)
     (σ : I → Ω) (s t : B) (i j : I) (hk : 0 < (p s).val (color s i (σ i)))
-    (poly : Terms B J) (K : ℕ) (deg : ∀ u∈poly, u.2.length≤K) {η : ℝ} (hη : 0≤η)
+    (poly : Terms B J) (K : ℕ) (deg : ∀ u ∈ poly, u.2.length ≤ K) {η : ℝ} (hη : 0 ≤ η)
     (good : ∀ w : List (B×J), (w.map Prod.fst).IsChain (· ≠ ·) → w.length≤K →
       ‖FourierWordProbability.observe U s t (FourierWordProbability.word U
         (fun a u z => indicatorCentered p a (color a.1 u z)) σ w) i j -

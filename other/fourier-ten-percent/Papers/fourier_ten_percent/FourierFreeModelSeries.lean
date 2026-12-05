@@ -29,12 +29,13 @@ open scoped InnerProductSpace ComplexConjugate
 
 variable {I : Type*} [Monoid I] [Fintype I] [DecidableEq I]
 
+/-- The two alternating word series combined with a single copy of the vacuum. -/
 def fullSeries (p : Mass I) (f : I → ℂ) : Hilbert (BinaryWord I) :=
   alternatingSum p f false + alternatingSum p f true - vacuum
 
 /-- The two initial-factor recursions combine into an inverse equation. -/
 theorem series_equation (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (K : Bool → Operator (BinaryWord I)) (m : ℂ)
     (localInv : ∀ s, K s * (1 + colorOperator (repeatedMass p) s f) = m • 1) :
     (K false + K true - m • 1) (fullSeries p f) = m • vacuum := by
@@ -42,11 +43,12 @@ theorem series_equation (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 =
       (1 + colorOperator (repeatedMass p) s f) (alternatingSum p f (!s)) = fullSeries p f := by
     have h := alternatingSum_eq p f hc q hq hq' var s
     cases s <;> simp only [Bool.not_false,Bool.not_true] at * <;>
-      simp only [add_apply,one_apply,fullSeries] <;> rw [h] <;> abel
+      simp only [add_apply,_root_.one_apply_eq_self,fullSeries] <;> rw [h] <;> abel
   have hK (s : Bool) : K s (fullSeries p f) = m • alternatingSum p f (!s) := by
-    rw [← hfactor s,← mul_apply,localInv]
+    rw [← hfactor s,← _root_.mul_apply_eq_comp,localInv]
     rfl
-  simp only [sub_apply,add_apply,hK,smul_apply,one_apply,Bool.not_false,Bool.not_true]
+  simp only [sub_apply,add_apply,hK,smul_apply, _root_.one_apply_eq_self,
+    Bool.not_false, Bool.not_true]
   rw [fullSeries,smul_sub,smul_add]
   abel
 
@@ -68,7 +70,7 @@ theorem colorCoefficient_vacuum (p : Mass I) (s : Bool) (j : I) (hj : 0 < p.val 
     colorCoefficient p s j vacuum = 1 := by
   have h := colorCoefficient_eq p s j (colorOperator (repeatedMass p) s 1)
     (colorOperator_mem _ _ _)
-  rw [conditionalValue_color _ _ _ hj,colorOperator_one,one_apply] at h
+  rw [conditionalValue_color _ _ _ hj,colorOperator_one,_root_.one_apply_eq_self] at h
   exact h
 
 private theorem colorWord_mem (p : Mass I) (w : List (Color (Family I))) :
@@ -97,7 +99,7 @@ theorem colorCoefficient_one (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 
     exact ⟨t,by simp [alternatingColors],Ne.symm h⟩
 
 theorem colorCoefficient_sum (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (s t : Bool) (j : I) (hj : 0 < p.val j) :
     colorCoefficient p s j (alternatingSum p f t) = 1 + if s=t then f j else 0 := by
   let L := colorCoefficient p s j
@@ -115,7 +117,7 @@ theorem colorCoefficient_sum (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 
     | succ n => simpa [L] using (colorCoefficient_two_more p f hc s t j n)
 
 theorem colorCoefficient_full (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (s : Bool) (j : I) (hj : 0 < p.val j) :
     colorCoefficient p s j (fullSeries p f) = 1 + f j := by
   simp only [fullSeries,map_sub,map_add,colorCoefficient_sum p f hc q hq hq' var s _ j hj,

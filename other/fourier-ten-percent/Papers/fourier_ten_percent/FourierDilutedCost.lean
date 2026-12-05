@@ -28,8 +28,8 @@ public noncomputable section
 namespace FourierBinaryBranch
 open FourierRevelationRates Filter
 
-theorem exp_cost_power_to_invLog {B C D : ℝ} (hB : 1≤B) (hC : 1≤C) (hD : 0≤D)
-    (m : ℕ → ℕ) (hm : ∀ᶠ n in atTop, (m n:ℝ) ≤ D*Real.log (L n)) (e : ℕ) :
+theorem exp_cost_power_to_invLog {B C D : ℝ} (hB : 1 ≤ B) (hC : 1 ≤ C) (hD : 0 ≤ D)
+    (m : ℕ → ℕ) (hm : ∀ᶠ n in atTop, (m n : ℝ) ≤ D * Real.log (L n)) (e : ℕ) :
     ∀ᶠ n in atTop, B*C^(m n)*(n:ℝ)^(-(1:ℝ)/4) ≤ invLog e n := by
   let S := Real.log B + D*Real.log C + (e:ℝ)
   have hlog := Real.tendsto_log_atTop.comp log_grows

@@ -12,9 +12,10 @@ Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
 Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
-public import Papers.fourier_ten_percent.FourierFreeModelScalarResolvent
+public import Papers.fourier_ten_percent.FourierFreeModelConditional
 public import Papers.fourier_ten_percent.RandomColorSpectralWindow
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Tactic.FunProp
 
 /-! Spectral polynomial tests in the free Hilbert-space model. Uniform
@@ -26,6 +27,23 @@ public noncomputable section
 
 namespace FourierFreeModel
 open Monoid.CoprodI RandomColorSpectralWindow
+
+/-- The real continuous functional calculus for operators with their pointwise real scalar
+action. The C⋆-algebra calculus uses the same action through complex scalars. -/
+instance {W : Type*} : IsometricContinuousFunctionalCalculus ℝ (Operator W) IsSelfAdjoint := by
+  let B : Algebra ℝ (Operator W) := (NormedAlgebra.complexToReal (A := Operator W)).toAlgebra
+  have h : (inferInstance : Algebra ℝ (Operator W)) = B := by
+    apply Algebra.algebra_ext
+    intro r
+    apply ContinuousLinearMap.ext
+    intro x
+    apply lp.ext
+    funext w
+    change r • x w = (r : ℂ) * x w
+    exact Complex.real_smul
+  let P (inst : Algebra ℝ (Operator W)) :=
+    @IsometricContinuousFunctionalCalculus ℝ (Operator W) IsSelfAdjoint _ _ _ _ _ _ _ _ inst
+  exact (congrArg P h).mpr IsSelfAdjoint.instIsometricContinuousFunctionalCalculus
 
 variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
@@ -56,8 +74,8 @@ theorem conditional_inverseTest (p : ∀ s, Mass (G s)) (s : S) (j : G s)
   have nonzero : ∀ x ∈ spectrum ℝ A, x ≠ 0 := fun x hx =>
     abs_ne_zero.mp (hg.trans_le (bounds x hx).1).ne'
   have inv : cfc (fun x : ℝ => x⁻¹) A = Ring.inverse A := by
-    convert cfc_inv (id : ℝ → ℝ) A nonzero continuousOn_id hA using 1
-    rw [cfc_id ℝ A hA]
+    exact (cfc_inv (id : ℝ → ℝ) A nonzero continuousOn_id hA).trans
+      (congrArg Ring.inverse (cfc_id ℝ A hA))
   have add : cfc (fun x : ℝ => f x+x⁻¹) A = cfc f A + Ring.inverse A := by
     rw [cfc_add A f (fun x : ℝ => x⁻¹) hc.continuousOn (continuousOn_id.inv₀ nonzero),inv]
   rw [← map_add,← add]

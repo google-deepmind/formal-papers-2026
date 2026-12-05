@@ -13,7 +13,6 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.RandomColorCalibratedBatch
-public import Papers.fourier_ten_percent.FourierScalarRevealPencil
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -28,9 +27,10 @@ public noncomputable section
 namespace FourierScalarRevealSchur
 open Finset Matrix RandomHermitianBorder RandomHermitianGap RandomColorBarrier
   RandomColorCalibratedBatch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 
-def scalarBlock (a : ℝ) : Matrix Bool Bool ℂ := (a:ℂ) • 1
+/-- The scalar multiple of the identity on the two Boolean coordinates. -/
+@[expose] def scalarBlock (a : ℝ) : Matrix Bool Bool ℂ := (a:ℂ) • 1
 
 theorem scalar_hermitian (a : ℝ) : (scalarBlock a).IsHermitian := by
   unfold scalarBlock IsHermitian
@@ -38,23 +38,22 @@ theorem scalar_hermitian (a : ℝ) : (scalarBlock a).IsHermitian := by
 
 private theorem scalar_diagonal (a : ℝ) : scalarBlock a = realDiag (fun _ : Bool => a) := by
   ext i j
-  by_cases h : i=j <;> simp [scalarBlock,realDiag,diagonal_apply,Matrix.one_apply,h]
+  by_cases h : i=j <;> simp [scalarBlock, realDiag, h]
 
-def scalar_invertible (a : ℝ) (ha : a≠0) : Invertible (scalarBlock a) where
+/-- The inverse data for a nonzero scalar block. -/
+@[instance_reducible] def scalar_invertible (a : ℝ) (ha : a ≠ 0) : Invertible (scalarBlock a) where
   invOf := scalarBlock a⁻¹
   invOf_mul_self := by
     rw [scalar_diagonal,scalar_diagonal]
     ext i j
-    by_cases h : i=j <;> simp [h,realDiag,diagonal_mul_diagonal,Function.comp_def,Pi.mul_apply,
-      diagonal_apply,Matrix.one_apply,ha]
+    by_cases h : i=j <;> simp [h, realDiag, Matrix.one_apply, ha]
   mul_invOf_self := by
     rw [scalar_diagonal,scalar_diagonal]
     ext i j
-    by_cases h : i=j <;> simp [h,realDiag,diagonal_mul_diagonal,Function.comp_def,Pi.mul_apply,
-      diagonal_apply,Matrix.one_apply,ha]
+    by_cases h : i=j <;> simp [h, realDiag, Matrix.one_apply, ha]
 
-theorem scalar_inverse (a : ℝ) (ha : a≠0) : (scalarBlock a)⁻¹ = scalarBlock a⁻¹ := by
-  letI := scalar_invertible a ha
+theorem scalar_inverse (a : ℝ) (ha : a ≠ 0) : (scalarBlock a)⁻¹ = scalarBlock a⁻¹ := by
+  let := scalar_invertible a ha
   exact (Matrix.invOf_eq_nonsing_inv (scalarBlock a)).symm
 
 theorem scalar_eigenvalue (a : ℝ) (i : Bool) : (scalar_hermitian a).eigenvalues i=a := by
@@ -62,7 +61,8 @@ theorem scalar_eigenvalue (a : ℝ) (i : Bool) : (scalar_hermitian a).eigenvalue
   let U := (h.eigenvectorUnitary : Matrix Bool Bool ℂ)
   have unit : Uᴴ*U=1 := Unitary.star_mul_self_of_mem h.eigenvectorUnitary.2
   have sp : Uᴴ*scalarBlock a*U = diagonal (fun i => (h.eigenvalues i:ℂ)) := by
-    simpa only [Unitary.conjStarAlgAut_star_apply] using
+    simpa only [U, Unitary.conjStarAlgAut_star_apply, Matrix.star_eq_conjTranspose,
+      Function.comp_def, RCLike.ofReal_eq_complex_ofReal] using
       h.conjStarAlgAut_star_eigenvectorUnitary
   change Uᴴ * ((a:ℂ) • (1:Matrix Bool Bool ℂ)) * U = _ at sp
   rw [Matrix.mul_smul,Matrix.mul_one,Matrix.smul_mul,unit] at sp
@@ -71,9 +71,9 @@ theorem scalar_eigenvalue (a : ℝ) (i : Bool) : (scalar_hermitian a).eigenvalue
 
 /-- The two scalar pivots have identical inertia if the reciprocal update
 denominator is positive. All four sign choices across two basis columns are covered. -/
-theorem zero_cost (δ m : ℝ) (hd : δ≠0) (denom : 0<1-m*δ) :
+theorem zero_cost (δ m : ℝ) (hd : δ ≠ 0) (denom : 0 < 1 - m * δ) :
     npos (scalar_hermitian (m-δ⁻¹))=npos (scalar_hermitian (-δ⁻¹)) := by
-  have eqn : m-δ⁻¹=(-δ⁻¹)*(1-m*δ) := by field_simp
+  have eqn : m-δ⁻¹=(-δ⁻¹)*(1-m*δ) := by field_simp; ring
   unfold npos
   apply Fintype.card_congr
   apply Equiv.subtypeEquivRight
@@ -87,23 +87,23 @@ variable [DecidableEq I] [DecidableEq C] [DecidableEq W] [DecidableEq K]
 matrix inequalities are compression calibration, capture and signed drift.
 The exterior positivity condition forces every site correction to vanish. -/
 theorem upper_step {A A' : Matrix I I ℂ} (hA : A.IsHermitian) (hA' : A'.IsHermitian)
-    (E : Matrix I (Bool×K) ℂ) (δ : K → ℝ) (m : ℝ)
-    (nonzero : ∀ i,δ i≠0) (positive : ∀ i,0<1-m*δ i)
-    (update : A'=A+E*blockDiagonal (fun i => scalarBlock (δ i))*Eᴴ)
-    (Q : Matrix I (C⊕W) ℂ) (left : Q*Qᴴ=1) (right : Qᴴ*Q=1)
+    (E : Matrix I (Bool × K) ℂ) (δ : K → ℝ) (m : ℝ)
+    (nonzero : ∀ i, δ i ≠ 0) (positive : ∀ i, 0 < 1 - m * δ i)
+    (update : A' = A + E * blockDiagonal (fun i => scalarBlock (δ i)) * Eᴴ)
+    (Q : Matrix I (C ⊕ W) ℂ) (left : Q * Qᴴ = 1) (right : Qᴴ * Q = 1)
     (O : Matrix C C ℂ) (B : Matrix W W ℂ) [Invertible O]
     (hO : O.IsHermitian) (hB : B.IsHermitian)
-    (basis : Qᴴ*A*Q=direct O B)
-    (G : Matrix C (Bool×K) ℂ) (F : Matrix W (Bool×K) ℂ)
-    (columns : Qᴴ*E=stack G F) {u L η b : ℝ}
+    (basis : Qᴴ * A * Q = direct O B)
+    (G : Matrix C (Bool × K) ℂ) (F : Matrix W (Bool × K) ℂ)
+    (columns : Qᴴ * E = stack G F) {u L η b : ℝ}
     (calibration : ‖auxiliarySchur O G (blockDiagonal (fun i => scalarBlock (-(δ i)⁻¹))) -
-      blockDiagonal (fun i => scalarBlock (m-(δ i)⁻¹))‖≤u)
-    (refInverse : ‖blockDiagonal (fun i => scalarBlock (m-(δ i)⁻¹)⁻¹)‖≤L)
-    (small : u*L<1)
-    (drift : ‖∑ k,(F.submatrix id (fun i => (i,k)))*scalarBlock (m-(δ k)⁻¹)⁻¹*
-      (F.submatrix id (fun i => (i,k)))ᴴ‖≤η)
-    (budget : ‖F‖^2*((L/(1-u*L))*u*L)+η≤b)
-    (gaps : ∀ i,u < |m-(δ i)⁻¹|) (outside : ∀ i,b < |hO.eigenvalues i|) :
+      blockDiagonal (fun i => scalarBlock (m - (δ i)⁻¹))‖ ≤ u)
+    (refInverse : ‖blockDiagonal (fun i => scalarBlock (m - (δ i)⁻¹)⁻¹)‖ ≤ L)
+    (small : u * L < 1)
+    (drift : ‖∑ k, (F.submatrix id (fun i => (i, k))) * scalarBlock (m - (δ k)⁻¹)⁻¹ *
+      (F.submatrix id (fun i => (i, k)))ᴴ‖ ≤ η)
+    (budget : ‖F‖ ^ 2 * ((L / (1 - u * L)) * u * L) + η ≤ b)
+    (gaps : ∀ i, u < |m - (δ i)⁻¹|) (outside : ∀ i, b < |hO.eigenvalues i|) :
     npos hA' ≤ npos (shift_hermitian hA b) := by
   let T i := scalarBlock (-(δ i)⁻¹)
   let V i := scalarBlock (m-(δ i)⁻¹)
@@ -113,8 +113,8 @@ theorem upper_step {A A' : Matrix I I ℂ} (hA : A.IsHermitian) (hA' : A'.IsHerm
     have bad := positive i
     rw [he,inv_mul_cancel₀ (nonzero i),sub_self] at bad
     exact lt_irrefl _ bad
-  letI (i : K) : Invertible (T i) := scalar_invertible _ (neg_ne_zero.mpr (inv_ne_zero (nonzero i)))
-  letI (i : K) : Invertible (V i) := scalar_invertible _ (hn i)
+  let (i : K) : Invertible (T i) := scalar_invertible _ (neg_ne_zero.mpr (inv_ne_zero (nonzero i)))
+  let (i : K) : Invertible (V i) := scalar_invertible _ (hn i)
   have hT (i : K) : (T i).IsHermitian := scalar_hermitian _
   have hV (i : K) : (V i).IsHermitian := scalar_hermitian _
   have hg (i : K) (j : Bool) : u < |(hV i).eigenvalues j| := by

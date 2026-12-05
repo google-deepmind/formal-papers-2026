@@ -25,21 +25,28 @@ public noncomputable section
 namespace FourierBernoulliTraceMatching
 open Matrix RandomDenseCompression FourierCyclicTraceMoment FourierBernoulliTraceMoment
   FourierBernoulliTraceConvergence FourierBinaryTraceAlgebra FourierAnalyticSubordination
-open scoped Matrix Classical
+open scoped Matrix
 variable {I : Type*} [Fintype I]
 
+open Classical in
 private def evenTrace (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) (k : ℕ) :=
   normalizedTrace ((cen F ρ σ b * cen F ρ σ (!b))^(k+1))
+open Classical in
 private def oddTrace (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) (k : ℕ) :=
   normalizedTrace (cen F ρ σ b * (cen F ρ σ (!b) * cen F ρ σ b)^k)
 
-def finiteWordTrace (F : Matrix I I ℂ) (σ : I → Bool) (w : List Bool) :=
+open Classical in
+/-- The normalized trace of an ordered word in the coordinate and conjugate projections. -/
+@[expose] def finiteWordTrace (F : Matrix I I ℂ) (σ : I → Bool) (w : List Bool) :=
   normalizedTrace ((w.map (raw F σ)).prod)
-private def centeredTrace (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (w : List Bool) :=
+open Classical in
+/-- The normalized trace of a word in the two centered projections. -/
+def centeredTrace (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (w : List Bool) :=
   normalizedTrace ((w.map (cen F ρ σ)).prod)
 
 private abbrev U (n : ℕ) := fourierMatrix (n+1)
 
+open Classical in
 private def unitaryM (F : Matrix I I ℂ) := F ∈ unitary (Matrix I I ℂ)
 private theorem goodU (n : ℕ) : unitaryM (U n) := by
   have h := fourierMatrix_unitary (n+1)
@@ -57,10 +64,12 @@ private theorem odd_next (F : Matrix I I ℂ) (hF : unitaryM F) (ρ : ℝ) (σ :
     oddTrace F ρ σ b (k+1) = (1-2*ρ) • evenTrace F ρ σ b k + (ρ*(1-ρ)) • oddTrace F ρ σ (!b) k := by
   simpa only [oddTrace,evenTrace,Bool.not_not] using odd_recurrence F hF ρ σ b k
 
+open Classical in
 private theorem centered_even (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) (k : ℕ) :
     centeredTrace F ρ σ (FourierAlternatingBinary.alternating b (2*(k+1))) = evenTrace F ρ σ b k :=
   congrArg normalizedTrace (FourierAlternatingBinary.alternating_even (cen F ρ σ) b (k+1))
 
+open Classical in
 private theorem centered_odd (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) (k : ℕ) :
     centeredTrace F ρ σ (FourierAlternatingBinary.alternating b (2*k+1)) = oddTrace F ρ σ b k :=
   congrArg normalizedTrace (FourierAlternatingBinary.alternating_odd (cen F ρ σ) b k)
@@ -94,7 +103,7 @@ private theorem odd_conv (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1) (b : Bool) (
 trace converging in mean absolute value to zero. -/
 theorem reduced_centered_converges (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1)
     (w : List Bool) (hc : w.IsChain (· ≠ ·)) (hne : w ≠ []) :
-    Converges ρ (fun n σ => centeredTrace (U n) ρ σ w) 0 := by
+    Converges ρ (fun n σ => centeredTrace (fourierMatrix (n+1)) ρ σ w) 0 := by
   cases w with
   | nil => exact (hne rfl).elim
   | cons b w =>
@@ -114,7 +123,7 @@ private def vacuumL : (Vertices →L[ℂ] Vertices) →ₗ[ℝ] ℂ where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-private theorem matching_idem (s t : ℝ) (h : s^2+t^2=1) (b : Bool) :
+private theorem matching_idem (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) (b : Bool) :
     matchingProjection s t h b * matchingProjection s t h b = matchingProjection s t h b := by
   have he (m : Matching) : m.projection * m.projection = m.projection := by
     let L := m.inclusion.toContinuousLinearMap
@@ -144,9 +153,14 @@ private theorem expanded {A : Type*} [Ring A] [Algebra ℝ A] (L : A →ₗ[ℝ]
   have he := FourierCenteredWords.reduction_evaluates (fun _ : Label => ρ) Q hQ (tags w)
   have hv := congrArg L he
   rw [map_evaluate] at hv
-  simpa [FourierCenteredWords.evaluate,FourierCenteredWords.centered,tags,
-      List.map_map,Q,Function.comp_def] using hv.symm
+  have centered_eq : FourierCenteredWords.centered (fun _ : Label => ρ) Q =
+      fun i => P i.1 - ρ • (1 : A) := by
+    funext i
+    rfl
+  simpa [FourierCenteredWords.evaluate, centered_eq, tags, List.map_map, Q, Function.comp_def]
+    using hv.symm
 
+open Classical in
 private theorem expand_finite (F : Matrix I I ℂ) (hF : unitaryM F) (ρ : ℝ)
     (σ : I → Bool) (w : List Bool) :
     finiteWordTrace F σ w = ((FourierCenteredWords.reduction (fun _ : Label => ρ) (tags w)).map
@@ -156,15 +170,16 @@ private theorem expand_finite (F : Matrix I I ℂ) (hF : unitaryM F) (ρ : ℝ)
 /-- For every raw word, the actual normalized trace converges in L¹ to the explicit matching
 vacuum state. The two factors use the same Bernoulli selector. -/
 theorem raw_word_converges (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1)
-    (s t : ℝ) (hst : s^2+t^2=1) (hs : s^2=ρ) (w : List Bool) :
-    Converges ρ (fun n σ => finiteWordTrace (U n) σ w)
+    (s t : ℝ) (hst : s ^ 2 + t ^ 2 = 1) (hs : s ^ 2 = ρ) (w : List Bool) :
+    Converges ρ (fun n σ => finiteWordTrace (fourierMatrix (n+1)) σ w)
       (vacuumMean ((w.map (matchingProjection s t hst)).prod)) := by
   let model := matchingProjection s t hst
   let cm (v : List Bool) :=
       vacuumMean ((v.map (fun b => model b - ρ • (1:Vertices →L[ℂ] Vertices))).prod)
   have hc (v : List Label) (hr : FourierCenteredWords.Reduced v) :
       Converges ρ (fun n σ => centeredTrace (U n) ρ σ (v.map Prod.fst)) (cm (v.map Prod.fst)) := by
-    have hchain : (v.map Prod.fst).IsChain (· ≠ ·) := by simpa [List.isChain_map] using hr
+    have hchain : (v.map Prod.fst).IsChain (· ≠ ·) := by
+      simpa only [FourierCenteredWords.Reduced, List.isChain_map] using hr
     by_cases hv : v.map Prod.fst = []
     · simp only [hv,centeredTrace,List.map_nil,List.prod_nil,normalizedTrace_one]
       have hcm : cm [] = 1 := by simp [cm,vacuumMean,evenVertex]

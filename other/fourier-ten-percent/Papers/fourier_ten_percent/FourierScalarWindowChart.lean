@@ -12,7 +12,6 @@ Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
 Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
-public import Papers.fourier_ten_percent.FourierScalarRevealPencil
 public import Papers.fourier_ten_percent.RandomColorSpectralWindow
 
 /-! Diagonal spectral charts for the exterior Schur test, in the actual
@@ -23,17 +22,23 @@ namespace Papers.fourier_ten_percent
 public noncomputable section
 
 namespace FourierScalarWindowChart
-open Matrix Finset RandomHermitianBorder RandomColorSpectralWindow FourierScalarRevealPencil
-open scoped Matrix Matrix.Norms.L2Operator Classical
+open Matrix Finset RandomHermitianBorder RandomColorSpectralWindow
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {I K : Type*} [Fintype I] [DecidableEq I] {A : Matrix I I ℂ}
 
+/-- Indices with eigenvalue of absolute value greater than the window radius. -/
 abbrev Outside (h : A.IsHermitian) (g : ℝ) := {i : I // ¬ |h.eigenvalues i| ≤ g}
+/-- Indices with eigenvalue of absolute value at most the window radius. -/
 abbrev Inside (h : A.IsHermitian) (g : ℝ) := {i : I // |h.eigenvalues i| ≤ g}
+/-- Contiguous coordinates for the eigenvalues outside the window. -/
 abbrev OutFin (h : A.IsHermitian) (g : ℝ) := Fin (Fintype.card (Outside h g))
+/-- Contiguous coordinates for the eigenvalues inside the window. -/
 abbrev InFin (h : A.IsHermitian) (g : ℝ) := Fin (Fintype.card (Inside h g))
 
+/-- Identify the contiguous exterior coordinates with their original eigenvalue indices. -/
 def outIndex (h : A.IsHermitian) (g : ℝ) := (Fintype.equivFin (Outside h g)).symm
+/-- Identify the contiguous window coordinates with their original eigenvalue indices. -/
 def inIndex (h : A.IsHermitian) (g : ℝ) := (Fintype.equivFin (Inside h g)).symm
 
 /-- First the eigenvalues outside the window, then those inside. -/
@@ -41,17 +46,22 @@ def splitIndex (h : A.IsHermitian) (g : ℝ) : OutFin h g ⊕ InFin h g ≃ I :=
   ((Equiv.sumCongr (outIndex h g) (inIndex h g)).trans (Equiv.sumComm _ _)).trans
     (Equiv.sumCompl (fun i => |h.eigenvalues i| ≤ g))
 
+/-- The eigenvector matrix with exterior columns followed by window columns. -/
 def Q (h : A.IsHermitian) (g : ℝ) : Matrix I (OutFin h g ⊕ InFin h g) ℂ :=
   (h.eigenvectorUnitary : Matrix I I ℂ).submatrix id (splitIndex h g)
 
+/-- The diagonal matrix of eigenvalues outside the window. -/
 def O (h : A.IsHermitian) (g : ℝ) : Matrix (OutFin h g) (OutFin h g) ℂ :=
   realDiag (fun j => h.eigenvalues (outIndex h g j).val)
 
+/-- The diagonal matrix of eigenvalues inside the window. -/
 def W (h : A.IsHermitian) (g : ℝ) : Matrix (InFin h g) (InFin h g) ℂ :=
   realDiag (fun j => h.eigenvalues (inIndex h g j).val)
 
-theorem outside_herm (h : A.IsHermitian) (g : ℝ) : (O h g).IsHermitian := diag_herm _
-theorem window_herm (h : A.IsHermitian) (g : ℝ) : (W h g).IsHermitian := diag_herm _
+theorem outside_herm (h : A.IsHermitian) (g : ℝ) : (O h g).IsHermitian := by
+  simp [O, realDiag, IsHermitian, diagonal_conjTranspose]
+theorem window_herm (h : A.IsHermitian) (g : ℝ) : (W h g).IsHermitian := by
+  simp [W, realDiag, IsHermitian, diagonal_conjTranspose]
 
 theorem unit_left (h : A.IsHermitian) (g : ℝ) : Q h g * (Q h g)ᴴ = 1 := by
   unfold Q
@@ -76,7 +86,8 @@ theorem chart (h : A.IsHermitian) (g : ℝ) : (Q h g)ᴴ * A * Q h g = direct (O
     rw [←submatrix_mul _ _ _ _ _ Function.bijective_id,
       ←submatrix_mul _ _ _ _ _ Function.bijective_id]
   have hs : Uᴴ * A * U = realDiag h.eigenvalues := by
-    simpa only [Unitary.conjStarAlgAut_star_apply] using
+    simpa only [U, realDiag, Unitary.conjStarAlgAut_star_apply, Matrix.star_eq_conjTranspose,
+      Function.comp_def, RCLike.ofReal_eq_complex_ofReal] using
       h.conjStarAlgAut_star_eigenvectorUnitary
   rw [he,hs]
   unfold direct O W realDiag
@@ -85,10 +96,12 @@ theorem chart (h : A.IsHermitian) (g : ℝ) : (Q h g)ᴴ * A * Q h g = direct (O
   funext j
   cases j <;> rfl
 
-def G (h : A.IsHermitian) (g : ℝ) (E : Matrix I K ℂ) : Matrix (OutFin h g) K ℂ :=
+/-- Rows of the frame in the exterior eigenvector coordinates. -/
+@[expose] def G (h : A.IsHermitian) (g : ℝ) (E : Matrix I K ℂ) : Matrix (OutFin h g) K ℂ :=
   ((h.eigenvectorUnitary : Matrix I I ℂ)ᴴ * E).submatrix (fun j => (outIndex h g j).val) id
 
-def F (h : A.IsHermitian) (g : ℝ) (E : Matrix I K ℂ) : Matrix (InFin h g) K ℂ :=
+/-- Rows of the frame in the window eigenvector coordinates. -/
+@[expose] def F (h : A.IsHermitian) (g : ℝ) (E : Matrix I K ℂ) : Matrix (InFin h g) K ℂ :=
   ((h.eigenvectorUnitary : Matrix I I ℂ)ᴴ * E).submatrix (fun j => (inIndex h g j).val) id
 
 theorem columns (h : A.IsHermitian) (g : ℝ) (E : Matrix I K ℂ) :

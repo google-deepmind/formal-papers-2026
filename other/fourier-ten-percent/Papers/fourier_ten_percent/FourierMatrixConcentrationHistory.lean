@@ -28,20 +28,22 @@ public noncomputable section
 
 namespace FourierMatrixConcentrationHistory
 open Finset RandomColorOpenPath RandomColorVariance
-open scoped Classical
 
 variable {I Ω Γ : Type*} [Fintype I] [Fintype Ω] [Fintype Γ]
 
+open Classical in
 /-- Sitewise images of finite tuple laws. -/
-def imageLaw (P : Law I Ω) (f : I → Ω → Γ) : Law I Γ where
+@[expose] def imageLaw (P : Law I Ω) (f : I → Ω → Γ) : Law I Γ where
   p i y := ∑ x, if f i x=y then P.p i x else 0
   nonneg i y := sum_nonneg fun x _ => by split <;> simp [P.nonneg]
   total i := by rw [sum_comm]; simpa using P.total i
 
+open Classical in
 /-- The probability of an atom in a sitewise observation. -/
-def preimageMass (P : Law I Ω) (f : I → Ω → Γ) (σ : I → Γ) : ℝ :=
+@[expose] def preimageMass (P : Law I Ω) (f : I → Ω → Γ) (σ : I → Γ) : ℝ :=
   ∑ τ : I → Ω, if (fun i => f i (τ i)) = σ then mass P τ else 0
 
+open Classical in
 /-- A sitewise observation of independent site tuples has the product of
 the image laws, as an exact identity for the probability of each sample. -/
 theorem image_mass (P : Law I Ω) (f : I → Ω → Γ) (σ : I → Γ) :
@@ -51,7 +53,7 @@ theorem image_mass (P : Law I Ω) (f : I → Ω → Γ) (σ : I → Γ) :
       (∏ i, if f i (τ i)=σ i then P.p i (τ i) else 0) =
         if (fun i => f i (τ i))=σ then mass P τ else 0 := by
     by_cases h : ∀ i, f i (τ i)=σ i
-    · simp [h,funext h,mass]
+    · simp [h,mass]
     · obtain ⟨i,hi⟩ := not_forall.mp h
       rw [ite_eq_right (show (fun i => f i (τ i)) ≠ σ from fun he => hi (congrFun he i))]
       exact prod_eq_zero (mem_univ i) (by simp [hi])
@@ -61,10 +63,10 @@ theorem image_mass (P : Law I Ω) (f : I → Ω → Γ) (σ : I → Γ) :
 
 /-- Stages are numbered from zero. The final clock value J records a site
 which has not arrived in the first J batches. -/
-def clockWeight (θ : ℝ) (J : ℕ) (k : Fin (J+1)) : ℝ :=
+def clockWeight (θ : ℝ) (J : ℕ) (k : Fin (J + 1)) : ℝ :=
   if k.val=J then (1-θ)^J else θ*(1-θ)^k.val
 
-private theorem early_mass (θ : ℝ) (J j : ℕ) (hj : j≤J) :
+private theorem early_mass (θ : ℝ) (J j : ℕ) (hj : j ≤ J) :
     (∑ k : Fin (J+1), if k.val<j then clockWeight θ J k else 0) = 1-(1-θ)^j := by
   induction j with
   | zero => simp
@@ -104,7 +106,7 @@ theorem clock_total (θ : ℝ) (J : ℕ) : ∑ k : Fin (J+1),clockWeight θ J k 
 
 /-- The permanent tuple and its first-revelation time are independent at
 each site, with arbitrary dependence among the components of the tuple. -/
-def clockLaw (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : ℕ) :
+@[expose] def clockLaw (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) (J : ℕ) :
     Law I (Fin (J+1) × Ω) where
   p i z := clockWeight θ J z.1 * P.p i z.2
   nonneg i z := by
@@ -115,12 +117,14 @@ def clockLaw (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : ℕ) :
   total i := by
     simp only [Fintype.sum_prod_type,←mul_sum,P.total,mul_one,clock_total]
 
-def observed {J : ℕ} (j : ℕ) (z : Fin (J+1) × Ω) : Option Ω :=
+/-- Return the site value when its clock rang strictly before stage j. -/
+@[expose] def observed {J : ℕ} (j : ℕ) (z : Fin (J + 1) × Ω) : Option Ω :=
   if z.1.val<j then some z.2 else none
 
 omit [Fintype I] in
+open Classical in
 /-- Exact masked marginal at an arbitrary stage on the common clock space. -/
-theorem observed_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ} (hj : j≤J)
+theorem observed_atom (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ} (hj : j ≤ J)
     (i : I) (x : Option Ω) :
     (imageLaw (clockLaw P lo hi J) (fun _ => observed j)).p i x =
       match x with
@@ -147,8 +151,8 @@ theorem observed_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j
 
 /-- Realized samples on a grid share the same underlying arrival times and
 tuples. At each fixed stage their law is the independent masked tuple law. -/
-theorem observed_sample_mass (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1)
-    {J j : ℕ} (hj : j≤J) (σ : I → Option Ω) :
+theorem observed_sample_mass (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1)
+    {J j : ℕ} (hj : j ≤ J) (σ : I → Option Ω) :
     preimageMass (clockLaw P lo hi J) (fun _ => observed j) σ =
       mass (maskedLaw P (sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr hi)
         (show 1-θ≤1 by linarith))) (sub_le_self (1:ℝ) (pow_nonneg (sub_nonneg.mpr hi) j))) σ := by
@@ -160,17 +164,18 @@ theorem observed_sample_mass (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤
 
 /-- A full previous site history records its exact arrival time and tuple if
 it has already appeared. No previous observation carries further information. -/
-def record {J : ℕ} (j : ℕ) (z : Fin (J+1) × Ω) : Option (Fin (J+1) × Ω) :=
+@[expose] def record {J : ℕ} (j : ℕ) (z : Fin (J + 1) × Ω) : Option (Fin (J+1) × Ω) :=
   if z.1.val<j then some z else none
 
 /-- The new reveal at stage j. -/
-def newTuple {J : ℕ} (j : ℕ) (z : Fin (J+1) × Ω) : Option Ω :=
+@[expose] def newTuple {J : ℕ} (j : ℕ) (z : Fin (J + 1) × Ω) : Option Ω :=
   if z.1.val=j then some z.2 else none
 
+open Classical in
 /-- Conditional one-site law after an admissible previous record. An already
 revealed site has the certain inactive outcome. -/
-def nextLaw (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J : ℕ}
-    (r : I → Option (Fin (J+1) × Ω)) : Law I (Option Ω) where
+@[expose] def nextLaw (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J : ℕ}
+    (r : I → Option (Fin (J + 1) × Ω)) : Law I (Option Ω) where
   p i x := if (r i).isNone then (maskedLaw P lo hi).p i x else if x.isNone then 1 else 0
   nonneg i x := by
     split
@@ -180,8 +185,8 @@ def nextLaw (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J : ℕ}
     cases e : r i <;> simp [maskedLaw,Fintype.sum_option,←mul_sum,P.total]
 
 omit [Fintype I] in
-private theorem record_none_prob (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ}
-    (hj : j≤J) (i : I) :
+private theorem record_none_prob (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ}
+    (hj : j ≤ J) (i : I) :
     (imageLaw (clockLaw P lo hi J) (fun _ => record j)).p i none = (1-θ)^j := by
   trans (imageLaw (clockLaw P lo hi J) (fun _ => observed j)).p i none
   swap
@@ -192,10 +197,11 @@ private theorem record_none_prob (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : �
   by_cases e : z.1.val<j <;> simp [e,observed,record]
 
 omit [Fintype I] in
+open Classical in
 /-- A single-site conditional transition, including zero-probability paths.
 The formula avoids conditioning by division and therefore includes θ=0 and θ=1. -/
-theorem transition_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ}
-    (hj : j<J) (r : I → Option (Fin (J+1) × Ω)) (i : I) (x : Option Ω) :
+theorem transition_atom (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ}
+    (hj : j < J) (r : I → Option (Fin (J + 1) × Ω)) (i : I) (x : Option Ω) :
     (imageLaw (clockLaw P lo hi J) (fun _ z => (record j z,newTuple j z))).p i (r i,x) =
       (imageLaw (clockLaw P lo hi J) (fun _ => record j)).p i (r i) *
       (nextLaw P lo hi r).p i x := by
@@ -211,7 +217,7 @@ theorem transition_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J
         by_cases early : z.1.val<j
         · simp [record,newTuple,observed,early,show z.1.val<j+1 by omega]
         · by_cases now : z.1.val=j
-          · simp [record,newTuple,observed,early,now]
+          · simp [record,newTuple,observed,now]
           · simp [record,newTuple,observed,early,now, show ¬ z.1.val<j+1 by omega]
       rw [eq,observed_atom P lo hi hj i none]
       simp [nextLaw,er,maskedLaw,pow_succ]
@@ -235,15 +241,15 @@ theorem transition_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J
   | some old =>
     cases x with
     | none =>
-      simp only [nextLaw,er,Option.isNone_some,Bool.false_eq_true,if_false,
-        Option.isNone_none,if_true,mul_one]
+      simp only [nextLaw,er,Option.isNone_some,Bool.false_eq_true,ite_false,
+        Option.isNone_none,ite_true,mul_one]
       apply sum_congr rfl
       intro z _
       by_cases early : z.1.val<j
       · simp [record,newTuple,early,show z.1.val≠j by omega]
       · simp [record,early]
     | some a =>
-      simp only [nextLaw,er,Option.isNone_some,Bool.false_eq_true,if_false,mul_zero]
+      simp only [nextLaw,er,Option.isNone_some,Bool.false_eq_true,ite_false,mul_zero]
       apply sum_eq_zero
       intro z _
       by_cases early : z.1.val<j
@@ -252,8 +258,8 @@ theorem transition_atom (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J
 
 /-- Given the exact old record at every site, the new tuples have the product
 transition law. The equality also covers histories of mass zero. -/
-theorem joint_transition_mass (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ}
-    (hj : j<J) (r : I → Option (Fin (J+1) × Ω)) (x : I → Option Ω) :
+theorem joint_transition_mass (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ}
+    (hj : j < J) (r : I → Option (Fin (J + 1) × Ω)) (x : I → Option Ω) :
     preimageMass (clockLaw P lo hi J) (fun _ z => (record j z,newTuple j z)) (fun i => (r i,x i)) =
       mass (imageLaw (clockLaw P lo hi J) (fun _ => record j)) r * mass (nextLaw P lo hi r) x := by
   rw [image_mass (clockLaw P lo hi J) (fun _ z => (record j z,newTuple j z)) (fun i => (r i,x i))]
@@ -262,6 +268,7 @@ theorem joint_transition_mass (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ�
   exact prod_congr rfl fun i _ => transition_atom P lo hi hj r i (x i)
 
 
+open Classical in
 private theorem expectation_image (P : Law I Ω) (f : I → Ω → Γ) (g : (I → Γ) → ℝ) :
     (∑ τ : I → Ω, mass P τ * g (fun i => f i (τ i))) =
       ∑ σ : I → Γ,preimageMass P f σ * g σ := by
@@ -271,12 +278,13 @@ private theorem expectation_image (P : Law I Ω) (f : I → Ω → Γ) (g : (I �
   intro τ _
   simp
 
+open Classical in
 /-- Integrating a fresh-stage bound over every prior record on the common clock
 space. The bound may be a function of the complete past and of the grid point. -/
-theorem integrate_transition (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ}
-    (hj : j<J) (g : (I → Option (Fin (J+1) × Ω)) → (I → Option Ω) → ℝ)
-    (b : (I → Option (Fin (J+1) × Ω)) → ℝ)
-    (bound : ∀ r, (∑ x,mass (nextLaw P lo hi r) x * g r x) ≤ b r) :
+theorem integrate_transition (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ}
+    (hj : j < J) (g : (I → Option (Fin (J + 1) × Ω)) → (I → Option Ω) → ℝ)
+    (b : (I → Option (Fin (J + 1) × Ω)) → ℝ)
+    (bound : ∀ r, (∑ x, mass (nextLaw P lo hi r) x * g r x) ≤ b r) :
     (∑ τ : I → Fin (J+1) × Ω,mass (clockLaw P lo hi J) τ *
       g (fun i => record j (τ i)) (fun i => newTuple j (τ i))) ≤
       ∑ r,mass (imageLaw (clockLaw P lo hi J) (fun _ => record j)) r * b r := by
@@ -298,8 +306,9 @@ theorem integrate_transition (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤
       simp only [Fintype.sum_prod_type,mul_sum]
     _ ≤ _ := sum_le_sum fun r _ => mul_le_mul_of_nonneg_left (bound r) (mass_nonneg R r)
 
+open Classical in
 /-- The chance that at least one site still has no color after j batches. -/
-theorem missing_site_bound (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J j : ℕ} (hj : j≤J) :
+theorem missing_site_bound (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J j : ℕ} (hj : j ≤ J) :
     (∑ τ : I → Fin (J+1) × Ω, if ∃ i, observed j (τ i) = none
       then mass (clockLaw P lo hi J) τ else 0) ≤ (Fintype.card I:ℝ)*(1-θ)^j := by
   let Q := clockLaw P lo hi J

@@ -30,11 +30,15 @@ namespace FourierFreeModel
 open Polynomial Finset RandomColorSpectralWindow Monoid.CoprodI
 open scoped Polynomial Matrix.Norms.L2Operator
 
+/-- The even quadratic polynomial with constant coefficient `b` and quadratic coefficient
+`c`. -/
 def quadraticPoly (b c : ℝ) : ℝ[X] := C b + C c * X^2
 
+/-- The degree-at-most `2 * m` polynomial for the powered spectral cutoff. -/
 def cutoffPoly (K a : ℝ) (m : ℕ) : ℝ[X] :=
   (quadraticPoly (K^2/(K^2-a^2)) (-(K^2-a^2)⁻¹)) ^ m
 
+/-- The odd polynomial for the truncated geometric-series approximation to the inverse test. -/
 def inverseTestPoly (K : ℝ) (m : ℕ) : ℝ[X] :=
   C (-(K^2)⁻¹) * X * ∑ j ∈ range m, (quadraticPoly 1 (-(K^2)⁻¹))^j
 
@@ -89,7 +93,7 @@ with an explicit weighted absolute coefficient sum. -/
 theorem observed_aeval_error {A B M : Type*} [Ring A] [Algebra ℝ A] [Ring B] [Algebra ℝ B]
     [NormedAddCommGroup M] [NormedSpace ℝ M] (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
     (u : A) (v : B) (p : ℝ[X]) (b : ℕ → ℝ)
-    (h : ∀ k ≤ p.natDegree, ‖L (u^k)-R (v^k)‖ ≤ b k) :
+    (h : ∀ k ≤ p.natDegree, ‖L (u ^ k) - R (v ^ k)‖ ≤ b k) :
     ‖L (aeval u p)-R (aeval v p)‖ ≤
       ∑ k ∈ range (p.natDegree+1), |p.coeff k| * b k := by
   simp only [aeval_eq_sum_range, map_sum, map_smul, ← sum_sub_distrib, ← smul_sub]
@@ -115,7 +119,7 @@ private theorem quadratic_step (b c : ℝ) (n m : ℕ) :
 raised to power `m`. The absolute coefficient cost grows exponentially in `m`. -/
 theorem quadratic_power_error (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
     (u : A) (v : B) (b c : ℝ) (n m : ℕ) {T ε : ℝ}
-    (mom : ∀ k ≤ n+2*m, ‖L (u^k)-R (v^k)‖ ≤ T^k*ε) :
+    (mom : ∀ k ≤ n + 2 * m, ‖L (u ^ k) - R (v ^ k)‖ ≤ T ^ k * ε) :
     ‖L (aeval u (X^n * quadraticPoly b c ^ m)) -
       R (aeval v (X^n * quadraticPoly b c ^ m))‖ ≤
       T^n * (|b|+|c| * T^2)^m * ε := by
@@ -140,7 +144,7 @@ theorem quadratic_power_error (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
 /-- Coefficient cost for the actual cutoff test of the two pencils. -/
 theorem cutoff_test_error (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
     (u : A) (v : B) (K a : ℝ) (m : ℕ) {T ε : ℝ}
-    (mom : ∀ k ≤ 2*m, ‖L (u^k)-R (v^k)‖ ≤ T^k*ε) :
+    (mom : ∀ k ≤ 2 * m, ‖L (u ^ k) - R (v ^ k)‖ ≤ T ^ k * ε) :
     ‖L (aeval u (cutoffPoly K a m)) - R (aeval v (cutoffPoly K a m))‖ ≤
       (|K^2/(K^2-a^2)|+|(K^2-a^2)⁻¹| * T^2)^m * ε := by
   simpa [cutoffPoly] using quadratic_power_error L R u v (K^2/(K^2-a^2)) (-(K^2-a^2)⁻¹)
@@ -150,7 +154,7 @@ theorem cutoff_test_error (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
 geometric sum of explicit coefficient costs for the individual powers. -/
 theorem inverse_test_error (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M)
     (u : A) (v : B) (K : ℝ) (m : ℕ) {T ε : ℝ}
-    (mom : ∀ k ≤ 2*m, ‖L (u^k)-R (v^k)‖ ≤ T^k*ε) :
+    (mom : ∀ k ≤ 2 * m, ‖L (u ^ k) - R (v ^ k)‖ ≤ T ^ k * ε) :
     ‖L (aeval u (inverseTestPoly K m)) - R (aeval v (inverseTestPoly K m))‖ ≤
       |(K^2)⁻¹| * T * (∑ j ∈ range m, (1+|(K^2)⁻¹| * T^2)^j) * ε := by
   let c := -(K^2)⁻¹
@@ -198,14 +202,14 @@ variable {S J A B M : Type*} [DecidableEq S] [DecidableEq J]
 
 /-- A simultaneous reduced-word entry bound for a matched affine pencil controls
 both spectral tests. Only words of length at most twice the test order are used. -/
-theorem affine_spectral_tests_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0:ℝ) 1)
+theorem affine_spectral_tests_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0 : ℝ) 1)
     (P : Label S J → A) (Q : Label S J → B)
-    (hP : ∀ i j, i.1=j.1 → P i * P j = (if i=j then 1 else 0 : ℝ) • P i)
-    (hQ : ∀ i j, i.1=j.1 → Q i * Q j = (if i=j then 1 else 0 : ℝ) • Q i)
+    (hP : ∀ i j, i.1 = j.1 → P i * P j = (if i = j then 1 else 0 : ℝ) • P i)
+    (hQ : ∀ i j, i.1 = j.1 → Q i * Q j = (if i = j then 1 else 0 : ℝ) • Q i)
     (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M) (p : Terms S J) (m : ℕ) (K a : ℝ)
-    (affine : ∀ u∈p, u.2.length≤1) {ε : ℝ} (hε : 0≤ε)
-    (h : ∀ v, FourierCenteredWords.Reduced v → v.length≤2*m →
-      ‖L (word (centered α P) v)-R (word (centered α Q) v)‖≤ε) :
+    (affine : ∀ u ∈ p, u.2.length ≤ 1) {ε : ℝ} (hε : 0 ≤ ε)
+    (h : ∀ v, FourierCenteredWords.Reduced v → v.length ≤ 2 * m →
+      ‖L (word (centered α P) v) - R (word (centered α Q) v)‖ ≤ ε) :
     let T := mass p * 2
     let u := FourierPencilComparison.eval P p
     let v := FourierPencilComparison.eval Q p

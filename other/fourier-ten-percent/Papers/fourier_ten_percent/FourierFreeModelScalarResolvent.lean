@@ -14,6 +14,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 
 public import Papers.fourier_ten_percent.FourierFreeModelSeries
 public import Papers.fourier_ten_percent.FourierDilutedGap
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.FieldSimp
@@ -43,7 +44,7 @@ theorem colorOperator_add (p : ∀ s, Mass (G s)) (s : S) (f g : G s → ℂ) :
     colorOperator p s (f+g) = colorOperator p s f + colorOperator p s g := by
   have hd : Matrix.diagonal (f+g) = Matrix.diagonal f + Matrix.diagonal g := by
     ext i j
-    by_cases h : i = j <;> simp [Matrix.diagonal_apply,h]
+    by_cases h : i = j <;> simp [h]
   unfold colorOperator colorMatrix
   rw [hd,Matrix.mul_add,Matrix.add_mul]
   simp [block,add_smul,
@@ -53,8 +54,8 @@ theorem colorOperator_smul (p : ∀ s, Mass (G s)) (s : S) (c : ℂ) (f : G s �
     colorOperator p s (c • f) = c • colorOperator p s f := by
   have hd : Matrix.diagonal (c • f) = c • Matrix.diagonal f := by
     ext i j
-    by_cases h : i = j <;> simp [Matrix.diagonal_apply,h]
-  simp [colorOperator,colorMatrix,hd,Matrix.mul_smul,Matrix.smul_mul,block,smul_smul,
+    by_cases h : i = j <;> simp [h]
+  simp [colorOperator,colorMatrix,hd,block,smul_smul,
     Finset.smul_sum]
 
 theorem colorOperator_const (p : ∀ s, Mass (G s)) (s : S) (c : ℂ) :
@@ -68,7 +69,7 @@ theorem colorOperator_const (p : ∀ s, Mass (G s)) (s : S) (c : ℂ) :
 theorem inverse_mem_reduced (p : ∀ s, Mass (G s)) {A : Operator (Word G)}
     (hA : A ∈ reducedAlgebra p) (hu : IsUnit A) : Ring.inverse A ∈ reducedAlgebra p := by
   let B := reducedAlgebra p
-  letI : IsClosed (B : Set (Operator (Word G))) := StarSubalgebra.isClosed_topologicalClosure _
+  let : IsClosed (B : Set (Operator (Word G))) := StarSubalgebra.isClosed_topologicalClosure _
   let a : B := ⟨A,hA⟩
   have h : IsUnit a := B.coe_isUnit.mp hu
   have hInv := congrArg (fun z : B => (z : Operator (Word G))) (Ring.inverse_mul_cancel a h)
@@ -102,8 +103,8 @@ private def centeredInverse (D : I → ℝ) (V M : ℝ) (j : I) : ℂ :=
   ((V-D j)⁻¹/M-1 : ℝ)
 
 private theorem inverse_variance (p : Mass I) (D : I → ℝ) (V M : ℝ) (hM : 0 < M)
-    (hm : ∑ j, p.val j * (V-D j)⁻¹ = M)
-    (slope : ∑ j, p.val j * ((V-D j)⁻¹)^2 < 2*M^2) :
+    (hm : ∑ j, p.val j * (V - D j)⁻¹ = M)
+    (slope : ∑ j, p.val j * ((V - D j)⁻¹) ^ 2 < 2 * M ^ 2) :
     colorMatrix p (centeredInverse D V M) 1 1 = 0 ∧
     ∃ q : ℝ, 0 ≤ q ∧ q < 1 ∧
       colorMatrix p (star (centeredInverse D V M) * centeredInverse D V M) 1 1 = (q:ℂ)^2 := by
@@ -130,10 +131,10 @@ private theorem inverse_variance (p : Mass I) (D : I → ℝ) (V M : ℝ) (hM : 
   have ha : 0 ≤ a := Finset.sum_nonneg fun j _ => mul_nonneg (p.property.1 j) (sq_nonneg _)
   have ha' : a < 1 := by
     apply lt_of_mul_lt_mul_right (a := M^2)
-    rw [one_mul,second]
-    dsimp [u]
-    linarith
-    positivity
+    · rw [one_mul,second]
+      dsimp [u]
+      linarith
+    · positivity
   constructor
   · rw [colorMatrix_mean]
     change ∑ j, (p.val j:ℂ)*(v j:ℂ) = 0
@@ -183,9 +184,9 @@ private theorem inverse_local (p : Mass I) (D : I → ℝ) (V M : ℝ)
 an atom gives precisely its local inverse. The slope test is the strict
 bound on the second moment of the marginal resolvent. -/
 theorem scalar_resolvent_conditional (p : Mass I) (D : I → ℝ) (V M : ℝ)
-    (hM : 0 < M) (hV : ∀ j, D j < V) (hm : ∑ j, p.val j * (V-D j)⁻¹ = M)
-    (slope : ∑ j, p.val j * ((V-D j)⁻¹)^2 < 2*M^2)
-    (unit : IsUnit (scalarPencil p D (2*V-M⁻¹)))
+    (hM : 0 < M) (hV : ∀ j, D j < V) (hm : ∑ j, p.val j * (V - D j)⁻¹ = M)
+    (slope : ∑ j, p.val j * ((V - D j)⁻¹) ^ 2 < 2 * M ^ 2)
+    (unit : IsUnit (scalarPencil p D (2 * V - M⁻¹)))
     (s : Bool) (j : I) (hj : 0 < p.val j) :
     conditionalValue (repeatedMass p) s j (Ring.inverse (scalarPencil p D (2*V-M⁻¹))) =
       ((V-D j)⁻¹ : ℝ) := by
@@ -196,10 +197,10 @@ theorem scalar_resolvent_conditional (p : Mass I) (D : I → ℝ) (V M : ℝ)
   obtain ⟨hc,q,hq,hq',var⟩ := inverse_variance p D V M hM hm slope
   have he := series_equation p f hc q hq hq' var K (M:ℂ)⁻¹ (inverse_local p D V M hM hV)
   have hA : K false + K true - (M:ℂ)⁻¹ • 1 = A := by
-    dsimp [K,A,scalarPencil]
+    dsimp only [K, A, scalarPencil]
     rw [Algebra.algebraMap_eq_smul_one]
-    push_cast
-    simp only [sub_smul,two_mul,add_smul,Complex.coe_smul]
+    simp only [Complex.ofReal_sub, Complex.ofReal_add, Complex.ofReal_inv,
+      sub_smul, two_mul, add_smul]
     abel
   rw [hA] at he
   have hM' : (M:ℂ) ≠ 0 := by exact_mod_cast hM.ne'
@@ -208,7 +209,7 @@ theorem scalar_resolvent_conditional (p : Mass I) (D : I → ℝ) (V M : ℝ)
       _ = Ring.inverse A (A ((M:ℂ) • fullSeries p f)) := by
         rw [map_smul,he,smul_smul,mul_inv_cancel₀ hM',one_smul]
       _ = _ := by rw [← _root_.mul_apply_eq_comp,Ring.inverse_mul_cancel _ unit,
-        ContinuousLinearMap.one_apply]
+        _root_.one_apply_eq_self]
   change conditionalValue _ s j (Ring.inverse A) = _
   rw [← colorCoefficient_eq _ _ _ _ (inverse_mem_reduced _ (scalarPencil_mem _ _ _) unit),
     invVec,map_smul,colorCoefficient_full p f hc q hq hq' var s j hj]
@@ -222,7 +223,7 @@ theorem scalar_resolvent_conditional (p : Mass I) (D : I → ℝ) (V M : ℝ)
 color conditional value of the actual free resolvent. -/
 theorem physical_scalar_conditional (p : Mass I) (D : I → ℝ) (V : ℝ)
     (hV : ∀ j, D j < V)
-    (stable : ∑ j, p.val j/(V-D j)^2 < 2*(scalarCauchy p D V)^2)
+    (stable : ∑ j, p.val j / (V - D j) ^ 2 < 2 * (scalarCauchy p D V) ^ 2)
     (s : Bool) (j : I) (hj : 0 < p.val j) :
     conditionalValue (repeatedMass p) s j
       (Ring.inverse (algebraMap ℂ _ ((scalarShift p D V : ℝ):ℂ) - scalarFreeSum p D)) =

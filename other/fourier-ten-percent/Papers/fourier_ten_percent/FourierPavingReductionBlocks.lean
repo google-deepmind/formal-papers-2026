@@ -31,12 +31,12 @@ namespace FourierPavingReductionBlocks
 
 open Matrix Finset RandomColorOpenPath FourierPavingReduction FourierPavingReductionEvents
   FourierPavingReductionBernoulli FourierMatrixConcentrationSites
-open scoped Classical Matrix Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {C I : Type*} [Fintype C] [Fintype I] [DecidableEq C] [DecidableEq I]
 
 /-- The matrix from the b coefficient coordinates to the a coefficient coordinates. -/
-def block (A : Matrix (C × I) (C × I) ℂ) (a b : C) : Matrix I I ℂ :=
+@[expose] def block (A : Matrix (C × I) (C × I) ℂ) (a b : C) : Matrix I I ℂ :=
   fun i j => A (a,i) (b,j)
 
 private def inc (a : C) : Matrix (C × I) I ℂ :=
@@ -46,7 +46,7 @@ private theorem inc_gram (a : C) :
     (inc (I := I) a)ᴴ * inc (I := I) a = (1 : Matrix I I ℂ) := by
   ext i j
   simp [Matrix.mul_apply, Fintype.sum_prod_type, inc, Matrix.one_apply, conjTranspose_apply,
-    Finset.sum_ite_irrel, mul_ite, ite_mul, eq_comm]
+    Finset.sum_ite_irrel, mul_ite, eq_comm]
 
 private theorem norm_inc_le (a : C) : ‖inc (I := I) a‖ ≤ 1 := by
   have h := l2_opNorm_conjTranspose_mul_self (inc (I := I) a)
@@ -107,7 +107,8 @@ theorem norm_block_le (A : Matrix (C × I) (C × I) ℂ) (a b : C) : ‖block A 
       rw [l2_opNorm_conjTranspose]; exact mul_le_of_le_one_left (norm_nonneg _) (norm_inc_le _)
 
 /-- Restrict both site indices while retaining every coefficient coordinate. -/
-def siteRestrict (A : Matrix (C × I) (C × I) ℂ) (x : I → Bool) : Matrix (C × I) (C × I) ℂ :=
+@[expose] def siteRestrict (A : Matrix (C × I) (C × I) ℂ) (x : I → Bool) :
+    Matrix (C × I) (C × I) ℂ :=
   FourierPavingReduction.restrict A (fun z => x z.2) (fun z => x z.2)
 
 omit [Fintype C] [Fintype I] [DecidableEq C] [DecidableEq I] in
@@ -158,10 +159,10 @@ theorem shared_selector_tail (P : Law I Bool) (A : Matrix (C × I) (C × I) ℂ)
 /-- The finite paving bound for the packed coefficient-site operator under
 one Bernoulli draw per site, allowing all within-site coefficient dependence. -/
 theorem block_paving [Nonempty C] (A : Matrix (C × I) (C × I) ℂ)
-    (zeroSiteDiag : ∀ a b i, A (a,i) (b,i) = 0) {μ K θ u s t : ℝ}
-    (entries : ∀ a b i j, ‖A (a,i) (b,j)‖ ≤ μ) (hK : ‖A‖ ≤ K)
+    (zeroSiteDiag : ∀ a b i, A (a, i) (b, i) = 0) {μ K θ u s t : ℝ}
+    (entries : ∀ a b i j, ‖A (a, i) (b, j)‖ ≤ μ) (hK : ‖A‖ ≤ K)
     (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (hu : 0 < u) (hs : 0 < s) (ht : 0 < t)
-    (threshold : θ*K^2 + t ≤ (u/8)^2) (p : ℕ) (hp : 0 < p) :
+    (threshold : θ * K ^ 2 + t ≤ (u / 8) ^ 2) (p : ℕ) (hp : 0 < p) :
     mean (selectorLaw I hθ hθ')
       (fun x => tail ((Fintype.card C : ℝ)^2*u) ‖siteRestrict A x‖) ≤
       (Fintype.card C : ℝ)^2 * (8*K *

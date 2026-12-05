@@ -51,7 +51,7 @@ theorem stage_fourier_flat (n : ℕ) [NeZero n]
 
 private def cyclicEq (n : ℕ) : DecidableEq (ZMod n) := inferInstance
 
-private def cyclicFintype (n : ℕ) [NeZero n] : Fintype (ZMod n) := inferInstance
+private abbrev cyclicFintype (n : ℕ) [NeZero n] : Fintype (ZMod n) := inferInstance
 
 /-- The same unitary and coherence witnesses apply when another module
 uses a classically chosen equality or enumeration on the cyclic sites. -/

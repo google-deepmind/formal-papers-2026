@@ -28,7 +28,6 @@ public noncomputable section
 namespace FourierFreeModel
 open Matrix FourierScalarRevealPencil FourierBinaryBranch FourierPencilComparison
     FourierCenteredWords
-open scoped Classical
 
 /-- The zero-valued Bernoulli color contributes no term. -/
 def stageTerms (e x : ℝ) : Terms Bool (Fin 3) :=
@@ -43,7 +42,7 @@ theorem stageTerms_mass (e x : ℝ) : mass (stageTerms e x) = |x| + 2*|e|+2 := b
   simp [stageTerms,mass]
   ring
 
-private theorem eval_terms {A : Type*} [Ring A] [Algebra ℝ A] (P : Bool×Fin 3 → A) (e x : ℝ) :
+private theorem eval_terms {A : Type*} [Ring A] [Algebra ℝ A] (P : Bool × Fin 3 → A) (e x : ℝ) :
     eval P (stageTerms e x) =
       (-x) • 1 + (e • P (false,0)+P (false,2)) + (e • P (true,0)+P (true,2)) := by
   simp [stageTerms,eval,evaluate,word]
@@ -53,29 +52,30 @@ private theorem free_two_atoms (p : Mass (Fin 3)) (ρ u : ℝ) (s : Bool) :
     effective ρ u • freeAtoms (repeatedMass p) (s,0) + freeAtoms (repeatedMass p) (s,2) =
     colorOperator (repeatedMass p) s (fun j => (dilutedValues ρ u j : ℂ)) := by
   unfold freeAtoms atomProjection
-  rw [← Complex.coe_smul (effective ρ u),← colorOperator_smul,← colorOperator_add]
+  rw [← op_ofReal_smul (effective ρ u),← colorOperator_smul,← colorOperator_add]
   congr 1
   ext j
-  fin_cases j <;> simp [dilutedValues,Pi.single_apply]
+  fin_cases j <;> simp [dilutedValues]
 
 theorem stageTerms_free (p : Mass (Fin 3)) (ρ u x : ℝ) :
     eval (freeAtoms (repeatedMass p)) (stageTerms (effective ρ u) x) =
       scalarFreeSum p (dilutedValues ρ u) - algebraMap ℂ _ (x:ℂ) := by
-  rw [eval_terms,free_two_atoms,free_two_atoms,Algebra.algebraMap_eq_smul_one,Complex.coe_smul]
+  rw [eval_terms,free_two_atoms,free_two_atoms,Algebra.algebraMap_eq_smul_one,op_ofReal_smul]
   unfold scalarFreeSum
-  rw [neg_smul]
-  abel
+  rw [neg_smul, sub_eq_add_neg]
+  ac_rfl
 
 variable {I : Type*} [Fintype I] {N : ℕ}
 
-private theorem sampled_two_atoms (U : Matrix I I ℂ) (stage : ℕ) (τ : I → Fin (N+1) × Bool)
+open Classical in
+private theorem sampled_two_atoms (U : Matrix I I ℂ) (stage : ℕ) (τ : I → Fin (N + 1) × Bool)
     (ρ x : ℝ) (s : Bool) :
     upperEffective ρ x • sampledAtoms (stageBases U) (fun _ _ z => stageAtom stage z) τ (s,0) +
       sampledAtoms (stageBases U) (fun _ _ z => stageAtom stage z) τ (s,2) =
       stageBases U s * RandomHermitianBorder.realDiag (values τ (upperEffective ρ) stage x) *
       (stageBases U s)ᴴ := by
   unfold sampledAtoms RandomHermitianBorder.realDiag
-  simp only [← Matrix.smul_mul,← Matrix.mul_smul,← Matrix.add_mul,← Matrix.mul_add]
+  simp only [← Matrix.smul_mul, ← Matrix.add_mul]
   congr 2
   ext i j
   simp only [Matrix.add_apply,Matrix.mul_diagonal,Matrix.smul_apply,Complex.real_smul]
@@ -87,7 +87,8 @@ private theorem sampled_two_atoms (U : Matrix I I ℂ) (stage : ℕ) (τ : I →
     fin_cases k <;> simp [dilutedValues,upperEffective,mul_comm]
   exact coeff _
 
-theorem stageTerms_sampled (U : Matrix I I ℂ) (stage : ℕ) (τ : I → Fin (N+1) × Bool)
+open Classical in
+theorem stageTerms_sampled (U : Matrix I I ℂ) (stage : ℕ) (τ : I → Fin (N + 1) × Bool)
     (ρ x : ℝ) :
     eval (sampledAtoms (stageBases U) (fun _ _ z => stageAtom stage z) τ)
       (stageTerms (upperEffective ρ x) x) = pencil U τ (upperEffective ρ) stage x := by

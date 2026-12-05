@@ -70,7 +70,7 @@ variable {I : Type*} [Monoid I] [Fintype I] [DecidableEq I]
 the regular exterior parameter of two identical finite scalar factors. -/
 theorem physical_scalar_cauchy (p : Mass I) (D : I → ℝ) (V : ℝ)
     (hV : ∀ j, D j < V)
-    (stable : ∑ j, p.val j/(V-D j)^2 < 2*(scalarCauchy p D V)^2) :
+    (stable : ∑ j, p.val j / (V - D j) ^ 2 < 2 * (scalarCauchy p D V) ^ 2) :
     vacuumMean (Ring.inverse (algebraMap ℂ _ ((scalarShift p D V : ℝ):ℂ) - scalarFreeSum p D)) =
       (scalarCauchy p D V : ℂ) := by
   let A : Operator (BinaryWord I) := algebraMap ℂ _ ((scalarShift p D V : ℝ):ℂ) - scalarFreeSum p D

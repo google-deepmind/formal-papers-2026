@@ -24,20 +24,21 @@ public noncomputable section
 
 namespace FourierFreeModel
 open FourierPencilComparison RandomColorSpectralWindow
-open scoped Matrix Matrix.Norms.L2Operator Classical
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {B J I Ω : Type*} [DecidableEq B] [Monoid J] [Fintype J] [DecidableEq J]
   [Fintype I]
 
+open Classical in
 /-- The observed centered-word event through twice the test order controls both
 finite spectral tests against their actual reduced-model conditional references. -/
 theorem observed_affine_spectral_tests (p : ColorMass B J) (U : B → Matrix I I ℂ)
     (unitary : ∀ s, (U s)ᴴ * U s = 1) (color : B → I → Ω → J)
     (σ : I → Ω) (s t : B) (i j : I) (hk : 0 < (p s).val (color s i (σ i)))
-    (poly : Terms B J) (affine : ∀ u∈poly, u.2.length≤1)
+    (poly : Terms B J) (affine : ∀ u ∈ poly, u.2.length ≤ 1)
     (herm : (eval (sampledAtoms U color σ) poly).IsHermitian)
     (self : IsSelfAdjoint (eval (freeAtoms p) poly)) (K a : ℝ) (m : ℕ) {η : ℝ} (hη : 0 ≤ η)
-    (good : ∀ w : List (B×J), (w.map Prod.fst).IsChain (· ≠ ·) → w.length≤2*m →
+    (good : ∀ w : List (B × J), (w.map Prod.fst).IsChain (· ≠ ·) → w.length ≤ 2 * m →
       ‖FourierWordProbability.observe U s t (FourierWordProbability.word U
         (fun k u z => indicatorCentered p k (color k.1 u z)) σ w) i j -
       FourierWordProbability.referenceEntry s t
@@ -46,12 +47,12 @@ theorem observed_affine_spectral_tests (p : ColorMass B J) (U : B → Matrix I I
     let R := freeObservation p s t i j (color s i (σ i))
     let L := entryObservation U s t i j
     let A := eval (freeAtoms p) poly
-    ‖L ((spectral herm (cutoff K a))^m) -
-      R (cfc (fun x : ℝ => (cutoff K a x)^m) A)‖ ≤
-      (|K^2/(K^2-a^2)|+|(K^2-a^2)⁻¹| * T^2)^m * η ∧
+    ‖L ((spectral herm (cutoff K a)) ^ m) -
+      R (cfc (fun x : ℝ => (cutoff K a x) ^ m) A)‖ ≤
+      (|K ^ 2 / (K ^ 2 - a ^ 2)| + |(K ^ 2 - a ^ 2)⁻¹| * T ^ 2) ^ m * η ∧
     ‖L (spectral herm (fun x => inverseTest K x m)) -
       R (cfc (fun x : ℝ => inverseTest K x m) A)‖ ≤
-      |(K^2)⁻¹| * T * (∑ k ∈ Finset.range m, (1+|(K^2)⁻¹| * T^2)^k) * η := by
+      |(K ^ 2)⁻¹| * T * (∑ k ∈ Finset.range m, (1 + |(K ^ 2)⁻¹| * T ^ 2) ^ k) * η := by
   dsimp only
   rw [finite_cutoff_eq, free_cutoff_eq _ self, finite_inverseTest_eq, free_inverseTest_eq _ self]
   let P := sampledAtoms U color σ

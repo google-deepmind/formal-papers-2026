@@ -13,6 +13,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.FourierTenPercentStageLaw
+public import Papers.fourier_ten_percent.FourierRevealGridProbability
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.NormNum
 
@@ -28,10 +29,11 @@ namespace FourierTenPercentWordTail
 open Finset Matrix FourierWordProbability FourierFreeModel FourierTenPercentStageLaw
 open FourierMatrixConcentrationHistory FourierRevealGridProbability RandomColorOpenPath
 
-def recordAtom {J : ℕ} (x : Option (Fin (J+1) × Bool)) : Fin 3 :=
+/-- Encode an unrevealed, false, or true selector as one of three atoms. -/
+@[expose] def recordAtom {J : ℕ} (x : Option (Fin (J + 1) × Bool)) : Fin 3 :=
   x.elim 0 (fun z => if z.2 then 2 else 1)
 
-theorem recordAtom_eq {J : ℕ} (j : ℕ) (z : Fin (J+1) × Bool) :
+theorem recordAtom_eq {J : ℕ} (j : ℕ) (z : Fin (J + 1) × Bool) :
     recordAtom (record j z) = stageAtom j z := by
   by_cases h : z.1.val < j <;> simp [recordAtom,record,stageAtom,observed,h]
 
@@ -39,8 +41,8 @@ variable {I : Type*} {J : ℕ} [Fintype I] [DecidableEq I]
 
 /-- Failure of the simultaneous entry comparison up to degree K in
 one old record. The reference is diagonal in the observation basis. -/
-def oldBad (U : Matrix I I ℂ) {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1)
-    (j K : ℕ) (η : ℝ) (x : I → Option (Fin (J+1) × Bool)) : Prop :=
+@[expose] def oldBad (U : Matrix I I ℂ) {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
+    (j K : ℕ) (η : ℝ) (x : I → Option (Fin (J + 1) × Bool)) : Prop :=
   ∃ (s t : Bool) (w : List (Bool × Fin 3)), w.length≤K ∧
     (w.map Prod.fst).IsChain (· ≠ ·) ∧ ∃ i i',
     let f := fun a (_ : I) z => indicatorCentered (stageMass hθ hθ' j) a (recordAtom z)
@@ -61,10 +63,10 @@ private theorem prob_fail_eq {Ω : Type*} [Fintype Ω] (P : Law I Ω)
 two observation bases can be any pair with the stipulated flat transition. -/
 theorem old_tail [Nonempty I] (U : Matrix I I ℂ)
     (unitU : U ∈ unitary (Matrix I I ℂ))
-    (flat : ∀ a b, a≠b → ∀ i i', ‖((stageBases U a)ᴴ * stageBases U b) i i'‖ ≤
-      1/Real.sqrt (Fintype.card I))
-    {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ} (hj : j≤J) (K r : ℕ)
-    {η : ℝ} (hη : 0<η) :
+    (flat : ∀ a b, a ≠ b → ∀ i i', ‖((stageBases U a)ᴴ * stageBases U b) i i'‖ ≤
+      1 / Real.sqrt (Fintype.card I))
+    {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) {j : ℕ} (hj : j ≤ J) (K r : ℕ)
+    {η : ℝ} (hη : 0 < η) :
     prob (imageLaw (clockLaw (siteLaw I) hθ hθ' J) (fun _ => record j))
       (oldBad U hθ hθ' j K η) ≤
       4*((K:ℝ)+1)*6^K *

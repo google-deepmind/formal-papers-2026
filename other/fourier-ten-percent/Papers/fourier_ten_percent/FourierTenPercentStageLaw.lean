@@ -14,7 +14,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 
 public import Papers.fourier_ten_percent.FourierFreeModelStageData
 public import Papers.fourier_ten_percent.FourierFreeModelReference
-public import Papers.fourier_ten_percent.FourierTenPercentUpper
+public import Papers.fourier_ten_percent.FourierMatrixConcentrationSites
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -31,27 +31,29 @@ namespace FourierTenPercentStageLaw
 
 open Finset Matrix FourierBinaryBranch FourierFreeModel FourierMatrixConcentrationHistory
 open RandomColorOpenPath FourierMatrixConcentrationSites
-open scoped Classical
 
+/-- Probability that a site has been revealed after j independent clock trials. -/
 def exposure (θ : ℝ) (j : ℕ) := 1-(1-θ)^j
 
-theorem exposure_nonneg {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) (j : ℕ) :
+theorem exposure_nonneg {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (j : ℕ) :
     0≤exposure θ j :=
   sub_nonneg.mpr (pow_le_one₀ (sub_nonneg.mpr hθ') (by linarith))
 
-theorem exposure_le_one {θ : ℝ} (hθ' : θ≤1) (j : ℕ) : exposure θ j≤1 :=
+theorem exposure_le_one {θ : ℝ} (hθ' : θ ≤ 1) (j : ℕ) : exposure θ j≤1 :=
   sub_le_self _ (pow_nonneg (sub_nonneg.mpr hθ') j)
 
-def stageMass {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) (j : ℕ) : ColorMass Bool (Fin 3) :=
+/-- Three-state color probabilities after j exposure steps for the one-tenth selector. -/
+def stageMass {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (j : ℕ) : ColorMass Bool (Fin 3) :=
   fun _ => dilutedMass (1/10) (exposure θ j) (by norm_num) (by norm_num)
     (exposure_nonneg hθ hθ' j) (exposure_le_one hθ' j)
 
+/-- Independent Bernoulli law with success probability one tenth at every site. -/
 def siteLaw (I : Type*) : Law I Bool :=
   selectorLaw I (θ := 1/10) (by norm_num) (by norm_num)
 
 private def decode (a : Fin 3) : Option Bool := ![none,some false,some true] a
 
-private theorem atom_iff {J : ℕ} (j : ℕ) (z : Fin (J+1) × Bool) (a : Fin 3) :
+private theorem atom_iff {J : ℕ} (j : ℕ) (z : Fin (J + 1) × Bool) (a : Fin 3) :
     stageAtom j z = a ↔ observed j z = decode a := by
   unfold stageAtom
   fin_cases a <;> (cases h : observed j z with
@@ -61,7 +63,7 @@ private theorem atom_iff {J : ℕ} (j : ℕ) (z : Fin (J+1) × Bool) (a : Fin 3)
 variable {I : Type*} {J : ℕ} [Fintype I]
 
 omit [Fintype I] in
-theorem stage_atom {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ} (h : j≤J)
+theorem stage_atom {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) {j : ℕ} (h : j ≤ J)
     (i : I) (a : Fin 3) (s : Bool) :
     (imageLaw (clockLaw (siteLaw I) hθ hθ' J) (fun _ => stageAtom j)).p i a =
       (stageMass hθ hθ' j s).val a := by
@@ -74,8 +76,9 @@ theorem stage_atom {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ} (h : j≤
     fin_cases a <;> simp [decode, stageMass, dilutedMass, exposure, siteLaw,
         selectorLaw, RandomColorCapture.captureP]
 
-theorem diluted_centered {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ}
-    (h : j≤J) (a : Bool × Fin 3) (i : I) :
+omit [Fintype I] in
+theorem diluted_centered {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) {j : ℕ}
+    (h : j ≤ J) (a : Bool × Fin 3) (i : I) :
     ∑ z, (clockLaw (siteLaw I) hθ hθ' J).p i z *
       indicatorCentered (stageMass hθ hθ' j) a (stageAtom j z) = 0 := by
   let P := clockLaw (siteLaw I) hθ hθ' J
@@ -90,7 +93,7 @@ theorem diluted_centered {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ}
     by_cases hz : stageAtom j z = a.2 <;> simp [hz]
   · exact stage_atom hθ hθ' h i a.2 a.1
 
-theorem diluted_bounded {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ}
+theorem diluted_bounded {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) {j : ℕ}
     (a : Bool × Fin 3) (k : Fin 3) :
     |indicatorCentered (stageMass hθ hθ' j) a k| ≤ 1 := by
   have lo := (stageMass hθ hθ' j a.1).property.1 a.2
@@ -103,8 +106,8 @@ theorem diluted_bounded {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) {j : ℕ}
 
 /-- A color occurring in a valid old-stage sample has positive dilution
 mass whenever the one-step clock probability is strictly between zero and one. -/
-theorem sampled_atom_pos {θ : ℝ} (hθ : 0<θ) (hθ' : θ<1) (j : ℕ)
-    (s : Bool) (z : Fin (J+1) × Bool) :
+theorem sampled_atom_pos {θ : ℝ} (hθ : 0 < θ) (hθ' : θ < 1) (j : ℕ)
+    (s : Bool) (z : Fin (J + 1) × Bool) :
     0 < (stageMass hθ.le hθ'.le j s).val (stageAtom j z) := by
   by_cases seen : z.1.val<j
   · have jpos : j ≠ 0 := by omega
@@ -112,7 +115,11 @@ theorem sampled_atom_pos {θ : ℝ} (hθ : 0<θ) (hθ' : θ<1) (j : ℕ)
       apply sub_pos.mpr (pow_lt_one₀ (by linarith) (by linarith) jpos)
     unfold stageAtom observed
     rw [ite_eq_left seen]
-    cases hz : z.2 <;> simp [hz,stageMass,dilutedMass] <;> positivity
+    cases z.2
+    · change 0 < exposure θ j * (1 - (1 / 10 : ℝ))
+      exact mul_pos early (by norm_num)
+    · change 0 < exposure θ j * (1 / 10 : ℝ)
+      exact mul_pos early (by norm_num)
   · have late : 0 < (1-θ)^j := pow_pos (sub_pos.mpr hθ') _
     unfold stageAtom observed
     rw [ite_eq_right seen]

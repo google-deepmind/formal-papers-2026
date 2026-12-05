@@ -13,6 +13,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.FourierScalarRevealPencil
+import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.ByContra
 import Mathlib.Tactic.Linarith
@@ -26,13 +27,13 @@ public noncomputable section
 namespace FourierScalarRevealNorm
 open Matrix Finset RandomHermitianGap RandomHermitianBorder RandomDenseCompression
   FourierScalarRevealPencil
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
 /-- For positive semidefinite matrices inertia excludes operator norm above s. -/
 theorem norm_le_of_zero_inertia {A : Matrix I I ℂ} (hA : A.PosSemidef)
     {s : ℝ} (hs : 0 ≤ s) (h : npos (shift_hermitian hA.isHermitian (-s)) = 0) : ‖A‖ ≤ s := by
-  rw [npos_shift] at h
+  rw [npos_shift hA.isHermitian (-s)] at h
   have empty := Fintype.card_eq_zero_iff.mp h
   let U := (hA.isHermitian.eigenvectorUnitary : Matrix I I ℂ)
   rw [hA.isHermitian.spectral_theorem]
@@ -66,7 +67,7 @@ theorem principal_le_of_zero_inertia (U : Matrix I I ℂ) (hU : U ∈ unitary (M
 
 /-- On full exposure the vanishing actual pencil count gives the desired upper bound. -/
 theorem principal_le_of_terminal_zero (U : Matrix I I ℂ) (hU : U ∈ unitary (Matrix I I ℂ))
-    (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) {s : ℝ} (hs : 1 ≤ s)
+    (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) {s : ℝ} (hs : 1 ≤ s)
     (complete : ∀ i, (τ i).1.val < J) (zero : npos (pencil_hermitian U τ e J s) = 0) :
     principalNorm U (selector τ) ≤ s - 1 := by
   apply principal_le_of_zero_inertia U hU (selector τ) hs

@@ -34,13 +34,17 @@ namespace FourierRevelationRates
 open Filter FourierLogarithmicTail
 open scoped Topology Matrix Matrix.Norms.L2Operator
 
-def L (n : ℕ) : ℝ := Real.log n
-def momentOrder (n : ℕ) : ℕ := 2 * ⌈L n⌉₊
-def invLog (e : ℕ) (n : ℕ) : ℝ := 1 / L n^e
-def batchCount (A : ℝ) (n : ℕ) : ℕ := ⌈(A+2)*L n^17⌉₊
+/-- Natural logarithm of the matrix dimension. -/
+@[expose] def L (n : ℕ) : ℝ := Real.log n
+/-- Even moment order used in the revelation estimate. -/
+@[expose] def momentOrder (n : ℕ) : ℕ := 2 * ⌈L n⌉₊
+/-- Reciprocal of the specified power of the logarithm of the dimension. -/
+@[expose] def invLog (e : ℕ) (n : ℕ) : ℝ := 1 / L n^e
+/-- Number of revelation batches used at target decay exponent `A`. -/
+@[expose] def batchCount (A : ℝ) (n : ℕ) : ℕ := ⌈(A+2)*L n^17⌉₊
 
 /-- The dimension-prefactored finite product matrix concentration bound. -/
-def momentBound (n : ℕ) (v t : ℝ) : ℝ :=
+@[expose] def momentBound (n : ℕ) (v t : ℝ) : ℝ :=
   (n:ℝ) * (2*(momentOrder n:ℝ)*v)^(momentOrder n) / t^(2*momentOrder n)
 
 theorem log_grows : Tendsto L atTop atTop :=
@@ -55,9 +59,9 @@ theorem parameters : ∀ᶠ n : ℕ in atTop,
   · exact (div_le_one (pow_pos h 16)).mpr (one_le_pow₀ hn)
   · unfold momentOrder
     exact Nat.mul_pos (by decide) (Nat.ceil_pos.mpr h)
-  · dsimp [invLog]; field_simp; ring
+  · dsimp [invLog]; field_simp
 
-private theorem absorb {n : ℕ} (hn : 0 < (n:ℝ)) (A B : ℝ) :
+private theorem absorb {n : ℕ} (hn : 0 < (n : ℝ)) (A B : ℝ) :
     (n:ℝ)^B * (n:ℝ)^(-(A+B)) = (n:ℝ)^(-A) := by
   rw [← Real.rpow_add hn]; congr 1; ring
 
@@ -101,7 +105,7 @@ theorem missing_rate (A : ℝ) :
   change (A+2)*L n^17 ≤ (batchCount A n : ℝ) at jobs
   have total := mul_le_mul_of_nonneg_right jobs h.1.le
   have cancel : (A+2)*L n^17*invLog 16 n = (A+2)*L n := by
-    dsimp [invLog]; field_simp; ring
+    dsimp [invLog]; field_simp
   rw [cancel] at total
   calc
     _ ≤ (n:ℝ) * (Real.exp (-invLog 16 n))^(batchCount A n) :=
@@ -119,7 +123,7 @@ theorem missing_rate (A : ℝ) :
 gives arbitrary polynomial decay at the indicated threshold. -/
 theorem moment_rate (v : ℕ → ℝ) (e : ℕ) {C A : ℝ}
     (hC : 0 ≤ C) (hA : 0 ≤ A) (nonneg : ∀ᶠ n in atTop, 0 ≤ v n)
-    (var : ∀ᶠ n in atTop, v n ≤ C*invLog (2*e+2) n) :
+    (var : ∀ᶠ n in atTop, v n ≤ C * invLog (2 * e + 2) n) :
     ∀ᶠ n : ℕ in atTop, momentBound n (v n) (invLog e n) ≤ (n:ℝ)^(-A) := by
   let q n := 2*(momentOrder n:ℝ)*v n / (invLog e n)^2
   have tends : Tendsto q atTop (𝓝 0) := by
@@ -162,7 +166,7 @@ theorem window_rates (A C : ℝ) (hA : 0 ≤ A) :
 
 /-- The two variance proxies for same-selector paving with the uniform caps
 K = log n and μ = (log n)^(-20), and the probability prefactor 8K/ε. -/
-def pavingBound (n : ℕ) : ℝ :=
+@[expose] def pavingBound (n : ℕ) : ℝ :=
   8*L n * (momentBound n (4*(invLog 16 n*(L n)^2+invLog 14 n)*(L n)^2) (invLog 5 n)
     + momentBound n (4*(invLog 20 n)^2*(L n)^2) (invLog 14 n)) / invLog 2 n
 
@@ -171,9 +175,9 @@ theorem paving_parameters : ∀ᶠ n : ℕ in atTop,
   filter_upwards [log_grows.eventually_ge_atTop 128] with n hn
   have hp : 0 < L n := by linarith
   have small : invLog 14 n ≤ invLog 5 n := invLog_anti (by decide) (by linarith)
-  have c : invLog 16 n*(L n)^2 = invLog 14 n := by dsimp [invLog]; field_simp; ring
+  have c : invLog 16 n*(L n)^2 = invLog 14 n := by dsimp [invLog]; field_simp
   rw [c]
-  apply le_trans (add_le_add_right small _)
+  apply le_trans (add_le_add small (le_refl (invLog 5 n)))
   calc
     _ = 2 / L n^5 := by dsimp [invLog]; ring
     _ ≤ 1 / ((L n)^2*8)^2 := by
@@ -197,7 +201,7 @@ theorem paving_rate (A : ℝ) (hA : 0 ≤ A) :
   have col : 4*(invLog 16 n*(L n)^2+invLog 14 n)*(L n)^2 = 8*invLog 12 n := by
     dsimp [invLog]; field_simp; ring
   have row : 4*(invLog 20 n)^2*(L n)^2 = 4*invLog 38 n := by
-    dsimp [invLog]; field_simp; ring
+    dsimp [invLog]; field_simp
   have r : 4*invLog 38 n ≤ 4*invLog 30 n :=
     mul_le_mul_of_nonneg_left (invLog_anti (by decide) hn) (by norm_num)
   have mono : momentBound n (4*invLog 38 n) (invLog 14 n) ≤
@@ -220,7 +224,7 @@ theorem paving_rate (A : ℝ) (hA : 0 ≤ A) :
 
 /-- Union over every stage of the actual polylogarithmic-length schedule. -/
 theorem grid_union_rate (A : ℝ) (hA : 0 ≤ A) (f : (n : ℕ) → Fin (batchCount A n) → ℝ)
-    (single : ∀ᶠ n : ℕ in atTop, ∀ j, f n j ≤ (n:ℝ)^(-(A+1))) :
+    (single : ∀ᶠ n : ℕ in atTop, ∀ j, f n j ≤ (n : ℝ) ^ (-(A + 1))) :
     ∀ᶠ n : ℕ in atTop, ∑ j, f n j ≤ (n:ℝ)^(-A) := by
   filter_upwards [batchCount_le A hA, single,eventually_ge_atTop (1:ℕ)] with n size h hn
   have hp : 0 < (n:ℝ) := by exact_mod_cast (show 0<n by omega)

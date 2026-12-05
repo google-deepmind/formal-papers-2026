@@ -28,9 +28,9 @@ public noncomputable section
 namespace FourierFreeModel
 open FourierScalarRevealPencil FourierBinaryBranch
 
-theorem testMass_bound {ρ x hi : ℝ} (hρ : 0<ρ) (half : ρ<1/2)
-    (hx : 1+edge ρ<x) (hhi : x≤hi) :
-    0 ≤ testMass ρ x ∧ testMass ρ x ≤ (3*|hi|+2)*2 := by
+theorem testMass_bound {ρ x hi : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hx : 1 + edge ρ < x) (hhi : x ≤ hi) :
+    0 ≤ testMass ρ x ∧ testMass ρ x ≤ (3 * |hi| + 2) * 2 := by
   obtain ⟨hp,hz⟩ := parameter_correct hρ half hx
   have hp' := (Real.sqrt_nonneg _).trans_lt hp
   have v : 0 ≤ variance ρ := mul_nonneg hρ.le (by linarith)
@@ -46,9 +46,10 @@ theorem testMass_bound {ρ x hi : ℝ} (hρ : 0<ρ) (half : ρ<1/2)
 
 /-- The constants depend on the target interval and approximation scale.
 Both costs grow at most exponentially in the test order. -/
-theorem uniform_test_costs (ρ lo hi K a : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hlo : 1+edge ρ<lo) :
-    ∃ B C : ℝ, 1≤B ∧ 1≤C ∧ ∀ x∈Set.Icc lo hi, ∀ m : ℕ,
-      cutoffCost K a (testMass ρ x) m ≤ B*C^m ∧ inverseCost K (testMass ρ x) m ≤ B*C^m := by
+theorem uniform_test_costs (ρ lo hi K a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) :
+    ∃ B C : ℝ, 1 ≤ B ∧ 1 ≤ C ∧ ∀ x ∈ Set.Icc lo hi, ∀ m : ℕ,
+      cutoffCost K a (testMass ρ x) m ≤ B * C ^ m ∧ inverseCost K (testMass ρ x) m ≤ B * C ^ m := by
   let T := (3*|hi|+2)*2
   let β := |(K^2)⁻¹|
   let b := |K^2/(K^2-a^2)| + |(K^2-a^2)⁻¹| * T^2
@@ -68,13 +69,13 @@ theorem uniform_test_costs (ρ lo hi K a : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hl
   · unfold cutoffCost
     apply le_trans _ (le_mul_of_one_le_left (pow_nonneg (zero_le_one.trans hc) m) hb)
     apply pow_le_pow_left₀ (by positivity)
-    exact (add_le_add_left (mul_le_mul_of_nonneg_left hsq (abs_nonneg _)) _).trans Hc
+    exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left hsq (abs_nonneg _))).trans Hc
   · apply mul_le_mul ((mul_le_mul_of_nonneg_left hT hβ).trans (le_max_right _ _))
         _ _ (zero_le_one.trans hb)
     · apply (inverse_test_geometric_cost K _ m).trans
       apply pow_le_pow_left₀ (by positivity)
-      exact (mul_le_mul_of_nonneg_left (add_le_add_left (mul_le_mul_of_nonneg_left hsq hβ) 1)
-        (by norm_num : (0:ℝ)≤2)).trans Hd
+      have step := add_le_add (le_rfl (a := 1)) (mul_le_mul_of_nonneg_left hsq hβ)
+      exact (mul_le_mul_of_nonneg_left step (by norm_num : (0:ℝ)≤2)).trans Hd
     · exact Finset.sum_nonneg fun k _ => pow_nonneg (by positivity) _
 
 end FourierFreeModel

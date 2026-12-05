@@ -29,8 +29,8 @@ open FourierFreeModel Monoid.CoprodI
 open scoped Topology
 
 /-- The same scalar shift works at every dilution, with a strictly increasing branch. -/
-theorem diluted_stable_shift (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hu : Real.sqrt (variance ρ)<u) (ha : 0≤a) (ha' : a≤1) :
+theorem diluted_stable_shift (ρ u a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hu : Real.sqrt (variance ρ) < u) (ha : 0 ≤ a) (ha' : a ≤ 1) :
     let p := dilutedMass ρ a hρ.le (by linarith) ha ha'
     let d := dilutedValues ρ u
     let v := V ρ u
@@ -49,8 +49,8 @@ theorem diluted_stable_shift (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
 
 /-- Both conditional factor means and the vacuum mean are computed on the genuine
 Hilbert-space inverse of the diluted pencil. -/
-theorem diluted_physical_resolvent (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hu : Real.sqrt (variance ρ)<u) (ha : 0≤a) (ha' : a≤1) :
+theorem diluted_physical_resolvent (ρ u a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hu : Real.sqrt (variance ρ) < u) (ha : 0 ≤ a) (ha' : a ≤ 1) :
     let p := dilutedMass ρ a hρ.le (by linarith) ha ha'
     let d := dilutedValues ρ u
     let v := V ρ u
@@ -70,7 +70,7 @@ theorem diluted_physical_resolvent (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
 
 private abbrev Exposure := Set.Icc (0:ℝ) 1
 
-private theorem continuous_mass (ρ : ℝ) (hρ : 0≤ρ) (hρ' : ρ≤1) :
+private theorem continuous_mass (ρ : ℝ) (hρ : 0 ≤ ρ) (hρ' : ρ ≤ 1) :
     Continuous (fun a : Exposure => dilutedMass ρ a hρ hρ' a.2.1 a.2.2) := by
   apply Continuous.subtype_mk
   apply continuous_pi
@@ -79,8 +79,8 @@ private theorem continuous_mass (ρ : ℝ) (hρ : 0≤ρ) (hρ' : ρ≤1) :
 
 /-- One open spectral neighborhood of the target works simultaneously for every
 exposure fraction, including both endpoint laws. -/
-theorem diluted_uniform_gap (ρ u : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hu : Real.sqrt (variance ρ)<u) :
+theorem diluted_uniform_gap (ρ u : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hu : Real.sqrt (variance ρ) < u) :
     ∃ ε : ℝ, 0<ε ∧ ∀ (a : ℝ) (ha : 0≤a) (ha' : a≤1) (w : ℂ),
       ‖w-(z ρ u:ℂ)‖<ε → w ∈ resolventSet ℂ
         (scalarFreeSum (dilutedMass ρ a hρ.le (by linarith) ha ha') (dilutedValues ρ u)) := by

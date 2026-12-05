@@ -27,13 +27,13 @@ public noncomputable section
 namespace FourierFreeModel
 open Matrix FourierScalarRevealPencil FourierBinaryBranch RandomColorSpectralWindow
 open FourierPencilComparison
-open scoped Classical
 
 variable {I : Type*} [Fintype I] {N : ℕ}
 
+open Classical in
 /-- The simultaneous word event at one exposure fraction. It is independent
 of the real target shift. -/
-def StageWordGood (p : Mass (Fin 3)) (U : Matrix I I ℂ) (τ : I→Fin (N+1)×Bool)
+@[expose] def StageWordGood (p : Mass (Fin 3)) (U : Matrix I I ℂ) (τ : I → Fin (N + 1) × Bool)
     (stage order : ℕ) (η : ℝ) : Prop :=
   let f := fun (a : Bool×Fin 3)
       (_ : I) z => indicatorCentered (repeatedMass p) a (stageAtom stage z)
@@ -42,38 +42,43 @@ def StageWordGood (p : Mass (Fin 3)) (U : Matrix I I ℂ) (τ : I→Fin (N+1)×B
       (FourierWordProbability.word (stageBases U) f τ w) i j -
       FourierWordProbability.referenceEntry s t f τ w i j‖ ≤ η
 
-def testMass (ρ x : ℝ) := (|x|+2*|upperEffective ρ x|+2)*2
+/-- Twice the sum of the absolute coefficients in the stage pencil. -/
+@[expose] def testMass (ρ x : ℝ) := (|x|+2*|upperEffective ρ x|+2)*2
 
-def cutoffCost (K a T : ℝ) (m : ℕ) := (|K^2/(K^2-a^2)|+|(K^2-a^2)⁻¹| *T^2)^m
-def inverseCost (K T : ℝ) (m : ℕ) :=
+/-- The weighted coefficient bound for the cutoff polynomial raised to order `m`. -/
+@[expose] def cutoffCost (K a T : ℝ) (m : ℕ) := (|K^2/(K^2-a^2)|+|(K^2-a^2)⁻¹| *T^2)^m
+/-- The weighted coefficient bound for the inverse polynomial of order `m`. -/
+@[expose] def inverseCost (K T : ℝ) (m : ℕ) :=
   |(K^2)⁻¹| *T*(∑ k ∈ Finset.range m, (1+|(K^2)⁻¹| *T^2)^k)
 
-private theorem stageTerms_eq_window (ρ x α : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (ha : 0≤α) (ha' : α≤1) :
+private theorem stageTerms_eq_window (ρ x α : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (ha : 0 ≤ α) (ha' : α ≤ 1) :
     let p := dilutedMass ρ α hρ.le (by linarith) ha ha'
     eval (freeAtoms (repeatedMass p)) (stageTerms (upperEffective ρ x) x) =
       windowPencil ρ x α hρ half ha ha' := by
   dsimp only
-  rw [upperEffective,stageTerms_free,windowPencil,Algebra.algebraMap_eq_smul_one,Complex.coe_smul,
+  rw [upperEffective,stageTerms_free,windowPencil,Algebra.algebraMap_eq_smul_one,op_ofReal_smul,
     Algebra.algebraMap_eq_smul_one]
 
-private theorem spectral_congr {A B : Matrix I I ℂ} (h : A=B) (hA : A.IsHermitian)
-    (hB : B.IsHermitian) (f : ℝ→ℝ) : spectral hA f = spectral hB f := by subst B; rfl
+open Classical in
+private theorem spectral_congr {A B : Matrix I I ℂ} (h : A = B) (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (f : ℝ → ℝ) : spectral hA f = spectral hB f := by subst B; rfl
 
-theorem stage_spectral_comparison (ρ x α : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (ha : 0≤α) (ha' : α≤1) (U : Matrix I I ℂ) (hU : U ∈ unitary (Matrix I I ℂ))
-    (τ : I→Fin (N+1)×Bool) (stage : ℕ) (s t : Bool) (i j : I)
-    (K a : ℝ) (m : ℕ) {η : ℝ} (hη : 0≤η) :
+open Classical in
+theorem stage_spectral_comparison (ρ x α : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (ha : 0 ≤ α) (ha' : α ≤ 1) (U : Matrix I I ℂ) (hU : U ∈ unitary (Matrix I I ℂ))
+    (τ : I → Fin (N + 1) × Bool) (stage : ℕ) (s t : Bool) (i j : I)
+    (K a : ℝ) (m : ℕ) {η : ℝ} (hη : 0 ≤ η) :
     let p := dilutedMass ρ α hρ.le (by linarith) ha ha'
     let k := stageAtom stage (τ i)
     let H := pencil_hermitian U τ (upperEffective ρ) stage x
     let W := windowPencil ρ x α hρ half ha ha'
     let L := entryObservation (stageBases U) s t i j
     let R := freeObservation (repeatedMass p) s t i j k
-    0<p.val k → StageWordGood p U τ stage m η →
-    ‖L ((spectral H (cutoff K a))^m) - R (cfc (fun y : ℝ => (cutoff K a y)^m) W)‖ ≤
+    0 < p.val k → StageWordGood p U τ stage m η →
+    ‖L ((spectral H (cutoff K a)) ^ m) - R (cfc (fun y : ℝ => (cutoff K a y) ^ m) W)‖ ≤
       cutoffCost K a (testMass ρ x) m * η ∧
-    ‖L (spectral H (fun y => inverseTest K y m))-R (cfc (fun y : ℝ => inverseTest K y m) W)‖ ≤
+    ‖L (spectral H (fun y => inverseTest K y m)) - R (cfc (fun y : ℝ => inverseTest K y m) W)‖ ≤
       inverseCost K (testMass ρ x) m * η := by
   dsimp only
   intro hk good
@@ -95,26 +100,30 @@ theorem stage_spectral_comparison (ρ x α : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
   simp only [spectral_congr finite hH (pencil_hermitian U τ (upperEffective ρ) stage x),free] at h
   simpa only [b,stageTerms_mass,cutoffCost,inverseCost,testMass] using h
 
+open Classical in
 /-- The observed tests have a common spectral gap and cutoff across the grid.
 All off-site and cross-basis entries have only the finite word error. -/
-theorem uniform_stage_test_entries (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hlo : 1+edge ρ<lo) :
-    ∃ g K : ℝ, 0<g ∧ g≤K ∧ 2+max |lo| |hi|≤K ∧
-      (0≤cutoff K (g/2) g ∧ cutoff K (g/2) g<1) ∧
-      (0≤1-g^2/K^2 ∧ 1-g^2/K^2<1) ∧
-      ∀ x ∈ Set.Icc lo hi, ∀ α (ha : 0≤α) (ha' : α≤1),
+theorem uniform_stage_test_entries (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) :
+    ∃ g K : ℝ, 0 < g ∧ g ≤ K ∧ 2 + max |lo| |hi| ≤ K ∧
+      (0 ≤ cutoff K (g / 2) g ∧ cutoff K (g / 2) g < 1) ∧
+      (0 ≤ 1 - g ^ 2 / K ^ 2 ∧ 1 - g ^ 2 / K ^ 2 < 1) ∧
+      ∀ x ∈ Set.Icc lo hi, ∀ α (ha : 0 ≤ α) (ha' : α ≤ 1),
       let p := dilutedMass ρ α hρ.le (by linarith) ha ha'
-      ∀ (U : Matrix I I ℂ) (_ : U ∈ unitary (Matrix I I ℂ)) (τ : I→Fin (N+1)×Bool)
-        (stage m : ℕ) (η : ℝ) (_ : 0≤η) (_ : StageWordGood p U τ stage m η)
+      ∀ (U : Matrix I I ℂ) (_ : U ∈ unitary (Matrix I I ℂ)) (τ : I → Fin (N + 1) × Bool)
+        (stage m : ℕ) (η : ℝ) (_ : 0 ≤ η) (_ : StageWordGood p U τ stage m η)
         (s t : Bool) (i j : I),
         let k := stageAtom stage (τ i)
         let H := pencil_hermitian U τ (upperEffective ρ) stage x
         let L := entryObservation (stageBases U) s t i j
         let v := V ρ (parameter ρ x) - dilutedValues ρ (parameter ρ x) k
-        0<p.val k →
-          ‖L ((spectral H (cutoff K (g/2)))^m)‖ ≤ cutoffCost K (g/2) (testMass ρ x) m * η +
-            (if s=t ∧ i=j then (cutoff K (g/2) g)^m else 0) ∧
-          ‖L (spectral H (fun y => inverseTest K y m)) - (if s=t ∧ i=j then ((v⁻¹:ℝ):ℂ) else 0)‖ ≤
-            inverseCost K (testMass ρ x) m * η + (if s=t ∧ i=j then (1-g^2/K^2)^m/g else 0) := by
+        0 < p.val k →
+          ‖L ((spectral H (cutoff K (g / 2))) ^ m)‖ ≤ cutoffCost K (g / 2) (testMass ρ x) m * η +
+            (if s = t ∧ i = j then (cutoff K (g / 2) g) ^ m else 0) ∧
+          ‖L (spectral H (fun y => inverseTest K y m)) -
+              (if s = t ∧ i = j then ((v⁻¹ : ℝ) : ℂ) else 0)‖ ≤
+            inverseCost K (testMass ρ x) m * η +
+                (if s = t ∧ i = j then (1 - g ^ 2 / K ^ 2) ^ m / g else 0) := by
   obtain ⟨g,K,hg,hgK,hK,cr,ir,free⟩ := uniform_grid_polynomial_tests ρ lo hi hρ half hlo
   refine ⟨g,K,hg,hgK,hK,cr,ir,?_⟩
   dsimp only

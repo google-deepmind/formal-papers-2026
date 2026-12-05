@@ -23,14 +23,15 @@ public noncomputable section
 
 namespace FourierFreeModel
 open Matrix FourierMatrixConcentrationHistory FourierScalarRevealPencil FourierBinaryBranch
-open scoped Classical
 
 /-- Effective, observed zero, and observed one, in the order used by the
 three-atom diluted marginal. -/
-def stageAtom {N : ℕ} (stage : ℕ) (z : Fin (N+1) × Bool) : Fin 3 :=
+@[expose] def stageAtom {N : ℕ} (stage : ℕ) (z : Fin (N + 1) × Bool) : Fin 3 :=
   (observed stage z).elim 0 (fun b => if b then 2 else 1)
 
-def stageBases {I : Type*} [DecidableEq I] (U : Matrix I I ℂ) : Bool → Matrix I I ℂ
+/-- The identity basis for the first factor and the conjugate transpose of `U` for the
+second. -/
+@[expose] def stageBases {I : Type*} [DecidableEq I] (U : Matrix I I ℂ) : Bool → Matrix I I ℂ
   | false => 1
   | true => Uᴴ
 
@@ -39,9 +40,9 @@ theorem stageBases_unitary {I : Type*} [Fintype I] [DecidableEq I] (U : Matrix I
     (stageBases U s)ᴴ * stageBases U s = 1 := by
   cases s
   · simp [stageBases]
-  · simpa [stageBases] using Unitary.mul_star_self_of_mem hu
+  · simpa [stageBases, Matrix.star_eq_conjTranspose] using Unitary.mul_star_self_of_mem hu
 
-theorem stageAtom_values {I : Type*} {N : ℕ} (τ : I → Fin (N+1) × Bool)
+theorem stageAtom_values {I : Type*} {N : ℕ} (τ : I → Fin (N + 1) × Bool)
     (ρ x : ℝ) (stage : ℕ) (i : I) :
     dilutedValues ρ (parameter ρ x) (stageAtom stage (τ i)) =
       values τ (upperEffective ρ) stage x i := by

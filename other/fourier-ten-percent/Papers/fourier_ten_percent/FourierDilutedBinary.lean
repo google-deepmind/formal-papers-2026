@@ -29,9 +29,11 @@ namespace FourierBinaryBranch
 open FourierFreeModel
 
 /-- The three atoms are the effective value, zero, and one. -/
-def dilutedValues (ρ u : ℝ) : Fin 3 → ℝ := ![effective ρ u, 0, 1]
+@[expose] def dilutedValues (ρ u : ℝ) : Fin 3 → ℝ := ![effective ρ u, 0, 1]
 
-def dilutedMass (ρ a : ℝ) (hρ : 0 ≤ ρ) (hρ' : ρ≤1) (ha : 0≤a) (ha' : a≤1) : Mass (Fin 3) :=
+/-- The three-atom marginal assigning mass `1 - a` to the effective atom. -/
+@[expose] def dilutedMass (ρ a : ℝ) (hρ : 0 ≤ ρ) (hρ' : ρ ≤ 1) (ha : 0 ≤ a)
+    (ha' : a ≤ 1) : Mass (Fin 3) :=
   ⟨![1-a,a*(1-ρ),a*ρ], by
     constructor
     · intro i; fin_cases i
@@ -42,8 +44,8 @@ def dilutedMass (ρ a : ℝ) (hρ : 0 ≤ ρ) (hρ' : ρ≤1) (ha : 0≤a) (ha' 
 
 /-- At any dilution, the finite marginal keeps its mean resolvent and its
 normalized excess second moment scales by the revealed fraction. -/
-theorem diluted_moments (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hu : Real.sqrt (variance ρ)<u) (ha : 0≤a) (ha' : a≤1) :
+theorem diluted_moments (ρ u a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hu : Real.sqrt (variance ρ) < u) (ha : 0 ≤ a) (ha' : a ≤ 1) :
     let p := dilutedMass ρ a hρ.le (by linarith) ha ha'
     let d := dilutedValues ρ u
     let v := V ρ u
@@ -61,15 +63,18 @@ theorem diluted_moments (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
   · simp only [scalarCauchy, Fin.sum_univ_succ, dilutedMass, dilutedValues]
     simp [eff,div_eq_mul_inv,cauchy]
     ring
-  · simp [Fin.sum_univ_succ,dilutedMass,dilutedValues,eff, div_eq_mul_inv]
+  · simp only [dilutedMass, dilutedValues, div_eq_mul_inv, Fin.sum_univ_succ, Fin.isValue,
+      Matrix.cons_val_zero, eff, inv_pow, inv_inv, Matrix.cons_val_succ, sub_zero,
+      Finset.univ_unique, Fin.default_eq_zero, Matrix.cons_val_fin_one, Finset.sum_const,
+      Finset.card_singleton, one_smul]
     unfold cauchy variance
     field_simp [v0,v1,u0]
     unfold V; ring
 
 /-- Every exposure fraction has the original shift in the resolvent set of
 the two actual free, diluted, finite factors. -/
-theorem diluted_actual_gap (ρ u a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hu : Real.sqrt (variance ρ)<u) (ha : 0≤a) (ha' : a≤1) :
+theorem diluted_actual_gap (ρ u a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hu : Real.sqrt (variance ρ) < u) (ha : 0 ≤ a) (ha' : a ≤ 1) :
     let p := dilutedMass ρ a hρ.le (by linarith) ha ha'
     let d := dilutedValues ρ u
     IsUnit (algebraMap ℂ _ (z ρ u : ℂ) - scalarFreeSum p d) := by

@@ -28,12 +28,14 @@ public noncomputable section
 namespace FourierFreeModel
 open Matrix Filter FourierBinaryBranch FourierRevelationRates FourierScalarRevealPencil
 open RandomColorSpectralWindow
-open scoped Classical Topology
+open scoped Topology
 
 universe u
 
-def StageEntryAccuracy {I : Type u} [Fintype I] {N : ℕ} (U : Matrix I I ℂ)
-    (τ : I→Fin (N+1)×Bool) (stage : ℕ) (ρ x K a : ℝ) (m : ℕ) (δ : ℝ) : Prop :=
+open Classical in
+/-- Uniform entrywise error bounds for the cutoff and inverse tests at one reveal stage. -/
+@[expose] def StageEntryAccuracy {I : Type u} [Fintype I] {N : ℕ} (U : Matrix I I ℂ)
+    (τ : I → Fin (N + 1) × Bool) (stage : ℕ) (ρ x K a : ℝ) (m : ℕ) (δ : ℝ) : Prop :=
   ∀ s t i j,
     let H := pencil_hermitian U τ (upperEffective ρ) stage x
     let L := entryObservation (stageBases U) s t i j
@@ -43,7 +45,7 @@ def StageEntryAccuracy {I : Type u} [Fintype I] {N : ℕ} (U : Matrix I I ℂ)
       ((if s=t ∧ i=j then v⁻¹ else 0 : ℝ):ℂ)‖ ≤ δ
 
 private theorem absorb_double {e n : ℕ} (hn : 2 ≤ L n) :
-    invLog (e+1) n + invLog (e+1) n ≤ invLog e n := by
+    invLog (e + 1) n + invLog (e + 1) n ≤ invLog e n := by
   have hp : 0 < L n ^ e := pow_pos (by linarith) _
   have hpos : 0 < L n := by linarith
   unfold invLog
@@ -51,21 +53,21 @@ private theorem absorb_double {e n : ℕ} (hn : 2 ≤ L n) :
   rw [← add_div,div_le_div_iff₀ (mul_pos hp hpos) hp]
   nlinarith [mul_le_mul_of_nonneg_left hn hp.le]
 
+open Classical in
 /-- All matrix dimensions and clock lengths are quantified after the common
 degree schedule has been chosen. -/
-theorem uniform_stage_accuracy (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hlo : 1+edge ρ<lo) (e : ℕ)
- :
-    ∃ g K D : ℝ, 0<g ∧ g≤K ∧ 2+max |lo| |hi|≤K ∧ 0<D ∧ ∃ m : ℕ→ℕ,
-      ∀ᶠ n in atTop, 0<m n ∧ (m n:ℝ)≤D*Real.log (L n) ∧
-        (1-(g/2)^2/K^2)^(m n)/(g/2)≤ invLog e n ∧
-        ∀ (I : Type u) [Fintype I] (N : ℕ) (U : Matrix I I ℂ) (_ : U∈unitary (Matrix I I ℂ))
-          (τ : I→Fin (N+1)×Bool) (stage : ℕ) (x : ℝ) (_ : x∈Set.Icc lo hi)
-          (α : ℝ) (ha : 0≤α) (ha' : α≤1),
+theorem uniform_stage_accuracy (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) (e : ℕ) :
+    ∃ g K D : ℝ, 0 < g ∧ g ≤ K ∧ 2 + max |lo| |hi| ≤ K ∧ 0 < D ∧ ∃ m : ℕ → ℕ,
+      ∀ᶠ n in atTop, 0 < m n ∧ (m n : ℝ) ≤ D * Real.log (L n) ∧
+        (1 - (g / 2) ^ 2 / K ^ 2) ^ (m n) / (g / 2) ≤ invLog e n ∧
+        ∀ (I : Type u) [Fintype I] (N : ℕ) (U : Matrix I I ℂ) (_ : U ∈ unitary (Matrix I I ℂ))
+          (τ : I → Fin (N + 1) × Bool) (stage : ℕ) (x : ℝ) (_ : x ∈ Set.Icc lo hi)
+          (α : ℝ) (ha : 0 ≤ α) (ha' : α ≤ 1),
           let p := dilutedMass ρ α hρ.le (by linarith) ha ha'
-          (∀ i, 0<p.val (stageAtom stage (τ i))) →
-          StageWordGood p U τ stage (m n) ((n:ℝ)^(-(1:ℝ)/4)) →
-          StageEntryAccuracy U τ stage ρ x K (g/2) (m n) (invLog e n) := by
+          (∀ i, 0 < p.val (stageAtom stage (τ i))) →
+          StageWordGood p U τ stage (m n) ((n : ℝ) ^ (-(1 : ℝ) / 4)) →
+          StageEntryAccuracy U τ stage ρ x K (g / 2) (m n) (invLog e n) := by
   obtain ⟨g,K,D,hg,hgK,hK,hD,m,sched⟩ := calibrated_grid_tests ρ lo hi hρ half hlo (e+1)
   obtain ⟨B,C,hB,hC,caps⟩ := uniform_test_costs ρ lo hi K (g/2) hρ half hlo
   have growth : ∀ᶠ n in atTop, (m n:ℝ)≤D*Real.log (L n) :=

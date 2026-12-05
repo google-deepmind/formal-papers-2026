@@ -15,8 +15,10 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 public import Papers.fourier_ten_percent.FourierFreeModelConditional
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.ByContra
@@ -36,6 +38,15 @@ open Matrix Finset Monoid.CoprodI ContinuousLinearMap
 open scoped InnerProductSpace ComplexConjugate
 
 variable {I : Type*} [Fintype I] [DecidableEq I] [Monoid I]
+
+theorem op_ofReal_smul {W : Type*} (r : ℝ) (A : Operator W) :
+    (r : ℂ) • A = r • A := by
+  apply ContinuousLinearMap.ext
+  intro x
+  apply lp.ext
+  funext w
+  change (r : ℂ) * A x w = r • A x w
+  exact Complex.real_smul.symm
 
 private def emptyMatrix : Matrix I I ℂ :=
   diagonal (fun i => if i=1 then 1 else 0)
@@ -90,8 +101,8 @@ private theorem head_star (s : Bool) :
   rw [headProjection, star_eq_adjoint, block_adjoint]
   congr 1
   ext i j
-  by_cases hij : i=j <;> simp [emptyMatrix, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
-    hij, Ne.symm, *]
+  by_cases hij : i=j <;> simp [emptyMatrix, Matrix.conjTranspose_apply,
+    Ne.symm, *]
 
 private theorem color_real_star (s : Bool) (p : Mass I) (f : I → ℝ) :
     star (colorOperator (fun _ : Bool => p) s (fun j => (f j:ℂ))) =
@@ -100,8 +111,8 @@ private theorem color_real_star (s : Bool) (p : Mass I) (f : I → ℝ) :
   congr 1; funext j; simp
 
 /-- The vacuum-row Schur inequality on every fiber of either word decomposition. -/
-theorem scalar_schur_bound (p : Mass I) (s : Bool) (k : I → ℝ) (hk : ∀ j, 0<k j)
-    (M : ℝ) (hm : 0<M) (mean : ∑ j, p.val j / k j = M) :
+theorem scalar_schur_bound (p : Mass I) (s : Bool) (k : I → ℝ) (hk : ∀ j, 0 < k j)
+    (M : ℝ) (hm : 0 < M) (mean : ∑ j, p.val j / k j = M) :
     M⁻¹ • headProjection (I:=I) s ≤ colorOperator (fun _ : Bool => p) s (fun j => (k j:ℂ)) := by
   let C (f : I → ℝ) := colorOperator (fun _ : Bool => p) s (fun j => (f j:ℂ))
   let E := headProjection (I:=I) s
@@ -142,14 +153,14 @@ theorem scalar_schur_bound (p : Mass I) (s : Bool) (k : I → ℝ) (hk : ∀ j, 
   have factor : star Y * Y = C k - a • E := by
     dsimp only [Y]
     rw [star_sub, star_smul, StarMul.star_mul, sl, sn, se, sa]
-    simp only [sub_mul, mul_sub, mul_smul_comm, smul_mul_assoc, smul_smul]
+    simp only [sub_mul, mul_sub, mul_smul_comm, smul_mul_assoc]
     rw [← mul_assoc L N E, LN, one_mul, mul_assoc E N L, NL, mul_one]
     rw [show E*N*(N*E)=E*(N*N)*E by noncomm_ring,ENNE,smul_smul]
     have aa : a*(M:ℂ)=1 := inv_mul_cancel₀ (by exact_mod_cast hm.ne')
     rw [aa, one_smul, sub_self, smul_zero, sub_zero, LL]
   rw [← sub_nonneg]
   change 0 ≤ C k - M⁻¹ • E
-  have sm : M⁻¹ • E = a • E := by dsimp [a]; rw [← Complex.ofReal_inv, Complex.coe_smul]
+  have sm : M⁻¹ • E = a • E := by dsimp [a]; rw [← Complex.ofReal_inv, op_ofReal_smul]
   rw [sm, ← factor]
   exact star_mul_self_nonneg Y
 
@@ -175,13 +186,13 @@ private theorem heads_cover :
   simpa only [sa,sqA] using star_mul_self_nonneg A
 
 /-- The mean of the finite scalar marginal resolvent. -/
-def scalarCauchy (p : Mass I) (d : I → ℝ) (v : ℝ) := ∑ j, p.val j / (v-d j)
+@[expose] def scalarCauchy (p : Mass I) (d : I → ℝ) (v : ℝ) := ∑ j, p.val j / (v-d j)
 
 /-- The scalar parameter of the sum of two equal marginals. -/
-def scalarShift (p : Mass I) (d : I → ℝ) (v : ℝ) := 2*v - (scalarCauchy p d v)⁻¹
+@[expose] def scalarShift (p : Mass I) (d : I → ℝ) (v : ℝ) := 2*v - (scalarCauchy p d v)⁻¹
 
 /-- Sum of the two copies of the given finite scalar color observable. -/
-def scalarFreeSum (p : Mass I) (d : I → ℝ) : Operator (Word (fun _ : Bool => I)) :=
+@[expose] def scalarFreeSum (p : Mass I) (d : I → ℝ) : Operator (Word (fun _ : Bool => I)) :=
   colorOperator (fun _ : Bool => p) false (fun j => (d j:ℂ)) +
   colorOperator (fun _ : Bool => p) true (fun j => (d j:ℂ))
 
@@ -192,17 +203,17 @@ private theorem color_const_sub (p : Mass I) (s : Bool) (d : I → ℝ) (v : ℝ
   have hd : diagonal (fun j => ((v-d j : ℝ):ℂ)) =
       (v:ℂ) • (1 : Matrix I I ℂ) - diagonal (fun j => (d j:ℂ)) := by
     ext i j
-    by_cases h : i=j <;> simp [Matrix.diagonal_apply, Matrix.one_apply, h]
+    by_cases h : i=j <;> simp [h]
   have hm : colorMatrix p (fun j => ((v-d j : ℝ):ℂ)) =
        (v:ℂ) • (1 : Matrix I I ℂ) - colorMatrix p (fun j => (d j:ℂ)) := by
-    unfold colorMatrix; rw [hd]; simp [Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_smul,
-        Matrix.smul_mul,colorRotation_sq]
+    unfold colorMatrix; rw [hd]; simp [Matrix.mul_sub,Matrix.sub_mul,
+        colorRotation_sq]
   unfold colorOperator
-  rw [hm, ← block_one (splitWord (G:=fun _ : Bool => I) s), ← Complex.coe_smul v]
+  rw [hm, ← block_one (splitWord (G:=fun _ : Bool => I) s), ← op_ofReal_smul v]
   simp [block,sub_smul,smul_smul,Finset.sum_sub_distrib,Finset.smul_sum]
 
 omit [DecidableEq I] [Monoid I] in
-theorem scalarCauchy_pos (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j<v) :
+theorem scalarCauchy_pos (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j < v) :
     0<scalarCauchy p d v := by
   have exists_pos : ∃ i, 0 < p.val i := by
     by_contra! hu
@@ -213,21 +224,15 @@ theorem scalarCauchy_pos (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j
   exact Finset.sum_pos' (fun j _ => div_nonneg (p.property.1 j) (sub_pos.mpr (hv j)).le)
     ⟨i,Finset.mem_univ _,div_pos hi' (sub_pos.mpr (hv i))⟩
 
+open scoped ComplexOrder in
 private theorem op_real_smul_mono {W : Type*} {A B : Operator W} {r : ℝ}
-    (hr : 0≤r) (hab : A≤B) : r • A ≤ r • B := by
-  rw [ContinuousLinearMap.le_def, ← smul_sub]
-  rw [ContinuousLinearMap.le_def] at hab
-  constructor
-  · change star (r • (B-A)) = _
-    rw [star_smul,hab.1.star_eq]; simp
-  · intro x
-    change 0 ≤ (inner ℂ (r • ((B-A) x)) x).re
-    rw [← Complex.coe_smul,inner_smul_left]
-    simpa using mul_nonneg hr (hab.inner_nonneg_left x)
+    (hr : 0 ≤ r) (hab : A ≤ B) : r • A ≤ r • B := by
+  simpa only [op_ofReal_smul] using
+    smul_le_smul_of_nonneg_left hab (Complex.zero_le_real.mpr hr)
 
 /-- Any exterior marginal parameter gives an upper spectral bound in the
 actual reduced-word operator representation. -/
-theorem scalar_free_upper (p : Mass I) (d : I → ℝ) (v : ℝ) (hv : ∀ j, d j<v) :
+theorem scalar_free_upper (p : Mass I) (d : I → ℝ) (v : ℝ) (hv : ∀ j, d j < v) :
     scalarFreeSum p d ≤ scalarShift p d v • (1 : Operator (Word (fun _ : Bool => I))) := by
   let M := scalarCauchy p d v
   have hm := scalarCauchy_pos p d hv
@@ -248,28 +253,30 @@ theorem scalar_free_upper (p : Mass I) (d : I → ℝ) (v : ℝ) (hv : ∀ j, d 
               from by convert bound using 1; abel)
     simpa [add_comm] using hh)
 
+omit [DecidableEq I] [Monoid I] in
 /-- The two-marginal branch is increasing precisely when the centered
 second resolvent moment is smaller than the square of its mean. -/
-theorem scalarShift_deriv (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j<v) :
+theorem scalarShift_deriv (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j < v) :
     HasDerivAt (scalarShift p d)
       (2 - (∑ j, p.val j/(v-d j)^2) / (scalarCauchy p d v)^2) v := by
   have deriv (j : I) :
       HasDerivAt (fun y => p.val j/(y-d j)) (- (p.val j/(v-d j)^2)) v := by
-    convert (hasDerivAt_const v (p.val j)).div ((hasDerivAt_id v).sub_const (d j))
-      (sub_pos.mpr (hv j)).ne' using 1; simp [id_eq, neg_div]
-  have sumD := HasDerivAt.sum (u:=Finset.univ) (fun j _ => deriv j)
+    simpa [id_eq, neg_div] using
+      (hasDerivAt_const v (p.val j)).fun_div ((hasDerivAt_id v).sub_const (d j))
+        (sub_pos.mpr (hv j)).ne'
+  have sumD := HasDerivAt.fun_sum (u:=Finset.univ) (fun j _ => deriv j)
   have m : HasDerivAt (scalarCauchy p d) (-∑ j, p.val j/(v-d j)^2) v := by
-    simpa [scalarCauchy,Finset.sum_neg_distrib] using sumD
+    simpa [scalarCauchy,Finset.sum_neg_distrib] using! sumD
   have invD := m.inv (scalarCauchy_pos p d hv).ne'
-  convert ((hasDerivAt_id v).const_mul 2).sub invD using 1; simp [scalarShift]
+  simpa [scalarShift] using! ((hasDerivAt_id v).const_mul 2).fun_sub invD
 
 open Filter Set
 open scoped Topology
 
 /-- A stable exterior parameter gives an open spectral gap with an explicit
 positive lower scalar bound on the actual pencil. -/
-theorem scalar_free_gap (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j<v)
-    (stable : ∑ j, p.val j/(v-d j)^2 < 2*(scalarCauchy p d v)^2) :
+theorem scalar_free_gap (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j < v)
+    (stable : ∑ j, p.val j / (v - d j) ^ 2 < 2 * (scalarCauchy p d v) ^ 2) :
     ∃ ε : ℝ, 0<ε ∧
       ε • (1 : Operator (Word (fun _ : Bool => I))) ≤
         scalarShift p d v • (1 : Operator (Word (fun _ : Bool => I))) - scalarFreeSum p d := by
@@ -293,8 +300,8 @@ theorem scalar_free_gap (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j<
 
 /-- In particular the exterior real shift belongs to the resolvent set of
 the actual two-factor reduced product. -/
-theorem scalar_free_isUnit (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j<v)
-    (stable : ∑ j, p.val j/(v-d j)^2 < 2*(scalarCauchy p d v)^2) :
+theorem scalar_free_isUnit (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d j < v)
+    (stable : ∑ j, p.val j / (v - d j) ^ 2 < 2 * (scalarCauchy p d v) ^ 2) :
     IsUnit (algebraMap ℂ _ ((scalarShift p d v : ℝ):ℂ) - scalarFreeSum p d) := by
   obtain ⟨ε,hε,bound⟩ := scalar_free_gap p d hv stable
   have one : (0 : Operator (Word (fun _ : Bool => I))) ≤ 1 := zero_le_one
@@ -303,8 +310,8 @@ theorem scalar_free_isUnit (p : Mass I) (d : I → ℝ) {v : ℝ} (hv : ∀ j, d
   have un : IsUnit (ε • (1 : Operator (Word (fun _ : Bool => I)))) := by
     rw [← Algebra.algebraMap_eq_smul_one]
     exact (isUnit_iff_ne_zero.mpr hε.ne').map _
-  rw [Algebra.algebraMap_eq_smul_one,Complex.coe_smul]
-  exact CStarAlgebra.isUnit_of_le un hεpos bound
+  rw [Algebra.algebraMap_eq_smul_one,op_ofReal_smul]
+  exact CStarAlgebra.isUnit_of_le _ bound ⟨hεpos, un⟩
 
 end FourierFreeModel
 

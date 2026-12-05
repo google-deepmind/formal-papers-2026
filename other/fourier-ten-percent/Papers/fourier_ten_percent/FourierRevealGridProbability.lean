@@ -26,18 +26,21 @@ public noncomputable section
 
 namespace FourierRevealGridProbability
 open Finset RandomColorOpenPath RandomColorVariance FourierMatrixConcentrationHistory
-open scoped Classical
 variable {I Ω Γ : Type*} [Fintype I] [Fintype Ω] [Fintype Γ]
 
-def flag (p : Prop) : ℝ := if p then 1 else 0
+open Classical in
+/-- Real-valued indicator of a proposition. -/
+@[expose] def flag (p : Prop) : ℝ := if p then 1 else 0
 
-def prob (P : Law I Ω) (test : (I → Ω) → Prop) : ℝ :=
+open Classical in
+/-- Probability of an event under the independent product of the site laws. -/
+@[expose] def prob (P : Law I Ω) (test : (I → Ω) → Prop) : ℝ :=
   ∑ σ,mass P σ * flag (test σ)
 
 theorem prob_nonneg (P : Law I Ω) (test : (I → Ω) → Prop) : 0≤prob P test :=
   sum_nonneg fun σ _ => mul_nonneg (mass_nonneg P σ) (by by_cases h : test σ <;> simp [h,flag])
 
-theorem prob_mono (P : Law I Ω) {p q : (I → Ω) → Prop} (h : ∀ σ,p σ → q σ) :
+theorem prob_mono (P : Law I Ω) {p q : (I → Ω) → Prop} (h : ∀ σ, p σ → q σ) :
     prob P p ≤ prob P q := by
   apply sum_le_sum
   intro σ _
@@ -68,7 +71,7 @@ theorem prob_exists {K : Type*} [Fintype K] (P : Law I Ω) (test : K → (I → 
     obtain ⟨k,hk⟩ := h
     exact (show 1=flag (test k σ) by simp [flag,hk]).trans_le
       (single_le_sum (fun j _ => hn j) (mem_univ k))
-  · simpa [flag,h] using (sum_nonneg (fun k _ => hn k))
+  · simp [flag,h]
 
 /-- Probability of any event of an observed tuple, not just a single atom. -/
 theorem prob_image (P : Law I Ω) (f : I → Ω → Γ) (test : (I → Γ) → Prop) :
@@ -80,33 +83,40 @@ theorem prob_image (P : Law I Ω) (f : I → Ω → Γ) (test : (I → Γ) → P
   intro σ _
   simp
 
-def gate {J : ℕ} (r : I → Option (Fin (J+1) × Ω)) (i : I) (x : Option Ω) : Option Ω :=
+/-- Keep the fresh sample at a site exactly when the old record is empty. -/
+@[expose] def gate {J : ℕ} (r : I → Option (Fin (J + 1) × Ω)) (i : I) (x : Option Ω) : Option Ω :=
   if (r i).isNone then x else none
 
-private theorem law_ext (P Q : Law I Ω) (h : ∀ i x,P.p i x=Q.p i x) : P=Q := by
+omit [Fintype I] in
+private theorem law_ext (P Q : Law I Ω) (h : ∀ i x, P.p i x = Q.p i x) : P = Q := by
   cases P; cases Q
   congr 1
   exact funext (fun i => funext (h i))
 
+omit [Fintype I] in
 /-- A draw at every site followed by zeroing ineligible sites produces the exact
 conditional law of the fresh clock batch. -/
-theorem gate_law (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J : ℕ}
-    (r : I → Option (Fin (J+1) × Ω)) :
+theorem gate_law (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J : ℕ}
+    (r : I → Option (Fin (J + 1) × Ω)) :
     imageLaw (maskedLaw P lo hi) (gate r) = nextLaw P lo hi r := by
+  classical
   apply law_ext
   intro i x
   cases er : r i <;> cases x <;> simp [imageLaw,gate,er,nextLaw,Fintype.sum_option,
     maskedLaw,←mul_sum,P.total]
 
-theorem labels_law (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : ℕ) :
+omit [Fintype I] in
+theorem labels_law (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) (J : ℕ) :
     imageLaw (clockLaw P lo hi J) (fun _ z => z.2) = P := by
+  classical
   apply law_ext
   intro i x
   simp [imageLaw,clockLaw,Fintype.sum_prod_type,←sum_mul,clock_total]
 
-theorem missing_bound (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : ℕ) :
+theorem missing_bound (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) (J : ℕ) :
     prob (clockLaw P lo hi J) (fun τ => ∃ i, J ≤ (τ i).1.val) ≤
       (Fintype.card I:ℝ)*(1-θ)^J := by
+  classical
   have h := missing_site_bound P lo hi (J:=J) (j:=J) le_rfl
   calc
     _ = ∑ τ : I → Fin (J+1) × Ω, if ∃ i,observed J (τ i)=none
@@ -121,16 +131,17 @@ theorem missing_bound (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J :
 /-- One bad-stage event on the common sample space. The local estimate is
 needed only for good old records, and its conditional probability is supplied
 under an ordinary fresh masked product law before erasing ineligible sites. -/
-theorem stage_failure (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J : ℕ} (j : Fin J)
-    (oldBad : (I → Option (Fin (J+1) × Ω)) → Prop)
-    (freshBad : (I → Option (Fin (J+1) × Ω)) → (I → Option Ω) → Prop)
-    {δ η : ℝ} (hη : 0≤η)
+theorem stage_failure (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) {J : ℕ} (j : Fin J)
+    (oldBad : (I → Option (Fin (J + 1) × Ω)) → Prop)
+    (freshBad : (I → Option (Fin (J + 1) × Ω)) → (I → Option Ω) → Prop)
+    {δ η : ℝ} (hη : 0 ≤ η)
     (oldBound : prob (imageLaw (clockLaw P lo hi J) (fun _ => record j.val)) oldBad ≤ δ)
     (freshBound : ∀ r, ¬oldBad r → prob (maskedLaw P lo hi)
       (fun x => freshBad r (fun i => gate r i (x i))) ≤ η) :
     prob (clockLaw P lo hi J) (fun τ =>
       oldBad (fun i => record j.val (τ i)) ∨
       freshBad (fun i => record j.val (τ i)) (fun i => newTuple j.val (τ i))) ≤ δ+η := by
+  classical
   let R := imageLaw (clockLaw P lo hi J) (fun _ => record j.val)
   have step (r : I → Option (Fin (J+1) × Ω)) :
       (∑ x,mass (nextLaw P lo hi r) x * flag (oldBad r ∨ freshBad r x)) ≤ flag (oldBad r)+η := by
@@ -138,22 +149,23 @@ theorem stage_failure (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) {J :
     · simpa [h,flag,mass_one] using (show 1 ≤ 1+η by linarith)
     · have bound := freshBound r h
       rw [prob_image (maskedLaw P lo hi) (gate r) (freshBad r),gate_law] at bound
-      simpa only [h,false_or,flag,if_false,zero_add] using bound
+      simpa only [prob,h,false_or,flag,ite_false,zero_add] using bound
   have one := integrate_transition P lo hi j.isLt
     (fun r x => flag (oldBad r ∨ freshBad r x)) (fun r => flag (oldBad r)+η) step
   refine one.trans ?_
   change (∑ r,mass R r*(flag (oldBad r)+η)) ≤ δ+η
   simp only [mul_add,sum_add_distrib,←sum_mul,mass_one,one_mul]
-  exact add_le_add_right oldBound η
+  exact add_le_add oldBound le_rfl
 
 /-- Any deterministic conclusion valid after full exposure and successful
 old/fresh tests on the two grids obeys a quantitative failure bound under the
 original tuple law. -/
-theorem grid_failure (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : ℕ)
-    (oldBad : Fin J × Bool → (I → Option (Fin (J+1) × Ω)) → Prop)
-    (freshBad : Fin J × Bool → (I → Option (Fin (J+1) × Ω)) → (I → Option Ω) → Prop)
-    (δ η : Fin J × Bool → ℝ) (hη : ∀ k,0≤η k)
-    (oldBound : ∀ k,prob (imageLaw (clockLaw P lo hi J) (fun _ => record k.1.val)) (oldBad k) ≤ δ k)
+theorem grid_failure (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) (J : ℕ)
+    (oldBad : Fin J × Bool → (I → Option (Fin (J + 1) × Ω)) → Prop)
+    (freshBad : Fin J × Bool → (I → Option (Fin (J + 1) × Ω)) → (I → Option Ω) → Prop)
+    (δ η : Fin J × Bool → ℝ) (hη : ∀ k, 0 ≤ η k)
+    (oldBound : ∀ k,
+      prob (imageLaw (clockLaw P lo hi J) (fun _ => record k.1.val)) (oldBad k) ≤ δ k)
     (freshBound : ∀ k r, ¬oldBad k r → prob (maskedLaw P lo hi)
       (fun x => freshBad k r (fun i => gate r i (x i))) ≤ η k)
     (result : (I → Ω) → Prop)
@@ -162,6 +174,7 @@ theorem grid_failure (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) (J : 
         freshBad k (fun i => record k.1.val (τ i)) (fun i => newTuple k.1.val (τ i)))) →
       result (fun i => (τ i).2)) :
     prob P (fun σ => ¬result σ) ≤ (Fintype.card I:ℝ)*(1-θ)^J + ∑ k,(δ k+η k) := by
+  classical
   let Q := clockLaw P lo hi J
   let missed (τ : I → Fin (J+1) × Ω) := ∃ i,J ≤ (τ i).1.val
   let bad (k : Fin J × Bool) (τ : I → Fin (J+1) × Ω) :=

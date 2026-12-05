@@ -86,7 +86,7 @@ theorem spectral_order_compress {A : Matrix I I ℂ} (h : A.IsHermitian)
   exact (pos.mul_mul_conjTranspose_same U).conjTranspose_mul_mul_same E
 
 /-- The indicator of the closed spectral window centered at zero. -/
-def windowValue (a x : ℝ) : ℝ := if |x| ≤ a then 1 else 0
+@[expose] def windowValue (a x : ℝ) : ℝ := if |x| ≤ a then 1 else 0
 
 theorem window_idempotent {A : Matrix I I ℂ} (h : A.IsHermitian) (a : ℝ) :
     spectral h (windowValue a) * spectral h (windowValue a) = spectral h (windowValue a) := by

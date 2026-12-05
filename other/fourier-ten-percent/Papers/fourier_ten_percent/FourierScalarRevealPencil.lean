@@ -30,17 +30,18 @@ public noncomputable section
 namespace FourierScalarRevealPencil
 open Matrix Finset RandomHermitianBorder RandomHermitianGap RandomColorBarrier
   FourierMatrixConcentrationHistory RandomDenseCompression
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
-def atom (b : Bool) : ℝ := if b then 1 else 0
+/-- The real value of a Boolean Bernoulli outcome. -/
+@[expose] def atom (b : Bool) : ℝ := if b then 1 else 0
 
 /-- At stage j, only clocks strictly before j have exposed their permanent bit. -/
-def values (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) (i : I) : ℝ :=
+@[expose] def values (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) (i : I) : ℝ :=
   (observed j (τ i)).elim (e s) atom
 
 /-- Both bases use the same bit and the same effective value at every site. -/
-def pencil (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) :=
+@[expose] def pencil (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) :=
   let D := realDiag (values τ e j s)
   shift (D + Uᴴ * D * U) (-s)
 
@@ -49,13 +50,13 @@ theorem diag_herm (f : I → ℝ) : (realDiag f).IsHermitian := by
   unfold IsHermitian realDiag
   simp [diagonal_conjTranspose]
 
-theorem pencil_hermitian (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+theorem pencil_hermitian (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (e : ℝ → ℝ) (j : ℕ) (s : ℝ) : (pencil U τ e j s).IsHermitian :=
   shift_hermitian ((diag_herm _).add (isHermitian_conjTranspose_mul_mul _ (diag_herm _))) _
 
 /-- The explicit spectral shift supplies unit slope even when some sites still
 carry a nonconstant effective color. -/
-theorem pencil_slope (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+theorem pencil_slope (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (e : ℝ → ℝ) (j : ℕ) {S : Set ℝ} (he : AntitoneOn e S) :
     UnitSlopeOn S (pencil U τ e j) := by
   intro u v hu hv huv
@@ -80,40 +81,39 @@ theorem pencil_slope (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
 
 /-- Effective initialization is a scalar matrix for every unitary second basis. -/
 theorem initial_eq {U : Matrix I I ℂ} (hU : U ∈ unitary (Matrix I I ℂ))
-    (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (s : ℝ) :
+    (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (s : ℝ) :
     pencil U τ e 0 s = realDiag (fun _ : I => 2*e s-s) := by
   have D : realDiag (values τ e 0 s) = (e s:ℂ) • (1:Matrix I I ℂ) := by
     ext i k
-    by_cases eq : i=k <;> simp [realDiag,values,observed,Option.elim,diagonal_apply,
-        Matrix.one_apply,eq]
+    by_cases eq : i=k <;> simp [realDiag,values,observed, Option.elim, eq]
   have uu : Uᴴ*U=1 := Unitary.star_mul_self_of_mem hU
   simp only [pencil,D,Matrix.mul_smul,Matrix.smul_mul,Matrix.mul_one,uu,shift]
   ext i k
-  by_cases eq : i=k <;> simp [realDiag,diagonal_apply,Matrix.one_apply,eq]
+  by_cases eq : i=k <;> simp [realDiag, eq]
   ring
 
 theorem scalar_npos (r : ℝ) (hr : r ≤ 0) (h : (realDiag (fun _ : I => r)).IsHermitian) :
     npos h = 0 := by
   rw [npos_of_diagonal h (fun _ : I => r) (Congruent.refl _)]
-  letI : IsEmpty (PosLabels (fun _ : I => r)) := ⟨fun i => (not_lt_of_ge hr) i.2⟩
+  let : IsEmpty (PosLabels (fun _ : I => r)) := ⟨fun i => (not_lt_of_ge hr) i.2⟩
   exact Fintype.card_of_isEmpty
 
 theorem initial_npos {U : Matrix I I ℂ} (hU : U ∈ unitary (Matrix I I ℂ))
-    (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (s : ℝ) (initial : 2*e s ≤ s) :
+    (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (s : ℝ) (initial : 2 * e s ≤ s) :
     npos (pencil_hermitian U τ e 0 s) = 0 := by
   have congruent : Congruent (realDiag (fun _ : I => 2*e s-s)) (pencil U τ e 0 s) := by
     rw [initial_eq hU τ e s]
     exact Congruent.refl _
   rw [npos_of_diagonal _ _ congruent]
-  letI : IsEmpty (PosLabels (fun _ : I => 2*e s-s)) :=
+  let : IsEmpty (PosLabels (fun _ : I => 2*e s-s)) :=
     ⟨fun i => (not_lt_of_ge (sub_nonpos.mpr initial)) i.2⟩
   exact Fintype.card_of_isEmpty
 
 /-- The coordinate selector defined by the permanent bits, including sites
 not yet exposed at an intermediate stage. -/
-def selector (τ : I → Fin (J+1) × Bool) : Finset I := univ.filter (fun i => (τ i).2)
+@[expose] def selector (τ : I → Fin (J + 1) × Bool) : Finset I := univ.filter (fun i => (τ i).2)
 
-theorem final_eq (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (s : ℝ)
+theorem final_eq (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (s : ℝ)
     (complete : ∀ i, (τ i).1.val < J) :
     pencil U τ e J s = shift (coordP (selector τ) + Uᴴ * coordP (selector τ) * U) (-s) := by
   have D : realDiag (values τ e J s) = coordP (selector τ) := by
@@ -122,14 +122,14 @@ theorem final_eq (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ �
     · subst k
       cases hi : (τ i).2 <;>
         simp [realDiag,values,observed,complete,Option.elim,atom,coordP_apply,selector,hi]
-    · simp [realDiag,diagonal_apply,eq,coordP_apply]
+    · simp [realDiag, eq,coordP_apply]
   simp [pencil,D]
 
 /-- This is the actual signed update at the sites whose clocks ring at j. -/
-def increment (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) : Matrix I I ℂ :=
+def increment (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) : Matrix I I ℂ :=
   realDiag (fun i => (newTuple j (τ i)).elim 0 (fun b => atom b - e s))
 
-theorem pencil_step (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) :
+theorem pencil_step (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) :
     pencil U τ e (j+1) s = pencil U τ e j s + increment τ e j s + Uᴴ*increment τ e j s*U := by
   have d : realDiag (values τ e (j+1) s) = realDiag (values τ e j s) + increment τ e j s := by
     unfold increment realDiag
@@ -140,12 +140,12 @@ theorem pencil_step (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ
     · simp [values,observed,newTuple,old, show (τ i).1.val < j+1 by omega,
         show (τ i).1.val ≠ j by omega,Option.elim]
     · by_cases cur : (τ i).1.val = j
-      · simp [values,observed,newTuple,old,cur,Option.elim]
+      · simp [values,observed,newTuple,cur,Option.elim]
       · simp [values,observed,newTuple,old,cur,show ¬ (τ i).1.val < j+1 by omega,Option.elim]
   simp only [pencil,d,Matrix.mul_add,Matrix.add_mul,shift]
   abel
 
-theorem empty_batch (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ)
+theorem empty_batch (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ)
     (none : ∀ i, (τ i).1.val ≠ j) (s : ℝ) : pencil U τ e (j+1) s = pencil U τ e j s := by
   rw [pencil_step]
   have empty : increment τ e j s = 0 := by
@@ -155,9 +155,9 @@ theorem empty_batch (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (e : ℝ
 open FourierBinaryBranch
 
 /-- The effective color on the upper regular branch, in the original spectral-shift variable. -/
-def upperEffective (ρ s : ℝ) := effective ρ (parameter ρ s)
+@[expose] def upperEffective (ρ s : ℝ) := effective ρ (parameter ρ s)
 
-theorem upperEffective_antitone {ρ : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2) :
+theorem upperEffective_antitone {ρ : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) :
     AntitoneOn (upperEffective ρ) (Set.Ioi (1+edge ρ)) := by
   intro u hu v hv huv
   change 1 + edge ρ < u at hu
@@ -170,10 +170,10 @@ theorem upperEffective_antitone {ρ : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2) :
     (pow_le_pow_left₀ hlow (by linarith : u-1 ≤ v-1) 2) (4*variance ρ))
   have hp : parameter ρ u ≤ parameter ρ v := by unfold parameter; linarith
   have hpu : 0 < parameter ρ u := (Real.sqrt_nonneg _).trans_lt (parameter_correct hρ half hu).1
-  exact add_le_add_left (div_le_div_of_nonneg_left hvar hpu hp) _
+  exact add_le_add le_rfl (div_le_div_of_nonneg_left hvar hpu hp)
 
-theorem upperEffective_initial {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2)
-    (hs : 1+edge ρ < s) : 2*upperEffective ρ s < s := by
+theorem upperEffective_initial {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hs : 1 + edge ρ < s) : 2*upperEffective ρ s < s := by
   obtain ⟨ht,hz⟩ := parameter_correct hρ half hs
   obtain ⟨_,hp,hV,hE,_⟩ := regular_parameters hρ half ht
   have hM := inv_pos.mpr hp
@@ -181,7 +181,7 @@ theorem upperEffective_initial {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2)
   linarith
 
 /-- Both the genuine and effective scalar Schur reference counts vanish above the edge. -/
-theorem upper_atom_correction {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2) (hs : 1+edge ρ < s)
+theorem upper_atom_correction {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (hs : 1 + edge ρ < s)
     (b : Bool) :
     let v := V ρ (parameter ρ s)
     let m := cauchy ρ v
@@ -196,17 +196,19 @@ theorem upper_atom_correction {ρ s : ℝ} (hρ : 0 < ρ) (half : ρ < 1/2) (hs 
   simp
 
 /-- Indices that actually arrive in the batch, with no inactive columns. -/
-abbrev Batch (τ : I → Fin (J+1) × Bool) (j : ℕ) := {i : I // (τ i).1.val = j}
+abbrev Batch (τ : I → Fin (J + 1) × Bool) (j : ℕ) := {i : I // (τ i).1.val = j}
 
-def siteDelta (τ : I → Fin (J+1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) (i : Batch τ j) : ℝ :=
+/-- The difference between the revealed value at a site and its effective value. -/
+@[expose]
+def siteDelta (τ : I → Fin (J + 1) × Bool) (e : ℝ → ℝ) (j : ℕ) (s : ℝ) (i : Batch τ j) : ℝ :=
   atom (τ i.val).2 - e s
 
 /-- The two columns for each new site are the coordinate and U-adjoint images. -/
-def siteFrame (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (j : ℕ) :
+@[expose] def siteFrame (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (j : ℕ) :
     Matrix I (Bool × Batch τ j) ℂ :=
   fun k a => if a.1 then Uᴴ k a.2.val else (1:Matrix I I ℂ) k a.2.val
 
-private theorem restricted_diagonal_sum (B : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+private theorem restricted_diagonal_sum (B : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (e : ℝ → ℝ) (j : ℕ) (s : ℝ) (k l : I) :
     (B * increment τ e j s * Bᴴ) k l =
     ∑ i : Batch τ j, B k i.val * (siteDelta τ e j s i : ℂ) * star (B l i.val) := by
@@ -220,7 +222,7 @@ private theorem restricted_diagonal_sum (B : Matrix I I ℂ) (τ : I → Fin (J+
   by_cases hi : (τ i).1.val = j <;> simp [hi,newTuple,Option.elim]
 
 /-- The exact signed step matrix in the two-column frame of the sites that arrive. -/
-theorem pencil_step_frame (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+theorem pencil_step_frame (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (e : ℝ → ℝ) (j : ℕ) (s : ℝ) :
     pencil U τ e (j+1) s - pencil U τ e j s =
       siteFrame U τ j * blockDiagonal (fun i =>
@@ -233,7 +235,7 @@ theorem pencil_step_frame (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
     apply congrArg blockDiagonal
     funext i
     ext b c
-    by_cases eq : b=c <;> simp [diagonal_apply,Matrix.one_apply,eq]
+    by_cases eq : b=c <;> simp [eq]
   rw [pencil_step]
   change _ = siteFrame U τ j * blockDiagonal (fun i => d i • (1 : Matrix Bool Bool ℂ)) * _
   rw [blocks]
@@ -247,7 +249,7 @@ theorem pencil_step_frame (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
   dsimp only [M]
   rw [restricted_diagonal_sum,restricted_diagonal_sum,Matrix.mul_apply]
   simp only [mul_diagonal,conjTranspose_apply,Fintype.sum_prod_type,Fintype.sum_bool,
-    siteFrame,Bool.false_eq_true,if_false,if_true,d]
+    siteFrame,Bool.false_eq_true,ite_false,ite_true,d]
   abel
 
 end FourierScalarRevealPencil

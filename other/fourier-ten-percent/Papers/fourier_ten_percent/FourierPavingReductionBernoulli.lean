@@ -29,7 +29,7 @@ namespace FourierPavingReductionBernoulli
 open Matrix Finset RandomColorOpenPath RandomHermitianGap
   FourierMatrixConcentrationSites FourierMatrixConcentrationColumns
   FourierPavingReduction FourierPavingReductionEvents
-open scoped Classical ComplexOrder ComplexConjugate Matrix Matrix.Norms.L2Operator
+open scoped ComplexOrder ComplexConjugate Matrix Matrix.Norms.L2Operator
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
@@ -51,7 +51,7 @@ theorem column_leverage (A : Matrix I I ℂ) (x : I → Bool) (j : I) :
     apply sum_congr rfl
     intro i _
     cases h : x i <;> simp [column, h, Complex.sq_norm, Complex.normSq_eq_conj_mul_self]
-  have pos : 0 ≤ c := sum_nonneg fun i _ => by cases h : x i <;> simp [sq_nonneg]
+  have pos : 0 ≤ c := sum_nonneg fun i _ => by cases h : x i <;> simp
   rw [form, norm_smul]
   simp [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg pos, c]
 
@@ -89,7 +89,7 @@ private theorem total_capture (A : Matrix I I ℂ) (x : I → Bool) {K : ℝ} (h
 theorem conditional_tail (A : Matrix I I ℂ) (x : I → Bool) {κ K θ u t : ℝ}
     (hκ : 0 ≤ κ) (hK : ‖A‖ ≤ K) (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
     (good : ∀ j, columnEnergy A x j ≤ κ)
-    (hu : 0 ≤ u) (ht : 0 < t) (threshold : θ*K^2 + t ≤ u^2)
+    (hu : 0 ≤ u) (ht : 0 < t) (threshold : θ * K ^ 2 + t ≤ u ^ 2)
     (p : ℕ) (hp : 0 < p) :
     mean (selectorLaw I hθ hθ') (fun y => tail u ‖restrict A x y‖) ≤
       (Fintype.card I : ℝ) * (2*p*(4*κ*K^2))^p / t^(2*p) := by
@@ -120,7 +120,7 @@ estimates are proved for this finite probability law. -/
 theorem principal_paving (A : Matrix I I ℂ) (hdiag : ∀ i, A i i = 0)
     {μ K θ u s t : ℝ} (entries : ∀ i j, ‖A i j‖ ≤ μ) (hK : ‖A‖ ≤ K)
     (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (hu : 0 < u) (hs : 0 < s) (ht : 0 < t)
-    (threshold : θ*K^2 + t ≤ (u/8)^2) (p : ℕ) (hp : 0 < p) :
+    (threshold : θ * K ^ 2 + t ≤ (u / 8) ^ 2) (p : ℕ) (hp : 0 < p) :
     mean (selectorLaw I hθ hθ') (fun x => tail u ‖restrict A x x‖) ≤
       8 * ‖A‖ * ((Fintype.card I : ℝ) * (2*p*(4*(θ*K^2+s)*K^2))^p / t^(2*p) +
       (Fintype.card I : ℝ) * ((2*p*(4*μ^2*K^2))^p / s^(2*p))) / u := by
