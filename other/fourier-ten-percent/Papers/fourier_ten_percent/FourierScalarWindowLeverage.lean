@@ -13,6 +13,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.FourierScalarOldGeometry
+import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 
@@ -26,7 +27,7 @@ public noncomputable section
 namespace FourierScalarWindowLeverage
 open Matrix Finset RandomColorSpectralWindow RandomHermitianBorder RandomColorVariance
   FourierScalarObservedFrame FourierScalarWindowChart FourierScalarOldGeometry
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {H I : Type*} [Fintype H] [DecidableEq H] [Fintype I] [DecidableEq I] {J : ℕ}
 
 theorem norm_le_trace {M : Matrix H H ℂ} (h : M.PosSemidef) : ‖M‖ ≤ M.trace.re := by
@@ -59,8 +60,8 @@ theorem cutoff_pos {A : Matrix I I ℂ} (h : A.IsHermitian) {K g : ℝ}
 
 /-- The only tested entries are the two genuine scalar basis diagonals at site i. -/
 theorem site_leverage_diagonal {A : Matrix I I ℂ} (h : A.IsHermitian)
-    (U : Matrix I I ℂ) (r : Record I J) {g K ε : ℝ} (hg : 0 ≤ g) (hgK : g<K)
-    (hK : ∀ j,|h.eigenvalues j|≤K) (hε : 0 ≤ ε) (k : ℕ) (i : I)
+    (U : Matrix I I ℂ) (r : Record I J) {g K ε : ℝ} (hg : 0 ≤ g) (hgK : g < K)
+    (hK : ∀ j, |h.eigenvalues j| ≤ K) (hε : 0 ≤ ε) (k : ℕ) (i : I)
     (diag : ∀ b : Bool, (((atSite (eligible U r) i)ᴴ*(spectral h (cutoff K g))^k*
       atSite (eligible U r) i) b b).re ≤ ε) :
     ‖(atSite (F h g (eligible U r)) i)ᴴ * atSite (F h g (eligible U r)) i‖ ≤ 2*ε := by

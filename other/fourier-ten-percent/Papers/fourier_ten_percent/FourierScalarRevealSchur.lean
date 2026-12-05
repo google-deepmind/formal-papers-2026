@@ -41,7 +41,7 @@ private theorem scalar_diagonal (a : ℝ) : scalarBlock a = realDiag (fun _ : Bo
   by_cases h : i=j <;> simp [scalarBlock, realDiag, h]
 
 /-- The inverse data for a nonzero scalar block. -/
-@[instance_reducible] def scalar_invertible (a : ℝ) (ha : a ≠ 0) : Invertible (scalarBlock a) where
+@[instance_reducible] def scalarInvertible (a : ℝ) (ha : a ≠ 0) : Invertible (scalarBlock a) where
   invOf := scalarBlock a⁻¹
   invOf_mul_self := by
     rw [scalar_diagonal,scalar_diagonal]
@@ -53,7 +53,7 @@ private theorem scalar_diagonal (a : ℝ) : scalarBlock a = realDiag (fun _ : Bo
     by_cases h : i=j <;> simp [h, realDiag, Matrix.one_apply, ha]
 
 theorem scalar_inverse (a : ℝ) (ha : a ≠ 0) : (scalarBlock a)⁻¹ = scalarBlock a⁻¹ := by
-  let := scalar_invertible a ha
+  let := scalarInvertible a ha
   exact (Matrix.invOf_eq_nonsing_inv (scalarBlock a)).symm
 
 theorem scalar_eigenvalue (a : ℝ) (i : Bool) : (scalar_hermitian a).eigenvalues i=a := by
@@ -113,8 +113,8 @@ theorem upper_step {A A' : Matrix I I ℂ} (hA : A.IsHermitian) (hA' : A'.IsHerm
     have bad := positive i
     rw [he,inv_mul_cancel₀ (nonzero i),sub_self] at bad
     exact lt_irrefl _ bad
-  let (i : K) : Invertible (T i) := scalar_invertible _ (neg_ne_zero.mpr (inv_ne_zero (nonzero i)))
-  let (i : K) : Invertible (V i) := scalar_invertible _ (hn i)
+  let (i : K) : Invertible (T i) := scalarInvertible _ (neg_ne_zero.mpr (inv_ne_zero (nonzero i)))
+  let (i : K) : Invertible (V i) := scalarInvertible _ (hn i)
   have hT (i : K) : (T i).IsHermitian := scalar_hermitian _
   have hV (i : K) : (V i).IsHermitian := scalar_hermitian _
   have hg (i : K) (j : Bool) : u < |(hV i).eigenvalues j| := by

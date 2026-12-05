@@ -30,14 +30,15 @@ namespace FourierScalarWindowProbability
 open Finset Matrix RandomColorOpenPath RandomColorVariance RandomColorCapture
   FourierMatrixConcentrationSites FourierMatrixConcentrationHistory FourierRevealGridProbability
   FourierScalarExteriorBatch FourierScalarRevealSchur FourierScalarRevealPencil FourierBinaryBranch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 
 variable {I H : Type*} [Fintype I] [Fintype H] [DecidableEq H]
 
-def coefficient (ρ t : ℝ) (b : Bool) := (mean ρ t - (atom b-upperEffective ρ t)⁻¹)⁻¹
+/-- Scalar Schur correction associated with a revealed Bernoulli value. -/
+@[expose] def coefficient (ρ t : ℝ) (b : Bool) := (mean ρ t - (atom b-upperEffective ρ t)⁻¹)⁻¹
 
-theorem coefficient_resolvent {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2)
-    (ht : 1+edge ρ<t) (b : Bool) :
+theorem coefficient_resolvent {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (ht : 1 + edge ρ < t) (b : Bool) :
     coefficient ρ t b = ((mean ρ t)-(V ρ (parameter ρ t)-atom b)⁻¹)/(mean ρ t)^2 := by
   let p := parameter ρ t
   let v := V ρ p
@@ -68,13 +69,12 @@ theorem coefficient_resolvent {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2)
     linarith
   rw [factor,rel,inv_div]
   field_simp [hm0,htarg.ne']
-  <;> ring
 
 /-- The two real scalar blocks have mean zero for Bernoulli mass ρ. -/
-theorem coefficient_center {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t) :
+theorem coefficient_center {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t) :
     (1-ρ)*coefficient ρ t false + ρ*coefficient ρ t true=0 := by
   rw [coefficient_resolvent hρ half ht false,coefficient_resolvent hρ half ht true]
-  simp only [atom,Bool.false_eq_true,if_false,if_true,sub_zero]
+  simp only [atom,Bool.false_eq_true,ite_false,ite_true,sub_zero]
   let v := V ρ (parameter ρ t)
   have eqn : mean ρ t = (1-ρ)*v⁻¹ + ρ*(v-1)⁻¹ := by simp [mean,cauchy,v,div_eq_mul_inv]
   rw [show (1-ρ)*((mean ρ t-v⁻¹)/(mean ρ t)^2) +
@@ -82,16 +82,18 @@ theorem coefficient_center {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edg
     (mean ρ t-((1-ρ)*v⁻¹+ρ*(v-1)⁻¹))/(mean ρ t)^2 by ring,←eqn,sub_self,zero_div]
 
 omit [Fintype I] in
-private theorem bool_center {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t) (i : I) :
+private theorem bool_center {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (ht : 1 + edge ρ < t) (i : I) :
     ∑ b : Bool, ((selectorLaw I hρ.le (by linarith : ρ≤1)).p i b:ℂ) •
       scalarBlock (coefficient ρ t b) = 0 := by
   have h := congrArg (fun r : ℝ => (r:ℂ)) (coefficient_center hρ half ht)
   push_cast at h
-  simp only [Fintype.sum_bool,selectorLaw,captureP,Bool.false_eq_true,if_false,if_true,
+  simp only [Fintype.sum_bool,selectorLaw,captureP,Bool.false_eq_true,ite_false,ite_true,
     scalarBlock,smul_smul,←add_smul,Complex.ofReal_sub,Complex.ofReal_one]
   rw [add_comm,h,zero_smul]
 
-private theorem prob_filter {Ω : Type*} [Fintype Ω] (P : Law I Ω) (g : (I→Ω) → Prop) :
+open Classical in
+private theorem prob_filter {Ω : Type*} [Fintype Ω] (P : Law I Ω) (g : (I → Ω) → Prop) :
     prob P g = ∑ σ∈univ.filter g,mass P σ := by
   rw [sum_filter]
   apply sum_congr rfl
@@ -100,7 +102,7 @@ private theorem prob_filter {Ω : Type*} [Fintype Ω] (P : Law I Ω) (g : (I→�
 
 omit [Fintype I] in
 /-- The isSome projection of the masked tuple law is the fresh Bernoulli selector. -/
-theorem mask_image {Ω : Type*} [Fintype Ω] (P : Law I Ω) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1) :
+theorem mask_image {Ω : Type*} [Fintype Ω] (P : Law I Ω) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1) :
     imageLaw (maskedLaw P lo hi) (fun _ x => x.isSome) = selectorLaw I lo hi := by
   have ext (A B : Law I Bool) (h : ∀ i b,A.p i b=B.p i b) : A=B := by
     cases A; cases B; congr 1; exact funext fun i => funext (h i)
@@ -108,20 +110,22 @@ theorem mask_image {Ω : Type*} [Fintype Ω] (P : Law I Ω) {θ : ℝ} (lo : 0�
   intro i b
   cases b <;> simp [imageLaw,maskedLaw,selectorLaw,captureP,Fintype.sum_option,←mul_sum,P.total]
 
-def signed (F : I → Matrix H Bool ℂ) (ρ t : ℝ) (x : I → Option Bool) : Matrix H H ℂ :=
+/-- Sum of the signed updates contributed by observed sites. -/
+@[expose] def signed (F : I → Matrix H Bool ℂ) (ρ t : ℝ) (x : I → Option Bool) : Matrix H H ℂ :=
   ∑ i,update (F i) (fun b => scalarBlock (coefficient ρ t b)) (x i)
 
-def capture (F : I → Matrix H Bool ℂ) (x : I → Option Bool) : Matrix H H ℂ :=
+/-- Unsigned frame capture on the sites for which a value is present. -/
+@[expose] def capture (F : I → Matrix H Bool ℂ) (x : I → Option Bool) : Matrix H H ℂ :=
   selectedCapture F (fun i => (x i).isSome)
 
 /-- A joint finite bound on the signed Schur correction and unsigned capture,
 under exactly the common masked tuple law. -/
 theorem window_joint_tail (F : I → Matrix H Bool ℂ) {ρ t θ ℓ β C η κ : ℝ}
-    (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t) (lo : 0≤θ) (hi : θ≤1)
-    (hℓ : 0≤ℓ) (hβ : 0≤β) (hC : 0≤C) (hc : ∀ b,|coefficient ρ t b|≤C)
-    (leverage : ∀ i,‖(F i)ᴴ*F i‖≤ℓ)
-    (frame : ((β:ℂ) • (1:Matrix H H ℂ)-∑ i,F i*(F i)ᴴ).PosSemidef)
-    (p : ℕ) (hp : 0<p) (hη : 0<η) (hκ : 0<κ) :
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t) (lo : 0 ≤ θ) (hi : θ ≤ 1)
+    (hℓ : 0 ≤ ℓ) (hβ : 0 ≤ β) (hC : 0 ≤ C) (hc : ∀ b, |coefficient ρ t b| ≤ C)
+    (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
+    (frame : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
+    (p : ℕ) (hp : 0 < p) (hη : 0 < η) (hκ : 0 < κ) :
     prob (maskedLaw (selectorLaw I hρ.le (by linarith : ρ≤1)) lo hi)
       (fun x => η≤‖signed F ρ t x‖ ∨ θ*β+κ ≤ ‖capture F x‖) ≤
       (Fintype.card H:ℝ)*(2*p*((2*C)^2*ℓ*β))^p/η^(2*p) +

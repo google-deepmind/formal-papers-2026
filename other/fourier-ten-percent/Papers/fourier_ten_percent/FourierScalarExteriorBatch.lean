@@ -35,15 +35,16 @@ open Finset Matrix RandomHermitianBorder RandomHermitianGap RandomColorBarrier
   FourierScalarRevealPencil FourierScalarRevealGrid FourierScalarRevealSchur
   FourierRevealGridProbability FourierBinaryBranch FourierMatrixConcentrationHistory
   RandomColorOpenPath RandomColorVariance
-open scoped Matrix Matrix.Norms.L2Operator Classical
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
-def mean (ρ t : ℝ) := cauchy ρ (V ρ (parameter ρ t))
+/-- The Bernoulli Cauchy transform evaluated at the exterior branch parameter. -/
+@[expose] def mean (ρ t : ℝ) := cauchy ρ (V ρ (parameter ρ t))
 
 /-- Above the sparse edge the effective atom lies strictly between the two real
 atoms. Both signed pivots satisfy the exterior positivity condition. -/
-theorem exterior_pivots {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (hs : 1+edge ρ<t) (c : Bool) :
+theorem exterior_pivots {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (hs : 1 + edge ρ < t) (c : Bool) :
     (atom c-upperEffective ρ t)≠0 ∧ 0<1-mean ρ t*(atom c-upperEffective ρ t) := by
   let p := parameter ρ t
   have hp := (parameter_correct hρ half hs).1
@@ -65,7 +66,7 @@ theorem exterior_pivots {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (hs : 1+edge �
     linarith
   have hv' : atom c < V ρ p := by cases c <;> simp [atom] <;> linarith
   constructor
-  · cases c <;> simp only [atom,Bool.false_eq_true,if_false,if_true,zero_sub] <;> linarith
+  · cases c <;> simp only [atom,Bool.false_eq_true,ite_false,ite_true,zero_sub] <;> linarith
   · change 0<1-cauchy ρ (V ρ p)*(atom c-effective ρ p)
     rw [←he]
     have h := mul_pos hm (sub_pos.mpr hv')
@@ -74,23 +75,33 @@ theorem exterior_pivots {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (hs : 1+edge �
 
 /-- One old spectral chart and the three bounded quantities on its newly
 selected columns, conditional on the current finite sample. -/
-structure BatchData (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool) (j : ℕ) (ρ t b : ℝ) where
+structure BatchData (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool) (j : ℕ) (ρ t b : ℝ) where
+  /-- Number of exterior spectral coordinates. -/
   outsideDim : ℕ
+  /-- Number of spectral coordinates in the window. -/
   windowDim : ℕ
+  /-- The unitary change of basis from spectral to original coordinates. -/
   Q : Matrix I (Fin outsideDim ⊕ Fin windowDim) ℂ
   unit_left : Q*Qᴴ=1
   unit_right : Qᴴ*Q=1
+  /-- The restriction of the old pencil to the exterior spectral coordinates. -/
   O : Matrix (Fin outsideDim) (Fin outsideDim) ℂ
+  /-- The window block of the old pencil in this basis. -/
   W : Matrix (Fin windowDim) (Fin windowDim) ℂ
   outside_unit : IsUnit O
   outside_herm : O.IsHermitian
   window_herm : W.IsHermitian
   chart : Qᴴ*pencil U τ (upperEffective ρ) j t*Q=direct O W
+  /-- Exterior components of the columns arriving in this batch. -/
   G : Matrix (Fin outsideDim) (Bool × Batch τ j) ℂ
+  /-- Window components of the columns arriving in this batch. -/
   F : Matrix (Fin windowDim) (Bool × Batch τ j) ℂ
   columns : Qᴴ * siteFrame U τ j=stack G F
+  /-- Bound on the error in the compressed exterior inverse. -/
   calibrationRadius : ℝ
+  /-- Uniform bound on the inverse scalar reference blocks. -/
   inverseCap : ℝ
+  /-- Bound on the signed sum of the window contributions. -/
   driftCap : ℝ
   calibration :
     ‖Gᴴ*O⁻¹*G+(mean ρ t:ℂ) • 1‖≤calibrationRadius
@@ -116,10 +127,10 @@ private theorem block_affine {K : Type*} [DecidableEq K] (m : ℝ) (d : K → �
         (m:ℂ) • (1:Matrix (Bool×K) (Bool×K) ℂ) := by
   ext ⟨a,i⟩ ⟨b,j⟩
   by_cases h : i=j <;> by_cases q : a=b <;>
-    simp [h,q,scalarBlock,blockDiagonal_apply,Matrix.one_apply] <;> ring
+    simp [h,q,scalarBlock,blockDiagonal_apply]; ring
 
 private theorem block_cap {K : Type*} [Fintype K] [DecidableEq K] (d : K → ℝ) {L : ℝ}
-    (hL : 0≤L) (hc : ∀ i,|d i|≤L) : ‖blockDiagonal (fun i => scalarBlock (d i))‖≤L := by
+    (hL : 0 ≤ L) (hc : ∀ i, |d i| ≤ L) : ‖blockDiagonal (fun i => scalarBlock (d i))‖≤L := by
   have h := RandomColorOneBasis.norm_all_values (D:=Bool) (id:K→K)
     Function.surjective_id (fun i => scalarBlock (d i))
   change ‖blockDiagonal (fun i => scalarBlock (d i))‖=‖fun i => scalarBlock (d i)‖ at h
@@ -129,19 +140,18 @@ private theorem block_cap {K : Type*} [Fintype K] [DecidableEq K] (d : K → ℝ
 
 /-- The actual pencil step follows from the calibrated chart and the scalar
 exterior branch; no positive-inertia comparison is assumed. -/
-theorem batch_upper {U : Matrix I I ℂ} {τ : I → Fin (J+1) × Bool}
-    {j : ℕ} {ρ t b : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t)
+theorem batch_upper {U : Matrix I I ℂ} {τ : I → Fin (J + 1) × Bool}
+    {j : ℕ} {ρ t b : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t)
     (d : BatchData U τ j ρ t b) :
     npos (pencil_hermitian U τ (upperEffective ρ) (j+1) t) ≤
     npos (shift_hermitian (pencil_hermitian U τ (upperEffective ρ) j t) b) := by
   let δ := siteDelta τ (upperEffective ρ) j t
   let m := mean ρ t
-  letI := d.outside_unit.invertible
+  let := d.outside_unit.invertible
   have he := pencil_step_frame U τ (upperEffective ρ) j t
   have hstep : pencil U τ (upperEffective ρ) (j+1) t =
       pencil U τ (upperEffective ρ) j t +
       siteFrame U τ j * blockDiagonal (fun i => scalarBlock (δ i)) * (siteFrame U τ j)ᴴ := by
-    change _ = pencil U τ (upperEffective ρ) j t + _ at ⊢
     exact (sub_eq_iff_eq_add.mp he).trans (add_comm _ _)
   have hcal :
       ‖auxiliarySchur d.O d.G (blockDiagonal (fun i => scalarBlock (-(δ i)⁻¹))) -
@@ -166,18 +176,18 @@ for local polynomial, paving, and window tests and their numerical consequences
 in the spectral chart, it returns a tail for the *fully exposed* inertia. -/
 theorem calibrated_inertia_tail (P : Law I Bool) {U : Matrix I I ℂ}
     (unit : U ∈ unitary (Matrix I I ℂ)) {ρ s b θ : ℝ}
-    (hρ : 0<ρ) (half : ρ<1/2) (lo : 0≤θ) (hi : θ≤1) (hb : 0≤b)
-    (inside : 1+edge ρ < grid s b J 0)
-    (oldBad : Fin J → (I → Option (Fin (J+1) × Bool)) → Prop)
-    (freshBad : Fin J → (I → Option (Fin (J+1) × Bool)) → (I → Option Bool) → Prop)
-    (δ η : Fin J → ℝ) (hη : ∀ k,0≤η k)
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (lo : 0 ≤ θ) (hi : θ ≤ 1) (hb : 0 ≤ b)
+    (inside : 1 + edge ρ < grid s b J 0)
+    (oldBad : Fin J → (I → Option (Fin (J + 1) × Bool)) → Prop)
+    (freshBad : Fin J → (I → Option (Fin (J + 1) × Bool)) → (I → Option Bool) → Prop)
+    (δ η : Fin J → ℝ) (hη : ∀ k, 0 ≤ η k)
     (oldBound : ∀ k, prob (imageLaw (clockLaw P lo hi J) (fun _ => record k.val)) (oldBad k) ≤ δ k)
     (freshBound : ∀ k r, ¬oldBad k r → prob (maskedLaw P lo hi)
       (fun x => freshBad k r (fun i => gate r i (x i))) ≤ η k)
-    (data : ∀ (τ : I → Fin (J+1) × Bool) (j : Fin J),
+    (data : ∀ (τ : I → Fin (J + 1) × Bool) (j : Fin J),
       ¬(oldBad j (fun i => record j.val (τ i)) ∨
         freshBad j (fun i => record j.val (τ i)) (fun i => newTuple j.val (τ i))) →
-      Nonempty (BatchData U τ j.val ρ (grid s b J (j.val+1)) b)) :
+      Nonempty (BatchData U τ j.val ρ (grid s b J (j.val + 1)) b)) :
     prob P (fun σ => npos (target_hermitian U s σ)≠0) ≤
       (Fintype.card I:ℝ)*(1-θ)^J + ∑ k : Fin J × Bool,(δ k.1+η k.1) := by
   apply exterior_inertia_tail P unit hρ half lo hi hb inside oldBad freshBad δ
@@ -193,18 +203,18 @@ theorem calibrated_inertia_tail (P : Law I Bool) {U : Matrix I I ℂ}
 upper tail controlled by the stage budgets and the terminal exposure failure. -/
 theorem principal_upper_tail (P : Law I Bool) {U : Matrix I I ℂ}
     (unit : U ∈ unitary (Matrix I I ℂ)) {ρ s b θ : ℝ}
-    (hρ : 0<ρ) (half : ρ<1/2) (lo : 0≤θ) (hi : θ≤1) (hb : 0≤b)
-    (inside : 1+edge ρ < grid s b J 0)
-    (oldBad : Fin J → (I → Option (Fin (J+1) × Bool)) → Prop)
-    (freshBad : Fin J → (I → Option (Fin (J+1) × Bool)) → (I → Option Bool) → Prop)
-    (δ η : Fin J → ℝ) (hη : ∀ k,0≤η k)
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (lo : 0 ≤ θ) (hi : θ ≤ 1) (hb : 0 ≤ b)
+    (inside : 1 + edge ρ < grid s b J 0)
+    (oldBad : Fin J → (I → Option (Fin (J + 1) × Bool)) → Prop)
+    (freshBad : Fin J → (I → Option (Fin (J + 1) × Bool)) → (I → Option Bool) → Prop)
+    (δ η : Fin J → ℝ) (hη : ∀ k, 0 ≤ η k)
     (oldBound : ∀ k, prob (imageLaw (clockLaw P lo hi J) (fun _ => record k.val)) (oldBad k) ≤ δ k)
     (freshBound : ∀ k r, ¬oldBad k r → prob (maskedLaw P lo hi)
       (fun x => freshBad k r (fun i => gate r i (x i))) ≤ η k)
-    (data : ∀ (τ : I → Fin (J+1) × Bool) (j : Fin J),
+    (data : ∀ (τ : I → Fin (J + 1) × Bool) (j : Fin J),
       ¬(oldBad j (fun i => record j.val (τ i)) ∨
         freshBad j (fun i => record j.val (τ i)) (fun i => newTuple j.val (τ i))) →
-      Nonempty (BatchData U τ j.val ρ (grid s b J (j.val+1)) b)) :
+      Nonempty (BatchData U τ j.val ρ (grid s b J (j.val + 1)) b)) :
     prob P (fun σ => s-1 < RandomDenseCompression.principalNorm U (selected σ)) ≤
       (Fintype.card I:ℝ)*(1-θ)^J + ∑ k : Fin J × Bool,(δ k.1+η k.1) := by
   have zeroTail := calibrated_inertia_tail P unit hρ half lo hi hb inside

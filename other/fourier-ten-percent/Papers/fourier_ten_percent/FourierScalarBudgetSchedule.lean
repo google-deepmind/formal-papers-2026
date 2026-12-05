@@ -31,13 +31,14 @@ namespace FourierScalarBudgetSchedule
 open FourierRevelationRates FourierScalarSparseAssembly Filter Finset
 open scoped Topology
 
-def Valid (n : ℕ) := 1 ≤ L n ∧ invLog 16 n*(L n)^2 + invLog 5 n ≤ (invLog 2 n/8)^2
+/-- The logarithmic scales in dimension n satisfy the two budget inequalities. -/
+@[expose] def Valid (n : ℕ) := 1 ≤ L n ∧ invLog 16 n*(L n)^2 + invLog 5 n ≤ (invLog 2 n/8)^2
 
 theorem valid_eventually : ∀ᶠ n : ℕ in atTop, Valid n :=
   (log_grows.eventually_ge_atTop 1).and paving_parameters
 
 /-- The complete finite budget at dimension n, with C the compact exterior pivot bound. -/
-def budget (n : ℕ) (hn : Valid n) (C : ℝ) (hC : 0 ≤ C) : Budget where
+@[expose] def budget (n : ℕ) (hn : Valid n) (C : ℝ) (hC : 0 ≤ C) : Budget where
   theta := invLog 16 n
   leverage := 2*invLog 80 n
   frameBound := 2
@@ -50,7 +51,7 @@ def budget (n : ℕ) (hn : Valid n) (C : ℝ) (hC : 0 ≤ C) : Budget where
   colEnergy := invLog 14 n
   rowEnergy := invLog 5 n
   order := momentOrder n
-  hOrder := Nat.mul_pos (by decide) (Nat.ceil_pos.mpr (lt_of_lt_of_le zero_lt_one hn.1))
+  hOrder := Nat.mul_pos (by decide : 0 < 2) (Nat.ceil_pos.mpr (lt_of_lt_of_le zero_lt_one hn.1))
   hTheta := by unfold invLog; positivity
   hTheta' := (div_le_one (pow_pos (lt_of_lt_of_le zero_lt_one hn.1) _)).mpr (one_le_pow₀ hn.1)
   hLeverage := by unfold invLog; positivity

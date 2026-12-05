@@ -30,10 +30,12 @@ namespace FourierBinaryBranch
 open FourierFreeModel Monoid.CoprodI RandomColorSpectralWindow
 open scoped Topology
 
+/-- Bounded operators on the reduced-word Hilbert space of the two three-atom factors. -/
 abbrev DilutionOperator := Operator (Word (fun _ : Bool => Fin 3))
 
 /-- The signed free pencil has the same orientation as the finite spectral window. -/
-def windowPencil (ρ x a : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (ha : 0≤a) (ha' : a≤1) : DilutionOperator :=
+@[expose] def windowPencil (ρ x a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2) (ha : 0 ≤ a)
+    (ha' : a ≤ 1) : DilutionOperator :=
   scalarFreeSum (dilutedMass ρ a hρ.le (by linarith) ha ha')
     (dilutedValues ρ (parameter ρ x)) - algebraMap ℝ _ x
 
@@ -44,12 +46,12 @@ private theorem binary_color_expansion (p : Mass (Fin 3)) (s : Bool) (ρ u : ℝ
   unfold atomProjection
   rw [← colorOperator_smul,← colorOperator_add]
   congr 1
-  funext j; fin_cases j <;> simp (config := {decide := true}) [dilutedValues,Pi.single_apply]
+  funext j; fin_cases j <;> simp (config := {decide := true}) [dilutedValues]
 
 private abbrev Grid (lo hi : ℝ) := Set.Icc lo hi × Set.Icc (0:ℝ) 1
 
-private theorem continuous_windowPencil (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hlo : 1+edge ρ<lo) : Continuous (fun q : Grid lo hi =>
+private theorem continuous_windowPencil (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) : Continuous (fun q : Grid lo hi =>
       windowPencil ρ q.1 q.2 hρ half q.2.2.1 q.2.2.2) := by
   let P (q : Grid lo hi) := dilutedMass ρ q.2 hρ.le (by linarith) q.2.2.1 q.2.2.2
   have hP : Continuous (fun q : Grid lo hi => repeatedMass (P q)) := by
@@ -68,12 +70,13 @@ private theorem continuous_windowPencil (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ
     unfold parameter; fun_prop
   have color (s : Bool) : Continuous (fun q : Grid lo hi =>
       colorOperator (repeatedMass (P q)) s (fun j => (dilutedValues ρ (parameter ρ q.1) j:ℂ))) := by
-    simpa only [binary_color_expansion] using (hE.smul (atom s 0)).add (atom s 2)
+    simpa only [binary_color_expansion] using (hE.fun_smul (atom s 0)).fun_add (atom s 2)
   exact ((color false).add (color true)).sub ((continuous_algebraMap ℝ _).comp hx)
 
 /-- All spectra of the signed free pencil lie in the same compact annulus,
 including every target in the closed interval and both endpoint exposures. -/
-theorem uniform_grid_spectrum (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hlo : 1+edge ρ<lo) :
+theorem uniform_grid_spectrum (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) :
     ∃ g K : ℝ, 0<g ∧ g≤K ∧ 2+max |lo| |hi| ≤ K ∧
       ∀ x ∈ Set.Icc lo hi, ∀ a (ha : 0≤a) (ha' : a≤1), ∀ ξ ∈ spectrum ℝ
         (windowPencil ρ x a hρ half ha ha'), g≤|ξ| ∧ |ξ|≤K := by
@@ -91,7 +94,7 @@ theorem uniform_grid_spectrum (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hlo
     have ext := parameter_correct hρ half (hlo.trans_le q.1.2.1)
     have unit := diluted_actual_gap ρ (parameter ρ q.1) q.2 hρ half ext.1 q.2.2.1 q.2.2.2
     dsimp only at unit
-    rw [ext.2,Algebra.algebraMap_eq_smul_one,Complex.coe_smul] at unit
+    rw [ext.2,Algebra.algebraMap_eq_smul_one,op_ofReal_smul] at unit
     change IsUnit (algebraMap ℝ _ (0:ℝ) - (_ - algebraMap ℝ _ _))
     rw [map_zero,zero_sub,neg_sub,Algebra.algebraMap_eq_smul_one]; exact unit
   obtain ⟨U,B,hU,_,hz,hB,sub⟩ := generalized_tube_lemma isCompact_singleton isCompact_univ
@@ -113,18 +116,21 @@ theorem uniform_grid_spectrum (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2) (hlo
           (norm_nonneg _)
       _ ≤ K := le_max_left _ _
 
-theorem windowPencil_self (ρ x a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (ha : 0≤a) (ha' : a≤1) : IsSelfAdjoint (windowPencil ρ x a hρ half ha ha') := by
+theorem windowPencil_self (ρ x a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (ha : 0 ≤ a) (ha' : a ≤ 1) : IsSelfAdjoint (windowPencil ρ x a hρ half ha ha') := by
   let p := dilutedMass ρ a hρ.le (by linarith) ha ha'
   let d := dilutedValues ρ (parameter ρ x)
   have part (s : Bool) : IsSelfAdjoint (colorOperator (repeatedMass p) s (fun j => (d j:ℂ))) := by
     change star _=_
     rw [colorOperator_star]; congr 1
     funext j; simp
-  exact ((part false).add (part true)).sub ((IsSelfAdjoint.all x).algebraMap _)
+  apply ((part false).add (part true)).sub
+  rw [Algebra.algebraMap_eq_smul_one, ← op_ofReal_smul]
+  change star ((x : ℂ) • (1 : DilutionOperator)) = _
+  simp [star_smul]
 
-private theorem signed_conditional (ρ x a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hx : 1+edge ρ<x) (ha : 0≤a) (ha' : a≤1) :
+private theorem signed_conditional (ρ x a : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hx : 1 + edge ρ < x) (ha : 0 ≤ a) (ha' : a ≤ 1) :
     let u:=parameter ρ x
     let p:=dilutedMass ρ a hρ.le (by linarith) ha ha'
     ∀ s j, 0<p.val j → conditionalValue (repeatedMass p) s j
@@ -138,9 +144,9 @@ private theorem signed_conditional (ρ x a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
   have unit := diluted_actual_gap ρ (parameter ρ x) a hρ half hu ha ha'
   have vals := (diluted_physical_resolvent ρ (parameter ρ x) a hρ half hu ha ha').2
   dsimp only at unit vals
-  rw [hx', Algebra.algebraMap_eq_smul_one, Complex.coe_smul] at unit
+  rw [hx', Algebra.algebraMap_eq_smul_one, op_ofReal_smul] at unit
   unfold resolvent at vals
-  rw [hx', Algebra.algebraMap_eq_smul_one, Complex.coe_smul] at vals
+  rw [hx', Algebra.algebraMap_eq_smul_one, op_ofReal_smul] at vals
   let T := x • (1 : DilutionOperator) - scalarFreeSum p d
   have negT : A= -T := by unfold A windowPencil T p d; rw [neg_sub,Algebra.algebraMap_eq_smul_one]
   obtain ⟨v,hv⟩ : IsUnit T := unit
@@ -153,8 +159,8 @@ private theorem signed_conditional (ρ x a : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
 /-- The local cutoff and inverse polynomials have common exponential error
 bounds on every grid point, every exposure, and every positive-mass color.
 The power may be chosen as a function of the matrix dimension. -/
-theorem uniform_grid_polynomial_tests (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hlo : 1+edge ρ<lo) :
+theorem uniform_grid_polynomial_tests (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) :
     ∃ g K : ℝ, 0<g ∧ g≤K ∧ 2+max |lo| |hi| ≤ K ∧
       (0 ≤ cutoff K (g/2) g ∧ cutoff K (g/2) g < 1) ∧
       (0 ≤ 1-g^2/K^2 ∧ 1-g^2/K^2 < 1) ∧

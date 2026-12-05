@@ -31,7 +31,7 @@ namespace FourierScalarOldGeometry
 open Finset Matrix RandomHermitianBorder RandomHermitianGap RandomColorVariance
   RandomColorSpectralWindow FourierScalarObservedFrame FourierScalarWindowChart
   FourierScalarWindowCalibration
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I H : Type*} [Fintype I] [DecidableEq I] [Fintype H] [DecidableEq H] {J : ℕ}
 
 private def full (U : Matrix I I ℂ) : Matrix I (Bool×I) ℂ :=
@@ -87,7 +87,7 @@ private theorem window_norm {A : Matrix H H ℂ} (h : A.IsHermitian) (g : ℝ) (
     (by rw [l2_opNorm_def]; exact norm_nonneg _) hU))
 
 omit [DecidableEq I] [Fintype H] [DecidableEq H] in
-theorem site_gram_sum (Z : Matrix H (Bool×I) ℂ) : ∑ i, atSite Z i*(atSite Z i)ᴴ = Z*Zᴴ := by
+theorem site_gram_sum (Z : Matrix H (Bool × I) ℂ) : ∑ i, atSite Z i*(atSite Z i)ᴴ = Z*Zᴴ := by
   ext a b
   simp only [Matrix.sum_apply,Matrix.mul_apply,conjTranspose_apply,atSite,submatrix_apply,id_eq,
     Fintype.sum_prod_type]
@@ -110,8 +110,8 @@ theorem window_covariance {A : Matrix I I ℂ} (h : A.IsHermitian) (g : ℝ)
 
 /-- A cutoff test in the actual two-column site gives its observed window leverage. -/
 theorem site_leverage {A : Matrix I I ℂ} (h : A.IsHermitian) (U : Matrix I I ℂ) (r : Record I J)
-    {g K ℓ : ℝ} (hg : 0 ≤ g) (hgK : g<K) (hK : ∀ j,|h.eigenvalues j|≤K) (hℓ : 0≤ℓ)
-    (k : ℕ) (i : I) (test : ‖(atSite (eligible U r) i)ᴴ * (spectral h (cutoff K g))^k *
+    {g K ℓ : ℝ} (hg : 0 ≤ g) (hgK : g < K) (hK : ∀ j, |h.eigenvalues j| ≤ K) (hℓ : 0 ≤ ℓ)
+    (k : ℕ) (i : I) (test : ‖(atSite (eligible U r) i)ᴴ * (spectral h (cutoff K g)) ^ k *
           atSite (eligible U r) i‖ ≤ ℓ) :
     ‖(atSite (F h g (eligible U r)) i)ᴴ * atSite (F h g (eligible U r)) i‖ ≤ ℓ := by
   let E := atSite (eligible U r) i
@@ -152,12 +152,13 @@ theorem inactive_offsite (D U : Matrix I I ℂ) (r : Record I J) (a b : Bool) (i
   simp [offSite,inactive_poly D U r a b i j inactive]
 
 /-- Removing all equal-site blocks costs at most twice the operator norm. -/
-theorem offsite_norm (P : Matrix (Bool×I) (Bool×I) ℂ) : ‖offSite P‖ ≤ 2*‖P‖ := by
+theorem offsite_norm (P : Matrix (Bool × I) (Bool × I) ℂ) : ‖offSite P‖ ≤ 2*‖P‖ := by
   let q (i : I) : Bool ↪ Bool×I := ⟨fun b => (b,i), fun _ _ h => congrArg Prod.fst h⟩
   let D (i : I) := P.submatrix (q i) (q i)
   have blocks : offSite P = P - blockDiagonal D := by
     ext ⟨a,i⟩ ⟨b,j⟩
-    by_cases eq : i=j <;> simp [offSite,blockDiagonal_apply,D,q,eq,Ne.symm,submatrix_apply]
+    have atSiteIndex (c : Bool) (k : I) : q k c = (c, k) := rfl
+    by_cases eq : i=j <;> simp [offSite,blockDiagonal_apply,D,atSiteIndex,eq,submatrix_apply]
   have cap : ‖blockDiagonal D‖ ≤ ‖P‖ := by
     have m := RandomColorOneBasis.norm_all_values (id:I→I) Function.surjective_id D
     change ‖blockDiagonal D‖=‖D‖ at m

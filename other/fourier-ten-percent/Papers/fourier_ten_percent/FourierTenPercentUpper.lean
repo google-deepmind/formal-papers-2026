@@ -58,7 +58,6 @@ theorem barrier_displacement (A C : ℝ) (hA : 0 ≤ A) (hC : 0 ≤ C)
       dsimp [B, invLog]
       rw [show (18:ℕ)=17+1 by decide, pow_succ]
       field_simp
-      ring
     _ < ε := (div_lt_iff₀ hp).2 (hb.trans_le (mul_le_mul_of_nonneg_left hn hε.le))
 
 /-- At a final cutoff 8/5+ε for the additive pencil, the first grid point
@@ -77,28 +76,28 @@ open FourierRevealGridProbability FourierMatrixConcentrationHistory
 open scoped Matrix Matrix.Norms.L2Operator
 
 /-- The independent site law for the same 10% selector on both axes. -/
-def tenthLaw (n : ℕ) : RandomColorOpenPath.Law (ZMod n) Bool :=
+@[expose] def tenthLaw (n : ℕ) : RandomColorOpenPath.Law (ZMod n) Bool :=
   selectorLaw (ZMod n) (θ := 1/10) (by norm_num) (by norm_num)
 
 /-- The actual DFT norm at the 3/5 edge plus a positive margin. The
 probability budget and the numerical batch chart are explicit hypotheses. -/
 theorem principal_upper_tail (n J : ℕ) [NeZero n] {ε b θ : ℝ}
-    (lo : 0≤θ) (hi : θ≤1) (hb : 0≤b)
-    (start : 8/5 < grid (8/5+ε) b J 0)
-    (oldBad : Fin J → (ZMod n → Option (Fin (J+1) × Bool)) → Prop)
-    (freshBad : Fin J → (ZMod n → Option (Fin (J+1) × Bool)) →
+    (lo : 0 ≤ θ) (hi : θ ≤ 1) (hb : 0 ≤ b)
+    (start : 8 / 5 < grid (8 / 5 + ε) b J 0)
+    (oldBad : Fin J → (ZMod n → Option (Fin (J + 1) × Bool)) → Prop)
+    (freshBad : Fin J → (ZMod n → Option (Fin (J + 1) × Bool)) →
       (ZMod n → Option Bool) → Prop)
-    (δ η : Fin J → ℝ) (hη : ∀ k, 0≤η k)
+    (δ η : Fin J → ℝ) (hη : ∀ k, 0 ≤ η k)
     (oldBound : ∀ k, prob
       (imageLaw (clockLaw (tenthLaw n) lo hi J) (fun _ => record k.val))
       (oldBad k) ≤ δ k)
     (freshBound : ∀ k r, ¬oldBad k r → prob (maskedLaw (tenthLaw n) lo hi)
       (fun x => freshBad k r (fun i => gate r i (x i))) ≤ η k)
-    (data : ∀ (τ : ZMod n → Fin (J+1) × Bool) (j : Fin J),
+    (data : ∀ (τ : ZMod n → Fin (J + 1) × Bool) (j : Fin J),
       ¬(oldBad j (fun i => record j.val (τ i)) ∨
         freshBad j (fun i => record j.val (τ i)) (fun i => newTuple j.val (τ i))) →
-      Nonempty (FourierScalarExteriorBatch.BatchData (fourierMatrix n) τ j.val (1/10)
-        (grid (8/5+ε) b J (j.val+1)) b)) :
+      Nonempty (FourierScalarExteriorBatch.BatchData (fourierMatrix n) τ j.val (1 / 10)
+        (grid (8 / 5 + ε) b J (j.val + 1)) b)) :
     prob (tenthLaw n) (fun σ => 3/5+ε < principalNorm (fourierMatrix n) (selected σ)) ≤
       (n:ℝ)*(1-θ)^J + ∑ k : Fin J × Bool, (δ k.1+η k.1) := by
   have inner : 1+edge (1/10) < grid (8/5+ε) b J 0 := by

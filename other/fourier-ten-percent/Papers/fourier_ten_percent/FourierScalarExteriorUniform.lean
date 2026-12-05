@@ -30,7 +30,7 @@ namespace FourierScalarExteriorUniform
 open FourierBinaryBranch FourierScalarRevealPencil FourierScalarExteriorBatch
   FourierScalarWindowProbability
 
-theorem effective_interior {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t) :
+theorem effective_interior {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t) :
     0 < upperEffective ρ t ∧ upperEffective ρ t < 1 := by
   have hs := (parameter_correct hρ half ht).1
   have hp := (Real.sqrt_nonneg _).trans_lt hs
@@ -47,7 +47,7 @@ theorem effective_interior {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edg
 
 /-- On a closed interval of exterior shifts a single positive constant bounds
 all inverse pivots for both of the true colors. -/
-theorem coefficient_uniform {ρ lo hi : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (hlo : 1+edge ρ<lo) :
+theorem coefficient_uniform {ρ lo hi : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (hlo : 1 + edge ρ < lo) :
     ∃ C : ℝ, 0<C ∧ ∀ t ∈ Set.Icc lo hi, ∀ b : Bool, |coefficient ρ t b| ≤ C := by
   let D := Set.Icc lo hi
   let p (x : D) := parameter ρ x

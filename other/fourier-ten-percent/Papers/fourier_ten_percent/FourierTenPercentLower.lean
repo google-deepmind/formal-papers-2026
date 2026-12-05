@@ -32,7 +32,7 @@ open Filter Finset Matrix FourierAnalyticSubordination FourierMatchingWitness
   FourierBernoulliTraceMatching FourierBernoulliTraceConvergence
   FourierRevealGridProbability FourierScalarRevealGrid FourierTenPercentUpper
   RandomDenseCompression RandomFrameOpenPath RandomColorOpenPath
-open scoped Topology Matrix Matrix.Norms.L2Operator Classical InnerProductSpace
+open scoped Topology Matrix Matrix.Norms.L2Operator InnerProductSpace
 
 private theorem trace_add {I : Type*} [Fintype I] (A B : Matrix I I ℂ) :
     normalizedTrace (A+B) = normalizedTrace A + normalizedTrace B :=
@@ -44,11 +44,11 @@ private theorem trace_smul {I : Type*} [Fintype I] (c : ℂ) (A : Matrix I I ℂ
 
 private theorem vacuum_add (A B : Vertices →L[ℂ] Vertices) :
     vacuumMean (A+B) = vacuumMean A + vacuumMean B := by
-  simp [vacuum_inner, ContinuousLinearMap.add_apply, inner_add_right]
+  simp [vacuum_inner, _root_.add_apply, inner_add_right]
 
 private theorem vacuum_smul (c : ℂ) (A : Vertices →L[ℂ] Vertices) :
     vacuumMean (c • A) = c * vacuumMean A := by
-  simp [vacuum_inner, ContinuousLinearMap.smul_apply, inner_smul_right]
+  simp [vacuum_inner, _root_.smul_apply, inner_smul_right]
 
 theorem word_limit (w : List Bool) :
     Converges (1/10)
@@ -71,8 +71,8 @@ theorem word_limit (w : List Bool) :
       normalizedTrace (word (finiteProjection (fourierMatrix (n+1)) (selected σ)) w) := by
     unfold finiteWordTrace word
     rw [funext (same n σ)]
-    simp only [show ZMod.decidableEq (n+1) =
-      (fun a b : ZMod (n+1) => Classical.propDecidable (a=b)) from Subsingleton.elim _ _]
+    rw [show ZMod.decidableEq (n + 1) =
+      (fun a b : ZMod (n + 1) => Classical.propDecidable (a = b)) from Subsingleton.elim _ _]
   simpa only [words, word, tenthProjection] using h
 
 theorem polynomial_limit (p : Terms) :
@@ -90,6 +90,7 @@ theorem polynomial_limit (p : Terms) :
     simp only [trace_add,trace_smul,vacuum_add,vacuum_smul]
     exact Converges.add (by norm_num) (by norm_num) ((word_limit a.2).mul_const a.1) ih
 
+open Classical in
 theorem prob_eq_weighted {I : Type*} [Fintype I] (T : (I → Bool) → Prop) :
     prob (FourierMatrixConcentrationSites.selectorLaw I (θ:=1/10) (by norm_num) (by norm_num)) T =
       ∑ σ ∈ univ.filter T, probability (1/10) σ := by
@@ -100,12 +101,12 @@ theorem prob_eq_weighted {I : Type*} [Fintype I] (T : (I → Bool) → Prop) :
   have eq : mass (FourierMatrixConcentrationSites.selectorLaw I (θ:=1/10)
       (by norm_num) (by norm_num)) σ = probability (1/10) σ := rfl
   by_cases h : T σ
-  · simpa only [flag,h,if_true,mul_one] using eq
+  · simpa only [flag, h, ite_true, mul_one] using eq
   · simp [flag,h]
 
 /-- The ≤b tail of the actual principal Fourier norm tends to zero for
 every b below 0.6. The proof uses a single fixed polynomial for each b. -/
-theorem lower_tail {b : ℝ} (hb : b<3/5) :
+theorem lower_tail {b : ℝ} (hb : b < 3 / 5) :
     Tendsto (fun n : ℕ => prob (tenthLaw (n+1)) (fun σ =>
       principalNorm (fourierMatrix (n+1)) (selected σ) ≤ b)) atTop (𝓝 0) := by
   by_cases h0 : 0≤b

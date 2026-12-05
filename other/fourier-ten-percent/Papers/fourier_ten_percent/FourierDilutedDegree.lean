@@ -30,8 +30,8 @@ open FourierFreeModel FourierRevelationRates Filter RandomColorSpectralWindow
 
 /-- Geometric cutoff and inverse errors decay to any inverse power of log n
 using one integer degree bounded by a constant times log log n. -/
-theorem geometric_degree_schedule {q₀ q₁ g : ℝ} (h₀ : 0≤q₀) (h₀' : q₀<1)
-    (h₁ : 0≤q₁) (h₁' : q₁<1) (hg : 0<g) (e : ℕ) :
+theorem geometric_degree_schedule {q₀ q₁ g : ℝ} (h₀ : 0 ≤ q₀) (h₀' : q₀ < 1)
+    (h₁ : 0 ≤ q₁) (h₁' : q₁ < 1) (hg : 0 < g) (e : ℕ) :
     ∃ C : ℝ, 0<C ∧ ∃ m : ℕ → ℕ,
       ∀ᶠ n in atTop, 0<m n ∧ (m n:ℝ) ≤ C * Real.log (L n) ∧
         q₀^(m n) ≤ invLog e n ∧ q₁^(m n)/g ≤ invLog e n := by
@@ -81,12 +81,12 @@ theorem geometric_degree_schedule {q₀ q₁ g : ℝ} (h₀ : 0≤q₀) (h₀' :
     apply (div_le_iff₀ (mul_pos (pow_pos hL _) hL)).mpr
     calc
       1 ≤ L n*g := one
-      _ = (1 / L n^e * g) * (L n^e*L n) := by field_simp; ring
+      _ = (1 / L n^e * g) * (L n^e*L n) := by field_simp
 
 /-- The local conditional tests attain the required logarithmic accuracy
 at one growing degree throughout the full compact grid. -/
-theorem calibrated_grid_tests (ρ lo hi : ℝ) (hρ : 0<ρ) (half : ρ<1/2)
-    (hlo : 1+edge ρ<lo) (e : ℕ) :
+theorem calibrated_grid_tests (ρ lo hi : ℝ) (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    (hlo : 1 + edge ρ < lo) (e : ℕ) :
     ∃ g K C : ℝ, 0<g ∧ g≤K ∧ 2+max |lo| |hi|≤K ∧ 0<C ∧ ∃ m : ℕ → ℕ,
       ∀ᶠ n in atTop, 0<m n ∧ (m n:ℝ) ≤ C*Real.log (L n) ∧
         (cutoff K (g/2) g)^(m n)≤ invLog e n ∧ (1-(g/2)^2/K^2)^(m n)/(g/2) ≤ invLog e n ∧

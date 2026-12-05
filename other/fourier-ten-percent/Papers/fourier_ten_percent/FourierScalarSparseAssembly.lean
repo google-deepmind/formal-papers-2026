@@ -31,23 +31,35 @@ open Finset Matrix RandomColorOpenPath RandomColorVariance RandomDenseCompressio
   FourierMatrixConcentrationSites FourierMatrixConcentrationHistory FourierRevealGridProbability
   FourierScalarWindowProbability FourierScalarFreshBatch FourierScalarExteriorBatch
   FourierScalarRevealGrid FourierBinaryBranch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
 /-- Uniform scales of one sparse-revelation run. -/
 structure Budget where
+  /-- Probability that an eligible site enters the fresh batch. -/
   theta : ℝ
+  /-- Uniform upper bound on the squared operator norm of a site frame. -/
   leverage : ℝ
+  /-- Upper frame bound for all eligible sites together. -/
   frameBound : ℝ
+  /-- Uniform bound on the absolute Bernoulli correction coefficients. -/
   coeffBound : ℝ
+  /-- Tolerance for the signed update in the spectral window. -/
   drift : ℝ
+  /-- Tolerance for the unsigned contribution of the sampled sites. -/
   capture : ℝ
+  /-- Upper bound on the magnitude of an entry of the old polynomial matrix. -/
   entry : ℝ
+  /-- Upper bound on the operator norm of the old polynomial matrix. -/
   operator : ℝ
+  /-- Norm threshold in the random principal restriction estimate. -/
   pavingTolerance : ℝ
+  /-- Column energy threshold used in the restriction estimate. -/
   colEnergy : ℝ
+  /-- Row energy threshold used in the restriction estimate. -/
   rowEnergy : ℝ
+  /-- Trace moment order used in the probability bounds. -/
   order : ℕ
   hOrder : 0<order
   hTheta : 0≤theta
@@ -63,11 +75,12 @@ structure Budget where
   hRow : 0<rowEnergy
   threshold : theta*operator^2+rowEnergy ≤ (pavingTolerance/8)^2
 
-def Budget.error (q : Budget) (n : ℕ) :=
+/-- Fresh-batch error bound for a square problem of dimension n. -/
+@[expose] def Budget.error (q : Budget) (n : ℕ) :=
   FourierScalarFreshBatch.error n n q.order q.theta q.leverage q.frameBound q.coeffBound q.drift
     q.capture q.entry q.operator q.pavingTolerance q.colEnergy q.rowEnergy
 
-private theorem error_dim_mono (q : Budget) {d n : ℕ} (h : d≤n) :
+private theorem error_dim_mono (q : Budget) {d n : ℕ} (h : d ≤ n) :
     FourierScalarFreshBatch.error d n q.order q.theta q.leverage q.frameBound q.coeffBound q.drift
       q.capture q.entry q.operator q.pavingTolerance q.colEnergy q.rowEnergy ≤ q.error n := by
   have hℓ := q.hLeverage
@@ -93,13 +106,16 @@ theorem Budget.error_nonneg (q : Budget) (n : ℕ) : 0≤q.error n := by
 
 /-- Observables computed before the next clock batch rings. -/
 structure OldMatrices (I : Type*) where
+  /-- Dimension of the old spectral window. -/
   windowDim : ℕ
+  /-- Pair of columns at each site expressed in the old spectral window. -/
   frame : I → Matrix (Fin windowDim) Bool ℂ
+  /-- Old inverse-polynomial observable, indexed by basis and site. -/
   poly : Matrix (Bool × I) (Bool × I) ℂ
 
 /-- These are deterministic tests of the old configuration and its projection
 and inverse-polynomial observables. No estimate involving a fresh mask occurs here. -/
-structure OldBounds (q : Budget) (ρ t : ℝ) (r : I → Option (Fin (J+1) × Bool))
+structure OldBounds (q : Budget) (ρ t : ℝ) (r : I → Option (Fin (J + 1) × Bool))
     (a : OldMatrices I) : Prop where
   dim : a.windowDim ≤ Fintype.card I
   coeff : ∀ c, |coefficient ρ t c| ≤ q.coeffBound
@@ -112,11 +128,12 @@ structure OldBounds (q : Budget) (ρ t : ℝ) (r : I → Option (Fin (J+1) × Bo
   inactiveFrame : ∀ i,(r i).isSome → a.frame i=0
   inactivePoly : ∀ b c i j,((r i).isSome ∨ (r j).isSome) → a.poly (b,i) (c,j)=0
 
-def fails (q : Budget) (a : OldMatrices I) (ρ t : ℝ) :=
+/-- Failure predicate for a fresh batch given the old matrices and their budget. -/
+@[expose] def fails (q : Budget) (a : OldMatrices I) (ρ t : ℝ) :=
   bad a.frame a.poly ρ t q.theta q.frameBound q.drift q.capture q.pavingTolerance
 
-theorem gated_tail (q : Budget) {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t)
-    (r : I → Option (Fin (J+1) × Bool)) (a : OldMatrices I)
+theorem gated_tail (q : Budget) {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t)
+    (r : I → Option (Fin (J + 1) × Bool)) (a : OldMatrices I)
     (ok : OldBounds q ρ t r a) :
     prob (maskedLaw (selectorLaw I hρ.le (by linarith : ρ≤1)) q.hTheta q.hTheta')
       (fun x => fails q a ρ t (fun i => gate r i (x i))) ≤ q.error (Fintype.card I) := by
@@ -132,19 +149,19 @@ theorem gated_tail (q : Budget) {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 
 /-- A finite bound for the literal principal norm under the Bernoulli-ρ
 product law. Only the probability of the old tests and the deterministic
 conversion of successful numerical tests to the spectral chart are inputs. -/
-theorem explicit_principal_tail (q : Budget) {ρ s b : ℝ} (hρ : 0<ρ) (half : ρ<1/2)
-    {U : Matrix I I ℂ} (hU : U ∈ unitary (Matrix I I ℂ)) (hb : 0≤b)
-    (inside : 1+edge ρ < grid s b J 0)
-    (mat : Fin J → (I → Option (Fin (J+1) × Bool)) → OldMatrices I)
-    (localGood : Fin J → (I → Option (Fin (J+1) × Bool)) → Prop)
+theorem explicit_principal_tail (q : Budget) {ρ s b : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2)
+    {U : Matrix I I ℂ} (hU : U ∈ unitary (Matrix I I ℂ)) (hb : 0 ≤ b)
+    (inside : 1 + edge ρ < grid s b J 0)
+    (mat : Fin J → (I → Option (Fin (J + 1) × Bool)) → OldMatrices I)
+    (localGood : Fin J → (I → Option (Fin (J + 1) × Bool)) → Prop)
     (δ : Fin J → ℝ)
-    (oldBound : ∀ j,prob (imageLaw (clockLaw (selectorLaw I hρ.le (by linarith : ρ≤1))
+    (oldBound : ∀ j, prob (imageLaw (clockLaw (selectorLaw I hρ.le (by linarith : ρ ≤ 1))
       q.hTheta q.hTheta' J) (fun _ => record j.val)) (fun r => ¬localGood j r) ≤ δ j)
-    (bounds : ∀ j r,localGood j r → OldBounds q ρ (grid s b J (j.val+1)) r (mat j r))
-    (calibrate : ∀ (τ : I → Fin (J+1) × Bool) (j : Fin J),
+    (bounds : ∀ j r, localGood j r → OldBounds q ρ (grid s b J (j.val + 1)) r (mat j r))
+    (calibrate : ∀ (τ : I → Fin (J + 1) × Bool) (j : Fin J),
       let r := fun i => record j.val (τ i)
       let x := fun i => newTuple j.val (τ i)
-      let t := grid s b J (j.val+1)
+      let t := grid s b J (j.val + 1)
       localGood j r → ¬fails q (mat j r) ρ t x → Nonempty (BatchData U τ j.val ρ t b)) :
     prob (selectorLaw I hρ.le (by linarith : ρ≤1)) (fun σ => s-1 < principalNorm U (selected σ)) ≤
       (Fintype.card I:ℝ)*(1-q.theta)^J +

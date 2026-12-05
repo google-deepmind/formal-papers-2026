@@ -28,30 +28,32 @@ namespace FourierScalarFreshBatch
 open Matrix Finset RandomColorOpenPath RandomColorVariance FourierRevealGridProbability
   FourierScalarWindowProbability FourierMatrixConcentrationSites FourierPavingReductionBlocks
   FourierScalarExteriorBatch FourierBinaryBranch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 
 variable {I H : Type*} [Fintype I] [DecidableEq I] [Fintype H] [DecidableEq H]
 
-def bad (F : I → Matrix H Bool ℂ) (A : Matrix (Bool×I) (Bool×I) ℂ)
+/-- The event that the signed drift, captured mass, or off-site restriction exceeds its bound. -/
+@[expose] def bad (F : I → Matrix H Bool ℂ) (A : Matrix (Bool × I) (Bool × I) ℂ)
     (ρ t θ β η κ u : ℝ) (x : I → Option Bool) : Prop :=
   (η≤‖signed F ρ t x‖ ∨ θ*β+κ ≤ ‖capture F x‖) ∨
     4*u ≤ ‖siteRestrict A (fun i => (x i).isSome)‖
 
-def error (d n p : ℕ) (θ ℓ β C η κ μ K u s t : ℝ) : ℝ :=
+/-- The sum of the three tail bounds for the bad event of a fresh batch. -/
+@[expose] def error (d n p : ℕ) (θ ℓ β C η κ μ K u s t : ℝ) : ℝ :=
   ((d:ℝ)*(2*p*((2*C)^2*ℓ*β))^p/η^(2*p) + (d:ℝ)*(2*p*(4*ℓ*β))^p/κ^(2*p)) +
   4*(8*K * ((n:ℝ)*(2*p*(4*(θ*K^2+s)*K^2))^p/t^(2*p) +
     (n:ℝ)*(2*p*(4*μ^2*K^2))^p/s^(2*p))/u)
 
-theorem fresh_probability (F : I → Matrix H Bool ℂ) (A : Matrix (Bool×I) (Bool×I) ℂ)
+theorem fresh_probability (F : I → Matrix H Bool ℂ) (A : Matrix (Bool × I) (Bool × I) ℂ)
     {ρ t θ ℓ β C η κ μ K u σ v : ℝ}
-    (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t) (lo : 0≤θ) (hi : θ≤1)
-    (hℓ : 0≤ℓ) (hβ : 0≤β) (hC : 0≤C) (hc : ∀ b,|coefficient ρ t b|≤C)
-    (leverage : ∀ i, ‖(F i)ᴴ*F i‖ ≤ ℓ)
-    (frame : ((β:ℂ) • (1:Matrix H H ℂ)-∑ i,F i*(F i)ᴴ).PosSemidef)
-    (p : ℕ) (hp : 0<p) (hη : 0<η) (hκ : 0<κ)
-    (diag : ∀ a b i,A (a,i) (b,i)=0) (entries : ∀ a b i j,‖A (a,i) (b,j)‖≤μ)
-    (op : ‖A‖≤K) (hu : 0<u) (hσ : 0<σ) (hv : 0<v)
-    (threshold : θ*K^2+v ≤ (u/8)^2) :
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t) (lo : 0 ≤ θ) (hi : θ ≤ 1)
+    (hℓ : 0 ≤ ℓ) (hβ : 0 ≤ β) (hC : 0 ≤ C) (hc : ∀ b, |coefficient ρ t b| ≤ C)
+    (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
+    (frame : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
+    (p : ℕ) (hp : 0 < p) (hη : 0 < η) (hκ : 0 < κ)
+    (diag : ∀ a b i, A (a, i) (b, i) = 0) (entries : ∀ a b i j, ‖A (a, i) (b, j)‖ ≤ μ)
+    (op : ‖A‖ ≤ K) (hu : 0 < u) (hσ : 0 < σ) (hv : 0 < v)
+    (threshold : θ * K ^ 2 + v ≤ (u / 8) ^ 2) :
     prob (maskedLaw (selectorLaw I hρ.le (by linarith : ρ≤1)) lo hi)
       (bad F A ρ t θ β η κ u) ≤
       error (Fintype.card H) (Fintype.card I) p θ ℓ β C η κ μ K u σ v := by
@@ -68,10 +70,10 @@ theorem fresh_probability (F : I → Matrix H Bool ℂ) (A : Matrix (Bool×I) (B
   · ext; simp
   · ring
 
-theorem gate_preserves_bad {J : ℕ} (r : I → Option (Fin (J+1) × Bool))
-    (F : I → Matrix H Bool ℂ) (A : Matrix (Bool×I) (Bool×I) ℂ)
-    (inactiveF : ∀ i,(r i).isSome → F i=0)
-    (inactiveA : ∀ a b i j,((r i).isSome ∨ (r j).isSome) → A (a,i) (b,j)=0)
+theorem gate_preserves_bad {J : ℕ} (r : I → Option (Fin (J + 1) × Bool))
+    (F : I → Matrix H Bool ℂ) (A : Matrix (Bool × I) (Bool × I) ℂ)
+    (inactiveF : ∀ i, (r i).isSome → F i = 0)
+    (inactiveA : ∀ a b i j, ((r i).isSome ∨ (r j).isSome) → A (a, i) (b, j) = 0)
     (ρ t θ β η κ u : ℝ) (x : I → Option Bool) :
     bad F A ρ t θ β η κ u (fun i => gate r i (x i)) ↔ bad F A ρ t θ β η κ u x := by
   have drift : signed F ρ t (fun i => gate r i (x i))=signed F ρ t x := by
@@ -81,7 +83,7 @@ theorem gate_preserves_bad {J : ℕ} (r : I → Option (Fin (J+1) × Bool))
     | none => simp [gate,h]
     | some a =>
       have hF := inactiveF i (by simp [h])
-      cases hx : x i <;> simp [gate,h,hF,hx,update]
+      cases hx : x i <;> simp [gate,h,hF,update]
   have cap : capture F (fun i => gate r i (x i))=capture F x := by
     apply sum_congr rfl
     intro i _

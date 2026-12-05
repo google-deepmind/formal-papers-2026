@@ -43,12 +43,12 @@ theorem exposure_le_one {θ : ℝ} (hθ' : θ ≤ 1) (j : ℕ) : exposure θ j�
   sub_le_self _ (pow_nonneg (sub_nonneg.mpr hθ') j)
 
 /-- Three-state color probabilities after j exposure steps for the one-tenth selector. -/
-def stageMass {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (j : ℕ) : ColorMass Bool (Fin 3) :=
+@[expose] def stageMass {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) (j : ℕ) : ColorMass Bool (Fin 3) :=
   fun _ => dilutedMass (1/10) (exposure θ j) (by norm_num) (by norm_num)
     (exposure_nonneg hθ hθ' j) (exposure_le_one hθ' j)
 
 /-- Independent Bernoulli law with success probability one tenth at every site. -/
-def siteLaw (I : Type*) : Law I Bool :=
+@[expose] def siteLaw (I : Type*) : Law I Bool :=
   selectorLaw I (θ := 1/10) (by norm_num) (by norm_num)
 
 private def decode (a : Fin 3) : Option Bool := ![none,some false,some true] a

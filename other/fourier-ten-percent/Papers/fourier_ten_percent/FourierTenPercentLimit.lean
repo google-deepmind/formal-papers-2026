@@ -29,7 +29,7 @@ open FourierRevealGridProbability RandomDenseCompression
 open scoped Topology Matrix Matrix.Norms.L2Operator
 
 /-- The exact random principal DFT norm in dimension n+1. -/
-def sampleNorm (n : ℕ) (σ : ZMod (n+1) → Bool) : ℝ :=
+@[expose] def sampleNorm (n : ℕ) (σ : ZMod (n + 1) → Bool) : ℝ :=
   principalNorm (fourierMatrix (n+1)) (selected σ)
 
 theorem limit_of_upper
