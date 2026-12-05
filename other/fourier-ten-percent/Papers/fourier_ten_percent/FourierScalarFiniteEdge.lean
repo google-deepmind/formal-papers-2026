@@ -33,9 +33,10 @@ open Finset Matrix RandomColorOpenPath RandomColorVariance RandomColorSpectralWi
   FourierRevealGridProbability FourierScalarObservedFrame FourierScalarSparseAssembly
   FourierScalarWindowProbability FourierScalarRevealPencil FourierScalarRevealGrid
   FourierScalarActualBatch FourierScalarOldGeometry FourierScalarExteriorBatch FourierBinaryBranch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
+/-- Cutoff, off-diagonal and diagonal estimates for the old pencil at one reveal stage. -/
 structure LocalTests (q : Budget) (U : Matrix I I ℂ) (r : Record I J)
     (ρ t K g d : ℝ) (m k : ℕ) : Prop where
   cutoff : ∀ i a, (((atSite (eligible U r) i)ᴴ *
@@ -47,9 +48,9 @@ structure LocalTests (q : Budget) (U : Matrix I I ℂ) (r : Record I J)
 
 theorem finite_upper (q : Budget) {ρ s b K g d : ℝ} (m k : ℕ)
     {U : Matrix I I ℂ} (hU : U ∈ unitary (Matrix I I ℂ))
-    (hρ : 0<ρ) (half : ρ<1/2) (hb : 0≤b)
-    (inside : 1+edge ρ<grid s b J 0) (hg : 0<g) (hgK : g<K) (hbg : b≤g) (hd : 0≤d)
-    (β : q.frameBound=2) (μ : 0≤q.entry)
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (hb : 0 ≤ b)
+    (inside : 1 + edge ρ < grid s b J 0) (hg : 0 < g) (hgK : g < K) (hbg : b ≤ g) (hd : 0 ≤ d)
+    (β : q.frameBound = 2) (μ : 0 ≤ q.entry)
     (oldK : ∀ j : Fin J, 2+|grid s b J (j.val+1)| ≤ K)
     (coeff : ∀ (j : Fin J) a, |coefficient ρ (grid s b J (j.val+1)) a|≤q.coeffBound)
     (op : 4*(Real.sqrt k/K)≤q.operator)
@@ -84,7 +85,8 @@ theorem finite_upper (q : Budget) {ρ s b K g d : ℝ} (m k : ℕ)
       have z := FourierScalarWindowLeverage.site_leverage_diagonal h U r hg.le hgK (eig j r)
         (div_nonneg q.hLeverage (by norm_num)) m i (tested.cutoff i)
       exact z.trans_eq (by ring)
-    · simpa only [observedMatrices,β,Complex.ofReal_ofNat] using window_covariance h g U hU r
+    · rw [β]
+      exact window_covariance h g U hU r
     · intro a c i
       simp [observedMatrices,FourierScalarWindowCalibration.offSite]
     · intro a c i l

@@ -31,15 +31,16 @@ public noncomputable section
 namespace FourierScalarCalibrationScale
 open Filter FourierRevelationRates FourierScalarActualBatch FourierScalarSparseAssembly
 
+/-- Grid displacement factor used to absorb the calibration error at scale C. -/
 def displacement (C : ℝ) := 1+78*C^2
 
 theorem displacement_pos (C : ℝ) : 0<displacement C := by unfold displacement; positivity
 
-theorem invLog_mono {n e f : ℕ} (hn : 1≤L n) (ef : e≤f) : invLog f n ≤ invLog e n :=
+theorem invLog_mono {n e f : ℕ} (hn : 1 ≤ L n) (ef : e ≤ f) : invLog f n ≤ invLog e n :=
   one_div_le_one_div_of_le (pow_pos (zero_lt_one.trans_le hn) _) (pow_le_pow_right₀ hn ef)
 
 /-- The cutoff degree bound gives the operator cap for same-selector paving. -/
-theorem degree_operator {K D : ℝ} (hK : 0<K) (hD : 0≤D) :
+theorem degree_operator {K D : ℝ} (hK : 0 < K) (hD : 0 ≤ D) :
     ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, (k:ℝ) ≤ D*Real.log (L n) → 4*(Real.sqrt k/K)≤L n := by
   filter_upwards [polynomial_op_cap (4*Real.sqrt D/K)] with n bound
   intro k hk
@@ -52,7 +53,7 @@ theorem degree_operator {K D : ℝ} (hK : 0<K) (hD : 0≤D) :
 
 /-- The radius times the inverse pivot is at most one half. The capture and
 calibration terms therefore fit in a single step of size (1+78C²)/log(n)^18. -/
-theorem schur_schedule {C K g : ℝ} (hC : 0≤C) (hg : 0<g) (hgK : g≤K) :
+theorem schur_schedule {C K g : ℝ} (hC : 0 ≤ C) (hg : 0 < g) (hgK : g ≤ K) :
     ∀ᶠ n : ℕ in atTop, ∀ (q : Budget) (k : ℕ),
       q.theta=invLog 16 n → q.frameBound=2 → q.coeffBound=C →
       q.pavingTolerance=invLog 2 n → q.capture=invLog 16 n → q.drift=invLog 18 n →
@@ -72,7 +73,7 @@ theorem schur_schedule {C K g : ℝ} (hC : 0≤C) (hg : 0<g) (hgK : g≤K) :
   have hθp : 0≤θ := pars.1.le
   have hεp : 0≤ε := pars.2.2.1.le
   have ecap : θ*L n≤ε := by
-    have id : θ*L n = invLog 15 n := by dsimp [θ,invLog]; field_simp; ring
+    have id : θ*L n = invLog 15 n := by dsimp [θ,invLog]; field_simp
     rw [id]; exact invLog_mono hn (by decide)
   have cap : q.theta*q.frameBound+q.capture=3*θ := by rw [hθ,hβ,hκ]; dsimp [θ]; ring
   have sqrtK : 0≤Real.sqrt k/K := div_nonneg (Real.sqrt_nonneg _) hK.le

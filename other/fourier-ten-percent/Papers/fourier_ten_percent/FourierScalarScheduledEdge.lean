@@ -34,26 +34,26 @@ open Matrix Filter RandomDenseCompression RandomColorVariance FourierScalarObser
   FourierScalarBudgetSchedule FourierScalarGridScale FourierRevelationRates FourierBinaryBranch
   FourierScalarRevealGrid FourierScalarWindowProbability FourierRevealGridProbability
   FourierMatrixConcentrationHistory FourierTenPercentUpper
-open scoped Matrix Matrix.Norms.L2Operator Classical
+open scoped Matrix Matrix.Norms.L2Operator
 
 /-- At the chosen degree, uniform polynomial tails for the three finite old
 observations imply the desired tail for the permanent Bernoulli Fourier restriction. -/
-theorem scheduled_upper {A C₀ C lo s K g D : ℝ} (hA : 0≤A) (hC₀ : 0≤C₀)
-    (hC : 0≤C) (hD : 0≤D) (hg : 0<g) (hgK : g<K)
-    (hK : 2+max |lo| |s|≤K)
-    (hlo : 1+edge (1/10)<lo) (interval : lo<s)
-    (coeff : ∀ t∈Set.Icc lo s, ∀ a, |coefficient (1/10) t a|≤C)
-    (m : ℕ → ℕ) (degree : ∀ᶠ n in atTop, (m n:ℝ) ≤ D*Real.log (L n) ∧
-      (1-g^2/K^2)^(m n)/g ≤ invLog 2 n) :
+theorem scheduled_upper {A C₀ C lo s K g D : ℝ} (hA : 0 ≤ A) (hC₀ : 0 ≤ C₀)
+    (hC : 0 ≤ C) (hD : 0 ≤ D) (hg : 0 < g) (hgK : g < K)
+    (hK : 2 + max |lo| |s| ≤ K)
+    (hlo : 1 + edge (1 / 10) < lo) (interval : lo < s)
+    (coeff : ∀ t ∈ Set.Icc lo s, ∀ a, |coefficient (1 / 10) t a| ≤ C)
+    (m : ℕ → ℕ) (degree : ∀ᶠ n in atTop, (m n : ℝ) ≤ D * Real.log (L n) ∧
+      (1 - g ^ 2 / K ^ 2) ^ (m n) / g ≤ invLog 2 n) :
     ∀ᶠ n : ℕ in atTop, ∀ [NeZero n] (hn : Valid n),
       let q := budget n hn C hC
       let J := batchCount A n
-      (∀ (j : Fin J) t, t∈Set.Icc lo s →
+      (∀ (j : Fin J) t, t ∈ Set.Icc lo s →
         prob (imageLaw (clockLaw (tenthLaw n) q.hTheta q.hTheta' J) (fun _ => record j.val))
-          (fun r => ¬LocalTests q (fourierMatrix n) r (1/10) t K g (invLog 2 n) (m n) (m n)) ≤
-          C₀*(n:ℝ)^(-(A+2))) →
+          (fun r => ¬LocalTests q (fourierMatrix n) r (1 / 10) t K g (invLog 2 n) (m n) (m n)) ≤
+          C₀ * (n : ℝ) ^ (-(A + 2))) →
       prob (tenthLaw n)
-          (fun σ => s-1 < principalNorm (fourierMatrix n) (selected σ)) ≤ (n:ℝ)^(-A) := by
+          (fun σ => s - 1 < principalNorm (fourierMatrix n) (selected σ)) ≤ (n : ℝ) ^ (-A) := by
   have gpos : 0<K := hg.trans hgK
   filter_upwards [degree,degree_operator gpos hD,schur_schedule hC hg hgK.le,
     compact_grid hA (displacement_pos C).le interval hg,

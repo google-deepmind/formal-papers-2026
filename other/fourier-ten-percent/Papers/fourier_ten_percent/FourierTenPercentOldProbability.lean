@@ -29,13 +29,14 @@ open Filter Finset Matrix FourierFreeModel FourierBinaryBranch FourierWordProbab
   FourierTenPercentStageLaw FourierTenPercentWordTail FourierMatrixConcentrationHistory
   FourierRevealGridProbability FourierScalarObservedFrame FourierScalarFiniteEdge
   FourierScalarSparseAssembly FourierTenPercentLocalTests RandomColorSpectralWindow
-open scoped Matrix Matrix.Norms.L2Operator Topology Classical
+open scoped Matrix Matrix.Norms.L2Operator Topology
 
 variable {I : Type*} [Fintype I] {J : ℕ}
 
-theorem good_clock_of_record (U : Matrix I I ℂ) {θ : ℝ} (lo : 0≤θ) (hi : θ≤1)
-    (τ : I → Fin (J+1) × Bool) (j m : ℕ) (η : ℝ)
-    (good : ¬oldBad U lo hi j (2*m) η (past τ j)) :
+open Classical in
+theorem good_clock_of_record (U : Matrix I I ℂ) {θ : ℝ} (lo : 0 ≤ θ) (hi : θ ≤ 1)
+    (τ : I → Fin (J + 1) × Bool) (j m : ℕ) (η : ℝ)
+    (good : ¬oldBad U lo hi j (2 * m) η (past τ j)) :
     StageWordGood (stageMass lo hi j false) U τ j m η := by
   let f := fun a (_ : I) (z : Fin (J+1) × Bool) => indicatorCentered
     (stageMass lo hi j) a (stageAtom j z)
@@ -55,6 +56,7 @@ theorem good_clock_of_record (U : Matrix I I ℂ) {θ : ℝ} (lo : 0≤θ) (hi :
   rw [agree,ref] at notLarge
   exact (not_le.mp notLarge).le
 
+open Classical in
 theorem old_bad_le_words (q : Budget) (U : Matrix I I ℂ)
     (j m : ℕ) (η ρ t K g d : ℝ)
     (ok : ∀ τ : I → Fin (J+1) × Bool, StageWordGood
@@ -67,38 +69,39 @@ theorem old_bad_le_words (q : Budget) (U : Matrix I I ℂ)
   simp only [← prob_image]
   apply prob_mono
   intro τ failure
-  by_contra! good
+  by_contra good
   exact failure (ok τ (good_clock_of_record U q.hTheta q.hTheta' τ j m η good))
 
+open Classical in
 /-- The uniform scalar errors fit the three local tests after identifying
 the reference atom on exactly the eligible sites. -/
-theorem entryTests_of_uniform (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+theorem entryTests_of_uniform (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (j : ℕ) {ρ t K g d : ℝ} (m : ℕ) {a₀ a₁ : ℝ}
-    (hρ : 0<ρ) (half : ρ<1/2) (above : 1+edge ρ<t)
-    (c0 : a₀ ≤ q.leverage/2) (c1 : a₁ ≤ q.entry) (c2 : a₁ ≤ d)
+    (hρ : 0 < ρ) (half : ρ < 1 / 2) (above : 1 + edge ρ < t)
+    (c0 : a₀ ≤ q.leverage / 2) (c1 : a₁ ≤ q.entry) (c2 : a₁ ≤ d)
     (test : ∀ a c i l,
       let H := FourierScalarRevealPencil.pencil_hermitian U τ
         (FourierScalarRevealPencil.upperEffective ρ) j t
       let L := entryObservation (stageBases U) a c i l
-      let v := V ρ (parameter ρ t)-dilutedValues ρ (parameter ρ t) (stageAtom j (τ i))
-      ‖L ((spectral H (cutoff K g))^m)‖ ≤ a₀ ∧
+      let v := V ρ (parameter ρ t) - dilutedValues ρ (parameter ρ t) (stageAtom j (τ i))
+      ‖L ((spectral H (cutoff K g)) ^ m)‖ ≤ a₀ ∧
       ‖L (spectral H (fun y => inverseTest K y m)) -
-        (if a=c ∧ i=l then (v⁻¹:ℝ) else (0:ℝ))‖ ≤ a₁) :
+        (if a = c ∧ i = l then (v⁻¹ : ℝ) else (0 : ℝ))‖ ≤ a₁) :
     EntryTests q U τ j ρ t K g d m := by
   constructor
   · intro a i
     exact (test a a i i).1.trans c0
   · intro a c i l neq
     have h := (test a c i l).2
-    simp only [neq,and_false,if_false,Complex.ofReal_zero,sub_zero] at h
+    simp only [neq,and_false,ite_false,Complex.ofReal_zero,sub_zero] at h
     exact h.trans c1
   · intro a c i hi
     have h := (test a c i i).2
     by_cases s : a=c
     · subst c
-      simpa only [true_and,and_self,if_true,
+      simpa only [true_and,and_self,ite_true,
           effective_observation hρ half above τ j i hi] using h.trans c2
-    · simpa only [s,false_and,if_false,Complex.ofReal_zero] using h.trans c2
+    · simpa only [s,false_and,ite_false,Complex.ofReal_zero] using h.trans c2
 
 end FourierTenPercentOldProbability
 

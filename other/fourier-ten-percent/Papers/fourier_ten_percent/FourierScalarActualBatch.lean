@@ -13,6 +13,7 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.FourierScalarObservedFrame
+public import Papers.fourier_ten_percent.FourierScalarSparseAssembly
 public import Papers.fourier_ten_percent.FourierScalarWindowCalibration
 import Mathlib.Tactic.ByContra
 
@@ -28,16 +29,21 @@ open Finset Matrix RandomColorOpenPath RandomColorVariance RandomColorSpectralWi
   FourierScalarWindowProbability FourierMatrixConcentrationHistory FourierScalarObservedFrame
   FourierScalarSparseAssembly FourierScalarRevealPencil FourierScalarRevealGrid
   FourierScalarExteriorBatch FourierScalarRevealSchur FourierBinaryBranch
-open scoped Matrix Matrix.Norms.L2Operator ComplexOrder Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I : Type*} [Fintype I] [DecidableEq I] {J : ℕ}
 
-def oldHerm (U : Matrix I I ℂ) (r : Record I J) (ρ t : ℝ) :=
+/-- Hermiticity of the pencil reconstructed from the observed history. -/
+theorem oldHerm (U : Matrix I I ℂ) (r : Record I J) (ρ t : ℝ) :
+    (historyA U r (upperEffective ρ t) t).IsHermitian :=
   history_herm U r (upperEffective ρ t) t
 
-def polynomial (U : Matrix I I ℂ) (r : Record I J) (ρ t K : ℝ) (k : ℕ) :=
+/-- Compress the inverse approximation polynomial to the columns eligible for revelation. -/
+@[expose] def polynomial (U : Matrix I I ℂ) (r : Record I J) (ρ t K : ℝ) (k : ℕ) :=
   let E := eligible U r
   Eᴴ * spectral (oldHerm U r ρ t) (fun z => inverseTest K z k) * E
 
+/-- The window frames and off-site polynomial compression determined by the old history. -/
+@[expose]
 def observedMatrices (U : Matrix I I ℂ) (r : Record I J) (ρ t K g : ℝ) (k : ℕ) : OldMatrices I :=
   let h := oldHerm U r ρ t
   let E := eligible U r
@@ -45,24 +51,26 @@ def observedMatrices (U : Matrix I I ℂ) (r : Record I J) (ρ t K g : ℝ) (k :
     atSite (FourierScalarWindowChart.F h g E),
         FourierScalarWindowCalibration.offSite (polynomial U r ρ t K k)⟩
 
-def calRadius (q : Budget) (K g d : ℝ) (k : ℕ) :=
+/-- Calibration radius combining inverse approximation, capture, and paving errors. -/
+@[expose] def calRadius (q : Budget) (K g d : ℝ) (k : ℕ) :=
   2*((1-g^2/K^2)^k/g)+(q.theta*q.frameBound+q.capture)*(Real.sqrt k/K)+(4*q.pavingTolerance+4*d)
 
 /-- Turn old eigenvalue and inverse-polynomial comparisons and the three
 successful fresh numerical tests into the calibrated chart of the literal
 clock update. In particular Schur data is constructed, not postulated. -/
-theorem actual_batch (q : Budget) {ρ t b K g d : ℝ} (k : ℕ) (τ : I → Fin (J+1) × Bool)
-    (j : ℕ) (U : Matrix I I ℂ) (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t)
-    (hg : 0<g) (hgK : g≤K) (hbg : b≤g) (hd : 0≤d)
-    (eig : ∀ i, |(oldHerm U (past τ j) ρ t).eigenvalues i|≤K)
-    (hE : ‖eligible U (past τ j)‖^2 ≤ 2)
+theorem actual_batch (q : Budget) {ρ t b K g d : ℝ} (k : ℕ) (τ : I → Fin (J + 1) × Bool)
+    (j : ℕ) (U : Matrix I I ℂ) (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t)
+    (hg : 0 < g) (hgK : g ≤ K) (hbg : b ≤ g) (hd : 0 ≤ d)
+    (eig : ∀ i, |(oldHerm U (past τ j) ρ t).eigenvalues i| ≤ K)
+    (hE : ‖eligible U (past τ j)‖ ^ 2 ≤ 2)
     (diag : ∀ a c i, ((past τ j) i).isNone →
-      ‖polynomial U (past τ j) ρ t K k (a,i) (c,i)-(mean ρ t:ℂ)*(1:Matrix Bool Bool ℂ) a c‖≤d)
-    (coeff : ∀ a, |coefficient ρ t a|≤q.coeffBound)
-    (small : calRadius q K g d k*q.coeffBound<1)
-    (budget : (q.theta*q.frameBound+q.capture)*
-      ((q.coeffBound/(1-calRadius q K g d k*q.coeffBound))*
-          calRadius q K g d k*q.coeffBound)+q.drift≤b)
+      ‖polynomial U (past τ j) ρ t K k (a, i) (c, i) -
+        (mean ρ t : ℂ) * (1 : Matrix Bool Bool ℂ) a c‖ ≤ d)
+    (coeff : ∀ a, |coefficient ρ t a| ≤ q.coeffBound)
+    (small : calRadius q K g d k * q.coeffBound < 1)
+    (budget : (q.theta * q.frameBound + q.capture) *
+      ((q.coeffBound / (1 - calRadius q K g d k * q.coeffBound)) *
+          calRadius q K g d k * q.coeffBound) + q.drift ≤ b)
     (good : ¬fails q (observedMatrices U (past τ j) ρ t K g k) ρ t
       (fun i => newTuple j (τ i))) :
     Nonempty (BatchData U τ j ρ t b) := by
@@ -131,8 +139,9 @@ theorem actual_batch (q : Budget) {ρ t b K g d : ℝ} (k : ℕ) (τ : I → Fin
     exact FourierScalarWindowChart.chart h g
   · rw [← frame_subBatch U τ j]
     exact FourierScalarWindowChart.columns h g E'
-  · exact (add_le_add_right (mul_le_mul_of_nonneg_right cg (mul_nonneg
-      (mul_nonneg (div_nonneg q.hCoeff (sub_nonneg.mpr small.le)) α0) q.hCoeff)) _).trans budget
+  · apply le_trans _ budget
+    exact add_le_add (mul_le_mul_of_nonneg_right cg (mul_nonneg
+      (mul_nonneg (div_nonneg q.hCoeff (sub_nonneg.mpr small.le)) α0) q.hCoeff)) le_rfl
   · intro i
     let v := mean ρ t-(siteDelta τ (upperEffective ρ) j t i)⁻¹
     have piv := exterior_pivots hρ half ht (τ i.val).2
@@ -144,7 +153,7 @@ theorem actual_batch (q : Budget) {ρ t b K g d : ℝ} (k : ℕ) (τ : I → Fin
       exact lt_irrefl _ hh
     have hpos := abs_pos.mpr vn
     have cr : |v|⁻¹≤q.coeffBound := by
-      simpa only [←abs_inv] using (coeff (τ i.val).2)
+      simpa only [v, siteDelta, coefficient, ← abs_inv] using coeff (τ i.val).2
     have one : 1 ≤ |v| * q.coeffBound := by
       rw [←mul_inv_cancel₀ hpos.ne']
       exact mul_le_mul_of_nonneg_left cr hpos.le

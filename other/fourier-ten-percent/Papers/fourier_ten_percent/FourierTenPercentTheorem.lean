@@ -33,7 +33,7 @@ open Filter Finset Matrix FourierBinaryBranch FourierFreeModel FourierRevelation
   FourierTenPercentLocalTests FourierTenPercentOldProbability FourierTenPercentUpperAssembly
   FourierTenPercentFlat FourierTenPercentUpper FourierTenPercentLimit
   FourierScalarRevealGrid FourierRevealGridProbability RandomDenseCompression
-open scoped Topology Matrix Matrix.Norms.L2Operator Classical
+open scoped Topology Matrix Matrix.Norms.L2Operator
 
 private theorem invLog_antitone {n a b : ℕ} (hL : 1 ≤ L n) (hab : a ≤ b) :
     invLog b n ≤ invLog a n :=
@@ -42,7 +42,7 @@ private theorem invLog_antitone {n a b : ℕ} (hL : 1 ≤ L n) (hab : a ≤ b) :
 /-- In all sufficiently large dimensions, the probability of exceeding
 \(3/5+\varepsilon\) is at most any prescribed inverse power of dimension.
 The Bernoulli selector is shared between rows and columns. -/
-theorem upper_tail_rate (A ε : ℝ) (hA : 0≤A) (hε : 0<ε) :
+theorem upper_tail_rate (A ε : ℝ) (hA : 0 ≤ A) (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ [NeZero n],
       prob (tenthLaw n) (fun σ => 3/5+ε < principalNorm (fourierMatrix n) (selected σ)) ≤
         (n:ℝ)^(-A) := by

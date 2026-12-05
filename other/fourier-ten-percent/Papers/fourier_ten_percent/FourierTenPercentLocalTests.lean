@@ -30,10 +30,11 @@ open Matrix RandomColorSpectralWindow FourierScalarObservedFrame FourierScalarAc
   FourierScalarFiniteEdge FourierScalarSparseAssembly FourierScalarExteriorBatch
   FourierBinaryBranch FourierScalarRevealPencil FourierFreeModel
   FourierTenPercentStageLaw FourierTenPercentWordTail FourierMatrixConcentrationHistory
-open scoped Classical Matrix Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {I : Type*} [Fintype I] {J : ℕ}
 
+open Classical in
 theorem packed_entry (U X : Matrix I I ℂ) (r : Record I J) (a c : Bool) (i l : I) :
     ((eligible U r)ᴴ * X * eligible U r) (a,i) (c,l) =
       if (r i).isNone ∧ (r l).isNone then
@@ -46,17 +47,20 @@ theorem packed_entry (U X : Matrix I I ℂ) (r : Record I J) (a c : Bool) (i l :
     simp [hi,hl,entryObservation, FourierWordProbability.observe, Matrix.mul_apply,
       Matrix.conjTranspose_apply,col]
 
+open Classical in
 theorem atSite_eq_packed (U X : Matrix I I ℂ) (r : Record I J) (i : I) (a c : Bool) :
     ((atSite (eligible U r) i)ᴴ * X * atSite (eligible U r) i) a c =
       ((eligible U r)ᴴ * X * eligible U r) (a,i) (c,i) := rfl
 
+open Classical in
 private theorem spectral_congr {A B : Matrix I I ℂ} (hA : A.IsHermitian) (hB : B.IsHermitian)
     (eq : A = B) (f : ℝ → ℝ) : spectral hA f = spectral hB f := by
   subst B
   rfl
 
+open Classical in
 /-- Three pointwise comparisons for the actual finite polynomial tests. -/
-structure EntryTests (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+structure EntryTests (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (j : ℕ) (ρ t K g d : ℝ) (m : ℕ) : Prop where
   cutoff : ∀ a i,
     ‖entryObservation (stageBases U) a a i i
@@ -72,9 +76,10 @@ structure EntryTests (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J+1) × 
       (spectral (pencil_hermitian U τ (upperEffective ρ) j t) (fun y => inverseTest K y m)) -
       (if a=c then (mean ρ t:ℂ) else 0)‖ ≤ d
 
-theorem localTests_of_entries (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J+1) × Bool)
+open Classical in
+theorem localTests_of_entries (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin (J + 1) × Bool)
     (j : ℕ) (ρ t K g d : ℝ) (m : ℕ)
-    (hμ : 0≤q.entry) (h : EntryTests q U τ j ρ t K g d m) :
+    (hμ : 0 ≤ q.entry) (h : EntryTests q U τ j ρ t K g d m) :
     LocalTests q U (past τ j) ρ t K g d m m := by
   have same := history_to_pencil U τ j (upperEffective ρ) t
   have ms (f : ℝ → ℝ) :
@@ -85,7 +90,7 @@ theorem localTests_of_entries (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin 
   · intro i a
     rw [atSite_eq_packed,packed_entry,ms]
     by_cases hi : ((past τ j) i).isNone
-    · simpa only [hi,and_self,if_true] using (Complex.re_le_norm _).trans (h.cutoff a i)
+    · simpa only [hi,and_self,ite_true] using (Complex.re_le_norm _).trans (h.cutoff a i)
     · simpa [hi] using (show 0 ≤ q.leverage/2 by exact div_nonneg q.hLeverage (by norm_num))
   · intro a c i l hil
     unfold polynomial
@@ -98,9 +103,10 @@ theorem localTests_of_entries (q : Budget) (U : Matrix I I ℂ) (τ : I → Fin 
     rw [packed_entry,ms]
     simpa [hi,Matrix.one_apply] using h.diagonal a c i hi
 
+omit [Fintype I] in
 /-- The effective atom has resolvent mean M on both observation bases. -/
-theorem effective_observation {ρ t : ℝ} (hρ : 0<ρ) (half : ρ<1/2) (ht : 1+edge ρ<t)
-    (τ : I → Fin (J+1) × Bool) (j : ℕ) (i : I) (hi : ((past τ j) i).isNone) :
+theorem effective_observation {ρ t : ℝ} (hρ : 0 < ρ) (half : ρ < 1 / 2) (ht : 1 + edge ρ < t)
+    (τ : I → Fin (J + 1) × Bool) (j : ℕ) (i : I) (hi : ((past τ j) i).isNone) :
     ((V ρ (parameter ρ t)-dilutedValues ρ (parameter ρ t) (stageAtom j (τ i)))⁻¹ : ℝ) =
         mean ρ t := by
   have key := (regular_parameters hρ half (parameter_correct hρ half ht).1).2.2.2.1

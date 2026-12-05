@@ -40,13 +40,13 @@ open scoped Topology Matrix Matrix.Norms.L2Operator
 /-- The whole upper-bound argument after instantiating the deterministic
 entry tests. The observed law, growing degree, drift, capture, paving,
 and fully exposed permanent selector are identified in this theorem. -/
-theorem upper_from_entries {A C lo s K g D : ℝ} (hA : 0≤A) (hC : 0≤C)
-    (hD : 0≤D) (hg : 0<g) (hgK : g<K)
-    (hK : 2+max |lo| |s|≤K) (hlo : 1+edge (1/10)<lo) (interval : lo<s)
-    (coeff : ∀ t∈Set.Icc lo s, ∀ a, |coefficient (1/10) t a|≤C)
+theorem upper_from_entries {A C lo s K g D : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C)
+    (hD : 0 ≤ D) (hg : 0 < g) (hgK : g < K)
+    (hK : 2 + max |lo| |s| ≤ K) (hlo : 1 + edge (1 / 10) < lo) (interval : lo < s)
+    (coeff : ∀ t ∈ Set.Icc lo s, ∀ a, |coefficient (1 / 10) t a| ≤ C)
     (m : ℕ → ℕ)
-    (degree : ∀ᶠ n in atTop, (m n:ℝ) ≤ D*Real.log (L n) ∧
-      (1-g^2/K^2)^(m n)/g ≤ invLog 2 n)
+    (degree : ∀ᶠ n in atTop, (m n : ℝ) ≤ D * Real.log (L n) ∧
+      (1 - g ^ 2 / K ^ 2) ^ (m n) / g ≤ invLog 2 n)
     (entries : ∀ᶠ n : ℕ in atTop, ∀ [NeZero n] (hn : Valid n),
       let q := budget n hn C hC
       let J := batchCount A n
@@ -77,7 +77,7 @@ theorem upper_from_entries {A C lo s K g D : ℝ} (hA : 0≤A) (hC : 0≤C)
     Subsingleton.elim _ _
   rw [inst]
   refine goal.trans ?_
-  letI : DecidableEq (ZMod n) := fun i j => Classical.propDecidable (i=j)
+  let : DecidableEq (ZMod n) := fun i j => Classical.propDecidable (i = j)
   obtain ⟨unit,flat⟩ := stage_fourier_data n inferInstance inferInstance
   have bound := old_tail (fourierMatrix n) unit flat q.hTheta q.hTheta' j.isLt.le
       (2*m n) r (η := (n:ℝ)^(-(1:ℝ)/4))
