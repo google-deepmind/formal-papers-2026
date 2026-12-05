@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 Muhammad Nadir Shah Khan. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Muhammad Nadir Shah Khan
+-/
+module
+
+/- Source paper attribution (adapted work):
+Adapted from Muhammad Nadir Shah Khan's “A Lean-verified norm limit for a random
+principal Fourier submatrix” (CC BY 4.0). The proof code is licensed under Apache 2.0.
+Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
+Source license: https://creativecommons.org/licenses/by/4.0/
+-/
+
+public import Papers.fourier_ten_percent.FourierFreeModelSpan
+public import Papers.fourier_ten_percent.FourierFreeModelRotation
+public import Papers.fourier_ten_percent.FourierFreeModelCyclic
+public import Papers.fourier_ten_percent.FourierVacuumFaithfulness
+public import Mathlib.Topology.Algebra.StarSubalgebra
+
+/-! The vacuum is a faithful tracial state on the norm-closed algebra of the
+concrete marginal color operators whenever every color has positive mass. -/
+
+namespace Papers.fourier_ten_percent
+
+public noncomputable section
+
+namespace FourierFreeModel
+open Monoid.CoprodI ContinuousLinearMap
+open scoped InnerProductSpace
+
+variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
+  [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
+
+/-- Evaluation of the model at its distinguished vector. -/
+def vectorFunctional : Operator (Word G) →L[ℂ] ℂ :=
+  (innerSL ℂ vacuum).comp (ContinuousLinearMap.apply ℂ _ vacuum)
+
+omit [∀ s, Fintype (G s)] in
+theorem vectorFunctional_mean (X : Operator (Word G)) : vectorFunctional X = vacuumMean X := by
+  classical
+  change ⟪vacuum,X vacuum⟫_ℂ = _
+  unfold vacuum
+  rw [lp.inner_single_left]
+  simp [RCLike.inner_apply,vacuumMean,vacuum]
+
+private def traceTests (A : Operator (Word G)) : Submodule ℂ (Operator (Word G)) where
+  carrier := {Y | vectorFunctional (A*Y) = vectorFunctional (Y*A)}
+  zero_mem' := by simp
+  add_mem' := by
+    intro x y hx hy
+    simp only [Set.mem_setOf_eq] at *
+    simp [mul_add,add_mul,hx,hy]
+  smul_mem' := by
+    intro c x hx
+    simp only [Set.mem_setOf_eq] at *
+    simp [mul_smul_comm,smul_mul_assoc,hx]
+
+private theorem algebraic_trace_of_reduced (p : ∀ s, Mass (G s))
+    (step : ∀ s f (w : List (Color G)), Reduced (colorLetters p w) →
+      vacuumMean (colorOperator p s f * colorWord p w) =
+        vacuumMean (colorWord p w * colorOperator p s f)) :
+    ∀ X ∈ Algebra.adjoin ℂ (colorGenerators p), ∀ Y ∈ Algebra.adjoin ℂ (colorGenerators p),
+      vectorFunctional (X*Y) = vectorFunctional (Y*X) := by
+  let B := Algebra.adjoin ℂ (colorGenerators p)
+  intro X hX
+  induction hX using Algebra.adjoin_induction with
+  | mem x hx =>
+    obtain ⟨a,rfl⟩ := hx
+    have test : Submodule.span ℂ (reducedSet p) ≤ traceTests (colorOperator p a.1 a.2) := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨w,hw,rfl⟩
+      change vectorFunctional _ = vectorFunctional _
+      simpa only [vectorFunctional_mean] using step a.1 a.2 w hw
+    intro Y hY
+    exact test (adjoin_le_reduced_span p hY)
+  | algebraMap c =>
+    intro Y _
+    rw [Algebra.commutes]
+  | add x y _ _ hx hy =>
+    intro z hz
+    simp [add_mul,mul_add,hx z hz,hy z hz]
+  | mul x y hx hy hxT hyT =>
+    intro z hz
+    calc
+      vectorFunctional ((x*y)*z) = vectorFunctional ((y*z)*x) := by
+        rw [mul_assoc,hxT _ (B.mul_mem hy hz)]
+      _ = vectorFunctional ((z*x)*y) := by
+        rw [mul_assoc,hyT _ (B.mul_mem hz hx)]
+      _ = _ := by rw [mul_assoc]
+
+/-- A cyclic identity for generators against centered reduced words passes to
+the norm closure of the full algebra. -/
+theorem closed_trace_of_reduced (p : ∀ s, Mass (G s))
+    (step : ∀ s f (w : List (Color G)), Reduced (colorLetters p w) →
+      vacuumMean (colorOperator p s f * colorWord p w) =
+        vacuumMean (colorWord p w * colorOperator p s f)) :
+    ∀ X ∈ (Algebra.adjoin ℂ (colorGenerators p)).topologicalClosure,
+    ∀ Y ∈ (Algebra.adjoin ℂ (colorGenerators p)).topologicalClosure,
+      vectorFunctional (X*Y) = vectorFunctional (Y*X) := by
+  let B := Algebra.adjoin ℂ (colorGenerators p)
+  have alg := algebraic_trace_of_reduced p step
+  have closed (X : Operator (Word G)) :
+      IsClosed {Y | vectorFunctional (X*Y) = vectorFunctional (Y*X)} :=
+    isClosed_eq (vectorFunctional.continuous.comp (continuous_const.mul continuous_id))
+      (vectorFunctional.continuous.comp (continuous_id.mul continuous_const))
+  intro X hX Y hY
+  have first (U : Operator (Word G)) (hU : U ∈ B) :
+      vectorFunctional (U*Y) = vectorFunctional (Y*U) :=
+    closure_minimal (fun V hV => alg U hU V hV) (closed U) hY
+  exact (closure_minimal (fun U hU => (first U hU).symm) (closed Y) hX).symm
+
+
+theorem colorOperator_star (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ) :
+    star (colorOperator p s f) = colorOperator p s (star f) := by
+  change (block (splitWord s) (colorMatrix (p s) f)).adjoint = _
+  rw [block_adjoint,colorMatrix_star]
+  rfl
+
+/-- The norm-closed operator algebra generated by the marginal laws. -/
+def reducedAlgebra (p : ∀ s, Mass (G s)) : StarSubalgebra ℂ (Operator (Word G)) :=
+  (StarAlgebra.adjoin ℂ (colorGenerators p)).topologicalClosure
+
+theorem reducedAlgebra_toSubalgebra (p : ∀ s, Mass (G s)) :
+    (reducedAlgebra p).toSubalgebra =
+        (Algebra.adjoin ℂ (colorGenerators p)).topologicalClosure := by
+  have h : star (colorGenerators p) ⊆ colorGenerators p := by
+    intro x hx
+    change star x ∈ colorGenerators p at hx
+    obtain ⟨a,ha⟩ := hx
+    refine ⟨⟨a.1,star a.2⟩,?_⟩
+    change colorOperator p a.1 (star a.2) = x
+    change colorOperator p a.1 a.2 = star x at ha
+    rw [← colorOperator_star,ha,star_star]
+  rw [reducedAlgebra, StarSubalgebra.topologicalClosure_toSubalgebra_comm,
+    StarAlgebra.adjoin_toSubalgebra, Set.union_eq_left.mpr h]
+
+theorem colorOperator_mem (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ) :
+    colorOperator p s f ∈ reducedAlgebra p :=
+  StarSubalgebra.le_topologicalClosure _ (StarAlgebra.subset_adjoin _ _ ⟨⟨s,f⟩,rfl⟩)
+
+theorem colorOperator_mean (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ) :
+    vacuumMean (colorOperator p s f) = ∑ j, ((p s).val j : ℂ) * f j := by
+  rw [colorOperator,vacuumMean_block,colorMatrix_mean]
+
+
+/-- The vacuum is tracial on the norm closure of the concrete color algebra. -/
+theorem reducedAlgebra_trace (p : ∀ s, Mass (G s))
+    (X : Operator (Word G)) (hX : X ∈ reducedAlgebra p)
+    (Y : Operator (Word G)) (hY : Y ∈ reducedAlgebra p) :
+    vacuumMean (X*Y) = vacuumMean (Y*X) := by
+  change X ∈ (reducedAlgebra p).toSubalgebra at hX
+  change Y ∈ (reducedAlgebra p).toSubalgebra at hY
+  rw [reducedAlgebra_toSubalgebra] at hX hY
+  simpa only [vectorFunctional_mean] using
+    closed_trace_of_reduced p (rotate_color_reduced p) X hX Y hY
+
+/-- Every positive nonzero operator in the reduced color algebra has
+strictly positive vacuum mean when all marginal probabilities are positive. -/
+theorem reducedAlgebra_faithful (p : ∀ s, Mass (G s)) (hp : ∀ s j, 0 < (p s).val j)
+    {A : Operator (Word G)} (hA : A ∈ reducedAlgebra p) (pos : A.IsPositive) (ne : A ≠ 0) :
+    0 < (vacuumMean A).re := by
+  rw [← vectorFunctional_mean]
+  apply FourierVacuumFaithfulness.faithful_of_cyclic (reducedAlgebra p) vacuum _ _ hA pos ne
+  · intro X hX Y hY
+    change vectorFunctional (X*Y) = vectorFunctional (Y*X)
+    rw [vectorFunctional_mean,vectorFunctional_mean]
+    exact reducedAlgebra_trace p X hX Y hY
+  · exact vacuum_cyclic p hp _ (colorOperator_mem p)
+
+end FourierFreeModel
+
+end
+
+end Papers.fourier_ten_percent

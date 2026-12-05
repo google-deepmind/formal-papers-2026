@@ -1,0 +1,44 @@
+version: "v0.4"
+
+project:
+  name: "Papers.fourier_ten_percent"
+  description: "A norm limit and upper-tail bound for 10% Bernoulli principal restrictions of the cyclic Fourier matrix."
+  authors:
+    - "Muhammad Nadir Shah Khan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Lean-verified norm limit for a random principal Fourier submatrix"
+    authors:
+      - "Muhammad Nadir Shah Khan"
+    id: "fourier-ten-percent"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw"
+    source_category: "other"
+    language: "en"
+    note: "Author-hosted preprint, nine-page edition dated 2 December 2026."
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+
+status:
+  scope: "Two theorems for a single Bernoulli selector at density 1/10. Build and axiom checks on the period toolchain are pending."
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "unchecked"
+  notes: "The source proof was audited with Lean 4.19.0. The Lean 4.36.0 package build failed. The two ported declarations still need kernel verification on this toolchain."
