@@ -33,11 +33,11 @@ public noncomputable section
 
 namespace RandomColorOneBasis
 open Matrix Finset RandomHermitianBorder RandomColorOpenPath
-open scoped Matrix Matrix.Norms.L2Operator ComplexConjugate Classical
+open scoped Matrix Matrix.Norms.L2Operator ComplexConjugate
 
 variable {D I Ω : Type*} [Fintype D] [Fintype I] [Fintype Ω] [DecidableEq D] [DecidableEq I]
 
-def representation (σ : I→Ω) : (Ω→Matrix D D ℂ) →⋆ₐ[ℂ] Matrix (D×I) (D×I) ℂ where
+def representation (σ : I → Ω) : (Ω → Matrix D D ℂ) →⋆ₐ[ℂ] Matrix (D × I) (D × I) ℂ where
   toFun X := blockDiagonal (fun i => X (σ i))
   map_one' := blockDiagonal_one
   map_mul' X Y := blockDiagonal_mul _ _
@@ -50,7 +50,7 @@ def representation (σ : I→Ω) : (Ω→Matrix D D ℂ) →⋆ₐ[ℂ] Matrix (
   map_star' X := (blockDiagonal_conjTranspose _).symm
 
 omit [Fintype Ω] in
-theorem faithful_of_surjective (σ : I→Ω) (surj : Function.Surjective σ) :
+theorem faithful_of_surjective (σ : I → Ω) (surj : Function.Surjective σ) :
     Function.Injective (representation (D:=D) σ) := by
   intro X Y eq
   funext c a b
@@ -61,14 +61,12 @@ theorem faithful_of_surjective (σ : I→Ω) (surj : Function.Surjective σ) :
 /-- Every sampled color function has exactly its free finite-algebra norm
 as soon as every positive-weight color appears. This holds simultaneously for
 all matrix-valued color functions. -/
-theorem norm_all_values (σ : I→Ω) (surj : Function.Surjective σ) (X : Ω→Matrix D D ℂ) :
+theorem norm_all_values (σ : I → Ω) (surj : Function.Surjective σ) (X : Ω → Matrix D D ℂ) :
     ‖representation σ X‖=‖X‖ := by
-  letI : CStarAlgebra (Matrix D D ℂ) := {}
-  letI : CStarAlgebra (Matrix (D×I) (D×I) ℂ) := {}
   exact NonUnitalStarAlgHom.norm_map (representation (D:=D) σ) (faithful_of_surjective σ surj) X
 
 omit [Fintype D] [Fintype I] [DecidableEq D] in
-theorem block_hermitian {A : I→Matrix D D ℂ} (h : ∀ i,(A i).IsHermitian) :
+theorem block_hermitian {A : I → Matrix D D ℂ} (h : ∀ i, (A i).IsHermitian) :
     (blockDiagonal A).IsHermitian := by
   unfold IsHermitian
   rw [blockDiagonal_conjTranspose]
@@ -77,19 +75,19 @@ theorem block_hermitian {A : I→Matrix D D ℂ} (h : ∀ i,(A i).IsHermitian) :
 omit [Fintype Ω] in
 /-- The sample trace of an amplified color function is its empirical site average
 after normalization by the block and site dimensions. -/
-theorem sampled_trace (σ : I→Ω) (X : Ω→Matrix D D ℂ) :
+theorem sampled_trace (σ : I → Ω) (X : Ω → Matrix D D ℂ) :
     Matrix.trace (representation σ X)=∑ i, Matrix.trace (X (σ i)) := by
   change Matrix.trace (blockDiagonal (fun i:I => X (σ i))) = _
   exact Matrix.trace_blockDiagonal (fun i:I => X (σ i))
 
-theorem unitary_basis_norm (σ : I→Ω) (surj : Function.Surjective σ)
-    (U : unitary (Matrix (D×I) (D×I) ℂ)) (X : Ω→Matrix D D ℂ) :
+theorem unitary_basis_norm (σ : I → Ω) (surj : Function.Surjective σ)
+    (U : unitary (Matrix (D × I) (D × I) ℂ)) (X : Ω → Matrix D D ℂ) :
     ‖(U:Matrix (D×I) (D×I) ℂ)*representation σ X*(U:Matrix (D×I) (D×I) ℂ)ᴴ‖=‖X‖ := by
   change ‖(U:Matrix (D×I) (D×I) ℂ)*representation σ X*star (U:Matrix (D×I) (D×I) ℂ)‖=_
   rw [CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem U.2),CStarRing.norm_coe_unitary_mul]
   exact norm_all_values σ surj X
 
-theorem block_congruent {A B : I→Matrix D D ℂ} (h : ∀ i, Congruent (A i) (B i)) :
+theorem block_congruent {A B : I → Matrix D D ℂ} (h : ∀ i, Congruent (A i) (B i)) :
     Congruent (blockDiagonal A) (blockDiagonal B) := by
   choose U V uv vu eq using h
   refine ⟨blockDiagonal U,blockDiagonal V,?_,?_,?_⟩
@@ -102,7 +100,7 @@ theorem block_congruent {A B : I→Matrix D D ℂ} (h : ∀ i, Congruent (A i) (
   · rw [blockDiagonal_conjTranspose,←blockDiagonal_mul,←blockDiagonal_mul]
     exact congrArg blockDiagonal (funext eq)
 
-theorem block_npos {A : I→Matrix D D ℂ} (h : ∀ i,(A i).IsHermitian) :
+theorem block_npos {A : I → Matrix D D ℂ} (h : ∀ i, (A i).IsHermitian) :
     npos (block_hermitian h)=∑ i,npos (h i) := by
   let d (v:D×I) := (h v.2).eigenvalues v.1
   have con := block_congruent (fun i => spectral_congruent (h i))
@@ -115,12 +113,14 @@ theorem block_npos {A : I→Matrix D D ℂ} (h : ∀ i,(A i).IsHermitian) :
     ⟨fun x => ⟨x.1.2,⟨x.1.1,x.2⟩⟩,fun y => ⟨(y.2.1,y.1),y.2.2⟩,fun _ => rfl,fun _ => rfl⟩
   exact (Fintype.card_congr e).trans Fintype.card_sigma
 
-theorem sampled_npos (σ : I→Ω) {X : Ω→Matrix D D ℂ} (h : ∀ c,(X c).IsHermitian) :
+open Classical in
+theorem sampled_npos (σ : I → Ω) {X : Ω → Matrix D D ℂ} (h : ∀ c, (X c).IsHermitian) :
     npos (block_hermitian (fun i => h (σ i))) =
       ∑ c, (univ.filter (σ · = c)).card*npos (h c) := by
   rw [block_npos]
   simpa [sum_const] using (univ.sum_fiberwise' σ (fun c => npos (h c))).symm
 
+open Classical in
 /-- Exact mass that a color is absent, including independent heterogeneous sites. -/
 theorem mass_missing (P : Law I Ω) (c : Ω) :
     ∑ σ∈univ.filter (fun σ:I→Ω => ∀ i,σ i≠c), mass P σ = ∏ i,(1-P.p i c) := by
@@ -142,14 +142,15 @@ theorem mass_missing (P : Law I Ω) (c : Ω) :
       apply sum_congr rfl
       intro σ _
       split_ifs with h
-      · exact prod_congr rfl (fun i _ => by simp [mass,a,h i])
-      · push_neg at h
+      · exact prod_congr rfl (fun i _ => by simp [a,h i])
+      · push Not at h
         obtain ⟨i,hi⟩ := h
         exact (prod_eq_zero (mem_univ i) (by simp [a,hi])).symm
     _ = ∏ i,∑ ω,a i ω := by
       simpa using (prod_univ_sum (fun _:I => (univ:Finset Ω)) a).symm
     _ = _ := prod_congr rfl (fun i _ => factor i)
 
+open Classical in
 /-- A uniform finite bound on failure of the simultaneous norm conclusion. -/
 theorem mass_nonsurjective (P : Law I Ω) :
     ∑ σ∈univ.filter (fun σ:I→Ω => ¬ Function.Surjective σ), mass P σ ≤
@@ -160,7 +161,7 @@ theorem mass_nonsurjective (P : Law I Ω) :
   apply sum_le_sum
   intro σ _
   by_cases h : Function.Surjective σ
-  · simp only [h,not_true_eq_false,if_false]
+  · simp only [h,not_true_eq_false,ite_false]
     exact sum_nonneg (fun c _ => by split_ifs <;> simp [mass_nonneg P σ])
   · rw [ite_eq_left h]
     simp only [Function.Surjective,not_forall,not_exists] at h
@@ -168,8 +169,9 @@ theorem mass_nonsurjective (P : Law I Ω) :
     calc
       _ = (if ∀ i,σ i≠c then mass P σ else 0) := (ite_eq_left hc).symm
       _ ≤ _ := single_le_sum (f:=fun j:Ω => if ∀ i,σ i≠j then mass P σ else 0)
-        (fun j _ => by dsimp only; split_ifs <;> simp [mass_nonneg P σ]) (mem_univ c)
+        (fun j _ => by split_ifs <;> simp [mass_nonneg P σ]) (mem_univ c)
 
+open Classical in
 theorem norm_failure_bound (P : Law I Ω) :
     ∑ σ∈univ.filter (fun σ:I→Ω => ∃ X:Ω→Matrix D D ℂ, ‖representation σ X‖≠‖X‖),mass P σ ≤
       ∑ c,∏ i,(1-P.p i c) := by
@@ -180,9 +182,10 @@ theorem norm_failure_bound (P : Law I Ω) :
   obtain ⟨X,hX⟩ := (mem_filter.mp hσ).2
   exact mem_filter.mpr ⟨mem_univ _,fun hs => hX (norm_all_values σ hs X)⟩
 
+open Classical in
 /-- If every site places at least α mass on each color, the probability that
 any matrix-valued one-basis polynomial has a norm discrepancy is exponentially small. -/
-theorem norm_failure_geometric (P : Law I Ω) {α : ℝ} (lb : ∀ i c,α≤P.p i c) :
+theorem norm_failure_geometric (P : Law I Ω) {α : ℝ} (lb : ∀ i c, α ≤ P.p i c) :
     ∑ σ∈univ.filter (fun σ:I→Ω => ∃ X:Ω→Matrix D D ℂ, ‖representation σ X‖≠‖X‖),mass P σ ≤
       (Fintype.card Ω:ℝ)*(1-α)^Fintype.card I := by
   classical
@@ -191,7 +194,7 @@ theorem norm_failure_geometric (P : Law I Ω) {α : ℝ} (lb : ∀ i c,α≤P.p 
     _ ≤ ∑ _c:Ω,∏ _i:I,(1-α) := by
       apply sum_le_sum
       intro c _
-      apply prod_le_prod
+      apply prod_le_prod₀
       · intro i _
         apply sub_nonneg.mpr
         rw [←P.total i]
@@ -200,11 +203,12 @@ theorem norm_failure_geometric (P : Law I Ω) {α : ℝ} (lb : ∀ i c,α≤P.p 
         linarith [lb i c]
     _ = _ := by simp
 
+open Classical in
 /-- High-moment concentration for the empirical average of any centered
 bounded observable, with nonidentical independent finite site laws. -/
 theorem empirical_moment {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law I Ω) (f : I→Ω→ℝ) (center : ∀ i,∑ ω,P.p i ω*f i ω=0)
-    (bound : ∀ i ω, |f i ω|≤1) (r : ℕ) :
+    (P : Law I Ω) (f : I → Ω → ℝ) (center : ∀ i, ∑ ω, P.p i ω * f i ω = 0)
+    (bound : ∀ i ω, |f i ω| ≤ 1) (r : ℕ) :
     (∑ σ:I→Ω,mass P σ*|(∑ i,f i (σ i))/(Fintype.card I:ℝ)|^(2*r)) ≤
       (r:ℝ)^(2*r)/(Fintype.card I:ℝ)^r := by
   classical
@@ -243,11 +247,12 @@ theorem empirical_moment {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
     rw [mul_assoc,eq]
     exact le_of_eq (by ring)
 
+open Classical in
 /-- The finite (2r)-moment gives arbitrary-power tails at any fixed positive
 deviation for normalized empirical traces of centered color observables. -/
 theorem empirical_tail {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law I Ω) (f : I→Ω→ℝ) (center : ∀ i,∑ ω,P.p i ω*f i ω=0)
-    (bound : ∀ i ω, |f i ω|≤1) (r : ℕ) {η : ℝ} (positive : 0<η) :
+    (P : Law I Ω) (f : I → Ω → ℝ) (center : ∀ i, ∑ ω, P.p i ω * f i ω = 0)
+    (bound : ∀ i ω, |f i ω| ≤ 1) (r : ℕ) {η : ℝ} (positive : 0 < η) :
     (∑ σ∈univ.filter (fun σ:I→Ω => η≤|(∑ i,f i (σ i))/(Fintype.card I:ℝ)|),mass P σ) ≤
       (r:ℝ)^(2*r)/(Fintype.card I:ℝ)^r/η^(2*r) := by
   classical
@@ -263,11 +268,12 @@ theorem empirical_tail {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
       (fun σ _ _ => mul_nonneg (mass_nonneg P σ) (pow_nonneg (abs_nonneg _) _))
     _ ≤ _ := empirical_moment P f center bound r
 
+open Classical in
 /-- For every prescribed polynomial rate, the probability that a matrix-valued
 function of the single color algebra has the wrong norm decays faster. The
 representation acts simultaneously on all such functions. -/
-theorem one_basis_strong_norm (P : ∀ n,Law (Fin n) Ω) {α : ℝ} (positive : 0<α)
-    (atMostOne : α≤1) (lb : ∀ n i c, α≤(P n).p i c) (k : ℕ) :
+theorem one_basis_strong_norm (P : ∀ n, Law (Fin n) Ω) {α : ℝ} (positive : 0 < α)
+    (atMostOne : α ≤ 1) (lb : ∀ n i c, α ≤ (P n).p i c) (k : ℕ) :
     Filter.Tendsto (fun n:ℕ => (n:ℝ)^k *
       ∑ σ∈univ.filter (fun σ:Fin n→Ω => ∃ X:Ω→Matrix D D ℂ, ‖representation σ X‖≠‖X‖),
         mass (P n) σ) Filter.atTop (nhds 0) := by

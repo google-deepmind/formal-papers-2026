@@ -24,7 +24,6 @@ public noncomputable section
 
 namespace RandomJointOpenPath
 open Finset RandomColorOpenPath
-open scoped Classical
 
 private def liftedLaw {I Ω : Type*} [Fintype Ω] (P : Law I Ω) : Law (Unit × I) Ω :=
   ⟨fun x => P.p x.2, fun x => P.nonneg x.2, fun x => P.total x.2⟩
@@ -44,16 +43,18 @@ private theorem lifted_mass {I Ω : Type*} [Fintype I] [Fintype Ω]
   simpa [mass,liftedLaw,samples] using
     (Equiv.uniqueProd I Unit).prod_comp (fun i => P.p i (σ i))
 
+open Classical in
 private theorem expectation_transfer {I Ω : Type*} [Fintype I] [Fintype Ω]
     (P : Law I Ω) (g : (Unit × I → Ω) → ℝ) :
     (∑ σ : I → Ω, mass P σ * g (samples I Ω σ)) =
       ∑ τ : Unit × I → Ω, mass (liftedLaw P) τ * g τ := by
   classical
   have eq := Fintype.sum_equiv (samples I Ω) (fun σ => mass P σ * g (samples I Ω σ))
-    (fun τ => mass (liftedLaw P) τ * g τ) (fun σ => by dsimp only; rw [lifted_mass])
+    (fun τ => mass (liftedLaw P) τ * g τ) (fun σ => by rw [lifted_mass])
   refine eq.trans ?_
   exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
 
+open Classical in
 private theorem event_transfer {I Ω : Type*} [Fintype I] [Fintype Ω]
     (P : Law I Ω) (event : (Unit × I → Ω) → Prop) :
     (∑ σ ∈ univ.filter (fun σ : I → Ω => event (samples I Ω σ)), mass P σ) =
@@ -63,16 +64,17 @@ private theorem event_transfer {I Ω : Type*} [Fintype I] [Fintype Ω]
   have eq := Fintype.sum_equiv (samples I Ω)
     (fun σ => if event (samples I Ω σ) then mass P σ else 0)
     (fun τ => if event τ then mass (liftedLaw P) τ else 0)
-    (fun σ => by dsimp only; rw [lifted_mass])
+    (fun σ => by rw [lifted_mass])
   refine eq.trans ?_
   exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
 
 /-- A position can choose any function of the full tuple sampled at its site.
 In particular, two positions in different bases read the same tuple at equal indices. -/
-def sitePathSum {A I Ω : Type*} [Fintype A] [DecidableEq A] [Fintype I]
+@[expose] def sitePathSum {A I Ω : Type*} [Fintype A] [DecidableEq A] [Fintype I]
     (f : A → I → Ω → ℝ) (c : (A → I) → ℂ) (σ : I → Ω) : ℂ :=
   ∑ g : A → I, c g * (mono (fun a => f a (g a)) g σ : ℂ)
 
+open Classical in
 theorem absolute_moment {A I Ω : Type*}
     [Fintype A] [DecidableEq A] [Fintype I] [Nonempty I] [Fintype Ω]
     (P : Law I Ω) (f : A → I → Ω → ℝ)
@@ -91,14 +93,15 @@ theorem absolute_moment {A I Ω : Type*}
   exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
 
 /-- The sampled matrix uses one joint color σ i at every occurrence of index i. -/
-def word {I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
+@[expose] def word {I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
     (f : ℕ → I → Ω → ℝ) (σ : I → Ω) (offset k : ℕ) : Matrix I I ℂ :=
-  openWord edge (fun _ => ()) f (samples I Ω σ) offset k
+  openWord edge (fun _ => ()) f (fun x => σ x.2) offset k
 
 theorem word_zero {I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
     (f : ℕ → I → Ω → ℝ) (σ : I → Ω) (offset : ℕ) :
     word edge f σ offset 0 = edge offset := rfl
 
+open Classical in
 theorem word_succ {I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
     (f : ℕ → I → Ω → ℝ) (σ : I → Ω) (offset k : ℕ) :
     word edge f σ offset (k+1) =
@@ -111,10 +114,11 @@ theorem word_entry {I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
       sitePathSum (fun a : Fin k => f (offset+a)) (pathCoeff edge offset k i j) σ :=
   open_entry edge (fun _ => ()) f (samples I Ω σ) offset k i j
 
+open Classical in
 theorem flat_open_moment {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
     (P : Law I Ω) (edge : ℕ → Matrix I I ℂ) (f : ℕ → I → Ω → ℝ)
     (center : ∀ q i, ∑ ω, P.p i ω * f q i ω = 0) (bounded : ∀ q i ω, |f q i ω| ≤ 1)
-    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C/Real.sqrt (Fintype.card I))
+    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     (offset k r : ℕ) (i j : I) :
     (∑ σ : I → Ω, mass P σ * ‖word edge f σ offset k i j‖^(2*r)) ≤
       ((r*k:ℕ):ℝ)^(2*r*k)*C^(2*r*(k+1))/(Fintype.card I:ℝ)^r := by
@@ -126,10 +130,11 @@ theorem flat_open_moment {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
   refine eq.trans ?_
   exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
 
+open Classical in
 theorem flat_open_tail {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
     (P : Law I Ω) (edge : ℕ → Matrix I I ℂ) (f : ℕ → I → Ω → ℝ)
     (center : ∀ q i, ∑ ω, P.p i ω * f q i ω = 0) (bounded : ∀ q i ω, |f q i ω| ≤ 1)
-    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C/Real.sqrt (Fintype.card I))
+    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     (offset k r : ℕ) {η : ℝ} (threshold : 0 < η) :
     (∑ σ ∈ univ.filter (fun v : I → Ω => ∃ i j, η ≤ ‖word edge f v offset k i j‖),mass P σ) ≤
       (Fintype.card I:ℝ)^2 * (((r*k:ℕ):ℝ)^(2*r*k)*C^(2*r*(k+1))/(Fintype.card I:ℝ)^r) /
@@ -140,9 +145,16 @@ theorem flat_open_tail {I Ω : Type*} [Fintype I] [Nonempty I] [Fintype Ω]
   refine (le_of_eq ?_).trans estimate
   have eq := event_transfer P (fun v => ∃ i j, η ≤ ‖openWord edge (fun _ => ()) f v offset k i j‖)
   refine (Eq.trans ?_ eq).trans ?_
-  · exact Finset.sum_congr (by ext σ; simp [word]) (fun _ _ => rfl)
+  · simp only [Finset.sum_filter]
+    refine Finset.sum_congr (by ext σ; simp) (fun σ _ => ?_)
+    by_cases h : ∃ i j, η ≤ ‖word edge f σ offset k i j‖
+    · simp only [word] at h ⊢
+      simp [samples, h]
+    · simp only [word] at h ⊢
+      simp [samples, h]
   · exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
 
+open Classical in
 /-- In a word with basis choices b(q), select exactly that coordinate of the
 common tuple. P is arbitrary on the whole tuple at each site. -/
 theorem tuple_open_tail {I B Γ : Type*} [Fintype I] [Nonempty I] [Fintype B]
@@ -150,7 +162,7 @@ theorem tuple_open_tail {I B Γ : Type*} [Fintype I] [Nonempty I] [Fintype B]
     (letter : ℕ → I → Γ → ℝ) (edge : ℕ → Matrix I I ℂ)
     (center : ∀ q i, ∑ ω, P.p i ω * letter q i (ω (basis q)) = 0)
     (bounded : ∀ q i t, |letter q i t| ≤ 1)
-    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C/Real.sqrt (Fintype.card I))
+    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     (offset k r : ℕ) {η : ℝ} (threshold : 0 < η) :
     (∑ σ ∈ univ.filter (fun v : I → B → Γ =>
       ∃ i j, η ≤ ‖word edge (fun q i ω => letter q i (ω (basis q))) v offset k i j‖),mass P σ) ≤

@@ -12,7 +12,9 @@ Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
 Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
-public import Papers.fourier_ten_percent.RandomColorVariance
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
@@ -72,12 +74,12 @@ private theorem mixed_trace (ha : A.IsHermitian) (hb : B.IsHermitian) (r s : ℕ
       trace_mul_comm U, show Wᴴ = Vᴴ * U by simp [W]]
     simp only [Matrix.mul_assoc]
   rw [c]
-  simp only [trace,diag_apply,mul_apply,Complex.re_sum]
+  simp only [trace, diag_apply, Complex.re_sum]
   apply sum_congr rfl
   intro i _
+  rw [Matrix.mul_apply, Complex.re_sum]
   apply sum_congr rfl
   intro j _
-  change ((D*W*E) i j * Wᴴ j i).re = _
   simp only [D,E,Matrix.mul_diagonal, Matrix.diagonal_mul,conjTranspose_apply]
   change (((ha.eigenvalues i : ℂ)^r * W i j *
     (hb.eigenvalues j : ℂ)^s) * conj (W i j)).re = _
@@ -173,13 +175,13 @@ theorem trace_power_difference (ha : A.IsHermitian) (hb : B.IsHermitian) (p : �
   change _ ≤ (2*(p:ℝ)+1)*((w*(a^(k+2)*b^0)-w*(a^(k+1)*b^1)-w*(a^(k+1)*b^1)+w*(a^k*b^2))+
     (w*(a^0*b^(k+2))-w*(a^1*b^(k+1))-w*(a^1*b^(k+1))+w*(a^2*b^k)))
   dsimp only [q,k] at *
-  simp only [pow_succ,pow_zero,pow_one,mul_one,one_mul] at *
+  simp only [pow_succ,pow_zero,mul_one,one_mul] at *
   linarith
 
 
 /-- An even trace moment dominates the corresponding power of the Euclidean
 operator norm, including in an empty coordinate space. -/
-theorem norm_pow_le_trace (ha : A.IsHermitian) (p : ℕ) (hp : 0<p) :
+theorem norm_pow_le_trace (ha : A.IsHermitian) (p : ℕ) (hp : 0 < p) :
     ‖A‖^(2*p) ≤ (A^(2*p)).trace.re := by
   classical
   let U := (ha.eigenvectorUnitary : Matrix H H ℂ)
@@ -191,11 +193,11 @@ theorem norm_pow_le_trace (ha : A.IsHermitian) (p : ℕ) (hp : 0<p) :
   rw [htrace]
   cases isEmpty_or_nonempty H with
   | inl h =>
-    letI := h
+    let := h
     rw [Subsingleton.elim A 0,norm_zero,zero_pow (by omega : 2*p ≠ 0)]
     simp
   | inr h =>
-    letI := h
+    let := h
     obtain ⟨i,_,hi⟩ := Finset.exists_max_image univ (fun i => |a i|) univ_nonempty
     have normdiag : ‖A‖ = ‖diagonal (fun j => (a j : ℂ))‖ := by
       rw [ha.spectral_theorem]
@@ -203,7 +205,7 @@ theorem norm_pow_le_trace (ha : A.IsHermitian) (p : ℕ) (hp : 0<p) :
       rw [CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem ha.eigenvectorUnitary.2),
         CStarRing.norm_mem_unitary_mul _ ha.eigenvectorUnitary.2]
     have cap : ‖A‖ ≤ |a i| := by
-      rw [normdiag, RandomColorVariance.euclidean_norm_diagonal,
+      rw [normdiag, Matrix.l2_opNorm_diagonal,
         pi_norm_le_iff_of_nonneg (abs_nonneg _)]
       intro j
       simpa only [Complex.norm_real,Real.norm_eq_abs] using hi j (mem_univ j)

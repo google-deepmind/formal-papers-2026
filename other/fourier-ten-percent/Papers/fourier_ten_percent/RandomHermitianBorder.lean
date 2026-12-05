@@ -33,7 +33,7 @@ variable {I J K : Type*} [Fintype I] [Fintype J] [Fintype K]
 variable [DecidableEq I] [DecidableEq J] [DecidableEq K]
 
 /-- Congruence of Hermitian forms with an explicit invertible change of coordinates. -/
-def Congruent (A : Matrix I I ℂ) (B : Matrix J J ℂ) : Prop :=
+@[expose] def Congruent (A : Matrix I I ℂ) (B : Matrix J J ℂ) : Prop :=
   ∃ U : Matrix I J ℂ, ∃ V : Matrix J I ℂ, U*V=1 ∧ V*U=1 ∧ B=Uᴴ*A*U
 
 theorem Congruent.refl (A : Matrix I I ℂ) : Congruent A A :=
@@ -57,9 +57,9 @@ theorem Congruent.trans {A : Matrix I I ℂ} {B : Matrix J J ℂ} {C : Matrix K 
   · rw [Matrix.mul_assoc,← Matrix.mul_assoc V U P,vu,Matrix.one_mul,qp]
   · rw [g,h,conjTranspose_mul]; simp only [Matrix.mul_assoc]
 
-def realDiag (d : I → ℝ) : Matrix I I ℂ := diagonal (fun i => (d i : ℂ))
+@[expose] def realDiag (d : I → ℝ) : Matrix I I ℂ := diagonal (fun i => (d i : ℂ))
 
-def qform (A : Matrix I I ℂ) (x : I → ℂ) := (star x ⬝ᵥ (A *ᵥ x)).re
+@[expose] def qform (A : Matrix I I ℂ) (x : I → ℂ) := (star x ⬝ᵥ (A *ᵥ x)).re
 
 omit [DecidableEq I] [DecidableEq J] in
 theorem qform_pullback (U : Matrix I J ℂ) (A : Matrix I I ℂ) (x : J → ℂ) :
@@ -128,6 +128,7 @@ theorem diagonal_count_eq (d : I → ℝ) (e : J → ℝ) (h : Congruent (realDi
   exact le_antisymm (diagonal_count_le e d V hv) (diagonal_count_le d e U hu)
 
 /-- Positive inertia, counting eigenvalues strictly above zero with multiplicity. -/
+@[expose]
 def npos {A : Matrix I I ℂ} (hA : A.IsHermitian) := Fintype.card (PosLabels hA.eigenvalues)
 
 theorem spectral_congruent {A : Matrix I I ℂ} (hA : A.IsHermitian) :
@@ -144,7 +145,7 @@ theorem npos_congruent {A : Matrix I I ℂ} {B : Matrix J J ℂ}
     npos ha=npos hb :=
         diagonal_count_eq _ _ ((spectral_congruent ha).trans (h.trans (spectral_congruent hb).symm))
 
-def direct (A : Matrix I I ℂ) (B : Matrix J J ℂ) : Matrix (I⊕J) (I⊕J) ℂ :=
+@[expose] def direct (A : Matrix I I ℂ) (B : Matrix J J ℂ) : Matrix (I⊕J) (I⊕J) ℂ :=
   fromBlocks A 0 0 B
 
 omit [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J] in
@@ -235,7 +236,7 @@ theorem npos_schur_right (A : Matrix I I ℂ) (B : Matrix I J ℂ) (D : Matrix J
     (schur_right A B D hd)).symm.trans (npos_direct _ _)
 
 /-- The row block obtained by juxtaposing two rectangular matrices. -/
-def join (A : Matrix I J ℂ) (B : Matrix I K ℂ) : Matrix I (J⊕K) ℂ :=
+@[expose] def join (A : Matrix I J ℂ) (B : Matrix I K ℂ) : Matrix I (J⊕K) ℂ :=
   fun i => Sum.elim (A i) (B i)
 
 omit [Fintype I] [DecidableEq I] [DecidableEq J] [DecidableEq K] in
@@ -445,7 +446,7 @@ theorem border_change (A : Matrix I I ℂ) (E : Matrix I K ℂ) (U : Matrix I J 
   · simp [fromBlocks_multiply,vu]
   · simp [border,fromBlocks_conjTranspose,fromBlocks_multiply,conjTranspose_mul,Matrix.mul_assoc]
 
-def stack (U : Matrix I K ℂ) (V : Matrix J K ℂ) : Matrix (I⊕J) K ℂ := Sum.elim U V
+@[expose] def stack (U : Matrix I K ℂ) (V : Matrix J K ℂ) : Matrix (I⊕J) K ℂ := Sum.elim U V
 
 theorem coordinate_reassociation (A : Matrix I I ℂ) (C : Matrix I K ℂ) (M : Matrix K K ℂ) :
     Congruent (border (fromBlocks A C Cᴴ M) (stack (0:Matrix I K ℂ) (1:Matrix K K ℂ)))

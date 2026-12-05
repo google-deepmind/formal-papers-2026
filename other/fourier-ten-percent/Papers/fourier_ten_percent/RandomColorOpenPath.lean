@@ -28,19 +28,20 @@ public noncomputable section
 
 namespace RandomColorOpenPath
 open Finset
-open scoped Classical ComplexConjugate
+open scoped ComplexConjugate
 
 structure Law (S Ω : Type*) [Fintype Ω] where
   p : S → Ω → ℝ
   nonneg : ∀ s ω, 0 ≤ p s ω
   total : ∀ s, ∑ ω, p s ω = 1
 
-def mass {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) (σ : S→Ω) : ℝ :=
+@[expose] def mass {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) (σ : S → Ω) : ℝ :=
   ∏ s, P.p s (σ s)
 
-theorem mass_nonneg {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) (σ : S→Ω) :
+theorem mass_nonneg {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) (σ : S → Ω) :
     0≤mass P σ := prod_nonneg (fun s _ => P.nonneg s (σ s))
 
+open Classical in
 theorem mass_one {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) :
     ∑ σ:S→Ω, mass P σ=1 := by
   classical
@@ -48,16 +49,18 @@ theorem mass_one {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) :
   simpa [mass,P.total] using h
 
 /-- A fixed coordinate assignment, with an independently sampled color per site. -/
-def mono {A S Ω : Type*} [Fintype A]
-    (letter : A→Ω→ℝ) (q : A→S) (σ : S→Ω) : ℝ :=
+@[expose] def mono {A S Ω : Type*} [Fintype A]
+    (letter : A → Ω → ℝ) (q : A → S) (σ : S → Ω) : ℝ :=
   ∏ a, letter a (σ (q a))
 
+open Classical in
 def moment {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
-    (P : Law S Ω) (letter : A→Ω→ℝ) (q : A→S) : ℝ :=
+    (P : Law S Ω) (letter : A → Ω → ℝ) (q : A → S) : ℝ :=
   ∑ σ:S→Ω, mass P σ*mono letter q σ
 
+open Classical in
 theorem factor_moment {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
-    (P : Law S Ω) (letter : A→Ω→ℝ) (q : A→S) :
+    (P : Law S Ω) (letter : A → Ω → ℝ) (q : A → S) :
     moment P letter q = ∏ s, ∑ ω, P.p s ω * ∏ a∈univ.filter (q · = s),letter a ω := by
   classical
   have fibers (σ : S→Ω) : mono letter q σ =
@@ -68,10 +71,11 @@ theorem factor_moment {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
   simpa using (prod_univ_sum (fun _:S => (univ:Finset Ω))
     (fun s ω => P.p s ω * ∏ a∈univ.filter (q · = s),letter a ω)).symm
 
+open Classical in
 theorem singleton_cancel {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
-    (P : Law S Ω) (letter : A→Ω→ℝ) (q : A→S)
-    (center : ∀ a, ∑ ω, P.p (q a) ω * letter a ω=0)
-    (s:S) (single : (univ.filter (q · = s)).card=1) :
+    (P : Law S Ω) (letter : A → Ω → ℝ) (q : A → S)
+    (center : ∀ a, ∑ ω, P.p (q a) ω * letter a ω = 0)
+    (s : S) (single : (univ.filter (q · = s)).card = 1) :
     moment P letter q=0 := by
   classical
   obtain ⟨a,ha⟩ := Finset.card_eq_one.mp single
@@ -83,12 +87,12 @@ theorem singleton_cancel {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
   simpa [ha,qa] using center a
 
 theorem moment_abs_le {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
-    (P : Law S Ω) (letter : A→Ω→ℝ) (q : A→S)
-    (cap : ∀ a ω, |letter a ω|≤1) : |moment P letter q|≤1 := by
+    (P : Law S Ω) (letter : A → Ω → ℝ) (q : A → S)
+    (cap : ∀ a ω, |letter a ω| ≤ 1) : |moment P letter q| ≤ 1 := by
   classical
   have cap' (σ : S→Ω) : |mono letter q σ|≤1 := by
     rw [mono,abs_prod]
-    exact prod_le_one (fun _ _ => abs_nonneg _) (fun a _ => cap a _)
+    exact prod_le_one₀ (fun _ _ => abs_nonneg _) (fun a _ => cap a _)
   calc
     _ ≤ ∑ σ:S→Ω, |mass P σ*mono letter q σ| := Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ σ:S→Ω, mass P σ := by
@@ -100,13 +104,14 @@ theorem moment_abs_le {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
 
 /-- A deterministic coefficient can depend on every interior coordinate. The
 random factors use the prescribed basis and site, with no restriction on reuse. -/
-def pathSum {A B I Ω : Type*} [Fintype A] [DecidableEq A] [Fintype I]
-    (basis : A→B) (letter : A→I→Ω→ℝ) (c : (A→I)→ℂ) (σ : B×I→Ω) : ℂ :=
+@[expose] def pathSum {A B I Ω : Type*} [Fintype A] [DecidableEq A] [Fintype I]
+    (basis : A → B) (letter : A → I → Ω → ℝ) (c : (A → I) → ℂ) (σ : B × I → Ω) : ℂ :=
   ∑ g:A→I,c g*(mono (fun a => letter a (g a)) (fun a => (basis a,g a)) σ:ℂ)
 
+open Classical in
 private theorem product_expand {T A B I Ω : Type*}
     [Fintype T] [Fintype A] [DecidableEq A] [Fintype I]
-    (basis : T→A→B) (letter : T→A→I→Ω→ℝ) (c : T→(A→I)→ℂ) (σ : B×I→Ω) :
+    (basis : T → A → B) (letter : T → A → I → Ω → ℝ) (c : T → (A → I) → ℂ) (σ : B × I → Ω) :
     (∏ t,pathSum (basis t) (letter t) (c t) σ) =
       ∑ f:T×A→I,(∏ t,c t (fun a => f (t,a)))*
         (mono (fun x:T×A => letter x.1 x.2 (f x)) (fun x => (basis x.1 x.2,f x)) σ:ℂ) := by
@@ -121,9 +126,10 @@ private theorem product_expand {T A B I Ω : Type*}
       rw [prod_mul_distrib]
       simp [mono,Fintype.prod_prod_type,Complex.ofReal_prod]
 
+open Classical in
 theorem mixed_expansion {T A B I Ω : Type*}
     [Fintype T] [Fintype A] [DecidableEq A] [Fintype B] [Fintype I] [Fintype Ω]
-    (P : Law (B×I) Ω) (basis : T→A→B) (letter : T→A→I→Ω→ℝ) (c : T→(A→I)→ℂ) :
+    (P : Law (B × I) Ω) (basis : T → A → B) (letter : T → A → I → Ω → ℝ) (c : T → (A → I) → ℂ) :
     (∑ σ:B×I→Ω,(mass P σ:ℂ)*∏ t,pathSum (basis t) (letter t) (c t) σ) =
       ∑ f:T×A→I,(∏ t,c t (fun a => f (t,a)))*
         (moment P (fun x:T×A => letter x.1 x.2 (f x)) (fun x => (basis x.1 x.2,f x)):ℂ) := by
@@ -137,15 +143,16 @@ theorem mixed_expansion {T A B I Ω : Type*}
   intro σ _
   ring
 
+open Classical in
 /-- A singleton raw site also gives a singleton basis-site pair. Counting only
 raw sites keeps the bound independent of the number of available bases. -/
 theorem mixed_moment_bound {T A B I Ω : Type*}
     [Fintype T] [Fintype A] [DecidableEq A] [Fintype B] [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law (B×I) Ω) (basis : T→A→B) (letter : T→A→I→Ω→ℝ)
-    (center : ∀ t a i, ∑ ω,P.p (basis t a,i) ω*letter t a i ω=0)
-    (bounded : ∀ t a i ω, |letter t a i ω|≤1)
-    (c : T→(A→I)→ℂ) {M : ℝ} (pos : 0≤M) (cap : ∀ t g, ‖c t g‖≤M)
-    (h : ℕ) (size : Fintype.card (T×A)≤2*h) :
+    (P : Law (B × I) Ω) (basis : T → A → B) (letter : T → A → I → Ω → ℝ)
+    (center : ∀ t a i, ∑ ω, P.p (basis t a, i) ω * letter t a i ω = 0)
+    (bounded : ∀ t a i ω, |letter t a i ω| ≤ 1)
+    (c : T → (A → I) → ℂ) {M : ℝ} (pos : 0 ≤ M) (cap : ∀ t g, ‖c t g‖ ≤ M)
+    (h : ℕ) (size : Fintype.card (T × A) ≤ 2 * h) :
     ‖∑ σ:B×I→Ω,(mass P σ:ℂ)*∏ t,pathSum (basis t) (letter t) (c t) σ‖ ≤
       ((h^(Fintype.card (T×A))*(Fintype.card I)^h:ℕ):ℝ)*M^(Fintype.card T) := by
   classical
@@ -182,7 +189,7 @@ theorem mixed_moment_bound {T A B I Ω : Type*}
   have ccap (f : T×A→I) : ‖C f‖≤M^(Fintype.card T) := by
     unfold C
     rw [norm_prod]
-    simpa using prod_le_prod (fun t (_:t∈(univ:Finset T)) => norm_nonneg (c t (fun a => f (t,a))))
+    simpa using prod_le_prod₀ (fun t (_:t∈(univ:Finset T)) => norm_nonneg (c t (fun a => f (t,a))))
       (fun t _ => cap t (fun a => f (t,a)))
   rw [mixed_expansion]
   change ‖∑ f:T×A→I,C f*(m f:ℂ)‖≤_
@@ -200,12 +207,13 @@ theorem mixed_moment_bound {T A B I Ω : Type*}
       apply mul_le_mul_of_nonneg_right _ (pow_nonneg pos _)
       exact_mod_cast RandomFrameOpenPath.repeated_count (A:=T×A) (I:=I) h size
 
+open Classical in
 theorem absolute_moment {A B I Ω : Type*}
     [Fintype A] [DecidableEq A] [Fintype B] [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law (B×I) Ω) (basis : A→B) (letter : A→I→Ω→ℝ)
-    (center : ∀ a i, ∑ ω,P.p (basis a,i) ω*letter a i ω=0)
-    (bounded : ∀ a i ω, |letter a i ω|≤1)
-    (c : (A→I)→ℂ) {M : ℝ} (pos : 0≤M) (cap : ∀ g, ‖c g‖≤M) (r : ℕ) :
+    (P : Law (B × I) Ω) (basis : A → B) (letter : A → I → Ω → ℝ)
+    (center : ∀ a i, ∑ ω, P.p (basis a, i) ω * letter a i ω = 0)
+    (bounded : ∀ a i ω, |letter a i ω| ≤ 1)
+    (c : (A → I) → ℂ) {M : ℝ} (pos : 0 ≤ M) (cap : ∀ g, ‖c g‖ ≤ M) (r : ℕ) :
     (∑ σ:B×I→Ω,mass P σ*‖pathSum basis letter c σ‖^(2*r)) ≤
       (((r*Fintype.card A)^(2*r*Fintype.card A)*(Fintype.card I)^(r*Fintype.card A):ℕ):ℝ)*
         M^(2*r) := by
@@ -234,32 +242,33 @@ theorem absolute_moment {A B I Ω : Type*}
 
 /-- Product of deterministic transition entries for k interior indices, starting
 at edge offset. Each edge may be a different complex matrix. -/
-def pathCoeff {I : Type*} (edge : ℕ→Matrix I I ℂ) (offset k : ℕ)
-    (i j : I) (f : Fin k→I) : ℂ :=
+def pathCoeff {I : Type*} (edge : ℕ → Matrix I I ℂ) (offset k : ℕ)
+    (i j : I) (f : Fin k → I) : ℂ :=
   match k with
   | 0 => edge offset i j
   | k+1 => edge offset i (f 0)*pathCoeff edge (offset+1) k (f 0) j (fun l => f l.succ)
 
-theorem pathCoeff_bound {I : Type*} (edge : ℕ→Matrix I I ℂ)
-    {b : ℝ} (pos : 0≤b) (flat : ∀ q i j, ‖edge q i j‖≤b)
-    (offset k : ℕ) (i j : I) (f : Fin k→I) : ‖pathCoeff edge offset k i j f‖≤b^(k+1) := by
+theorem pathCoeff_bound {I : Type*} (edge : ℕ → Matrix I I ℂ)
+    {b : ℝ} (pos : 0 ≤ b) (flat : ∀ q i j, ‖edge q i j‖ ≤ b)
+    (offset k : ℕ) (i j : I) (f : Fin k → I) : ‖pathCoeff edge offset k i j f‖≤b^(k+1) := by
   induction k generalizing offset i with
   | zero => simpa [pathCoeff] using flat offset i j
   | succ k ih =>
     rw [pathCoeff,norm_mul,pow_succ' b (k+1)]
     exact mul_le_mul (flat offset i _) (ih _ _ _) (norm_nonneg _) pos
 
+open Classical in
 /-- Actual open matrix product with a potentially different basis, site-color
 function and transition matrix at each position. -/
-def openWord {B I Ω : Type*} [Fintype I] (edge : ℕ→Matrix I I ℂ)
-    (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ) (σ : B×I→Ω) (offset k : ℕ) : Matrix I I ℂ :=
+@[expose] def openWord {B I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
+    (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ) (σ : B × I → Ω) (offset k : ℕ) : Matrix I I ℂ :=
   match k with
   | 0 => edge offset
   | k+1 => edge offset * Matrix.diagonal (fun i => (letter offset i (σ (basis offset,i)):ℂ)) *
       openWord edge basis letter σ (offset+1) k
 
 private theorem open_succ {B I Ω : Type*} [Fintype I]
-    (edge : ℕ→Matrix I I ℂ) (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ) (σ : B×I→Ω)
+    (edge : ℕ → Matrix I I ℂ) (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ) (σ : B × I → Ω)
     (offset k : ℕ) (i j : I) :
     pathSum (fun a:Fin (k+1) => basis (offset+a)) (fun a:Fin (k+1) => letter (offset+a))
       (pathCoeff edge offset (k+1) i j) σ =
@@ -280,11 +289,10 @@ private theorem open_succ {B I Ω : Type*} [Fintype I]
   intro f _
   simp only [pathCoeff,Fin.consEquiv_apply,Fin.cons_zero,Fin.cons_succ,mono,Fin.prod_univ_succ,
     Fin.val_zero,Fin.val_succ,Nat.add_zero,Complex.ofReal_mul]
-  conv => lhs; simp only [Nat.add_right_comm offset _ 1]
   ring
 
-theorem open_entry {B I Ω : Type*} [Fintype I] (edge : ℕ→Matrix I I ℂ)
-    (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ) (σ : B×I→Ω) (offset k : ℕ) (i j : I) :
+theorem open_entry {B I Ω : Type*} [Fintype I] (edge : ℕ → Matrix I I ℂ)
+    (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ) (σ : B × I → Ω) (offset k : ℕ) (i j : I) :
     openWord edge basis letter σ offset k i j =
       pathSum (fun a:Fin k => basis (offset+a)) (fun a:Fin k => letter (offset+a))
         (pathCoeff edge offset k i j) σ := by
@@ -297,11 +305,12 @@ theorem open_entry {B I Ω : Type*} [Fintype I] (edge : ℕ→Matrix I I ℂ)
     intro l _
     rw [Matrix.mul_diagonal,ih]
 
+open Classical in
 theorem open_word_moment {B I Ω : Type*} [Fintype B] [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law (B×I) Ω) (edge : ℕ→Matrix I I ℂ) (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ)
-    (center : ∀ q i, ∑ ω,P.p (basis q,i) ω*letter q i ω=0)
-    (bounded : ∀ q i ω, |letter q i ω|≤1)
-    {b : ℝ} (pos : 0≤b) (flat : ∀ q i j, ‖edge q i j‖≤b)
+    (P : Law (B × I) Ω) (edge : ℕ → Matrix I I ℂ) (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ)
+    (center : ∀ q i, ∑ ω, P.p (basis q, i) ω * letter q i ω = 0)
+    (bounded : ∀ q i ω, |letter q i ω| ≤ 1)
+    {b : ℝ} (pos : 0 ≤ b) (flat : ∀ q i j, ‖edge q i j‖ ≤ b)
     (offset k r : ℕ) (i j : I) :
     (∑ σ:B×I→Ω,mass P σ * ‖openWord edge basis letter σ offset k i j‖^(2*r)) ≤
       (((r*k)^(2*r*k)*(Fintype.card I)^(r*k):ℕ):ℝ)*(b^(k+1))^(2*r) := by
@@ -311,13 +320,14 @@ theorem open_word_moment {B I Ω : Type*} [Fintype B] [Fintype I] [Nonempty I] [
     (fun a i ω => bounded (offset+a) i ω) (pathCoeff edge offset k i j) (pow_nonneg pos _)
     (pathCoeff_bound edge pos flat offset k i j) r
 
+open Classical in
 /-- The finite bound at square-root incoherence is independent of the number of
 available bases and of the individual color masses. -/
 theorem flat_open_moment {B I Ω : Type*} [Fintype B] [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law (B×I) Ω) (edge : ℕ→Matrix I I ℂ) (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ)
-    (center : ∀ q i, ∑ ω,P.p (basis q,i) ω*letter q i ω=0)
-    (bounded : ∀ q i ω, |letter q i ω|≤1)
-    {C : ℝ} (pos : 0≤C) (flat : ∀ q i j, ‖edge q i j‖≤C/Real.sqrt (Fintype.card I))
+    (P : Law (B × I) Ω) (edge : ℕ → Matrix I I ℂ) (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ)
+    (center : ∀ q i, ∑ ω, P.p (basis q, i) ω * letter q i ω = 0)
+    (bounded : ∀ q i ω, |letter q i ω| ≤ 1)
+    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     (offset k r : ℕ) (i j : I) :
     (∑ σ:B×I→Ω,mass P σ * ‖openWord edge basis letter σ offset k i j‖^(2*r)) ≤
       ((r*k:ℕ):ℝ)^(2*r*k)*C^(2*r*(k+1))/(Fintype.card I:ℝ)^r := by
@@ -339,13 +349,14 @@ theorem flat_open_moment {B I Ω : Type*} [Fintype B] [Fintype I] [Nonempty I] [
       mul_le_mul_of_nonneg_right estimate (pow_nonneg hn.le _)
     _ = _ := by rw [← step]; ring
 
+open Classical in
 /-- Exact all-endpoint tail in the finite product color law. -/
 theorem flat_open_tail {B I Ω : Type*} [Fintype B] [Fintype I] [Nonempty I] [Fintype Ω]
-    (P : Law (B×I) Ω) (edge : ℕ→Matrix I I ℂ) (basis : ℕ→B) (letter : ℕ→I→Ω→ℝ)
-    (center : ∀ q i, ∑ ω,P.p (basis q,i) ω*letter q i ω=0)
-    (bounded : ∀ q i ω, |letter q i ω|≤1)
-    {C : ℝ} (pos : 0≤C) (flat : ∀ q i j, ‖edge q i j‖≤C/Real.sqrt (Fintype.card I))
-    (offset k r : ℕ) {η : ℝ} (threshold : 0<η) :
+    (P : Law (B × I) Ω) (edge : ℕ → Matrix I I ℂ) (basis : ℕ → B) (letter : ℕ → I → Ω → ℝ)
+    (center : ∀ q i, ∑ ω, P.p (basis q, i) ω * letter q i ω = 0)
+    (bounded : ∀ q i ω, |letter q i ω| ≤ 1)
+    {C : ℝ} (pos : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
+    (offset k r : ℕ) {η : ℝ} (threshold : 0 < η) :
     (∑ σ ∈ univ.filter (fun v:B×I→Ω => ∃ i j, η≤‖openWord edge basis letter v offset k i j‖),
         mass P σ) ≤
       (Fintype.card I:ℝ)^2 * (((r*k:ℕ):ℝ)^(2*r*k)*C^(2*r*(k+1))/(Fintype.card I:ℝ)^r) /

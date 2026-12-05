@@ -40,8 +40,8 @@ theorem block_single [DecidableEq W] [DecidableEq T] (A : Matrix I I ℂ)
     exact Prod.ext_iff
   simp only [lp.single_apply, Pi.single_apply, coord]
   by_cases h : (e w).2 = (e u).2
-  · simp [lp.single_apply, Pi.single_apply, coord, h, mul_ite]
-  · simp [lp.single_apply, Pi.single_apply, coord, h]
+  · simp [h, mul_ite]
+  · simp [h]
 
 /-- Every block representation respects conjugate transpose. -/
 theorem block_adjoint (A : Matrix I I ℂ) :

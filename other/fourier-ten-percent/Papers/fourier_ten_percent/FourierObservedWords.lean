@@ -26,21 +26,23 @@ public noncomputable section
 namespace FourierObservedWords
 
 open Matrix Finset RandomColorOpenPath
-open scoped Matrix Classical
+open scoped Matrix
 
 variable {I B Ω : Type*} [Fintype I]
 
+open Classical in
 /-- Products of the diagonal color observables in the physical basis.
 The first and last entries in the basis sequence are the observation bases. -/
-def sampledProduct (U : B → Matrix I I ℂ) (basis : ℕ → B)
+@[expose] def sampledProduct (U : B → Matrix I I ℂ) (basis : ℕ → B)
     (f : ℕ → I → Ω → ℝ) (σ : I → Ω) (offset : ℕ) : ℕ → Matrix I I ℂ
   | 0 => 1
   | k+1 => U (basis (offset+1)) * diagonal (fun i => (f offset i (σ i) : ℂ)) *
         (U (basis (offset+1)))ᴴ * sampledProduct U basis f σ (offset+1) k
 
-def transitions (U : B → Matrix I I ℂ) (basis : ℕ → B) (q : ℕ) :=
+@[expose] def transitions (U : B → Matrix I I ℂ) (basis : ℕ → B) (q : ℕ) :=
   (U (basis q))ᴴ * U (basis (q+1))
 
+open Classical in
 /-- Matrix entries in an observation basis are exactly the verified open paths. -/
 theorem observed_word (U : B → Matrix I I ℂ) (basis : ℕ → B) (f : ℕ → I → Ω → ℝ)
     (σ : I → Ω) (offset k : ℕ) :
@@ -54,9 +56,10 @@ theorem observed_word (U : B → Matrix I I ℂ) (basis : ℕ → B) (f : ℕ �
     rw [e,← ih (offset+1)]
     simp only [transitions,Matrix.mul_assoc]
 
+open Classical in
 theorem word_local {edge edge' : ℕ → Matrix I I ℂ} (f : ℕ → I → Ω → ℝ)
     (σ : I → Ω) (offset k : ℕ)
-    (agree : ∀ j, offset ≤ j → j ≤ offset+k → edge j=edge' j) :
+    (agree : ∀ j, offset ≤ j → j ≤ offset + k → edge j = edge' j) :
     RandomJointOpenPath.word edge f σ offset k = RandomJointOpenPath.word edge' f σ offset k := by
   induction k generalizing offset with
   | zero => simpa only [RandomJointOpenPath.word_zero] using agree offset (by omega) (by omega)
@@ -65,6 +68,7 @@ theorem word_local {edge edge' : ℕ → Matrix I I ℂ} (f : ℕ → I → Ω �
         (by omega),
       ih (offset+1) (fun j h1 h2 => agree j (by omega) (by omega))]
 
+open Classical in
 /-- The joint-site high-moment tail for actual conjugated observables. Incoherence
 is needed only between consecutive bases in this particular observed word. -/
 theorem observed_tail [Nonempty I] [Fintype Ω] (P : Law I Ω)
@@ -72,8 +76,8 @@ theorem observed_tail [Nonempty I] [Fintype Ω] (P : Law I Ω)
     (center : ∀ q i, ∑ ω, P.p i ω * f q i ω = 0)
     (bounded : ∀ q i ω, |f q i ω| ≤ 1)
     {C : ℝ} (hC : 0 ≤ C) (offset k r : ℕ)
-    (flat : ∀ q i j, offset ≤ q → q ≤ offset+k →
-      ‖transitions U basis q i j‖ ≤ C/Real.sqrt (Fintype.card I))
+    (flat : ∀ q i j, offset ≤ q → q ≤ offset + k →
+      ‖transitions U basis q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     {η : ℝ} (hη : 0 < η) :
     (∑ σ ∈ univ.filter (fun v : I → Ω => ∃ i j, η ≤
       ‖((U (basis offset))ᴴ * sampledProduct U basis f v offset k *
@@ -99,9 +103,10 @@ theorem observed_tail [Nonempty I] [Fintype Ω] (P : Law I Ω)
   · intro σ _
     rfl
 
+open Classical in
 /-- A letter in the left observation basis contributes its diagonal on the
 outside of the shorter word. -/
-theorem remove_left_endpoint (U X V : Matrix I I ℂ) (D : I → ℂ) (unitary : Uᴴ*U=1) :
+theorem remove_left_endpoint (U X V : Matrix I I ℂ) (D : I → ℂ) (unitary : Uᴴ * U = 1) :
     Uᴴ * (U * diagonal D * Uᴴ * X) * V =
       diagonal D * (Uᴴ * X * V) := by
   rw [← Matrix.mul_assoc Uᴴ (U*diagonal D*Uᴴ) X,
@@ -109,12 +114,14 @@ theorem remove_left_endpoint (U X V : Matrix I I ℂ) (D : I → ℂ) (unitary :
     unitary, Matrix.one_mul]
   simp only [Matrix.mul_assoc]
 
+open Classical in
 /-- The right matching letter has the analogous exact factorization. -/
-theorem remove_right_endpoint (U X V : Matrix I I ℂ) (D : I → ℂ) (unitary : Vᴴ*V=1) :
+theorem remove_right_endpoint (U X V : Matrix I I ℂ) (D : I → ℂ) (unitary : Vᴴ * V = 1) :
     Uᴴ * (X * (V * diagonal D * Vᴴ)) * V =
       (Uᴴ * X * V) * diagonal D := by
   simp only [Matrix.mul_assoc, unitary, Matrix.mul_one]
 
+open Classical in
 /-- Taking out a matched endpoint cannot increase an entrywise error
 when its diagonal values have magnitude at most one. -/
 theorem norm_diagonal_sandwich_entry (D E : I → ℂ) (A : Matrix I I ℂ)

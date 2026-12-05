@@ -44,7 +44,7 @@ private theorem join_adjoint (J : E →L[ℂ] V) (K : W →L[ℂ] V) (x : V) :
   apply ext_inner_right ℂ
   intro w
   rw [adjoint_inner_left, join_apply,inner_add_right, WithLp.prod_inner_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd, adjoint_inner_left]
+  simp only [WithLp.ofLp_fst, WithLp.ofLp_snd, adjoint_inner_left]
 
 private theorem join_norm_add (J : E →L[ℂ] V) (K : W →L[ℂ] V) :
     ‖J.comp (adjoint J) + K.comp (adjoint K)‖ = ‖join J K‖^2 := by
@@ -80,7 +80,6 @@ private theorem inner_align [Nontrivial E] (x : W) (z : E) :
       rw [inner_self_eq_norm_sq]
       dsimp [c]
       field_simp
-      ring
 
 /-- The sum of the range projections of two Hilbert-space isometries with nonzero
 domains has norm one plus the norm of their cross Gram operator. -/
@@ -117,7 +116,7 @@ theorem norm_rangeProjection_add [Nontrivial E] [Nontrivial W] (J : E →L[ℂ] 
       change ‖y‖ ^ 2 + ‖x‖ ^ 2 + 2 * RCLike.re (inner ℂ y (A x)) ≤
         ‖H‖^2 * (‖y‖^2 + ‖x‖^2) at h1
       rw [hy,halign] at h1
-      apply (mul_le_mul_left (norm_pos_iff.mpr hx)).mp
+      apply (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx)).mp
       nlinarith only [h1]
     obtain ⟨x,hx⟩ := exists_ne (0:W)
     have hpos : 0 ≤ ‖H‖^2-1 := nonneg_of_mul_nonneg_left
@@ -174,7 +173,7 @@ is exactly one plus the operator norm of the actual principal submatrix, at ever
 theorem principalNorm_projection_sum (F : Matrix ι ι ℂ) (hF : F ∈ unitary (Matrix ι ι ℂ))
     (s : Finset ι) (hs : s.Nonempty) :
     ‖coordP s + Fᴴ * coordP s * F‖ = 1 + principalNorm F s := by
-  letI : Nonempty s := ⟨⟨_,hs.choose_spec⟩⟩
+  let : Nonempty s := ⟨⟨_,hs.choose_spec⟩⟩
   let C := coordJ s
   let J := Fᴴ * C
   have hJ (x : EuclideanSpace ℂ s) : ‖rectMap J x‖ = ‖x‖ := by

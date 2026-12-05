@@ -39,7 +39,7 @@ theorem Matching.membership_across_edge (m : Matching) (i : ℤ) (K : Submodule 
 
 /-- At a nondegenerate density, the orbit of the empty word generates the
 whole Hilbert space under the two projections. -/
-theorem cyclic_vacuum (s t : ℝ) (h : s^2+t^2=1) (hs : s ≠ 0) (ht : t ≠ 0)
+theorem cyclic_vacuum (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) (hs : s ≠ 0) (ht : t ≠ 0)
     (K : Submodule ℂ Vertices) (root : evenVertex 0 ∈ K)
     (left : ∀ x ∈ K, (leftMatching s t h).projection x ∈ K)
     (right : ∀ x ∈ K, (rightMatching s t h).projection x ∈ K) : K.topologicalClosure = ⊤ := by
@@ -51,13 +51,14 @@ theorem cyclic_vacuum (s t : ℝ) (h : s^2+t^2=1) (hs : s ≠ 0) (ht : t ≠ 0)
       dsimp [rightMatching]; split_ifs <;> exact mul_ne_zero (by assumption) (by assumption))
   have all (i : ℤ) : evenVertex i ∈ K := by
     induction i using Int.induction_on with
-    | hz => exact root
-    | hp n ih => exact (rl _).mpr (by simpa using (lr _).mp ih)
-    | hn n ih => exact (lr _).mpr (by simpa using (rl _).mp ih)
+    | zero => exact root
+    | succ n ih => exact (rl _).mpr (by simpa using (lr _).mp ih)
+    | pred n ih => exact (lr _).mpr (by simpa using (rl _).mp ih)
   have orth : Kᗮ = ⊥ := by
     apply le_antisymm _ bot_le
     intro z hz
     change z = 0
+    apply WithLp.ofLp_injective
     apply Prod.ext <;> apply lp.ext <;> funext i
     · have inner := K.inner_right_of_mem_orthogonal (all i) hz
       simpa [WithLp.prod_inner_apply, evenVertex, lp.inner_single_left, RCLike.inner_apply]

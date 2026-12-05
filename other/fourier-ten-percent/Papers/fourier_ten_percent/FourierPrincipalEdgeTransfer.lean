@@ -32,7 +32,7 @@ namespace FourierAnalyticSubordination
 /-- In the matching model the additive projection edge is one plus the product edge. -/
 theorem matching_sum_norm (l r : Matching) :
     ‖l.projection+r.projection‖ = 1 + ‖l.projection.comp r.projection‖ := by
-  letI : Nontrivial Line := ⟨⟨lp.single 2 0 (1 : ℂ), 0, by
+  let : Nontrivial Line := ⟨⟨lp.single 2 0 (1 : ℂ), 0, by
     intro he
     have h := congrArg (fun v : Line => v 0) he
     simp at h⟩⟩
@@ -41,7 +41,7 @@ theorem matching_sum_norm (l r : Matching) :
     l.inclusion.norm_map r.inclusion.norm_map
 
 /-- The computed cyclic matching operator has additive upper edge 1+2√(ρ(1−ρ)). -/
-theorem low_density_additive_projection_edge (ρ : ℝ) (hρ : 0 ≤ ρ) (hhalf : ρ ≤ 1/2) :
+theorem low_density_additive_projection_edge (ρ : ℝ) (hρ : 0 ≤ ρ) (hhalf : ρ ≤ 1 / 2) :
     let s := Real.sqrt ρ
     let t := Real.sqrt (1-ρ)
     let h : s^2+t^2=1 := by
@@ -107,7 +107,7 @@ theorem principalNorm_probability_of_additive
       atTop (𝓝 0) := by
   intro ε hε
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hadd ε hε)
-    (fun _ => zero_le _)
+    (fun _ => zero_le)
         (fun n => principalNorm_deviation_measure_le (μ n) (S n) (F n) (hF n) b hb ε)
 
 end RandomDenseCompression

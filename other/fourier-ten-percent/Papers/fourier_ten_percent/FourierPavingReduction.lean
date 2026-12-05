@@ -12,7 +12,8 @@ Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
 Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
-public import Papers.fourier_ten_percent.RandomColorVariance
+public import Papers.fourier_ten_percent.RandomColorOpenPath
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.Convex.Mul
 import Mathlib.Tactic.Bound
@@ -32,12 +33,12 @@ public noncomputable section
 namespace FourierPavingReduction
 
 open Matrix Finset RandomColorOpenPath
-open scoped Classical Matrix Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
 /-- Retain only the rows and columns prescribed by two selectors. -/
-def restrict (A : Matrix I I ℂ) (x y : I → Bool) : Matrix I I ℂ :=
+@[expose] def restrict (A : Matrix I I ℂ) (x y : I → Bool) : Matrix I I ℂ :=
   fun i j => if x i then (if y j then A i j else 0) else 0
 
 /-- Every rectangular coordinate restriction contracts the Euclidean operator norm. -/
@@ -46,7 +47,7 @@ theorem norm_restrict_le (A : Matrix I I ℂ) (x y : I → Bool) :
   let D (s : I → Bool) : Matrix I I ℂ := diagonal (fun i => if s i then 1 else 0)
   have hD (s : I → Bool) : ‖D s‖ ≤ 1 := by
     dsimp only [D]
-    rw [RandomColorVariance.euclidean_norm_diagonal, pi_norm_le_iff_of_nonneg zero_le_one]
+    rw [Matrix.l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg zero_le_one]
     intro i
     by_cases h : s i <;> simp [h]
   have ident : restrict A x y = D x * A * D y := by
@@ -90,7 +91,7 @@ private theorem fair_pair {i j : I} (h : i ≠ j) :
       rw [prod_mul_distrib, prod, mass]
       ring
     _ = ∏ k, ∑ b : Bool, (fair I).p k b * f k b := by
-      simpa using (prod_univ_sum (fun _ : I => (univ : Finset Bool))
+      simpa only [Fintype.piFinset_univ] using (prod_univ_sum (fun _ : I => (univ : Finset Bool))
         (fun k b => (fair I).p k b * f k b)).symm
     _ = _ := by
       simp_rw [collapse]
@@ -108,7 +109,7 @@ theorem cut_average (A : Matrix I I ℂ) (zeroDiag : ∀ i, A i i = 0) :
   simp only [Matrix.sum_apply, Matrix.smul_apply]
   by_cases eq : i = j
   · subst j
-    simp [cut, restrict, zeroDiag, Bool.cond_eq_ite]
+    simp [cut, restrict, zeroDiag]
   · calc
       _ = ∑ t : I → Bool, (mass (fair I) t * (if t i then 1 else 0) *
           (if t j then 0 else 1) : ℝ) • A i j := by
@@ -165,7 +166,7 @@ private theorem cut_splice (A : Matrix I I ℂ) (t x y : I → Bool) :
   cases hi : t i <;> cases hj : t j <;> simp [cut, restrict, splice, hi, hj]
 
 /-- Expectation under independent site labels with law `P`. -/
-def mean {Ω : Type*} [Fintype Ω] (P : Law I Ω) (g : (I → Ω) → ℝ) : ℝ :=
+@[expose] def mean {Ω : Type*} [Fintype Ω] (P : Law I Ω) (g : (I → Ω) → ℝ) : ℝ :=
   ∑ x : I → Ω, mass P x * g x
 
 private theorem mean_mono {Ω : Type*} [Fintype Ω] (P : Law I Ω)
@@ -214,7 +215,7 @@ theorem cut_score_le_independent (P : Law I Bool) (A : Matrix I I ℂ)
   exact mono _ _ (norm_nonneg _) (norm_restrict_le _ _ _)
 
 /-- Indicator of a weak upper tail. -/
-def tail (u x : ℝ) : ℝ := if u ≤ x then 1 else 0
+@[expose] def tail (u x : ℝ) : ℝ := if u ≤ x then 1 else 0
 
 private theorem tail_mono (u a b : ℝ) (h : a ≤ b) : tail u a ≤ tail u b := by
   by_cases e : u ≤ a

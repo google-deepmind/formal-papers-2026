@@ -34,7 +34,7 @@ open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 variable {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
 /-- Finite functional calculus in the actual eigenbasis of a Hermitian matrix. -/
-def spectral {A : Matrix I I ℂ} (h : A.IsHermitian) (f : ℝ → ℝ) : Matrix I I ℂ :=
+@[expose] def spectral {A : Matrix I I ℂ} (h : A.IsHermitian) (f : ℝ → ℝ) : Matrix I I ℂ :=
   let U : Matrix I I ℂ := h.eigenvectorUnitary
   U * realDiag (fun i => f (h.eigenvalues i)) * Uᴴ
 
@@ -53,7 +53,7 @@ theorem spectral_mul {A : Matrix I I ℂ} (h : A.IsHermitian) (f g : ℝ → ℝ
   change U * _ * Uᴴ = (U * _ * Uᴴ) * (U * _ * Uᴴ)
   have eq : realDiag (fun i => f (h.eigenvalues i) * g (h.eigenvalues i)) =
       realDiag (fun i => f (h.eigenvalues i)) * realDiag (fun i => g (h.eigenvalues i)) := by
-    simp [realDiag, diagonal_mul_diagonal,Function.comp_def]
+    simp [realDiag, diagonal_mul_diagonal]
   rw [eq]
   simp only [Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ U, vu,one_mul]
 
@@ -65,7 +65,7 @@ theorem spectral_pow {A : Matrix I I ℂ} (h : A.IsHermitian) (f : ℝ → ℝ) 
     simp only [pow_succ]
     rw [spectral_mul,ih]
 
-omit [DecidableEq J] in
+omit [Fintype J] [DecidableEq J] in
 /-- Pointwise domination on the eigenvalues gives a genuine semidefinite
 inequality on a compression with any number of columns and any geometry. -/
 theorem spectral_order_compress {A : Matrix I I ℂ} (h : A.IsHermitian)
@@ -94,7 +94,7 @@ theorem window_idempotent {A : Matrix I I ℂ} (h : A.IsHermitian) (a : ℝ) :
   funext x
   by_cases hc : |x| ≤ a <;> simp [windowValue,hc]
 
-def cutoff (K a x : ℝ) := (K^2-x^2)/(K^2-a^2)
+@[expose] def cutoff (K a x : ℝ) := (K^2-x^2)/(K^2-a^2)
 
 theorem cutoff_nonneg {K a x : ℝ} (ha : 0 ≤ a) (haK : a < K) (hx : |x| ≤ K) :
     0 ≤ cutoff K a x := by
@@ -129,13 +129,14 @@ theorem outer_decay {K a b x : ℝ} (ha : 0 ≤ a) (hab : a < b) (hbK : b ≤ K)
     cutoff_nonneg ha haK (by simpa [abs_of_nonneg hb] using hbK), ?_⟩
   exact (div_lt_one hden).2 (by linarith)
 
+omit [Fintype J] in
 /-- Small compressed polynomial moments bound every actual window block in
 Loewner order, with no scalar or rank-one assumption on the observation. -/
 theorem window_leverage {A : Matrix I I ℂ} (h : A.IsHermitian) (E : Matrix I J ℂ)
     {K a cap : ℝ} (ha : 0 ≤ a) (haK : a < K) (hK : ∀ i, |h.eigenvalues i| ≤ K)
-    (m : ℕ) (hm : ((cap:ℂ) • (1:Matrix J J ℂ) -
-      Eᴴ*(spectral h (cutoff K a))^m*E).PosSemidef) :
-    ((cap:ℂ) • (1:Matrix J J ℂ) - Eᴴ*spectral h (windowValue a)*E).PosSemidef := by
+    (m : ℕ) (hm : ((cap : ℂ) • (1 : Matrix J J ℂ) -
+      Eᴴ * (spectral h (cutoff K a)) ^ m * E).PosSemidef) :
+    ((cap : ℂ) • (1 : Matrix J J ℂ) - Eᴴ*spectral h (windowValue a)*E).PosSemidef := by
   have bound := spectral_order_compress h E (windowValue a) (fun x => (cutoff K a x)^m)
       (fun i => window_le_cutoff_pow ha haK (hK i) m)
   rw [spectral_pow] at bound
@@ -145,7 +146,7 @@ theorem window_leverage {A : Matrix I I ℂ} (h : A.IsHermitian) (E : Matrix I J
 
 /-- An actual polynomial in x, defined at zero as well as on the complement
 of a spectral window. It approximates -1/x, the complementary resolvent. -/
-def inverseTest (K x : ℝ) (m : ℕ) :=
+@[expose] def inverseTest (K x : ℝ) (m : ℕ) :=
   -(x / K^2) * ∑ j ∈ range m, (1 - x^2/K^2)^j
 
 theorem inverseTest_identity (K x : ℝ) (m : ℕ) :

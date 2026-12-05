@@ -77,10 +77,10 @@ theorem raise_degree (p : Terms S J) (n : ℕ) (affine : ∀ u ∈ p, u.2.length
 
 variable {A : Type*} [Ring A] [Algebra ℝ A]
 
-def word (P : Label S J → A) (w : List (Label S J)) : A :=
+@[expose] def word (P : Label S J → A) (w : List (Label S J)) : A :=
   (w.map P).prod
 
-def eval (P : Label S J → A) (p : Terms S J) : A :=
+@[expose] def eval (P : Label S J → A) (p : Terms S J) : A :=
   evaluate (word P) p
 
 /-- Concatenation implements the actual noncommutative product. -/

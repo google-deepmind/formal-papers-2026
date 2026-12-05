@@ -37,7 +37,7 @@ variable [DecidableEq I] [DecidableEq J] [DecidableEq K]
 /-- Positive inertia cannot increase when a Hermitian quadratic form is pulled
 back by a rectangular map, even one with a nontrivial kernel. -/
 theorem npos_pullback_le (A : Matrix I I ℂ) (B : Matrix J J ℂ) (U : Matrix I J ℂ)
-    (ha : A.IsHermitian) (hb : B.IsHermitian) (eq : B=Uᴴ*A*U) : npos hb≤npos ha := by
+    (ha : A.IsHermitian) (hb : B.IsHermitian) (eq : B = Uᴴ * A * U) : npos hb≤npos ha := by
   obtain ⟨P,_,_,_,p⟩ := (spectral_congruent hb).symm
   obtain ⟨Q,_,_,_,q⟩ := spectral_congruent ha
   apply diagonal_count_le _ _ (Q*U*P)
@@ -49,24 +49,25 @@ theorem npos_pullback_le (A : Matrix I I ℂ) (B : Matrix J J ℂ) (U : Matrix I
 theorem npos_neg_identity : npos (isHermitian_one.neg : (-1:Matrix I I ℂ).IsHermitian)=0 := by
   have eq : realDiag (fun _:I=>(-1:ℝ)) = -1 := by simp [realDiag,←diagonal_one,←diagonal_neg]
   rw [npos_of_diagonal _ (fun _:I=>(-1:ℝ)) (eq ▸ Congruent.refl _)]
-  letI : IsEmpty (PosLabels (fun _:I=>(-1:ℝ))) := ⟨fun i => by have hit := i.2; norm_num at hit⟩
+  let : IsEmpty (PosLabels (fun _:I=>(-1:ℝ))) := ⟨fun i => by have hit := i.2; norm_num at hit⟩
   exact Fintype.card_of_isEmpty
 
 open scoped MatrixOrder in
 /-- Loewner monotonicity of the strict positive eigenvalue count. -/
 theorem npos_monotone {A B : Matrix I I ℂ} (ha : A.IsHermitian) (hb : B.IsHermitian)
-    (order : (B-A).PosSemidef) : npos ha≤npos hb := by
+    (order : (B - A).PosSemidef) : npos ha≤npos hb := by
   obtain ⟨S,hs⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp order.nonneg
   let U := (join (1:Matrix I I ℂ) Sᴴ)ᴴ
   have eq : A=Uᴴ*direct B (-1)*U := by
-    simp [U,direct,join_mul_blocks,join_mul_adjoint_join]
-    rw [←hs]
-    abel
+    change B - A = Sᴴ * S at hs
+    calc
+      A = B + -(Sᴴ * S) := by rw [← hs]; abel
+      _ = _ := by simp [U, direct, join_mul_blocks, join_mul_adjoint_join]
   have count := npos_pullback_le _ _ U (direct_hermitian hb isHermitian_one.neg) ha eq
-  rwa [npos_direct,npos_neg_identity,add_zero] at count
+  rwa [npos_direct hb isHermitian_one.neg, npos_neg_identity, add_zero] at count
 
 /-- A real shift of a Hermitian matrix. -/
-def shift (A : Matrix I I ℂ) (t : ℝ) := A+(t:ℂ) • (1:Matrix I I ℂ)
+@[expose] def shift (A : Matrix I I ℂ) (t : ℝ) := A+(t:ℂ) • (1:Matrix I I ℂ)
 
 omit [Fintype I] in
 theorem shift_hermitian {A : Matrix I I ℂ} (ha : A.IsHermitian)
@@ -81,7 +82,7 @@ theorem diagonal_shift {A : Matrix I I ℂ} (ha : A.IsHermitian) (t : ℝ) :
   have vu : Uᴴ*U=1 := Unitary.star_mul_self_of_mem ha.eigenvectorUnitary.2
   have sum : realDiag (fun i => ha.eigenvalues i+t)=realDiag ha.eigenvalues+(t:ℂ) •
       (1:Matrix I I ℂ) := by
-    ext i j; by_cases e : i=j <;> simp [realDiag,diagonal_apply,Matrix.one_apply,e]
+    ext i j; by_cases e : i=j <;> simp [realDiag, e]
   refine ⟨Uᴴ,U,vu,uv,?_⟩
   rw [sum,conjTranspose_conjTranspose,Matrix.mul_add,add_mul,Matrix.mul_smul,Matrix.smul_mul,
     Matrix.mul_one,uv]
@@ -92,16 +93,15 @@ theorem npos_shift {A : Matrix I I ℂ} (ha : A.IsHermitian) (t : ℝ) :
   npos_of_diagonal _ _ (diagonal_shift ha t)
 
 theorem npos_stable_sandwich {A B : Matrix I I ℂ} (ha : A.IsHermitian) (hb : B.IsHermitian)
-    {ε : ℝ} (radius : 0≤ε) (gap : ∀ i, ε < |ha.eigenvalues i|)
-    (lower : (B-shift A (-ε)).PosSemidef) (upper : (shift A ε-B).PosSemidef) : npos hb=npos ha := by
+    {ε : ℝ} (radius : 0 ≤ ε) (gap : ∀ i, ε < |ha.eigenvalues i|)
+    (lower : (B - shift A (-ε)).PosSemidef) (upper : (shift A ε - B).PosSemidef) :
+    npos hb = npos ha := by
   have unchanged {t : ℝ} (ht : |t|≤ε) : npos (shift_hermitian ha t)=npos ha := by
-    rw [npos_shift]
-    apply Fintype.card_congr
-    apply Equiv.subtypeEquivRight
-    intro i
-    have cliff := gap i
-    rcases lt_abs.mp cliff with h|h <;> rcases abs_le.mp ht with ⟨l,u⟩ <;>
-      constructor <;> intro s <;> linarith
+    rw [npos_shift ha t]
+    have same (i : I) : 0 < ha.eigenvalues i + t ↔ 0 < ha.eigenvalues i := by
+      rcases lt_abs.mp (gap i) with h | h <;> rcases abs_le.mp ht with ⟨l, u⟩ <;>
+        constructor <;> intro s <;> linarith
+    exact Fintype.card_congr (Equiv.subtypeEquivRight same)
   have left := npos_monotone (shift_hermitian ha (-ε)) hb lower
   have right := npos_monotone hb (shift_hermitian ha ε) upper
   rw [unchanged (by rw [abs_neg,abs_of_nonneg radius] : |-ε|≤ε)] at left
@@ -120,7 +120,7 @@ theorem abs_eigen_le_norm {E : Matrix I I ℂ} (he : E.IsHermitian) (i : I) :
   have op := E.l2_opNorm_mulVec v
   simpa only [ev,norm_smul,Real.norm_eq_abs,vn,mul_one] using op
 
-theorem positive_shift {E : Matrix I I ℂ} (he : E.IsHermitian) {ε : ℝ} (small : ‖E‖≤ε) :
+theorem positive_shift {E : Matrix I I ℂ} (he : E.IsHermitian) {ε : ℝ} (small : ‖E‖ ≤ ε) :
     (shift E ε).PosSemidef := by
   obtain ⟨U,_,_,_,eq⟩ := diagonal_shift he ε
   have pos : (realDiag (fun i => he.eigenvalues i+ε)).PosSemidef := by
@@ -132,8 +132,8 @@ theorem positive_shift {E : Matrix I I ℂ} (he : E.IsHermitian) {ε : ℝ} (sma
   exact eq ▸ pos.conjTranspose_mul_mul_same U
 
 theorem norm_sandwich {A B : Matrix I I ℂ} (ha : A.IsHermitian) (hb : B.IsHermitian)
-    {ε : ℝ} (small : ‖B-A‖≤ε) :
-    (B-shift A (-ε)).PosSemidef ∧ (shift A ε-B).PosSemidef := by
+    {ε : ℝ} (small : ‖B - A‖ ≤ ε) :
+    (B - shift A (-ε)).PosSemidef ∧ (shift A ε - B).PosSemidef := by
   have low := positive_shift (hb.sub ha) small
   have high := positive_shift (ha.sub hb) ((norm_sub_rev A B).le.trans small)
   constructor
@@ -145,12 +145,13 @@ theorem norm_sandwich {A B : Matrix I I ℂ} (ha : A.IsHermitian) (hb : B.IsHerm
     abel
 
 theorem npos_perturbation {A B : Matrix I I ℂ} (ha : A.IsHermitian) (hb : B.IsHermitian)
-    {ε : ℝ} (small : ‖B-A‖≤ε) (gap : ∀ i, ε < |ha.eigenvalues i|) : npos hb=npos ha :=
+    {ε : ℝ} (small : ‖B - A‖ ≤ ε) (gap : ∀ i, ε < |ha.eigenvalues i|) : npos hb=npos ha :=
   npos_stable_sandwich ha hb ((norm_nonneg _).trans small) gap
     (norm_sandwich ha hb small).1 (norm_sandwich ha hb small).2
 
 /-- Independent copies of a fixed matrix on site labels. -/
-def repeatSites (J : Type*) [DecidableEq J] (A : Matrix I I ℂ) : Matrix (I×J) (I×J) ℂ :=
+@[expose]
+def repeatSites (J : Type*) [DecidableEq J] (A : Matrix I I ℂ) : Matrix (I × J) (I × J) ℂ :=
   blockDiagonal (fun _:J => A)
 
 omit [Fintype I] [Fintype J] [DecidableEq I] in
@@ -172,12 +173,12 @@ theorem npos_repeat {A : Matrix I I ℂ} (ha : A.IsHermitian) :
     npos (repeat_hermitian (J:=J) ha)=npos ha*Fintype.card J := by
   have h := repeat_congruent (J:=J) (spectral_congruent ha)
   have diag : repeatSites J (realDiag ha.eigenvalues)=realDiag
-      (fun i:I×J => ha.eigenvalues i.1) := by
+      (fun i:I × J => ha.eigenvalues i.1) := by
     unfold repeatSites realDiag
     rw [blockDiagonal_diagonal]
   rw [diag] at h
   rw [npos_of_diagonal _ _ h]
-  let e : PosLabels (fun i:I×J => ha.eigenvalues i.1) ≃ PosLabels ha.eigenvalues × J :=
+  let e : PosLabels (fun i:I × J => ha.eigenvalues i.1) ≃ PosLabels ha.eigenvalues × J :=
     ⟨fun x => (⟨x.1.1,x.2⟩,x.1.2),fun y => ⟨(y.1.1,y.2),y.1.2⟩,fun _ => rfl,fun _ => rfl⟩
   exact (Fintype.card_congr e).trans (Fintype.card_prod _ _)
 
@@ -191,9 +192,9 @@ theorem repeat_shift (A : Matrix I I ℂ) (t : ℝ) :
 
 /-- The full positive inertia is unchanged by a gap-preserving perturbation
 of a repeated matrix, without assuming commutation between the matrices. -/
-theorem npos_near_repeated {A : Matrix I I ℂ} {B : Matrix (I×J) (I×J) ℂ}
+theorem npos_near_repeated {A : Matrix I I ℂ} {B : Matrix (I × J) (I × J) ℂ}
     (ha : A.IsHermitian) (hb : B.IsHermitian) {ε : ℝ}
-    (small : ‖B-repeatSites J A‖≤ε) (gap : ∀ i, ε < |ha.eigenvalues i|) :
+    (small : ‖B - repeatSites J A‖ ≤ ε) (gap : ∀ i, ε < |ha.eigenvalues i|) :
     npos hb=npos ha*Fintype.card J := by
   have radius := (norm_nonneg _).trans small
   have unchanged {t : ℝ} (ht : |t|≤ε) :
@@ -204,11 +205,11 @@ theorem npos_near_repeated {A : Matrix I I ℂ} {B : Matrix (I×J) (I×J) ℂ}
         constructor <;> intro s <;> linarith
     have counts : npos (shift_hermitian ha t)=npos ha :=
       (npos_shift ha t).trans (Fintype.card_congr (Equiv.subtypeEquivRight same))
-    have reindex (E E' : Matrix (I×J) (I×J) ℂ) (e : E=E') (he : E.IsHermitian)
+    have reindex (E E' : Matrix (I × J) (I × J) ℂ) (e : E=E') (he : E.IsHermitian)
         (he' : E'.IsHermitian) :
         npos he=npos he' := by subst E'; rfl
     rw [reindex _ _ (repeat_shift A t) _ (repeat_hermitian (J:=J) (shift_hermitian ha t)),
-      npos_repeat,counts]
+      npos_repeat (shift_hermitian ha t), counts]
   obtain ⟨h₁,h₂⟩ := norm_sandwich (repeat_hermitian ha) hb small
   have low := npos_monotone (shift_hermitian (repeat_hermitian ha) (-ε)) hb h₁
   have high := npos_monotone hb (shift_hermitian (repeat_hermitian ha) ε) h₂
@@ -226,19 +227,20 @@ theorem inverse_difference_norm (A B : Matrix I I ℂ) [Invertible A] [Invertibl
   rw [inverse_difference A B,norm_sub_rev A B]
   exact (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _))
 
+private theorem inverse_norm_bound {a b d ε L : ℝ}
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hd : 0 ≤ d) (close : d ≤ ε) (bound : b ≤ L)
+    (small : ε * L < 1) (estimate : a - b ≤ a * d * b) : a ≤ L / (1 - ε * L) := by
+  have h := estimate.trans (mul_le_mul (mul_le_mul_of_nonneg_left close ha) bound hb
+    (mul_nonneg ha (hd.trans close)))
+  apply (le_div_iff₀ (sub_pos.mpr small)).mpr
+  linarith only [h, bound]
+
 /-- A quantitative inverse estimate for a possibly indefinite matrix. -/
 theorem perturbed_inverse_norm (A B : Matrix I I ℂ) [Invertible A] [Invertible B]
-    {ε L : ℝ} (close : ‖A-B‖≤ε) (bounded : ‖B⁻¹‖≤L) (small : ε*L<1) :
+    {ε L : ℝ} (close : ‖A - B‖ ≤ ε) (bounded : ‖B⁻¹‖ ≤ L) (small : ε * L < 1) :
     ‖A⁻¹‖≤L/(1-ε*L) := by
-  have epos := (norm_nonneg _).trans close
-  have neumann := calc
-    ‖A⁻¹‖ = ‖(A⁻¹-B⁻¹)+B⁻¹‖ := by rw [sub_add_cancel]
-    _ ≤ ‖A⁻¹-B⁻¹‖+‖B⁻¹‖ := norm_add_le _ _
-    _ ≤ ‖A⁻¹‖*‖A-B‖*‖B⁻¹‖+‖B⁻¹‖ := add_le_add_right (inverse_difference_norm A B) _
-    _ ≤ ‖A⁻¹‖*ε*L+L := add_le_add (mul_le_mul (mul_le_mul_of_nonneg_left close (norm_nonneg _))
-      bounded (norm_nonneg _) (mul_nonneg (norm_nonneg _) epos)) bounded
-  apply (le_div_iff₀ (sub_pos.mpr small)).mpr
-  linarith
+  exact inverse_norm_bound (norm_nonneg A⁻¹) (norm_nonneg B⁻¹) (norm_nonneg (A - B))
+    close bounded small ((norm_sub_norm_le A⁻¹ B⁻¹).trans (inverse_difference_norm A B))
 
 /-- Compression of a resolvent error costs the square of the inclusion norm. -/
 theorem compression_error (F : Matrix I J ℂ) (A B : Matrix J J ℂ) :
@@ -252,8 +254,8 @@ theorem compression_error (F : Matrix I J ℂ) (A B : Matrix J J ℂ) :
 /-- Error in the deletion drift when the inverse calibration and compressed
 site capture have separate tolerance bounds. -/
 theorem deletion_drift (F : Matrix I J ℂ) (A B : Matrix J J ℂ) (target : Matrix I I ℂ)
-    [Invertible A] [Invertible B] {ε L η : ℝ} (close : ‖A-B‖≤ε) (bounded : ‖B⁻¹‖≤L)
-    (small : ε*L<1) (capture : ‖F*B⁻¹*Fᴴ-target‖≤η) :
+    [Invertible A] [Invertible B] {ε L η : ℝ} (close : ‖A - B‖ ≤ ε) (bounded : ‖B⁻¹‖ ≤ L)
+    (small : ε * L < 1) (capture : ‖F * B⁻¹ * Fᴴ - target‖ ≤ η) :
     ‖F*A⁻¹*Fᴴ-target‖≤‖F‖^2*((L/(1-ε*L))*ε*L)+η := by
   have left := perturbed_inverse_norm A B close bounded small
   have inv := calc
@@ -272,7 +274,8 @@ theorem deletion_drift (F : Matrix I J ℂ) (A B : Matrix J J ℂ) (target : Mat
 quadratic error in the off-diagonal drift. -/
 theorem full_shift_error (V : Matrix I I ℂ) (W : Matrix J J ℂ) (G : Matrix I J ℂ)
     (W₀ : Matrix J J ℂ) [Invertible W] [Invertible W₀] {g δ : ℝ}
-    (gap : 0<g) (close : ‖W-W₀‖≤δ) (off : ‖G‖≤δ) (floor : ‖W₀⁻¹‖≤1/g) (small : 2*δ≤g) :
+    (gap : 0 < g) (close : ‖W - W₀‖ ≤ δ) (off : ‖G‖ ≤ δ)
+    (floor : ‖W₀⁻¹‖ ≤ 1 / g) (small : 2 * δ ≤ g) :
     ‖(V-G*W⁻¹*Gᴴ)-V‖≤2*δ^2/g := by
   have rad : 0≤δ := (norm_nonneg _).trans close
   have little : δ*(1/g)<1 := by rw [mul_one_div,div_lt_one gap]; linarith
@@ -290,10 +293,10 @@ theorem full_shift_error (V : Matrix I I ℂ) (W : Matrix J J ℂ) (G : Matrix I
       (cap.trans compare) (norm_nonneg _) (sq_nonneg _)
     _ = _ := by ring
 
-theorem nneg_near_repeated {A : Matrix I I ℂ} {B : Matrix (I×J) (I×J) ℂ}
+theorem nneg_near_repeated {A : Matrix I I ℂ} {B : Matrix (I × J) (I × J) ℂ}
     [Invertible A] [Invertible B]
     (ha : A.IsHermitian) (hb : B.IsHermitian) {ε : ℝ}
-    (small : ‖B-repeatSites J A‖≤ε) (gap : ∀ i, ε < |ha.eigenvalues i|) :
+    (small : ‖B - repeatSites J A‖ ≤ ε) (gap : ∀ i, ε < |ha.eigenvalues i|) :
     nneg hb=nneg ha*Fintype.card J := by
   have reps := npos_near_repeated ha hb small gap
   have total₁ := inertia_exhausts ha
@@ -307,13 +310,13 @@ operator norm to copies of an invertible Hermitian matrix. -/
 theorem signed_site_deletion {P T Widx Vidx : Type*}
     [Fintype P] [DecidableEq P] [Fintype T] [DecidableEq T]
     [Fintype Widx] [DecidableEq Widx] [Fintype Vidx] [DecidableEq Vidx]
-    (A : Matrix I I ℂ) (C : Matrix I (P×T) ℂ) (M : Matrix (P×T) (P×T) ℂ)
-    (W : Matrix Widx Widx ℂ) (B : Matrix Vidx Vidx ℂ) (G : Matrix Widx (P×T) ℂ)
-        (F : Matrix Vidx (P×T) ℂ)
+    (A : Matrix I I ℂ) (C : Matrix I (P × T) ℂ) (M : Matrix (P × T) (P × T) ℂ)
+    (W : Matrix Widx Widx ℂ) (B : Matrix Vidx Vidx ℂ) (G : Matrix Widx (P × T) ℂ)
+        (F : Matrix Vidx (P × T) ℂ)
     (barrier : Matrix P P ℂ) [Invertible W] [Invertible barrier] [Invertible (borderResolvent W G)]
     (ha : A.IsHermitian) (hm : M.IsHermitian) (hw : W.IsHermitian) (hb : B.IsHermitian)
         (herm : barrier.IsHermitian)
-    {ε : ℝ} (close : ‖borderResolvent W G-repeatSites T barrier‖≤ε)
+    {ε : ℝ} (close : ‖borderResolvent W G - repeatSites T barrier‖ ≤ ε)
         (gap : ∀ i, ε < |herm.eigenvalues i|)
     (same : Congruent (coordinateBorder A C M) (spectralBorder W B G F)) :
     (npos ha:ℤ)=(npos hw:ℤ)+npos
