@@ -31,12 +31,16 @@ public section
 namespace FourierCenteredWords
 
 variable {S J : Type*} [DecidableEq S] [DecidableEq J]
+/-- A letter consisting of a basis index and a color within that basis. -/
 abbrev Label (S J : Type*) := S × J
+/-- A real coefficient paired with a word in the basis and color labels. -/
 abbrev Term (S J : Type*) := ℝ × List (Label S J)
 
+/-- Adjacent letters of the word belong to different bases. -/
 @[expose]
 def Reduced (w : List (Label S J)) := w.IsChain (fun i j => i.1 ≠ j.1)
 
+/-- The two terms obtained by adjoining one label to the front of a reduced word. -/
 def leading (α : Label S J → ℝ) (i : Label S J) :
     List (Label S J) → Term S J × Term S J
   | [] => ((1,[i]),(α i,[]))
@@ -50,6 +54,7 @@ private def scaled (c : ℝ) (t : Term S J) : Term S J := (c*t.1,t.2)
 private def expand (α : Label S J → ℝ) (i : Label S J) (t : Term S J) : List (Term S J) :=
   [scaled t.1 (leading α i t.2).1, scaled t.1 (leading α i t.2).2]
 
+/-- Expand a word into real multiples of reduced words by adjoining its labels from the right. -/
 def reduction (α : Label S J → ℝ) : List (Label S J) → List (Term S J)
   | [] => [(1,[])]
   | i::w => (reduction α w).flatMap (expand α i)
@@ -115,6 +120,7 @@ theorem reduction_reduced (α : Label S J → ℝ) (w : List (Label S J)) :
     · exact ⟨hr.1, hl.1.trans (Nat.add_le_add_right h.2 1)⟩
     · exact ⟨hr.2, hl.2.trans (Nat.add_le_add_right h.2 1)⟩
 
+/-- Sum of the absolute values of the coefficients of a list of terms. -/
 @[expose]
 def mass (ts : List (Term S J)) : ℝ := (ts.map fun t => |t.1|).sum
 
@@ -146,10 +152,12 @@ section Evaluation
 
 variable {A : Type*} [Ring A] [Algebra ℝ A]
 
+/-- Subtract the scalar mean of a labeled projection from that projection. -/
 @[expose]
 def centered (α : Label S J → ℝ) (P : Label S J → A) (i : Label S J) :=
   P i - α i • 1
 
+/-- Sum the actions of the words with their real coefficients. -/
 @[expose]
 def evaluate {M : Type*} [AddCommMonoid M] [Module ℝ M] (action : List (Label S J) → M)
     (ts : List (Term S J)) : M :=

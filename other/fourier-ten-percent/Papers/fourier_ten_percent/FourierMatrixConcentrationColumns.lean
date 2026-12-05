@@ -28,20 +28,19 @@ namespace FourierMatrixConcentrationColumns
 
 open Matrix Finset RandomColorOpenPath RandomHermitianGap FourierMatrixConcentrationSites
   FourierPavingReduction FourierPavingReductionEvents
-open scoped ComplexOrder ComplexConjugate Matrix Matrix.Norms.L2Operator Classical
+open scoped ComplexOrder ComplexConjugate Matrix Matrix.Norms.L2Operator
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
 /-- Squared Euclidean norm of column j after selecting rows. -/
-def columnEnergy (A : Matrix I I ℂ) (σ : I → Bool) (j : I) : ℝ :=
+@[expose] def columnEnergy (A : Matrix I I ℂ) (σ : I → Bool) (j : I) : ℝ :=
   ∑ i, if σ i then ‖A i j‖^2 else 0
 
 theorem column_sq_le (A : Matrix I I ℂ) (j : I) :
     ∑ i, ‖A i j‖^2 ≤ ‖A‖^2 := by
   have hc := positive_shift ((posSemidef_conjTranspose_mul_self A).isHermitian.neg)
     (show ‖-(Aᴴ*A)‖ ≤ ‖A‖^2 by simp [l2_opNorm_conjTranspose_mul_self,pow_two])
-  have diag := (Complex.le_def.mp (hc.2 (Pi.single j 1))).1
-  simp only [shift,mulVec_single_one, ←Pi.single_star, star_one, single_dotProduct, one_mul,
-    Matrix.transpose_apply, Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply,
+  have diag := (Complex.le_def.mp (hc.diag_nonneg (i := j))).1
+  simp only [shift, Matrix.add_apply, Matrix.neg_apply, Matrix.smul_apply,
         Matrix.one_apply_eq, smul_eq_mul,
     mul_one, Complex.add_re, Complex.neg_re, Complex.ofReal_re, Complex.zero_re, Matrix.mul_apply,
     conjTranspose_apply, RCLike.star_def, ←Complex.normSq_eq_conj_mul_self, Complex.re_sum,
@@ -55,18 +54,18 @@ private theorem scalar_right (z : ℂ) :
   ext i j
   cases i
   cases j
-  simp [scalarFrame,mul_apply,Complex.sq_norm,Complex.mul_conj]
+  simp [scalarFrame, Complex.sq_norm, ← Complex.normSq_eq_conj_mul_self]
 
 private theorem scalar_left (z : ℂ) :
     (scalarFrame z)ᴴ * scalarFrame z = ((‖z‖^2:ℝ):ℂ) • (1:Matrix Unit Unit ℂ) := by
   ext i j
   cases i
   cases j
-  simp [scalarFrame,mul_apply,Complex.sq_norm,Complex.normSq_eq_conj_mul_self]
+  simp [scalarFrame, Complex.sq_norm, Complex.normSq_eq_conj_mul_self, mul_comm]
 
 private theorem norm_scalar (x : ℝ) (hx : 0 ≤ x) :
     ‖(x:ℂ) • (1:Matrix Unit Unit ℂ)‖ = x := by
-  simp [norm_smul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg hx]
+  simp [norm_smul,Real.norm_eq_abs,abs_of_nonneg hx]
 
 /-- The failure probability for the energy of one specified column. -/
 theorem single_column_tail (A : Matrix I I ℂ) (j : I) {μ K θ t : ℝ}
@@ -90,7 +89,7 @@ theorem single_column_tail (A : Matrix I I ℂ) (j : I) {μ K θ t : ℝ}
       intro i _
       cases hi : σ i <;> simp
     rw [form,norm_scalar]
-    exact sum_nonneg fun i _ => by cases hi : σ i <;> simp [sq_nonneg]
+    exact sum_nonneg fun i _ => by cases hi : σ i <;> simp
   have h := capture_norm_tail F (sq_nonneg μ) (sq_nonneg K) hθ hθ' leverage capture p hp ht
   simp only [eval,Fintype.card_unit,Nat.cast_one,one_mul] at h
   rw [mean_tail]

@@ -12,7 +12,8 @@ Source: https://claude.ai/artifact/CGCA72AQ9DErRmjm2F6Jqw
 Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
-public import Papers.fourier_ten_percent.RandomColorVariance
+public import Papers.fourier_ten_percent.RandomColorOpenPath
+import Mathlib.Analysis.Matrix.Order
 public import Papers.fourier_ten_percent.FourierMatrixConcentration
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Bound
@@ -31,7 +32,7 @@ public noncomputable section
 namespace FourierMatrixConcentrationExchange
 
 open Matrix Finset RandomColorOpenPath
-open scoped ComplexOrder Matrix Matrix.Norms.L2Operator Classical
+open scoped ComplexOrder Matrix Matrix.Norms.L2Operator
 
 variable {I Ω H : Type*} [Fintype I] [DecidableEq I] [Fintype Ω]
 variable [Fintype H] [DecidableEq H]
@@ -86,7 +87,7 @@ private theorem resample_mono (P : Law I Ω) {f g : (I → Ω) → (I → Ω) �
     mul_le_mul_of_nonneg_left (le _ _) (mul_nonneg (mass_nonneg P z.1) (P.nonneg i z.2))
 
 /-- Sum of the actual site matrices for an assignment of colors. -/
-def sampleSum (X : I → Ω → Matrix H H ℂ) (σ : I → Ω) := ∑ i, X i (σ i)
+@[expose] def sampleSum (X : I → Ω → Matrix H H ℂ) (σ : I → Ω) := ∑ i, X i (σ i)
 
 omit [Fintype Ω] [Fintype H] [DecidableEq H] in
 private theorem update_diff (X : I → Ω → Matrix H H ℂ) (σ : I → Ω) (i : I) (a : Ω) :
@@ -110,6 +111,7 @@ private theorem resample_group (P : Law I Ω) (g : (I → Ω) → (I → Ω) →
   intro σ _
   rw [mul_sum]
 
+omit [DecidableEq H] in
 /-- Centering gives an exact conditional drift equal to the whole matrix sum. -/
 theorem resample_drift (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     (center : ∀ i, ∑ a, (P.p i a : ℂ) • X i a = 0)
@@ -128,11 +130,11 @@ theorem resample_drift (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
       ∑ a, P.p i a * (((X i (σ i) - X i a) * Y σ).trace.re) =
       ((X i (σ i)) * Y σ).trace.re := by
     conv_rhs => rw [←h i]
-    simp [Matrix.sum_mul,Matrix.smul_mul,trace_sum,trace_smul,Complex.re_sum,
-      smul_eq_mul,Complex.mul_re]
+    simp [Matrix.sum_mul,trace_sum,trace_smul,Complex.re_sum,Complex.mul_re]
   simp_rw [linear]
   simp only [sampleSum, Matrix.sum_mul, trace_sum,Complex.re_sum]
 
+omit [DecidableEq H] in
 /-- Pairing the antisymmetric increment with both ends doubles the one-end drift. -/
 theorem stein_identity (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     (center : ∀ i, ∑ a, (P.p i a : ℂ) • X i a = 0)
@@ -152,7 +154,7 @@ theorem stein_identity (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
 
 /-- Expected change-of-one-coordinate square, conditional on the current assignment,
 summed over coordinates. -/
-def squareSum (P : Law I Ω) (X : I → Ω → Matrix H H ℂ) (σ : I → Ω) :=
+@[expose] def squareSum (P : Law I Ω) (X : I → Ω → Matrix H H ℂ) (σ : I → Ω) :=
   ∑ i, ∑ a, (P.p i a : ℂ) • (X i (σ i) - X i a)^2
 
 private theorem square_identity (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
@@ -174,16 +176,11 @@ private theorem square_identity (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     trace_smul,smul_eq_mul,Complex.re_ofReal_mul]
 
 omit [DecidableEq H] in
-private theorem psd_trace {M : Matrix H H ℂ} (h : M.PosSemidef) : 0 ≤ M.trace.re := by
-  classical
-  simp only [trace,Complex.re_sum]
-  apply sum_nonneg
-  intro i _
-  have hi := (Complex.le_def.mp (h.2 (Pi.single i 1))).1
-  simpa [mulVec_single_one, ←Pi.single_star] using hi
+private theorem psd_trace {M : Matrix H H ℂ} (h : M.PosSemidef) : 0 ≤ M.trace.re :=
+  (Complex.le_def.mp h.trace_nonneg).1
 
 private theorem trace_even_cap {S A : Matrix H H ℂ} {v : ℝ} (hs : S.IsHermitian)
-    (hc : ((v:ℂ) • (1:Matrix H H ℂ) - A).PosSemidef) (p : ℕ) :
+    (hc : ((v : ℂ) • (1 : Matrix H H ℂ) - A).PosSemidef) (p : ℕ) :
     (A * S^(2*p)).trace.re ≤ v * (S^(2*p)).trace.re := by
   have nonneg := psd_trace (hc.conjTranspose_mul_mul_same (S^p))
   rw [(hs.pow p).eq,trace_mul_cycle,←pow_add,←two_mul] at nonneg
@@ -200,7 +197,7 @@ controls each resampling square in aggregate and allows noncommuting summands. -
 theorem traceMoment_step (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     (herm : ∀ i a, (X i a).IsHermitian)
     (center : ∀ i, ∑ a, (P.p i a : ℂ) • X i a = 0)
-    {v : ℝ} (cap : ∀ σ, ((v:ℂ) • (1:Matrix H H ℂ) - squareSum P X σ).PosSemidef)
+    {v : ℝ} (cap : ∀ σ, ((v : ℂ) • (1 : Matrix H H ℂ) - squareSum P X σ).PosSemidef)
     (p : ℕ) :
     traceMoment P X (p+1) ≤ (2*(p:ℝ)+1) * v * traceMoment P X p := by
   let S := sampleSum X
@@ -230,20 +227,17 @@ theorem traceMoment_step (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
 theorem traceMoment_bound (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     (herm : ∀ i a, (X i a).IsHermitian)
     (center : ∀ i, ∑ a, (P.p i a : ℂ) • X i a = 0)
-    {v : ℝ} (hv : 0 ≤ v) (cap : ∀ σ, ((v:ℂ) • (1:Matrix H H ℂ) - squareSum P X σ).PosSemidef)
+    {v : ℝ} (hv : 0 ≤ v) (cap : ∀ σ, ((v : ℂ) • (1 : Matrix H H ℂ) - squareSum P X σ).PosSemidef)
     (p : ℕ) :
     traceMoment P X p ≤ (Fintype.card H : ℝ) * (2 * p * v)^p := by
   have aux (k : ℕ) (hk : k ≤ p) :
       traceMoment P X k ≤ (Fintype.card H : ℝ) * (2 * p * v)^k := by
     induction k with
     | zero =>
-      simp [traceMoment,←sum_mul]
       have ht : (∑ σ : I → Ω, mass P σ) = 1 := by
         convert mass_one P using 1
         exact Finset.sum_congr (by ext σ; simp) (fun _ _ => rfl)
-      calc
-        _ = (1:ℝ) * Fintype.card H := congrArg (· * (Fintype.card H : ℝ)) ht
-        _ ≤ _ := by simp
+      simp [traceMoment, ← sum_mul, ht]
     | succ k ih =>
       have step := traceMoment_step P X herm center cap k
       have cmp : (2*(k:ℝ)+1)*v ≤ (2*p)*v := by
@@ -264,7 +258,7 @@ replacement squares. The dimension enters only as a prefactor. -/
 theorem operatorNormTail (P : Law I Ω) (X : I → Ω → Matrix H H ℂ)
     (herm : ∀ i a, (X i a).IsHermitian)
     (center : ∀ i, ∑ a, (P.p i a : ℂ) • X i a = 0)
-    {v : ℝ} (hv : 0 ≤ v) (cap : ∀ σ, ((v:ℂ) • (1:Matrix H H ℂ) - squareSum P X σ).PosSemidef)
+    {v : ℝ} (hv : 0 ≤ v) (cap : ∀ σ, ((v : ℂ) • (1 : Matrix H H ℂ) - squareSum P X σ).PosSemidef)
     (p : ℕ) (hp : 0 < p) {t : ℝ} (ht : 0 < t) :
     (∑ σ ∈ univ.filter (fun σ => t ≤ ‖sampleSum X σ‖), mass P σ) ≤
       (Fintype.card H : ℝ) * (2 * p * v)^p / t^(2*p) := by

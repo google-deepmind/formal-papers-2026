@@ -31,8 +31,8 @@ private theorem colorMatrix_sub_const {I : Type*} [Fintype I] [DecidableEq I] [O
     colorMatrix p (fun i => f i - c) = colorMatrix p f - c • 1 := by
   have hd : diagonal (fun i => f i-c) = diagonal f - c • (1 : Matrix I I ℂ) := by
     ext i j
-    by_cases h : i = j <;> simp [Matrix.diagonal_apply, Matrix.one_apply,h]
-  simp [colorMatrix,hd,Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_smul, Matrix.smul_mul,
+    by_cases h : i = j <;> simp [h]
+  simp [colorMatrix,hd,Matrix.mul_sub,Matrix.sub_mul,
     colorRotation_sq]
 
 private theorem block_sub_const {I T W : Type*} [Fintype I] [DecidableEq I]
@@ -44,16 +44,19 @@ private theorem block_sub_const {I T W : Type*} [Fintype I] [DecidableEq I]
 variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
 
+/-- A factor index paired with a complex-valued function on its colors. -/
 abbrev Color (G : S → Type*) := Σ s, G s → ℂ
 
-def colorLetters (p : ∀ s, Mass (G s)) (w : List (Color G)) : List (Letter G) :=
+/-- Represent the color functions in a word by their marginal matrices. -/
+@[expose] def colorLetters (p : ∀ s, Mass (G s)) (w : List (Color G)) : List (Letter G) :=
   w.map fun a => ⟨a.1,colorMatrix (p a.1) a.2⟩
 
 theorem wordOperator_colorLetters (p : ∀ s, Mass (G s)) (w : List (Color G)) :
     wordOperator (colorLetters p w) = colorWord p w := by
   simp [wordOperator, colorWord, colorLetters, colorOperator, List.map_map, Function.comp_def]
 
-def reducedSet (p : ∀ s, Mass (G s)) : Set (Operator (Word G)) :=
+/-- The operators represented by reduced words of color functions. -/
+@[expose] def reducedSet (p : ∀ s, Mass (G s)) : Set (Operator (Word G)) :=
   {x | ∃ w, Reduced (colorLetters p w) ∧ colorWord p w = x}
 
 private theorem mem_span_reduced (p : ∀ s, Mass (G s)) (w : List (Color G))
@@ -116,7 +119,8 @@ theorem colorWord_append (p : ∀ s, Mass (G s)) (v w : List (Color G)) :
     colorWord p (v ++ w) = colorWord p v * colorWord p w := by
   simp [colorWord]
 
-def colorGenerators (p : ∀ s, Mass (G s)) : Set (Operator (Word G)) :=
+/-- The set of all one-factor color operators. -/
+@[expose] def colorGenerators (p : ∀ s, Mass (G s)) : Set (Operator (Word G)) :=
   Set.range fun a : Color G => colorOperator p a.1 a.2
 
 /-- The concrete algebraic color algebra is spanned by reduced products. -/

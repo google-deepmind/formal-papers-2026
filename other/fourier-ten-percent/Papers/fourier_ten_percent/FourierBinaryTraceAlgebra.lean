@@ -23,14 +23,16 @@ public noncomputable section
 
 namespace FourierBinaryTraceAlgebra
 open Matrix RandomDenseCompression FourierCyclicTraceMoment FourierBernoulliTraceMoment
-open scoped Matrix Classical
+open scoped Matrix
 variable {I : Type*} [Fintype I]
 
 /-- The coordinate and its conjugate Fourier projection read the same selector. -/
-def raw (F : Matrix I I ℂ) (σ : I → Bool) (b : Bool) : Matrix I I ℂ :=
+@[expose] def raw (F : Matrix I I ℂ) (σ : I → Bool) (b : Bool) : Matrix I I ℂ :=
   if b then Fᴴ * selector σ * F else selector σ
 
-def cen (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) : Matrix I I ℂ :=
+open Classical in
+/-- The coordinate or conjugate projection after subtracting its scalar mean. -/
+@[expose] def cen (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (b : Bool) : Matrix I I ℂ :=
   raw F σ b - ρ • (1 : Matrix I I ℂ)
 
 theorem normalizedTrace_add (A B : Matrix I I ℂ) :
@@ -41,11 +43,13 @@ theorem normalizedTrace_smul (c : ℝ) (A : Matrix I I ℂ) :
     normalizedTrace (c • A) = c • normalizedTrace A := by
   simp [normalizedTrace,Matrix.trace_smul,Complex.real_smul,mul_div_assoc]
 
+open Classical in
 theorem normalizedTrace_one [Nonempty I] :
     normalizedTrace (1 : Matrix I I ℂ) = 1 := by
   simp [normalizedTrace,Fintype.card_ne_zero]
 
-def traceL : Matrix I I ℂ →ₗ[ℝ] ℂ where
+/-- The dimension-normalized matrix trace as a real-linear map. -/
+@[expose] def traceL : Matrix I I ℂ →ₗ[ℝ] ℂ where
   toFun := normalizedTrace
   map_add' := normalizedTrace_add
   map_smul' := normalizedTrace_smul
@@ -54,11 +58,13 @@ theorem normalizedTrace_comm (A B : Matrix I I ℂ) : normalizedTrace (A*B) =
     normalizedTrace (B*A) := by
   rw [normalizedTrace,Matrix.trace_mul_comm]; rfl
 
+open Classical in
 theorem normalizedTrace_swap (A B : Matrix I I ℂ) (k : ℕ) :
     normalizedTrace ((B*A)^(k+1)) = normalizedTrace ((A*B)^(k+1)) := by
   rw [pow_succ, ← Matrix.mul_assoc, normalizedTrace_comm _ A,
       mul_pow_mul, ← Matrix.mul_assoc, ← pow_succ']
 
+open Classical in
 theorem raw_idempotent (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ))
     (σ : I → Bool) (b : Bool) :
     raw F σ b * raw F σ b = raw F σ b := by
@@ -66,11 +72,13 @@ theorem raw_idempotent (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ)
   · exact coordP_idempotent _
   · exact (conjugate_projection _ F hF).2
 
-private theorem centered_square {A : Type*} [Ring A] [Algebra ℝ A] (p : A) (hp : p*p=p) (ρ : ℝ) :
+private theorem centered_square {A : Type*} [Ring A] [Algebra ℝ A] (p : A)
+    (hp : p * p = p) (ρ : ℝ) :
     (p - ρ • 1) * (p - ρ • 1) = (1-2*ρ) • (p-ρ • 1) + (ρ*(1-ρ)) • 1 := by
   simp only [mul_sub,sub_mul,smul_mul_assoc,mul_smul_comm,one_mul,mul_one,hp,smul_sub,smul_smul]
   module
 
+open Classical in
 theorem odd_recurrence (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ)) (ρ : ℝ)
     (σ : I → Bool) (b : Bool) (k : ℕ) :
     let A := cen F ρ σ b
@@ -92,6 +100,7 @@ theorem odd_recurrence (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ)
       rw [he,Matrix.add_mul,Matrix.smul_mul,Matrix.smul_mul,Matrix.one_mul, ← Matrix.mul_assoc,
         ← pow_succ',normalizedTrace_add,normalizedTrace_smul,normalizedTrace_smul]
 
+open Classical in
 theorem first_traces (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ)) (ρ : ℝ)
     (σ : I → Bool)
         (b : Bool) : normalizedTrace (cen F ρ σ b) = normalizedTrace (diagCentered ρ σ) := by

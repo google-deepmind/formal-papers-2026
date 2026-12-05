@@ -37,7 +37,7 @@ open scoped Topology
 /-- A dimension prefactor of order n is absorbed by choosing one more
 power of decay before taking the logarithmic moment. -/
 theorem dimension_power_tail (d q : ℕ → ℝ) {C A : ℝ}
-    (hC : 0 ≤ C) (hA : 0 ≤ A) (hd : ∀ᶠ n in atTop, d n ≤ C*n)
+    (hC : 0 ≤ C) (hA : 0 ≤ A) (hd : ∀ᶠ n in atTop, d n ≤ C * n)
     (hq₀ : ∀ᶠ n in atTop, 0 ≤ q n)
     (hq : Tendsto q atTop (𝓝 0)) :
     ∀ᶠ n in atTop, d n*q n^(2*⌈Real.log n⌉₊) ≤ C*(n:ℝ)^(-A) := by
@@ -64,8 +64,8 @@ theorem dimension_power_tail (d q : ℕ → ℝ) {C A : ℝ}
 two inverse logarithms smaller than the square of the threshold. -/
 theorem variance_ratio_tendsto_zero (v t : ℕ → ℝ) (e : ℕ) {C : ℝ}
     (hC : 0 ≤ C) (hv₀ : ∀ᶠ n in atTop, 0 ≤ v n)
-    (hv : ∀ᶠ n : ℕ in atTop, v n ≤ C/(Real.log n)^(2*e+2))
-    (ht : ∀ᶠ n : ℕ in atTop, 1/(Real.log n)^e ≤ t n) :
+    (hv : ∀ᶠ n : ℕ in atTop, v n ≤ C / (Real.log n) ^ (2 * e + 2))
+    (ht : ∀ᶠ n : ℕ in atTop, 1 / (Real.log n) ^ e ≤ t n) :
     Tendsto (fun n : ℕ => (2*(2*⌈Real.log n⌉₊ : ℕ):ℝ)*v n/(t n)^2) atTop (𝓝 0) := by
   have hlog : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
@@ -94,7 +94,6 @@ theorem variance_ratio_tendsto_zero (v t : ℕ → ℝ) (e : ℕ) {C : ℝ}
       _ = 8*C/L := by
         rw [pow_add,show 2*e=e*2 by omega,pow_mul]
         field_simp
-        ring
 
 
 open Asymptotics
@@ -124,16 +123,15 @@ theorem exp_loglog_sq_le_rpow (S : ℝ) {ε : ℝ} (hε : 0 < ε) :
       mul_le_mul_of_nonneg_left H (by positivity)
     _ = _ := by
       field_simp
-      ring
 
 /-- The combinatorial numerator appearing in the open-path estimate has
 subpolynomial growth when the degree is logarithmic in log n and coherence
 is polylogarithmic. This includes zero degrees and zero moment order. -/
 theorem growing_degree_factor (k : ℕ → ℕ) (C : ℕ → ℝ) (r : ℕ) (D H : ℝ)
     (hD : 0 ≤ D) (hH : 0 ≤ H)
-    (hk : ∀ᶠ n : ℕ in atTop, (k n:ℝ) ≤ D*Real.log (Real.log n))
+    (hk : ∀ᶠ n : ℕ in atTop, (k n : ℝ) ≤ D * Real.log (Real.log n))
     (hC : ∀ᶠ n : ℕ in atTop, 0 < C n)
-    (hlogC : ∀ᶠ n : ℕ in atTop, Real.log (C n) ≤ H*Real.log (Real.log n))
+    (hlogC : ∀ᶠ n : ℕ in atTop, Real.log (C n) ≤ H * Real.log (Real.log n))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop,
       ((r*k n:ℕ):ℝ)^(2*r*k n)*C n^(2*r*(k n+1)) ≤ (n:ℝ)^ε := by

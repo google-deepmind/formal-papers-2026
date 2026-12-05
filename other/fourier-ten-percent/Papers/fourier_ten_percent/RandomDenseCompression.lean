@@ -263,6 +263,7 @@ theorem principal_gram_det (F : Matrix ι ι ℂ) (z : ℂ) :
   simpa only [coordP, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc] using
     Matrix.det_one_sub_mul_comm (z • coordJ s) ((coordJ s)ᴴ * (Fᴴ * coordP s * F))
 
+/-- A rectangular complex matrix regarded as a continuous map between Euclidean spaces. -/
 def rectMap {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix m n ℂ) :
     EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ m := (Matrix.toEuclideanLin A).toContinuousLinearMap
 

@@ -33,7 +33,7 @@ open Filter
 /-- A fixed exponential in the word degree costs an arbitrarily small power of n
 when that degree is at most a fixed multiple of log log n. -/
 theorem fixed_base_cost (k : ℕ → ℕ) {b D ε : ℝ} (hb : 1 ≤ b) (hD : 0 ≤ D) (hε : 0 < ε)
-    (hk : ∀ᶠ n : ℕ in atTop, (k n:ℝ) ≤ D*Real.log (Real.log n)) :
+    (hk : ∀ᶠ n : ℕ in atTop, (k n : ℝ) ≤ D * Real.log (Real.log n)) :
     ∀ᶠ n : ℕ in atTop, b^(k n) ≤ (n:ℝ)^ε := by
   have ll : Tendsto (fun n : ℕ => Real.log (Real.log n)) atTop atTop :=
     Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
@@ -65,9 +65,9 @@ and all words of logarithmic-in-log degree fit within n^(-A) failure mass.
 The coherence constant may grow polylogarithmically. -/
 theorem simultaneous_rate (k : ℕ → ℕ) (C : ℕ → ℝ) (A D H : ℝ)
     (hD : 0 ≤ D) (hH : 0 ≤ H)
-    (hk : ∀ᶠ n : ℕ in atTop, (k n:ℝ) ≤ D*Real.log (Real.log n))
+    (hk : ∀ᶠ n : ℕ in atTop, (k n : ℝ) ≤ D * Real.log (Real.log n))
     (hC : ∀ᶠ n : ℕ in atTop, 1 ≤ C n)
-    (hlogC : ∀ᶠ n : ℕ in atTop, Real.log (C n) ≤ H*Real.log (Real.log n)) :
+    (hlogC : ∀ᶠ n : ℕ in atTop, Real.log (C n) ≤ H * Real.log (Real.log n)) :
     ∃ r : ℕ, ∀ᶠ n : ℕ in atTop,
       (2:ℝ)^2*((k n:ℝ)+1)*(6:ℝ)^(k n) *
         ((n:ℝ)^2 * (((max 1 (r*k n):ℕ):ℝ)^(2*r*k n) * C n^(2*r*(k n+1))/(n:ℝ)^r) /
@@ -108,7 +108,7 @@ theorem simultaneous_rate (k : ℕ → ℕ) (C : ℕ → ℝ) (A D H : ℝ)
 
 /-- The normalized discrete Fourier transform has coherence constant one. -/
 theorem fourier_simultaneous_rate (k : ℕ → ℕ) (A D : ℝ) (hD : 0 ≤ D)
-    (hk : ∀ᶠ n : ℕ in atTop, (k n:ℝ) ≤ D*Real.log (Real.log n)) :
+    (hk : ∀ᶠ n : ℕ in atTop, (k n : ℝ) ≤ D * Real.log (Real.log n)) :
     ∃ r : ℕ, ∀ᶠ n : ℕ in atTop,
       (2:ℝ)^2*((k n:ℝ)+1)*(6:ℝ)^(k n) *
         ((n:ℝ)^2 * ((((max 1 (r*k n):ℕ):ℝ)^(2*r*k n))/(n:ℝ)^r) /
@@ -119,7 +119,7 @@ theorem fourier_simultaneous_rate (k : ℕ → ℕ) (A D : ℝ) (hD : 0 ≤ D)
 /-- Exponential coefficient growth in the same range of degrees preserves
 a polynomially small entry tolerance for both spectral tests. -/
 theorem test_amplification_rate (k : ℕ → ℕ) {b D : ℝ} (hb : 1 ≤ b) (hD : 0 ≤ D)
-    (hk : ∀ᶠ n : ℕ in atTop, (k n:ℝ) ≤ D*Real.log (Real.log n)) :
+    (hk : ∀ᶠ n : ℕ in atTop, (k n : ℝ) ≤ D * Real.log (Real.log n)) :
     ∀ᶠ n : ℕ in atTop, b^(k n) * (n:ℝ)^(-(1:ℝ)/4) ≤ (n:ℝ)^(-(1:ℝ)/8) := by
   filter_upwards [fixed_base_cost k hb hD (ε:=(1:ℝ)/8) (by norm_num) hk,
     eventually_ge_atTop (1:ℕ)] with n hc hn

@@ -55,6 +55,7 @@ theorem normalizedTrace_norm_le (A : Matrix I I ℂ) : ‖normalizedTrace A‖ �
   · have hzero : Fintype.card I = 0 := by omega
     simp [normalizedTrace,hzero,norm_nonneg]
 
+/-- The sum of the coordinate projection and its conjugate by `F`. -/
 def additive (F : Matrix I I ℂ) (s : Finset I) := coordP s + Fᴴ * coordP s * F
 
 /-- A bad principal norm forces every normalized additive moment below its scalar threshold. -/
@@ -76,7 +77,7 @@ probability of a too-small principal norm. No measurability assumption on the se
 theorem lower_event_le_moment [Nonempty I] {X : Type*} [MeasurableSpace X]
     (μ : Measure X) (S : X → Finset I)
     (F : Matrix I I ℂ) (hF : F ∈ unitary (Matrix I I ℂ)) {b a : ℝ} (hb : 0 ≤ b)
-    (m : ℕ) (ha : (1+b)^m < a) :
+    (m : ℕ) (ha : (1 + b) ^ m < a) :
     μ {x | principalNorm F (S x) ≤ b} ≤ μ {x |
       (a-(1+b)^m)/2 < |(normalizedTrace (additive F (S x)^m)).re - a|} := by
   apply measure_mono
@@ -89,14 +90,15 @@ theorem lower_event_le_moment [Nonempty I] {X : Type*} [MeasurableSpace X]
 /-- Convergence in probability of the actual finite moments, and an edge moment witness,
 give the lower norm bound for a single selector in the discrete Fourier matrix. -/
 theorem fourier_probability_lower_of_moments {X : ℕ → Type*} [∀ n, MeasurableSpace (X n)]
-    (μ : (n : ℕ) → Measure (X n)) (S : (n : ℕ) → X n → Finset (ZMod (n+1)))
-    (a : ℕ → ℝ) (b : ℝ) (hb : 0 ≤ b) (witness : ∃ m, (1+b)^m < a m)
+    (μ : (n : ℕ) → Measure (X n)) (S : (n : ℕ) → X n → Finset (ZMod (n + 1)))
+    (a : ℕ → ℝ) (b : ℝ) (hb : 0 ≤ b) (witness : ∃ m, (1 + b) ^ m < a m)
     (mom : ∀ m ε, 0 < ε → Tendsto (fun n => μ n {x |
-      ε < |(normalizedTrace (additive (fourierMatrix (n+1)) (S n x)^m)).re-a m|}) atTop (𝓝 0)) :
+      ε < |(normalizedTrace (additive (fourierMatrix (n + 1)) (S n x) ^ m)).re - a m|})
+          atTop (𝓝 0)) :
     Tendsto (fun n => μ n {x | principalNorm (fourierMatrix (n+1)) (S n x) ≤ b}) atTop (𝓝 0) := by
   obtain ⟨m,hm⟩ := witness
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (mom m _ (by linarith : 0 < (a m-(1+b)^m)/2)) (fun _ => zero_le _)
+    (mom m _ (by linarith : 0 < (a m-(1+b)^m)/2)) (fun _ => zero_le)
     (fun n => lower_event_le_moment (μ n) (S n) _ (fourierMatrix_unitary _) hb m hm)
 
 end FourierTraceLowerTransfer

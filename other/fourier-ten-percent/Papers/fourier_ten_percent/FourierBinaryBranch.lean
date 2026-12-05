@@ -30,18 +30,25 @@ public noncomputable section
 
 namespace FourierBinaryBranch
 
+/-- Variance of a Bernoulli variable with success probability ρ. -/
 @[expose] def variance (ρ : ℝ) : ℝ := ρ*(1-ρ)
 
+/-- Right spectral edge on the centered scale for two Bernoulli projections of density ρ. -/
 @[expose] noncomputable def edge (ρ : ℝ) : ℝ := 2*Real.sqrt (variance ρ)
 
+/-- Cauchy transform of the Bernoulli measure on zero and one. -/
 @[expose] def cauchy (ρ v : ℝ) : ℝ := (1-ρ)/v + ρ/(v-1)
 
+/-- Bernoulli resolvent argument in the exterior-branch parameter t. -/
 @[expose] def V (ρ t : ℝ) : ℝ := 1-ρ+t
 
+/-- Spectral coordinate of the exterior branch as a function of t. -/
 @[expose] def z (ρ t : ℝ) : ℝ := 1+t+variance ρ/t
 
+/-- Effective scalar on the branch parametrized by t. -/
 @[expose] def effective (ρ t : ℝ) : ℝ := ρ+variance ρ/t
 
+/-- Larger quadratic root giving the exterior-branch parameter at x. -/
 @[expose] noncomputable def parameter (ρ x : ℝ) : ℝ :=
   (x-1+Real.sqrt ((x-1)^2-4*variance ρ))/2
 

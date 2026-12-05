@@ -32,7 +32,7 @@ variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
 
 /-- Indicator projection for a single color of a specified factor. -/
-def atomProjection (p : ∀ s, Mass (G s)) (s : S) (j : G s) : Operator (Word G) :=
+@[expose] def atomProjection (p : ∀ s, Mass (G s)) (s : S) (j : G s) : Operator (Word G) :=
   colorOperator p s (Pi.single j 1)
 
 theorem atomProjection_star (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
@@ -40,14 +40,14 @@ theorem atomProjection_star (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
   rw [atomProjection, colorOperator_star]
   congr 1
   ext k
-  by_cases hk : k = j <;> simp [Pi.single_apply, hk]
+  by_cases hk : k = j <;> simp [hk]
 
 theorem atomProjection_sq (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
     atomProjection p s j * atomProjection p s j = atomProjection p s j := by
   rw [atomProjection, ← colorOperator_mul]
   congr 1
   ext k
-  by_cases hk : k = j <;> simp [Pi.single_apply, hk]
+  by_cases hk : k = j <;> simp [hk]
 
 theorem atomProjection_mean (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
     vacuumMean (atomProjection p s j) = ((p s).val j : ℂ) := by
@@ -67,7 +67,7 @@ theorem atomVector_norm_sq (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
   simpa [inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow] using congrArg Complex.re h
 
 /-- The value of the factor conditional expectation at a color atom. -/
-def conditionalValue (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
+@[expose] def conditionalValue (p : ∀ s, Mass (G s)) (s : S) (j : G s) :
     Operator (Word G) →L[ℂ] ℂ :=
   let v := atomProjection p s j vacuum
   ((p s).val j : ℂ)⁻¹ • ((innerSL ℂ v).comp (ContinuousLinearMap.apply ℂ _ v))

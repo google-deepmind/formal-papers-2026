@@ -27,16 +27,22 @@ public noncomputable section
 namespace FourierBernoulliTraceConvergence
 open Finset Matrix Filter RandomColorOpenPath RandomJointOpenPath RandomDenseCompression
   FourierCyclicTraceMoment FourierBernoulliTraceMoment RandomFrameOpenPath
-open scoped Matrix Topology Classical
+open scoped Matrix Topology
 
+/-- The cyclic index set for the Fourier matrix of order `n + 1`. -/
 abbrev Index (n : ℕ) := ZMod (n+1)
+/-- A Boolean selector on the cyclic index set of order `n + 1`. -/
 abbrev Sample (n : ℕ) := Index n → Bool
+/-- A complex-valued observable of the selector in each dimension. -/
 abbrev Observable := (n : ℕ) → Sample n → ℂ
 
-def average {I : Type*} [Fintype I] (ρ : ℝ) (x : (I → Bool) → ℝ) : ℝ :=
+open Classical in
+/-- The expectation of a real-valued observable under independent Bernoulli sampling. -/
+@[expose] def average {I : Type*} [Fintype I] (ρ : ℝ) (x : (I → Bool) → ℝ) : ℝ :=
   ∑ σ, probability ρ σ * x σ
 
-def Converges (ρ : ℝ) (X : Observable) (c : ℂ) : Prop :=
+/-- Convergence to a constant in mean absolute deviation under Bernoulli sampling. -/
+@[expose] def Converges (ρ : ℝ) (X : Observable) (c : ℂ) : Prop :=
   Tendsto (fun n => average ρ (fun σ => ‖X n σ - c‖)) atTop (𝓝 0)
 
 theorem prob_nonneg {I : Type*} [Fintype I] {ρ : ℝ} (lo : 0 ≤ ρ) (hi : ρ ≤ 1) (σ : I → Bool) :
@@ -63,7 +69,7 @@ theorem average_const_mul {I : Type*} [Fintype I] (ρ c : ℝ) (f : (I → Bool)
   intro σ _; ring
 
 theorem Converges.const (ρ : ℝ) (c : ℂ) : Converges ρ (fun _ _ => c) c := by
-  simp [Converges,average,tendsto_const_nhds]
+  simp [Converges, average]
 
 theorem Converges.add {ρ : ℝ} (lo : 0 ≤ ρ) (hi : ρ ≤ 1) {X Y : Observable} {x y : ℂ}
     (hX : Converges ρ X x) (hY : Converges ρ Y y) :
@@ -136,7 +142,7 @@ theorem mean_sq_le {I : Type*} [Fintype I] {ρ : ℝ} (lo : 0 ≤ ρ) (hi : ρ �
 
 theorem converges_zero_of_squared {ρ : ℝ} (lo : 0 ≤ ρ) (hi : ρ ≤ 1) (X : Observable)
     (g : ℕ → ℝ) (hg : Tendsto g atTop (𝓝 0))
-    (h : ∀ n, average ρ (fun σ => ‖X n σ‖^2) ≤ g n) : Converges ρ X 0 := by
+    (h : ∀ n, average ρ (fun σ => ‖X n σ‖ ^ 2) ≤ g n) : Converges ρ X 0 := by
   unfold Converges
   simp only [sub_zero]
   apply squeeze_zero (g := fun n => Real.sqrt (g n))
@@ -151,8 +157,7 @@ theorem cyclic_converges (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1) (k : ℕ) :
   · simpa using ((tendsto_one_div_add_atTop_nhds_zero_nat.pow 2).const_mul c)
   · intro n
     have h := fourier_centered_pair_moment (n+1) ρ lo hi k 1
-    simp only [Nat.one_mul,Nat.mul_one, Nat.cast_add,Nat.cast_one, div_eq_mul_inv,
-        inv_pow, one_mul] at h
+    simp only [Nat.mul_one, Nat.cast_add, Nat.cast_one, div_eq_mul_inv, one_mul] at h
     unfold average
     have hD : ZMod.decidableEq (n+1) = (fun a b : ZMod (n+1) => Classical.propDecidable (a=b)) :=
       Subsingleton.elim _ _
@@ -166,9 +171,13 @@ private theorem centered_single_second {I : Type*} [Fintype I] [Nonempty I]
         1/(Fintype.card I : ℝ) := by
   let P := bernoulliLaw I ρ lo hi
   have hcen (_ : Unit) (i : I) : ∑ b, P.p i b * d ρ b = 0 := by
-    simp [P,bernoulliLaw,d,Fintype.sum_bool]; ring
+    simp [P, bernoulliLaw, d]; ring
   have hb (_ : Unit) (_ : I) (b : Bool) : |d ρ b| ≤ 1 := by
-    cases b <;> simp [d] <;> rw [abs_le] <;> constructor <;> linarith
+    cases b
+    · change |0 - ρ| ≤ 1
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    · change |1 - ρ| ≤ 1
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
   have he (σ : I → Bool) :
       sitePathSum (fun (_ : Unit) (_ : I) => d ρ)
           (fun _ => (1:ℂ)) σ = (diagCentered ρ σ).trace := by

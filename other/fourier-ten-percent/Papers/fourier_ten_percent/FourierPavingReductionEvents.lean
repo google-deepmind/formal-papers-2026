@@ -30,7 +30,7 @@ public noncomputable section
 namespace FourierPavingReductionEvents
 
 open Finset Matrix FourierPavingReduction RandomColorOpenPath
-open scoped Classical Matrix Matrix.Norms.L2Operator
+open scoped Matrix Matrix.Norms.L2Operator
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
 private theorem total (P : Law I Bool) : (∑ x : I → Bool, mass P x) = 1 :=
@@ -64,7 +64,7 @@ theorem independent_tail (P : Law I Bool) (A : Matrix I I ℂ)
     by_cases good : ∀ j, leverage x j < κ
     · exact (conditional x good).trans
           (le_add_of_nonneg_right (sum_nonneg fun j _ => tail_nonneg _ _))
-    · push_neg at good
+    · push Not at good
       obtain ⟨j,hj⟩ := good
       have large : 1 ≤ ∑ k, tail κ (leverage x k) := by
         calc
@@ -81,7 +81,7 @@ theorem independent_tail (P : Law I Bool) (A : Matrix I I ℂ)
     _ = η + ∑ j, mean P (fun x => tail κ (leverage x j)) := by
       simp only [mean,mul_add,mul_sum,sum_add_distrib,←sum_mul,total,one_mul]
       rw [sum_comm]
-    _ ≤ _ := add_le_add_left (sum_le_sum fun j _ => single j) _
+    _ ≤ _ := add_le_add_right (sum_le_sum fun j _ => single j) _
 
 /-- Feed the independent-selector events into the zero-diagonal principal restriction. -/
 theorem principal_tail (P : Law I Bool) (A : Matrix I I ℂ) (hdiag : ∀ i, A i i = 0)
@@ -89,7 +89,7 @@ theorem principal_tail (P : Law I Bool) (A : Matrix I I ℂ) (hdiag : ∀ i, A i
     (columnBound : I → ℝ)
     (single : ∀ j, mean P (fun x => tail κ (leverage x j)) ≤ columnBound j)
     (conditional : ∀ x, (∀ j, leverage x j < κ) →
-      mean P (fun y => tail (u/8) ‖restrict A x y‖) ≤ η) :
+      mean P (fun y => tail (u / 8) ‖restrict A x y‖) ≤ η) :
     mean P (fun x => tail u ‖restrict A x x‖) ≤
       (8 * ‖A‖) * (η + ∑ j, columnBound j) / u := by
   apply (le_div_iff₀ hu).mpr

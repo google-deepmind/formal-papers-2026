@@ -13,10 +13,18 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 -/
 
 public import Papers.fourier_ten_percent.RandomHermitianGap
+import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
-public import Mathlib.MeasureTheory.Measure.MeasureSpace
+public import Mathlib.MeasureTheory.Measure.Basic
+public import Mathlib.MeasureTheory.Measure.CompleteLattice
+public import Mathlib.MeasureTheory.Measure.Continuity
+public import Mathlib.MeasureTheory.Measure.Filter
+public import Mathlib.MeasureTheory.Measure.Interval
+public import Mathlib.MeasureTheory.Measure.Module
+public import Mathlib.MeasureTheory.Measure.OuterMeasure
+public import Mathlib.MeasureTheory.Measure.Sum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.Linarith
@@ -37,8 +45,8 @@ open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 /-- The integer increments may be negative. Both barriers use the same increment
 at every stage, while all intermediate inequalities may be strict. -/
 theorem integer_barriers {L U c : ℕ → ℤ} {J : ℕ}
-    (lower : ∀ j<J, L j+c j≤L (j+1))
-    (upper : ∀ j<J, U (j+1)≤U j+c j) :
+    (lower : ∀ j < J, L j + c j ≤ L (j + 1))
+    (upper : ∀ j < J, U (j + 1) ≤ U j + c j) :
     L 0+∑ j∈range J,c j ≤ L J ∧ U J ≤ U 0+∑ j∈range J,c j := by
   have every (n : ℕ) (hn : n ≤ J) :
       L 0+∑ j∈range n,c j ≤ L n ∧ U n ≤ U 0+∑ j∈range n,c j := by
@@ -54,22 +62,23 @@ theorem integer_barriers {L U c : ℕ → ℤ} {J : ℕ}
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
+omit [Fintype I] in
 /-- Adding a nonnegative scalar identity is a positive-semidefinite increment. -/
-theorem scalar_posSemidef {t : ℝ} (ht : 0≤t) :
-    ((t:ℂ) • (1:Matrix I I ℂ)).PosSemidef := by
-  have h := positive_shift (isHermitian_zero : (0:Matrix I I ℂ).IsHermitian)
-      (by simpa using ht : ‖(0:Matrix I I ℂ)‖≤t)
-  simpa [shift] using h
+theorem scalar_posSemidef {t : ℝ} (ht : 0 ≤ t) :
+    ((t : ℂ) • (1 : Matrix I I ℂ)).PosSemidef :=
+  Matrix.PosSemidef.one.smul (Complex.zero_le_real.mpr ht)
 
 /-- Finite Loewner slope: moving from u to v lowers the matrix by at
 least (v-u) times the identity. -/
-def UnitSlopeOn (S : Set ℝ) (A : ℝ → Matrix I I ℂ) : Prop :=
+@[expose] def UnitSlopeOn (S : Set ℝ) (A : ℝ → Matrix I I ℂ) : Prop :=
   ∀ {u v}, u∈S → v∈S → u≤v → (shift (A u) (u-v)-A v).PosSemidef
 
+omit [DecidableEq I] in
 /-- A Hermitian form with nonnegative real quadratic evaluations is positive
 semidefinite, including at a zero eigenvalue. -/
 theorem posSemidef_of_qform {D : Matrix I I ℂ} (hd : D.IsHermitian)
-    (positive : ∀ x, 0≤qform D x) : D.PosSemidef := by
+    (positive : ∀ x, 0 ≤ qform D x) : D.PosSemidef := by
+  classical
   apply hd.posSemidef_iff_eigenvalues_nonneg.mpr
   intro i
   obtain ⟨U,_,_,_,eq⟩ := (spectral_congruent hd).symm
@@ -82,10 +91,10 @@ theorem posSemidef_of_qform {D : Matrix I I ℂ} (hd : D.IsHermitian)
 nonpositive derivatives of all shift-compensated quadratic forms. -/
 theorem unitSlope_of_derivatives {S : Set ℝ} (convex : Convex ℝ S)
     {A : ℝ → Matrix I I ℂ} (herm : ∀ s, (A s).IsHermitian)
-    (v : (I→ℂ) → ℝ → ℝ)
+    (v : (I → ℂ) → ℝ → ℝ)
     (cont : ∀ x, ContinuousOn (fun s => qform (shift (A s) s) x) S)
-    (deriv : ∀ x s, s∈interior S → HasDerivAt (fun t => qform (shift (A t) t) x) (v x s) s)
-    (negative : ∀ x s, s∈interior S → v x s≤0) : UnitSlopeOn S A := by
+    (deriv : ∀ x s, s ∈ interior S → HasDerivAt (fun t => qform (shift (A t) t) x) (v x s) s)
+    (negative : ∀ x s, s ∈ interior S → v x s ≤ 0) : UnitSlopeOn S A := by
   intro u w hu hw huw
   have eq : shift (A u) (u-w)-A w = shift (A u) u - shift (A w) w := by
     ext i j
@@ -103,7 +112,7 @@ theorem unitSlope_of_derivatives {S : Set ℝ} (convex : Convex ℝ S)
 /-- Evaluate the lower comparison on a more positive old spectral shift. -/
 theorem absorb_lower {S : Set ℝ} {A : ℝ → Matrix I I ℂ}
     (herm : ∀ s, (A s).IsHermitian) (slope : UnitSlopeOn S A)
-    {u v b : ℝ} (hu : u∈S) (hv : v∈S) (hb : 0≤b) (stride : u+b≤v) :
+    {u v b : ℝ} (hu : u ∈ S) (hv : v ∈ S) (hb : 0 ≤ b) (stride : u + b ≤ v) :
     npos (herm v) ≤ npos (shift_hermitian (herm u) (-b)) := by
   apply npos_monotone
   have order := slope hu hv (by linarith : u≤v)
@@ -118,7 +127,7 @@ theorem absorb_lower {S : Set ℝ} {A : ℝ → Matrix I I ℂ}
 /-- Evaluate the upper comparison on a more negative old spectral shift. -/
 theorem absorb_upper {S : Set ℝ} {A : ℝ → Matrix I I ℂ}
     (herm : ∀ s, (A s).IsHermitian) (slope : UnitSlopeOn S A)
-    {u v b : ℝ} (hu : u∈S) (hv : v∈S) (hb : 0≤b) (stride : u+b≤v) :
+    {u v b : ℝ} (hu : u ∈ S) (hv : v ∈ S) (hb : 0 ≤ b) (stride : u + b ≤ v) :
     npos (shift_hermitian (herm v) b) ≤ npos (herm u) := by
   apply npos_monotone
   have order := slope hu hv (by linarith : u≤v)
@@ -135,15 +144,15 @@ theorem absorb_upper {S : Set ℝ} {A : ℝ → Matrix I I ℂ}
 The two old endpoints start in the same inertia component. -/
 theorem hermitian_barriers (S : Set ℝ) (A : ℕ → ℝ → Matrix I I ℂ)
     (herm : ∀ j s, (A j s).IsHermitian) (L U : ℕ → ℝ) (c : ℕ → ℤ)
-    (b : ℝ) (J : ℕ) (hb : 0≤b)
-    (slope : ∀ j<J, UnitSlopeOn S (A j))
-    (inside : ∀ j≤J, L j∈S ∧ U j∈S)
-    (stride : ∀ j<J, L (j+1)+b≤L j ∧ U j+b≤U (j+1))
-    (lower : ∀ j<J, (npos (shift_hermitian (herm j (L (j+1))) (-b)):ℤ)+c j ≤
-      npos (herm (j+1) (L (j+1))))
-    (upper : ∀ j<J, (npos (herm (j+1) (U (j+1))):ℤ) ≤
-      npos (shift_hermitian (herm j (U (j+1))) b)+c j)
-    (start : npos (herm 0 (L 0))=npos (herm 0 (U 0))) (finish : L J=U J) :
+    (b : ℝ) (J : ℕ) (hb : 0 ≤ b)
+    (slope : ∀ j < J, UnitSlopeOn S (A j))
+    (inside : ∀ j ≤ J, L j ∈ S ∧ U j ∈ S)
+    (stride : ∀ j < J, L (j + 1) + b ≤ L j ∧ U j + b ≤ U (j + 1))
+    (lower : ∀ j < J, (npos (shift_hermitian (herm j (L (j + 1))) (-b)) : ℤ) + c j ≤
+      npos (herm (j + 1) (L (j + 1))))
+    (upper : ∀ j < J, (npos (herm (j + 1) (U (j + 1))) : ℤ) ≤
+      npos (shift_hermitian (herm j (U (j + 1))) b) + c j)
+    (start : npos (herm 0 (L 0)) = npos (herm 0 (U 0))) (finish : L J = U J) :
     (npos (herm J (L J)):ℤ)=(npos (herm 0 (L 0)):ℤ)+∑ j∈range J,c j := by
   let lo (j : ℕ) : ℤ := npos (herm j (L j))
   let hi (j : ℕ) : ℤ := npos (herm j (U j))
@@ -168,7 +177,7 @@ theorem hermitian_barriers (S : Set ℝ) (A : ℕ → ℝ → Matrix I I ℂ)
 batches equals the observed color histogram, with no probability assumptions. -/
 theorem realized_color_counts {Site Color : Type*} [Fintype Site] [Fintype Color]
     [DecidableEq Color] (J : ℕ) (batch : Site → ℕ) (label : Site → Color)
-    (cost : Color → ℤ) (done : ∀ i, batch i<J) :
+    (cost : Color → ℤ) (done : ∀ i, batch i < J) :
     (∑ j∈range J, ∑ i∈univ.filter (fun i => batch i=j),cost (label i)) =
       ∑ l, ((univ.filter (fun i => label i=l)).card:ℤ)*cost l := by
   classical
@@ -233,22 +242,19 @@ theorem shifted_blocks {J : Type*} [DecidableEq J] (B : J → Matrix I I ℂ) (t
   by_cases same : i.2=j.2 <;> simp [same,Matrix.one_apply,Prod.ext_iff]
 
 theorem npos_shift_in_gap {X : Matrix I I ℂ} (hx : X.IsHermitian) {t e : ℝ}
-    (radius : |t|≤e) (gap : ∀ i,e < |hx.eigenvalues i|) :
+    (radius : |t| ≤ e) (gap : ∀ i, e < |hx.eigenvalues i|) :
     npos (shift_hermitian hx t)=npos hx := by
-  rw [npos_shift]
-  apply Fintype.card_congr
-  apply Equiv.subtypeEquivRight
-  intro i
-  have hi := gap i
-  rcases lt_abs.mp hi with h|h <;> rcases abs_le.mp radius with ⟨l,r⟩ <;>
-    constructor <;> intro v <;> linarith
+  have same (i : I) : 0 < hx.eigenvalues i + t ↔ 0 < hx.eigenvalues i := by
+    rcases lt_abs.mp (gap i) with h | h <;> rcases abs_le.mp radius with ⟨l, r⟩ <;>
+      constructor <;> intro v <;> linarith
+  exact (npos_shift hx t).trans (Fintype.card_congr (Equiv.subtypeEquivRight same))
 
 /-- Near the block direct sum of a particular batch, the positive inertia
 equals the sum over those actual sites. The colors within a batch may differ. -/
 theorem npos_near_color_blocks {J : Type*} [Fintype J] [DecidableEq J]
     {B : J → Matrix I I ℂ} (hb : ∀ j, (B j).IsHermitian)
-    {E : Matrix (I×J) (I×J) ℂ} (he : E.IsHermitian) {e : ℝ}
-    (close : ‖E-blockDiagonal B‖≤e) (gap : ∀ j i,e < |(hb j).eigenvalues i|) :
+    {E : Matrix (I × J) (I × J) ℂ} (he : E.IsHermitian) {e : ℝ}
+    (close : ‖E - blockDiagonal B‖ ≤ e) (gap : ∀ j i, e < |(hb j).eigenvalues i|) :
     npos he=∑ j,npos (hb j) := by
   have pos := (norm_nonneg _).trans close
   have count (s : ℝ) (hs : |s|≤e) :
@@ -291,8 +297,8 @@ theorem schur_site_balance {Comp Win Aux Site : Type*}
 at the common shift after subtracting the actual signed site increments. -/
 theorem window_sandwich {Win : Type*} [Fintype Win] [DecidableEq Win]
     {B E : Matrix Win Win ℂ} (hb : B.IsHermitian) (he : E.IsHermitian)
-    {b : ℝ} (close : ‖E-B‖≤b) (w c : ℤ) {actual : ℤ}
-    (balance : actual=w+npos he+c) :
+    {b : ℝ} (close : ‖E - B‖ ≤ b) (w c : ℤ) {actual : ℤ}
+    (balance : actual = w + npos he + c) :
     w+(npos (shift_hermitian hb (-b)):ℤ)+c ≤ actual ∧
       actual ≤ w+(npos (shift_hermitian hb b):ℤ)+c := by
   obtain ⟨l,r⟩ := norm_sandwich hb he close
@@ -306,11 +312,11 @@ theorem colored_schur_step {Comp Win Aux Site : Type*}
     [Fintype Comp] [Fintype Win] [Fintype Aux] [Fintype Site]
     [DecidableEq Comp] [DecidableEq Win] [DecidableEq Aux] [DecidableEq Site]
     {X : Matrix I I ℂ} {W : Matrix Comp Comp ℂ} {E B : Matrix Win Win ℂ}
-    {G : Matrix (Aux×Site) (Aux×Site) ℂ} {base updated : Site → Matrix Aux Aux ℂ}
+    {G : Matrix (Aux × Site) (Aux × Site) ℂ} {base updated : Site → Matrix Aux Aux ℂ}
     (hx : X.IsHermitian) (hw : W.IsHermitian) (he : E.IsHermitian) (hb : B.IsHermitian)
     (hg : G.IsHermitian) (baseH : ∀ i, (base i).IsHermitian)
     (newH : ∀ i, (updated i).IsHermitian) {b e : ℝ}
-    (window : ‖E-B‖≤b) (aux : ‖G-blockDiagonal updated‖≤e)
+    (window : ‖E - B‖ ≤ b) (aux : ‖G - blockDiagonal updated‖ ≤ e)
     (gaps : ∀ j i, e < |(newH j).eigenvalues i|)
     (elim : Congruent (direct X (blockDiagonal base)) (direct (direct W E) G)) :
     let c := ∑ i,((npos (newH i):ℤ)-npos (baseH i))
@@ -327,7 +333,7 @@ theorem colored_schur_step {Comp Win Aux Site : Type*}
   omega
 
 /-- The auxiliary pivot after eliminating the spectral complement. -/
-def auxiliarySchur {C K : Type*} [Fintype C] [DecidableEq C]
+@[expose] def auxiliarySchur {C K : Type*} [Fintype C] [DecidableEq C]
     (W : Matrix C C ℂ) (G : Matrix C K ℂ) (T : Matrix K K ℂ) :=
   T-Gᴴ*W⁻¹*G
 
@@ -352,8 +358,9 @@ theorem two_schur_eliminations {C V K : Type*}
     apply (congruent_reindex _ (Equiv.sumAssoc C V K)).trans
     convert Congruent.refl border using 1
     ext i j
-    rcases i with i|(i|i) <;> rcases j with j|(j|j) <;>
-      simp [border,Y,Q,join,stack,direct,Matrix.conjTranspose_apply]
+    rcases i with i | (i | i) <;> rcases j with j | (j | j) <;> first
+      | rfl
+      | exact (map_zero (starRingEnd ℂ)).symm
   have middle : fromBlocks B F Fᴴ T-Qᴴ*W⁻¹*Q=fromBlocks B F Fᴴ R := by
     rw [Matrix.mul_assoc,show W⁻¹*Q=join 0 (W⁻¹*G) by simp [Q,mul_join],
       show Q=join (0:Matrix C V ℂ) G by rfl,adjoint_join_mul_join]
@@ -368,7 +375,7 @@ theorem two_schur_eliminations {C V K : Type*}
     apply (congruent_reindex _ (Equiv.sumAssoc C V K)).trans
     convert Congruent.refl (direct W (direct E R)) using 1
     ext i j
-    rcases i with i|(i|i) <;> rcases j with j|(j|j) <;> simp [direct]
+    rcases i with i | (i | i) <;> rcases j with j | (j | j) <;> rfl
   exact single.trans (reindex.trans (w.symm.trans (rest.symm.trans assoc.symm)))
 
 /-- Shifts in the unitary spectral chart shift both diagonal blocks. -/
@@ -381,7 +388,7 @@ theorem shifted_direct {C V : Type*} [DecidableEq C] [DecidableEq V]
 theorem npos_spectral_shift {C V : Type*} [Fintype C] [Fintype V]
     [DecidableEq C] [DecidableEq V] {W : Matrix C C ℂ} {B : Matrix V V ℂ}
     (hw : W.IsHermitian) (hb : B.IsHermitian) {s e : ℝ}
-    (bound : |s|≤e) (gap : ∀ i, e < |hw.eigenvalues i|) :
+    (bound : |s| ≤ e) (gap : ∀ i, e < |hw.eigenvalues i|) :
     npos (shift_hermitian (direct_hermitian hw hb) s)=npos hw+npos (shift_hermitian hb s) := by
   have count {X Y : Matrix (C⊕V) (C⊕V) ℂ} (eq : X=Y) (hx : X.IsHermitian)
       (hy : Y.IsHermitian) : npos hx=npos hy := by subst Y; rfl
@@ -392,8 +399,8 @@ theorem npos_spectral_shift {C V : Type*} [Fintype C] [Fintype V]
 /-- Applying the same unitary to both endpoints transports the common
 spectral shift exactly. The two index types may be different. -/
 theorem unitary_chart_shift {J : Type*} [Fintype J] [DecidableEq J]
-    (A : Matrix I I ℂ) (U : Matrix I J ℂ) (left : U*Uᴴ=1)
-    (right : Uᴴ*U=1) (t : ℝ) :
+    (A : Matrix I I ℂ) (U : Matrix I J ℂ) (left : U * Uᴴ = 1)
+    (right : Uᴴ * U = 1) (t : ℝ) :
     Congruent (shift A t) (shift (Uᴴ*A*U) t) := by
   refine ⟨U,Uᴴ,left,right,?_⟩
   simp [shift,Matrix.mul_add,Matrix.add_mul,Matrix.mul_smul,Matrix.smul_mul,right]
@@ -405,14 +412,14 @@ theorem actual_colored_batch {C V Aux Site : Type*}
     [Fintype C] [Fintype V] [Fintype Aux] [Fintype Site]
     [DecidableEq C] [DecidableEq V] [DecidableEq Aux] [DecidableEq Site]
     (W : Matrix C C ℂ) (B : Matrix V V ℂ) (base updated : Site → Matrix Aux Aux ℂ)
-    (G : Matrix C (Aux×Site) ℂ) (F : Matrix V (Aux×Site) ℂ)
+    (G : Matrix C (Aux × Site) ℂ) (F : Matrix V (Aux × Site) ℂ)
     [Invertible W] [Invertible (blockDiagonal base)]
     [Invertible (auxiliarySchur W G (blockDiagonal base))]
     (hw : W.IsHermitian) (hb : B.IsHermitian)
     (baseH : ∀ i, (base i).IsHermitian) (newH : ∀ i, (updated i).IsHermitian) {b e : ℝ}
-    (window : ‖F*(auxiliarySchur W G (blockDiagonal base))⁻¹*Fᴴ‖≤b)
-    (aux : ‖auxiliarySchur W G (blockDiagonal base)-blockDiagonal updated‖≤e)
-    (gaps : ∀ j i,e < |(newH j).eigenvalues i|) (outside : ∀ i,b < |hw.eigenvalues i|) :
+    (window : ‖F * (auxiliarySchur W G (blockDiagonal base))⁻¹ * Fᴴ‖ ≤ b)
+    (aux : ‖auxiliarySchur W G (blockDiagonal base) - blockDiagonal updated‖ ≤ e)
+    (gaps : ∀ j i, e < |(newH j).eigenvalues i|) (outside : ∀ i, b < |hw.eigenvalues i|) :
     let hNew := schur_right_hermitian (direct W B) (stack G F) (blockDiagonal base)
       (direct_hermitian hw hb) (blocks_hermitian baseH)
     let cost := ∑ i,((npos (newH i):ℤ)-npos (baseH i))
@@ -439,11 +446,11 @@ theorem actual_colored_batch {C V Aux Site : Type*}
 spacing 2b. All matrix hypotheses concern one common shift before absorption. -/
 theorem finite_color_revelation {Site Color : Type*} [Fintype Site] [Fintype Color]
     [DecidableEq Color] (A : ℕ → ℝ → Matrix I I ℂ) (herm : ∀ j s, (A j s).IsHermitian)
-    (J : ℕ) (b s : ℝ) (hb : 0≤b) (batch : Site → ℕ) (label : Site → Color)
-    (correction : Color → ℤ) (complete : ∀ i,batch i<J) (initial : ℕ)
-    (slope : ∀ j<J, UnitSlopeOn (Set.Icc (s-2*b*J) (s+2*b*J)) (A j))
-    (start : ∀ t∈Set.Icc (s-2*b*J) (s+2*b*J), npos (herm 0 t)=initial)
-    (step : ∀ j<J, ∀ t : ℝ,
+    (J : ℕ) (b s : ℝ) (hb : 0 ≤ b) (batch : Site → ℕ) (label : Site → Color)
+    (correction : Color → ℤ) (complete : ∀ i, batch i < J) (initial : ℕ)
+    (slope : ∀ j < J, UnitSlopeOn (Set.Icc (s - 2 * b * J) (s + 2 * b * J)) (A j))
+    (start : ∀ t ∈ Set.Icc (s - 2 * b * J) (s + 2 * b * J), npos (herm 0 t) = initial)
+    (step : ∀ j < J, ∀ t : ℝ,
       (t=s+2*b*((J:ℝ)-(j+1)) ∨ t=s-2*b*((J:ℝ)-(j+1))) →
       let c := ∑ i∈univ.filter (fun i => batch i=j),correction (label i)
       (npos (shift_hermitian (herm j t) (-b)):ℤ)+c ≤ npos (herm (j+1) t) ∧
@@ -477,10 +484,10 @@ theorem finite_color_revelation {Site Color : Type*} [Fintype Site] [Fintype Col
 /-- Strict positive counts at two real shifts exclude every eigenvalue in
 the half-open interval (l,r]. The endpoint convention is exact. -/
 theorem equal_inertia_gap {A : Matrix I I ℂ} (ha : A.IsHermitian)
-    {l r : ℝ} (lr : l≤r)
-    (same : npos (shift_hermitian ha (-l))=npos (shift_hermitian ha (-r))) :
+    {l r : ℝ} (lr : l ≤ r)
+    (same : npos (shift_hermitian ha (-l)) = npos (shift_hermitian ha (-r))) :
     ∀ i, ¬(l<ha.eigenvalues i ∧ ha.eigenvalues i≤r) := by
-  rw [npos_shift,npos_shift] at same
+  rw [npos_shift ha (-l), npos_shift ha (-r)] at same
   let emb : {i // 0<ha.eigenvalues i+-r} → {i // 0<ha.eigenvalues i+-l} :=
     fun i => ⟨i.val,by linarith [i.property]⟩
   have inj : Function.Injective emb := by
@@ -497,8 +504,8 @@ theorem equal_inertia_gap {A : Matrix I I ℂ} (ha : A.IsHermitian)
 /-- The actual real spectrum, including multiplicities in the preceding
 inertia comparison, avoids the entire half-open gap. -/
 theorem equal_inertia_spectrum_gap {A : Matrix I I ℂ} (ha : A.IsHermitian)
-    {l r : ℝ} (lr : l≤r)
-    (same : npos (shift_hermitian ha (-l))=npos (shift_hermitian ha (-r))) :
+    {l r : ℝ} (lr : l ≤ r)
+    (same : npos (shift_hermitian ha (-l)) = npos (shift_hermitian ha (-r))) :
     Disjoint (spectrum ℝ A) (Set.Ioc l r) := by
   rw [Set.disjoint_left,ha.spectrum_real_eq_range_eigenvalues]
   rintro _ ⟨i,rfl⟩ hit
@@ -507,9 +514,9 @@ theorem equal_inertia_spectrum_gap {A : Matrix I I ℂ} (ha : A.IsHermitian)
 /-- Two exact barrier formulas with the same realized correction exclude
 all spurious eigenvalues of the final, fully exposed pencil in the gap. -/
 theorem two_color_formulas_gap {A : Matrix I I ℂ} (ha : A.IsHermitian)
-    {l r : ℝ} (lr : l≤r) (value : ℤ)
-    (left : (npos (shift_hermitian ha (-l)):ℤ)=value)
-    (right : (npos (shift_hermitian ha (-r)):ℤ)=value) :
+    {l r : ℝ} (lr : l ≤ r) (value : ℤ)
+    (left : (npos (shift_hermitian ha (-l)) : ℤ) = value)
+    (right : (npos (shift_hermitian ha (-r)) : ℤ) = value) :
     Disjoint (spectrum ℝ A) (Set.Ioc l r) :=
   equal_inertia_spectrum_gap ha lr (by omega)
 
@@ -525,9 +532,9 @@ private theorem mean_mixture {E : Type*} [Fintype E]
   simp only [mean,mixture,add_mul,mul_assoc,sum_add_distrib,←mul_sum]
 
 private theorem mixture_near {E : Type*} [Fintype E] (p q : E → ℝ)
-    (hp : ∀ i, 0<p i) (hq : ∀ i, 0≤q i)
-    (sp : ∑ i,p i=1) (sq : ∑ i,q i=1)
-    {t e : ℝ} (ht : 0<t) (ht1 : t<1) (hte : t<e) :
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 ≤ q i)
+    (sp : ∑ i, p i = 1) (sq : ∑ i, q i = 1)
+    {t e : ℝ} (ht : 0 < t) (ht1 : t < 1) (hte : t < e) :
     (∑ i, mixture t p q i=1) ∧ (∀ i, 0<mixture t p q i) ∧ (∀ i, |mixture t p q i-p i|<e) := by
   have ub (a : E → ℝ) (ha : ∀ i, 0≤a i) (sum : ∑ i,a i=1) (i : E) : a i≤1 := by
     rw [←sum]
@@ -548,13 +555,13 @@ count laws on an open neighborhood of positive weights forces agreement at
 every pair of weights, including boundary weights and empirical frequencies. -/
 theorem local_laws_global {E F : Type*} [Fintype E] [Fintype F]
     (p : E → ℝ) (q : F → ℝ) (a : E → ℤ) (b : F → ℤ)
-    (hp : ∀ i, 0<p i) (hq : ∀ i, 0<q i)
-    (mp : ∑ i,p i=1) (mq : ∑ i,q i=1) {e : ℝ} (he : 0<e)
-    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i,x i)=1 → (∑ i,y i)=1 →
-      (∀ i,0<x i) → (∀ i,0<y i) → (∀ i,|x i-p i|<e) → (∀ i,|y i-q i|<e) →
-      (∑ i,x i*(a i:ℝ))+(∑ i,y i*(b i:ℝ))=0)
-    (x : E → ℝ) (y : F → ℝ) (hx : ∀ i,0≤x i) (hy : ∀ i,0≤y i)
-    (sx : ∑ i,x i=1) (sy : ∑ i,y i=1) :
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i)
+    (mp : ∑ i, p i = 1) (mq : ∑ i, q i = 1) {e : ℝ} (he : 0 < e)
+    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i, x i) = 1 → (∑ i, y i) = 1 →
+      (∀ i, 0 < x i) → (∀ i, 0 < y i) → (∀ i, |x i - p i| < e) → (∀ i, |y i - q i| < e) →
+      (∑ i, x i * (a i : ℝ)) + (∑ i, y i * (b i : ℝ)) = 0)
+    (x : E → ℝ) (y : F → ℝ) (hx : ∀ i, 0 ≤ x i) (hy : ∀ i, 0 ≤ y i)
+    (sx : ∑ i, x i = 1) (sy : ∑ i, y i = 1) :
     (∑ i,x i*(a i:ℝ))+(∑ i,y i*(b i:ℝ))=0 := by
   let t := min (1/2:ℝ) (e/2)
   have tpos : 0<t := lt_min (by norm_num) (by linarith)
@@ -576,13 +583,13 @@ of the two endpoint formulas on nearby probabilities is used only in
 'localEq'. No division is retained in the conclusion. -/
 theorem local_laws_integer {E F : Type*} [Fintype E] [Fintype F]
     (p : E → ℝ) (q : F → ℝ) (a : E → ℤ) (b : F → ℤ)
-    (hp : ∀ i, 0<p i) (hq : ∀ i, 0<q i)
-    (mp : ∑ i,p i=1) (mq : ∑ i,q i=1) {e : ℝ} (he : 0<e)
-    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i,x i)=1 → (∑ i,y i)=1 →
-      (∀ i,0<x i) → (∀ i,0<y i) → (∀ i,|x i-p i|<e) → (∀ i,|y i-q i|<e) →
-      (∑ i,x i*(a i:ℝ))+(∑ i,y i*(b i:ℝ))=0)
-    (w : E → ℕ) (z : F → ℕ) {n : ℕ} (hn : 0<n)
-    (sw : ∑ i,w i=n) (sz : ∑ i,z i=n) :
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i)
+    (mp : ∑ i, p i = 1) (mq : ∑ i, q i = 1) {e : ℝ} (he : 0 < e)
+    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i, x i) = 1 → (∑ i, y i) = 1 →
+      (∀ i, 0 < x i) → (∀ i, 0 < y i) → (∀ i, |x i - p i| < e) → (∀ i, |y i - q i| < e) →
+      (∑ i, x i * (a i : ℝ)) + (∑ i, y i * (b i : ℝ)) = 0)
+    (w : E → ℕ) (z : F → ℕ) {n : ℕ} (hn : 0 < n)
+    (sw : ∑ i, w i = n) (sz : ∑ i, z i = n) :
     (∑ i,(w i:ℤ)*a i)+(∑ i,(z i:ℤ)*b i)=0 := by
   have nn : (n:ℝ)≠0 := by exact_mod_cast hn.ne'
   have wm : ∑ i,(w i:ℝ)/n=1 := by rw [←sum_div,←Nat.cast_sum,sw,div_self nn]
@@ -596,16 +603,18 @@ theorem local_laws_integer {E F : Type*} [Fintype E] [Fintype F]
 /-- Combine the local affine identity with two independently regular
 spectral shifts, even if the operator-valued mean was singular between them. -/
 theorem empirical_spectrum_gap {E F : Type*} [Fintype E] [Fintype F]
-    {A : Matrix I I ℂ} (ha : A.IsHermitian) {l r : ℝ} (lr : l≤r)
+    {A : Matrix I I ℂ} (ha : A.IsHermitian) {l r : ℝ} (lr : l ≤ r)
     (p : E → ℝ) (q : F → ℝ) (a₁ a₂ : E → ℤ) (b₁ b₂ : F → ℤ)
-    (hp : ∀ i,0<p i) (hq : ∀ i,0<q i) (mp : ∑ i,p i=1) (mq : ∑ i,q i=1)
-    {e : ℝ} (he : 0<e)
-    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i,x i)=1 → (∑ i,y i)=1 →
-      (∀ i,0<x i) → (∀ i,0<y i) → (∀ i,|x i-p i|<e) → (∀ i,|y i-q i|<e) →
-      (∑ i,x i*((a₁ i-a₂ i:ℤ):ℝ))+(∑ i,y i*((b₁ i-b₂ i:ℤ):ℝ))=0)
-    (w : E → ℕ) (z : F → ℕ) {n : ℕ} (hn : 0<n) (sw : ∑ i,w i=n) (sz : ∑ i,z i=n)
-    (left : (npos (shift_hermitian ha (-l)):ℤ)=(∑ i,(w i:ℤ)*a₁ i)+(∑ i,(z i:ℤ)*b₁ i))
-    (right : (npos (shift_hermitian ha (-r)):ℤ)=(∑ i,(w i:ℤ)*a₂ i)+(∑ i,(z i:ℤ)*b₂ i)) :
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) (mp : ∑ i, p i = 1) (mq : ∑ i, q i = 1)
+    {e : ℝ} (he : 0 < e)
+    (localEq : ∀ (x : E → ℝ) (y : F → ℝ), (∑ i, x i) = 1 → (∑ i, y i) = 1 →
+      (∀ i, 0 < x i) → (∀ i, 0 < y i) → (∀ i, |x i - p i| < e) → (∀ i, |y i - q i| < e) →
+      (∑ i, x i * ((a₁ i - a₂ i : ℤ) : ℝ)) + (∑ i, y i * ((b₁ i - b₂ i : ℤ) : ℝ)) = 0)
+    (w : E → ℕ) (z : F → ℕ) {n : ℕ} (hn : 0 < n) (sw : ∑ i, w i = n) (sz : ∑ i, z i = n)
+    (left : (npos (shift_hermitian ha (-l)) : ℤ) =
+      (∑ i, (w i : ℤ) * a₁ i) + (∑ i, (z i : ℤ) * b₁ i))
+    (right : (npos (shift_hermitian ha (-r)) : ℤ) =
+      (∑ i, (w i : ℤ) * a₂ i) + (∑ i, (z i : ℤ) * b₂ i)) :
     Disjoint (spectrum ℝ A) (Set.Ioc l r) := by
   have same := local_laws_integer p q (fun i => a₁ i-a₂ i) (fun i => b₁ i-b₂ i)
     hp hq mp mq he localEq w z hn sw sz
@@ -615,8 +624,8 @@ theorem empirical_spectrum_gap {E F : Type*} [Fintype E] [Fintype F]
 
 /-- The union of geometric single-site exposure tails has the advertised
 polynomial scale after a logarithmic number of batches. -/
-theorem geometric_exposure {n theta B : ℝ} (hn : 0<n) (hθ : theta≤1) (J : ℕ)
-    (budget : (B+4)*Real.log n ≤ (J:ℝ)*theta) :
+theorem geometric_exposure {n theta B : ℝ} (hn : 0 < n) (hθ : theta ≤ 1) (J : ℕ)
+    (budget : (B + 4) * Real.log n ≤ (J : ℝ) * theta) :
     n*(1-theta)^J ≤ n^(-(B+3)) := by
   have step : 1-theta ≤ Real.exp (-theta) := by linarith [Real.add_one_le_exp (-theta)]
   have powers := pow_le_pow_left₀ (sub_nonneg.mpr hθ) step J
@@ -633,8 +642,8 @@ theorem geometric_exposure {n theta B : ℝ} (hn : 0<n) (hθ : theta≤1) (J : �
 
 /-- Ceiling the batch count changes the total excursion by at most one
 additional batch of radius 2b. -/
-theorem grid_excursion {L theta C eps : ℝ} (hL : 0≤L) (ht : 0<theta)
-    (hC : 0≤C) (he : 0≤eps) :
+theorem grid_excursion {L theta C eps : ℝ} (hL : 0 ≤ L) (ht : 0 < theta)
+    (hC : 0 ≤ C) (he : 0 ≤ eps) :
     2*(C*eps*theta)*(⌈L/theta⌉₊:ℝ) ≤ 2*C*eps*(L+theta) := by
   have count := (Nat.ceil_lt_add_one (div_nonneg hL ht.le)).le
   have time := mul_le_mul_of_nonneg_right count ht.le
@@ -647,7 +656,7 @@ grids nor good events from different exposure stages must be independent. -/
 theorem batch_failure_bound {Ω Stage Site : Type*} [MeasurableSpace Ω]
     [Fintype Stage] [Fintype Site] (μ : MeasureTheory.Measure Ω)
     (stage : Stage → Set Ω) (unseen : Site → Set Ω) (conclusion : Ω → Prop)
-    (deterministic : ∀ ω, (∀ j,ω∉stage j) → (∀ i,ω∉unseen i) → conclusion ω) :
+    (deterministic : ∀ ω, (∀ j, ω ∉ stage j) → (∀ i, ω ∉ unseen i) → conclusion ω) :
     μ {ω | ¬conclusion ω} ≤ (∑ j, μ (stage j)) + ∑ i, μ (unseen i) := by
   classical
   have subset : {ω | ¬conclusion ω} ⊆ (⋃ j, stage j) ∪ ⋃ i, unseen i := by
@@ -669,11 +678,11 @@ open Filter MeasureTheory in
 a shared probability space. No independence in matrix size is assumed. -/
 theorem eventual_gap_law {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     (holds : ℕ → Ω → Prop) (err : ℕ → ENNReal)
-    (bound : ∀ n, μ {ω | ¬holds n ω} ≤ err n) (finite : (∑' n,err n)≠⊤) :
+    (bound : ∀ n, μ {ω | ¬holds n ω} ≤ err n) (finite : (∑' n, err n) ≠ ⊤) :
     ∀ᵐ ω ∂μ, ∀ᶠ n in atTop, holds n ω := by
   classical
-  have hsum : (∑' n,μ {ω | ¬holds n ω})≠⊤ := ne_top_of_le_ne_top finite (ENNReal.tsum_le_tsum bound)
-  simpa only [Set.mem_setOf_eq,not_not] using
+  have hsum : (∑' n,μ {ω | ¬holds n ω})≠⊤ := ne_top_of_le_ne_top finite (tsum_le_tsum bound)
+  simpa only [Set.mem_ofPred_eq,not_not] using
     (ae_eventually_notMem (s:=fun n => {ω | ¬holds n ω}) hsum)
 
 end RandomColorBarrier

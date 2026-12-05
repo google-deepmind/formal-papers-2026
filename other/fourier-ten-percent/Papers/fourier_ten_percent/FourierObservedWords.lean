@@ -39,6 +39,7 @@ The first and last entries in the basis sequence are the observation bases. -/
   | k+1 => U (basis (offset+1)) * diagonal (fun i => (f offset i (σ i) : ℂ)) *
         (U (basis (offset+1)))ᴴ * sampledProduct U basis f σ (offset+1) k
 
+/-- Change of basis from the next observation basis to the current one. -/
 @[expose] def transitions (U : B → Matrix I I ℂ) (basis : ℕ → B) (q : ℕ) :=
   (U (basis q))ᴴ * U (basis (q+1))
 

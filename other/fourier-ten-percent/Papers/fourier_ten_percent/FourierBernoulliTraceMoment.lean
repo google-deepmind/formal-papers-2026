@@ -27,34 +27,43 @@ public noncomputable section
 namespace FourierBernoulliTraceMoment
 open Matrix Finset RandomColorOpenPath RandomJointOpenPath RandomDenseCompression
     FourierCyclicTraceMoment
-open scoped Matrix Classical
+open scoped Matrix
 variable {I : Type*} [Fintype I]
 
-def bernoulliLaw (I : Type*) (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1) : Law I Bool where
+/-- The site law that assigns probability `ρ` to selecting each coordinate. -/
+@[expose] def bernoulliLaw (I : Type*) (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1) : Law I Bool where
   p _ b := if b then ρ else 1-ρ
   nonneg _ b := by cases b <;> simp [lo,sub_nonneg.mpr hi]
-  total _ := by simp [Fintype.sum_bool]
+  total _ := by simp
 
-def d (ρ : ℝ) (b : Bool) : ℝ := (if b then 1 else 0)-ρ
+/-- The centered indicator of a Bernoulli outcome. -/
+@[expose] def d (ρ : ℝ) (b : Bool) : ℝ := (if b then 1 else 0)-ρ
 
-def mask (σ : I → Bool) := univ.filter (fun i => σ i = true)
+/-- The finite set of coordinates selected by `σ`. -/
+@[expose] def mask (σ : I → Bool) := univ.filter (fun i => σ i = true)
 
-def selector (σ : I → Bool) := coordP (mask σ)
+open Classical in
+/-- The coordinate projection onto the support of `σ`. -/
+@[expose] def selector (σ : I → Bool) := coordP (mask σ)
 
-def diagCentered (ρ : ℝ) (σ : I → Bool) : Matrix I I ℂ :=
+open Classical in
+/-- The diagonal matrix of centered Bernoulli indicators. -/
+@[expose] def diagCentered (ρ : ℝ) (σ : I → Bool) : Matrix I I ℂ :=
   diagonal (fun i => (d ρ (σ i) : ℂ))
 
+open Classical in
 theorem diagCentered_eq (ρ : ℝ) (σ : I → Bool) :
     diagCentered ρ σ = selector σ - ρ • (1 : Matrix I I ℂ) := by
   ext i j
   by_cases he : i=j
   · subst j
     cases h : σ i <;> simp [diagCentered,selector,coordP_apply,mask,d,h]
-  · simp [diagCentered,selector,coordP_apply,he,Matrix.diagonal_apply_ne _ he,
+  · simp [diagCentered,selector,coordP_apply,he,
         Matrix.one_apply_ne he]
 
 private def edge (F : Matrix I I ℂ) (q : ℕ) := if q%2=0 then Fᴴ else F
 
+open Classical in
 private theorem power_eq (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (q k : ℕ) :
     diagCentered ρ σ * word (edge F) (fun _ _ => d ρ) σ (2*q) (2*k+1) =
       (diagCentered ρ σ * (Fᴴ * diagCentered ρ σ * F))^(k+1) := by
@@ -70,28 +79,35 @@ private theorem power_eq (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) (q k 
     rw [← ih (q+1)]
     simp only [Matrix.mul_assoc]
 
+open Classical in
 /-- The centered diagonal in the Fourier basis uses the very same random mask. -/
-def centeredPair (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) :=
+@[expose] def centeredPair (F : Matrix I I ℂ) (ρ : ℝ) (σ : I → Bool) :=
   (selector σ - ρ • (1 : Matrix I I ℂ)) *
     (Fᴴ * selector σ * F - ρ • (1 : Matrix I I ℂ))
 
+open Classical in
 private theorem conjugation (F : Matrix I I ℂ) (hF : Fᴴ * F = 1) (ρ : ℝ) (σ : I → Bool) :
     Fᴴ * diagCentered ρ σ * F = Fᴴ * selector σ * F - ρ • (1 : Matrix I I ℂ) := by
   rw [diagCentered_eq, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.mul_one,
     Matrix.smul_mul,hF]
 
+open Classical in
 /-- High moments of every nonconstant centered alternating cyclic pair word for a unitary
 with entrywise bound C/√n, on the product space of one selector. -/
 theorem centered_pair_moment [Nonempty I] (F : Matrix I I ℂ) (hF : Fᴴ * F = 1)
     (ρ : ℝ) (lo : 0 ≤ ρ) (hi : ρ ≤ 1) {C : ℝ} (hC : 0 ≤ C)
-    (flat : ∀ i j, ‖F i j‖ ≤ C/Real.sqrt (Fintype.card I)) (k r : ℕ) :
+    (flat : ∀ i j, ‖F i j‖ ≤ C / Real.sqrt (Fintype.card I)) (k r : ℕ) :
     (∑ σ : I → Bool, RandomFrameOpenPath.probability ρ σ *
       ‖normalizedTrace (centeredPair F ρ σ ^ (k+1))‖^(2*r)) ≤
       ((r*(2*k+2) : ℕ) : ℝ)^(2*r*(2*k+2)) * C^(2*r*(2*k+2)) / (Fintype.card I : ℝ)^(2*r) := by
   let P := bernoulliLaw I ρ lo hi
-  have center (i : I) : ∑ b, P.p i b*d ρ b = 0 := by simp [P,bernoulliLaw,d,Fintype.sum_bool]; ring
+  have center (i : I) : ∑ b, P.p i b*d ρ b = 0 := by simp [P,bernoulliLaw,d]; ring
   have bounded (b : Bool) : |d ρ b| ≤ 1 := by
-    cases b <;> simp [d] <;> rw [abs_le] <;> constructor <;> linarith
+    cases b
+    · change |0 - ρ| ≤ 1
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    · change |1 - ρ| ≤ 1
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
   have he (q : ℕ) (i j : I) : ‖edge F q i j‖ ≤ C/Real.sqrt (Fintype.card I) := by
     unfold edge; split_ifs
     · simpa [Matrix.conjTranspose_apply] using flat j i

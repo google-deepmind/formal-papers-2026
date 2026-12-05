@@ -37,6 +37,7 @@ open scoped Matrix Matrix.Norms.L2Operator ComplexConjugate
 
 variable {D I Ω : Type*} [Fintype D] [Fintype I] [Fintype Ω] [DecidableEq D] [DecidableEq I]
 
+/-- Represent a color-indexed matrix family by its sampled block diagonal matrix. -/
 def representation (σ : I → Ω) : (Ω → Matrix D D ℂ) →⋆ₐ[ℂ] Matrix (D × I) (D × I) ℂ where
   toFun X := blockDiagonal (fun i => X (σ i))
   map_one' := blockDiagonal_one

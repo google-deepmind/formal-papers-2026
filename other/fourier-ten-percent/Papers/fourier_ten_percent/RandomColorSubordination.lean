@@ -17,6 +17,7 @@ import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Prod
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Tactic.Abel
@@ -41,17 +42,14 @@ open Matrix Finset Function
 open scoped Matrix Matrix.Norms.L2Operator ComplexOrder
 
 variable {I S A : Type*} [Fintype I] [Fintype S] [Fintype A]
+/-- Square complex matrices indexed by `I`. -/
 abbrev Mat (I : Type*) := Matrix I I ℂ
 
+omit [Fintype I] in
 theorem psd_real_smul {X : Mat I} (hX : X.PosSemidef) {r : ℝ} (hr : 0 ≤ r) :
-    (r • X).PosSemidef := by
-  constructor
-  · unfold Matrix.IsHermitian
-    simp [Matrix.conjTranspose_smul, hX.isHermitian.eq]
-  · intro x
-    rw [smul_mulVec, dotProduct_smul, Complex.real_smul]
-    exact mul_nonneg (Complex.zero_le_real.mpr hr) (hX.2 x)
+    (r • X).PosSemidef := hX.smul hr
 
+omit [Fintype I] in
 theorem psd_finset_sum {J : Type*} (e : Finset J) (F : J → Mat I)
     (h : ∀ j ∈ e, (F j).PosSemidef) : (∑ j ∈ e, F j).PosSemidef := by
   classical
@@ -83,7 +81,7 @@ theorem dilution_mean (t : ℝ) (p : A → ℝ) (W : A → Mat I) (M : Mat I)
     (hM : ∑ a, p a • W a = M) :
     ∑ a, dilute t p a • a.elim M W = M := by
   rw [Fintype.sum_option]
-  simp only [dilute, Option.elim, MulAction.mul_smul, ← Finset.smul_sum, hM, sub_smul, one_smul]
+  simp only [dilute, Option.elim, mul_smul, ← Finset.smul_sum, hM, sub_smul, one_smul]
   abel
 
 /-- The centered Kraus coefficient at the effective atom vanishes. -/
@@ -91,12 +89,13 @@ theorem dilution_covariance (t : ℝ) (p : A → ℝ) (B : A → Mat I) (X : Mat
     covariance (dilute t p) (fun a => a.elim 0 B) X = t • covariance p B X := by
   change (∑ a, _) = _
   rw [Fintype.sum_option]
-  simp [dilute, covariance, Option.elim, MulAction.mul_smul, Finset.smul_sum]
+  simp [dilute, covariance, Option.elim, mul_smul, Finset.smul_sum]
 
 /-- Coupled positive derivative, omitting the summand belonging to the observation basis. -/
 def multi [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I) (X : S → Mat I) (s : S) :=
   ∑ j ∈ Finset.univ.erase s, K j (X j)
 
+omit [Fintype I] in
 theorem multi_pos [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
     (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {X : S → Mat I} (hX : ∀ s, (X s).PosSemidef) (s : S) : (multi K X s).PosSemidef :=
@@ -106,6 +105,7 @@ theorem multi_pos [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
 def BoundedBy (H X : S → Mat I) (r : ℝ) :=
   ∀ s, (r • H s - X s).PosSemidef ∧ (r • H s + X s).PosSemidef
 
+omit [Fintype I] in
 theorem multi_bounded [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
     (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H X : S → Mat I} {r : ℝ} (h : BoundedBy H X r) :
@@ -116,11 +116,12 @@ theorem multi_bounded [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
   simpa [multi, smul_sub, Finset.sum_sub_distrib, Finset.sum_add_distrib,
       Finset.smul_sum] using And.intro lo hi
 
+omit [Fintype I] in
 /-- One strict slack works simultaneously for every exposure fraction in `[0,1]`. -/
 theorem diluted_slack [DecidableEq S] [DecidableEq I]
     (K : S → Mat I →ₗ[ℝ] Mat I) (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H : S → Mat I} (hH : ∀ s, (H s).PosSemidef) (eq : ∀ s, H s = 1 + multi K H s)
-    {η : ℝ} (cap : ∀ s, ((1 : Mat I)-η • H s).PosSemidef) {t : ℝ} (ht : t ≤ 1) (s : S) :
+    {η : ℝ} (cap : ∀ s, ((1 : Mat I) - η • H s).PosSemidef) {t : ℝ} (ht : t ≤ 1) (s : S) :
     ((1-η) • H s - t • multi K H s).PosSemidef := by
   have leftover := psd_real_smul (multi_pos K hK hH s) (sub_nonneg.mpr ht)
   convert (cap s).add leftover using 1
@@ -128,11 +129,12 @@ theorem diluted_slack [DecidableEq S] [DecidableEq I]
   nth_rw 1 [eq s]
   abel
 
+omit [Fintype I] in
 /-- Each positive coupled map shrinks a two-sided order interval by the same factor. -/
 theorem diluted_contract [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
     (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H X : S → Mat I} {r q t : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t)
-    (cap : ∀ s, (q • H s-t • multi K H s).PosSemidef) (hX : BoundedBy H X r) :
+    (cap : ∀ s, (q • H s - t • multi K H s).PosSemidef) (hX : BoundedBy H X r) :
     BoundedBy H (fun s => t • multi K X s) (r*q) := by
   intro s
   have bound := multi_bounded K hK hX s
@@ -142,10 +144,11 @@ theorem diluted_contract [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
   simp only [smul_sub, smul_add, smul_smul, mul_comm t r] at lo hi
   exact ⟨by convert lo using 1; abel, by convert hi using 1; abel⟩
 
+omit [Fintype I] in
 theorem iterate_diluted_contract [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I)
     (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H X : S → Mat I} {r q t : ℝ} (hr : 0 ≤ r) (hq : 0 ≤ q) (ht : 0 ≤ t)
-    (cap : ∀ s, (q • H s-t • multi K H s).PosSemidef) (hX : BoundedBy H X r) (k : ℕ) :
+    (cap : ∀ s, (q • H s - t • multi K H s).PosSemidef) (hX : BoundedBy H X r) (k : ℕ) :
     BoundedBy H ((fun Y s => t • multi K Y s)^[k] X) (r*q^k) := by
   induction k with
   | zero => simpa using hX
@@ -153,10 +156,14 @@ theorem iterate_diluted_contract [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Ma
     rw [Function.iterate_succ_apply', pow_succ, ← mul_assoc]
     exact diluted_contract K hK (mul_nonneg hr (pow_nonneg hq _)) ht cap ih
 
+omit [Fintype I] [Fintype S] in
 /-- A positive uniform lower slack exists in every finite tuple of Hermitian matrices. -/
-theorem order_unit_slack_exists [DecidableEq I] (H : S → Mat I) (hH : ∀ s, (H s).IsHermitian) :
+theorem order_unit_slack_exists [Finite I] [Finite S] [DecidableEq I] (H : S → Mat I)
+    (hH : ∀ s, (H s).IsHermitian) :
     ∃ η : ℝ, 0 < η ∧ η ≤ 1 ∧ ∀ s, ((1 : Mat I) - η • H s).PosSemidef := by
   classical
+  let := Fintype.ofFinite I
+  let := Fintype.ofFinite S
   let C : ℝ := 1 + ∑ s, ‖H s‖
   have hC : 1 ≤ C := le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => norm_nonneg _)
   have hCpos : 0 < C := lt_of_lt_of_le zero_lt_one hC
@@ -170,12 +177,14 @@ theorem order_unit_slack_exists [DecidableEq I] (H : S → Mat I) (hH : ∀ s, (
   simpa [RandomHermitianGap.shift, rel, smul_add, smul_smul, hCpos.ne',
       sub_eq_add_neg, add_comm] using scaled
 
+omit [Fintype I] in
 /-- The same contraction ratio is strictly below one at every partial exposure. -/
-theorem uniform_dilution_contraction [DecidableEq S] [DecidableEq I]
+theorem uniform_dilution_contraction [Finite I] [DecidableEq S] [DecidableEq I]
     (K : S → Mat I →ₗ[ℝ] Mat I) (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H : S → Mat I} (hH : ∀ s, (H s).PosSemidef) (eq : ∀ s, H s = 1 + multi K H s) :
     ∃ q : ℝ, 0 ≤ q ∧ q < 1 ∧ ∀ (t : ℝ), 0 ≤ t → t ≤ 1 → ∀ X r, 0 ≤ r →
       BoundedBy H X r → ∀ k : ℕ, BoundedBy H ((fun Y s => t • multi K Y s)^[k] X) (r*q^k) := by
+  let := Fintype.ofFinite I
   obtain ⟨η, hη, hη₁, hr⟩ := order_unit_slack_exists H (fun s => (hH s).isHermitian)
   refine ⟨1-η, sub_nonneg.mpr hη₁, by linarith, fun t ht ht₁ X r hr₀ hX k => ?_⟩
   exact iterate_diluted_contract K hK hr₀ (sub_nonneg.mpr hη₁) ht
@@ -232,16 +241,16 @@ def cauchy [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (U : Mat I) :=
 
 theorem cauchy_deriv [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
     {U : ℝ → Mat I} {H : Mat I} {s : ℝ} (hU : HasDerivAt U H s)
-    (unitW : ∀ a, IsUnit (U s-D a)) :
+    (unitW : ∀ a, IsUnit (U s - D a)) :
     HasDerivAt (fun x => cauchy p D (U x)) (-(∑ a, p a • ((U s-D a)⁻¹*H*(U s-D a)⁻¹))) s := by
   have each (a : A) := (matrix_inv_deriv (hU.sub_const (D a)) (unitW a)).const_smul (p a)
-  simpa [cauchy, neg_mul] using HasDerivAt.sum (u := Finset.univ) (fun a _ => each a)
+  simpa [cauchy, neg_mul] using HasDerivAt.fun_sum (u := Finset.univ) (fun a _ => each a)
 
 /-- Actual derivative of the effective unrevealed value `U - G(U)⁻¹`.
 For a positive input derivative the derivative here is negative semidefinite. -/
 theorem effective_deriv [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
     {U : ℝ → Mat I} {H : Mat I} {s : ℝ} (hU : HasDerivAt U H s)
-    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U s-D a))
+    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U s - D a))
     (hD : ∀ a, (D a).IsHermitian) (hermU : (U s).IsHermitian)
     (unitM : IsUnit (cauchy p D (U s))) :
     HasDerivAt (fun x => U x - (cauchy p D (U x))⁻¹)
@@ -252,13 +261,13 @@ theorem effective_deriv [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
     simp [Matrix.conjTranspose_sum, Matrix.conjTranspose_smul, fun a => (hW a).eq]
   rw [centered_resolvent_covariance p (fun a => (U s-D a)⁻¹)
       (cauchy p D (U s)) H mass rfl hW hM unitM]
-  have deriv := hU.sub (matrix_inv_deriv (cauchy_deriv p D hU unitW) unitM)
+  have deriv := hU.fun_sub (matrix_inv_deriv (cauchy_deriv p D hU unitW) unitM)
   simpa [neg_sub, neg_mul, mul_neg] using deriv
 
 /-- Each effective site potential decreases along a positive Hermitian regular branch. -/
 theorem effective_deriv_nonpositive [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
     {U : ℝ → Mat I} {H : Mat I} {s : ℝ} (hU : HasDerivAt U H s) (hH : H.PosSemidef)
-    (hp : ∀ a, 0 ≤ p a) (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U s-D a))
+    (hp : ∀ a, 0 ≤ p a) (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U s - D a))
     (hD : ∀ a, (D a).IsHermitian) (hermU : (U s).IsHermitian)
     (unitM : IsUnit (cauchy p D (U s))) :
     (-(deriv (fun x => U x - (cauchy p D (U x))⁻¹) s)).PosSemidef := by
@@ -268,7 +277,7 @@ theorem effective_deriv_nonpositive [DecidableEq I] (p : A → ℝ) (D : A → M
 omit [Fintype S] in
 /-- A common positive correction for every basis and every unrevealed site
 preserves the downward scalar barrier on the physical Hilbert space. -/
-theorem conjugated_effective_slope {J : Type*} [Fintype J] [DecidableEq J]
+theorem conjugated_effective_slope {J : Type*} [DecidableEq J]
     (e : Finset S) (D : S → Mat I) (E : S → Matrix I J ℂ)
     (slope : ∀ s ∈ e, (-(D s)).PosSemidef) :
     ((-(1 : Mat J)) - (-1 + ∑ s ∈ e, (E s)ᴴ * D s * E s)).PosSemidef := by
@@ -284,14 +293,15 @@ theorem stopped_affine_count (N : ℕ) (stop : I → ℕ) (fully : ∀ i, stop i
     (low high : ℕ → ℤ) (target : ℤ)
     (startLow : low 0 = Fintype.card I * base) (startHigh : high 0 = Fintype.card I * base)
     (lower : ∀ j < N,
-        low j + (∑ i, if stop i = j then ∑ s, (gapCount s (label s i)-base) else 0) ≤ low (j+1))
+        low j + (∑ i, if stop i = j then ∑ s, (gapCount s (label s i) - base) else 0) ≤ low (j + 1))
     (upper : ∀ j < N,
-        high (j+1) ≤ high j + (∑ i, if stop i = j then ∑ s, (gapCount s (label s i)-base) else 0))
+        high (j + 1) ≤ high j +
+          (∑ i, if stop i = j then ∑ s, (gapCount s (label s i) - base) else 0))
     (finalLow : low N ≤ target) (finalHigh : target ≤ high N) :
     target = (∑ s, ∑ i, gapCount s (label s i)) - ((Fintype.card S : ℤ)-1) *
         Fintype.card I * base := by
   classical
-  let step (j : ℕ) := ∑ i, if stop i = j then ∑ s, (gapCount s (label s i)-base) else 0
+  let step (j : ℕ) := ∑ i, if stop i = j then ∑ s, (gapCount s (label s i) - base) else 0
   have sandwich (j : ℕ) (hj : j ≤ N) :
       Fintype.card I * base + ∑ k ∈ Finset.range j, step k ≤ low j ∧
       high j ≤ Fintype.card I * base + ∑ k ∈ Finset.range j, step k := by
@@ -304,21 +314,24 @@ theorem stopped_affine_count (N : ℕ) (stop : I → ℕ) (fully : ∀ i, stop i
       simp only [Finset.sum_range_succ]
       dsimp [step] at *
       omega
-  have totals : ∑ j ∈ Finset.range N, step j = ∑ i, ∑ s, (gapCount s (label s i)-base) := by
+  have totals : ∑ j ∈ Finset.range N, step j = ∑ i, ∑ s, (gapCount s (label s i) - base) := by
     unfold step
     rw [Finset.sum_comm]
     simp [fully]
   obtain ⟨lo, hi⟩ := sandwich N (le_refl _)
   have exactCount := le_antisymm (finalHigh.trans hi) (lo.trans finalLow)
   rw [exactCount, totals, Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
-  simp [Finset.sum_sub_distrib, nsmul_eq_mul]
+  simp [Finset.sum_sub_distrib]
   ring
 
+omit [Fintype I] [Fintype S] in
 /-- Hermitian directions fit a finite tuple of derivative order units. -/
-theorem exists_interval_bound [DecidableEq I] (H X : S → Mat I)
-    (unit : ∀ s, (H s-1).PosSemidef) (herm : ∀ s, (X s).IsHermitian) :
+theorem exists_interval_bound [Finite I] [Finite S] [DecidableEq I] (H X : S → Mat I)
+    (unit : ∀ s, (H s - 1).PosSemidef) (herm : ∀ s, (X s).IsHermitian) :
     ∃ r : ℝ, 0 ≤ r ∧ BoundedBy H X r := by
   classical
+  let := Fintype.ofFinite I
+  let := Fintype.ofFinite S
   let r := ∑ s, ‖X s‖
   have hr : 0 ≤ r := Finset.sum_nonneg (fun _ _ => norm_nonneg _)
   refine ⟨r, hr, fun s => ?_⟩
@@ -332,11 +345,13 @@ theorem exists_interval_bound [DecidableEq I] (H X : S → Mat I)
   simp only [RandomHermitianGap.shift, rel, smul_sub] at lo hi
   exact ⟨by convert lo using 1; abel, by convert hi using 1; abel⟩
 
-omit [Fintype S] in
+omit [Fintype S] [Fintype I] in
 /-- A geometrically vanishing two-sided Loewner bound forces every finite Hermitian
 block to vanish. -/
-theorem zero_of_all_power_bounds [DecidableEq I] {H X : S → Mat I} (herm : ∀ s, (X s).IsHermitian)
+theorem zero_of_all_power_bounds [Finite I] {H X : S → Mat I} (herm : ∀ s, (X s).IsHermitian)
     {r q : ℝ} (hq : 0 ≤ q) (hq₁ : q < 1) (bound : ∀ k : ℕ, BoundedBy H X (r*q^k)) : X=0 := by
+  classical
+  let := Fintype.ofFinite I
   funext s
   let quad (B : Mat I) (v : I → ℂ) := RCLike.re (dotProduct (star v) (B *ᵥ v))
   have vanishes (v : I → ℂ) : quad (X s) v = 0 := by
@@ -361,13 +376,15 @@ theorem zero_of_all_power_bounds [DecidableEq I] {H X : S → Mat I} (herm : ∀
   rw [(herm s).spectral_theorem, eigen]
   simp [Function.comp_def]
 
+omit [Fintype I] in
 /-- The homogeneous regular derivative equation has no nonzero Hermitian solution,
 simultaneously on every partially diluted branch. -/
-theorem homogeneous_derivative_unique [DecidableEq S] [DecidableEq I]
+theorem homogeneous_derivative_unique [Finite I] [DecidableEq S] [DecidableEq I]
     (K : S → Mat I →ₗ[ℝ] Mat I) (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H : S → Mat I} (hH : ∀ s, (H s).PosSemidef) (eq : ∀ s, H s = 1 + multi K H s)
     {t : ℝ} (ht : 0 ≤ t) (ht₁ : t ≤ 1) (X : S → Mat I) (herm : ∀ s, (X s).IsHermitian)
     (fixed : (fun Y s => t • multi K Y s) X = X) : X=0 := by
+  let := Fintype.ofFinite I
   have hu (s : S) : (H s-1).PosSemidef := by
     have hh : H s-1=multi K H s := by nth_rw 1 [eq s]; abel
     rw [hh]
@@ -396,16 +413,18 @@ def multiLinear [DecidableEq S] (K : S → Mat I →ₗ[ℝ] Mat I) :
   map_add' X Y := by funext s; simp [multi, Pi.add_apply, Finset.sum_add_distrib]
   map_smul' r X := by funext s; simp [multi, Pi.smul_apply, smul_sub, Finset.smul_sum]
 
+omit [Fintype I] in
 /-- Invertibility on *all* matrix entries: split a fixed vector into two Hermitian
 directions, then use finite-dimensional injectivity. -/
-theorem regular_jacobian_isUnit [DecidableEq S] [DecidableEq I]
+theorem regular_jacobian_isUnit [Finite I] [DecidableEq S] [DecidableEq I]
     (K : S → Mat I →ₗ[ℝ] Mat I) (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     (adjoint : ∀ s (X : Mat I), K s Xᴴ = (K s X)ᴴ)
     (complexLinear : ∀ s (z : ℂ) (X : Mat I), K s (z • X) = z • K s X)
     {H : S → Mat I} (hH : ∀ s, (H s).PosSemidef) (eq : ∀ s, H s = 1 + multi K H s)
     {t : ℝ} (ht : 0 ≤ t) (ht₁ : t ≤ 1) :
     IsUnit ((LinearMap.id : Module.End ℝ (S → Mat I)) - t • multiLinear K) := by
-  letI : Module.Finite ℝ (Mat I) := Module.Finite.trans (R := ℝ) ℂ (Mat I)
+  let := Fintype.ofFinite I
+  let : Module.Finite ℝ (Mat I) := Module.Finite.trans (R := ℝ) ℂ (Mat I)
   rw [LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot']
   intro X kernel
   let T := t • multiLinear K
@@ -426,7 +445,7 @@ theorem regular_jacobian_isUnit [DecidableEq S] [DecidableEq I]
   have hIm : ∀ s, (((Complex.I : ℂ) • (X-Y)) s).IsHermitian := by
     intro s
     simp [Matrix.IsHermitian, Pi.smul_apply, Pi.sub_apply, Y, Matrix.conjTranspose_smul,
-      Matrix.conjTranspose_sub, Complex.star_def, neg_smul, ←smul_neg]
+      Matrix.conjTranspose_sub, neg_smul, ←smul_neg]
   have reFixed : T (X+Y) = X+Y := by rw [map_add, fixed, fixedAdj]
   have imFixed : T ((Complex.I : ℂ) • (X-Y)) = (Complex.I : ℂ) • (X-Y) := by
     rw [Tsmul, map_sub, fixed, fixedAdj]
@@ -450,14 +469,16 @@ theorem finite_marginal_jacobian_isUnit [DecidableEq S] [DecidableEq I]
     (fun s _ h => covariance_pos _ (hp s) _ h) (fun s => covariance_adjoint (p s) (B s))
     (fun s => covariance_complex_smul (p s) (B s)) hH eq ht ht₁
 
+omit [Fintype I] in
 /-- The inverse of the regular derivative sends positive right-hand sides to
 positive solutions on the Hermitian subspace. -/
-theorem positive_derivative_solution [DecidableEq S] [DecidableEq I]
+theorem positive_derivative_solution [Finite I] [DecidableEq S] [DecidableEq I]
     (K : S → Mat I →ₗ[ℝ] Mat I) (hK : ∀ s (X : Mat I), X.PosSemidef → (K s X).PosSemidef)
     {H : S → Mat I} (hH : ∀ s, (H s).PosSemidef) (eq : ∀ s, H s = 1 + multi K H s)
     {t : ℝ} (ht : 0 ≤ t) (ht₁ : t ≤ 1) {X Z : S → Mat I}
     (hX : ∀ s, (X s).IsHermitian) (hZ : ∀ s, (Z s).PosSemidef)
-    (sol : ∀ s, X s=Z s+t • multi K X s) : ∀ s, (X s).PosSemidef := by
+    (sol : ∀ s, X s = Z s + t • multi K X s) : ∀ s, (X s).PosSemidef := by
+  let := Fintype.ofFinite I
   let T := fun (Y : S → Mat I) s => t • multi K Y s
   have mono (Y V : S → Mat I) (h : ∀ s, (Y s-V s).PosSemidef) (s : S) :
       (T Y s-T V s).PosSemidef := by
@@ -469,7 +490,7 @@ theorem positive_derivative_solution [DecidableEq S] [DecidableEq I]
     | succ k ih =>
       rw [Function.iterate_succ_apply']
       have h := (hZ s).add (mono X (T^[k] X) ih s)
-      show (X s - T (T^[k] X) s).PosSemidef
+      change (X s - T (T^[k] X) s).PosSemidef
       rw [sol s]
       change (Z s + T X s - T (T^[k] X) s).PosSemidef
       simpa [add_sub_assoc] using h
@@ -506,7 +527,7 @@ real scalar path. The original equation need only hold on a neighborhood. -/
 theorem differentiated_subordination [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) {z : ℝ}
     (U : S → ℝ → Mat I) (H : S → Mat I) (hU : ∀ s, HasDerivAt (U s) (H s) z)
-    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s z-D s a))
+    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s z - D s a))
     (hD : ∀ s a, (D s a).IsHermitian) (hermU : ∀ s, (U s z).IsHermitian)
     (unitM : ∀ s, IsUnit (cauchy (p s) (D s) (U s z)))
     (branch : ∀ s, Filter.EventuallyEq (nhds z) (U s)
@@ -517,10 +538,10 @@ theorem differentiated_subordination [DecidableEq I] [DecidableEq S]
   intro s
   have eff (j : S) := effective_deriv (p j) (D j) (hU j) (mass j) (unitW j)
       (hD j) (hermU j) (unitM j)
-  have hsum := HasDerivAt.sum (u := Finset.univ.erase s) (fun j _ => eff j)
+  have hsum := HasDerivAt.fun_sum (u := Finset.univ.erase s) (fun j _ => eff j)
   have hshift : HasDerivAt (fun x : ℝ => x • (1 : Mat I) + Z) 1 z := by
     simpa using ((hasDerivAt_id z).smul_const (1 : Mat I)).add_const Z
-  have dup := (hU s).unique ((hshift.sub hsum).congr_of_eventuallyEq (branch s))
+  have dup := (hU s).unique ((hshift.fun_sub hsum).congr_of_eventuallyEq (branch s))
   simpa only [multi, Finset.sum_neg_distrib, sub_neg_eq_add] using dup
 
 /-- A physical regular branch with positive scalar derivatives has a nonsingular
@@ -529,7 +550,7 @@ theorem subordination_jacobian_from_branch [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) {z : ℝ}
     (U : S → ℝ → Mat I) (H : S → Mat I) (hU : ∀ s, HasDerivAt (U s) (H s) z)
     (hH : ∀ s, (H s).PosSemidef) (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a = 1)
-    (unitW : ∀ s a, IsUnit (U s z-D s a)) (hD : ∀ s a, (D s a).IsHermitian)
+    (unitW : ∀ s a, IsUnit (U s z - D s a)) (hD : ∀ s a, (D s a).IsHermitian)
     (hermU : ∀ s, (U s z).IsHermitian) (unitM : ∀ s, IsUnit (cauchy (p s) (D s) (U s z)))
     (branch : ∀ s, Filter.EventuallyEq (nhds z) (U s)
       (fun x => x • (1 : Mat I) + Z - ∑ j ∈ Finset.univ.erase s,
@@ -578,19 +599,21 @@ theorem effective_dilution_covariance [DecidableEq I] (p : A → ℝ) (D : A →
 
 /-- The sum of fully effective site potentials yields the constant initial pencil. -/
 theorem fully_effective_pencil [DecidableEq I] (U : S → Mat I) (M Z : Mat I)
-    (balance : ∑ s, U s = Z + ((Fintype.card S : ℝ)-1) • M⁻¹) :
+    (balance : ∑ s, U s = Z + ((Fintype.card S : ℝ) - 1) • M⁻¹) :
     (∑ s, (U s-M⁻¹)) - Z = -M⁻¹ := by
   rw [Finset.sum_sub_distrib, balance, sub_smul, one_smul, Finset.sum_const, Finset.card_univ,
     Nat.cast_smul_eq_nsmul]
   abel
 
-private noncomputable local instance matrixFiniteReal : Module.Finite ℝ (Mat I) :=
-  Module.Finite.trans (R := ℝ) ℂ (Mat I)
+omit [Fintype I] in
+private noncomputable local instance matrixFiniteReal [Finite I] : Module.Finite ℝ (Mat I) := by
+  let := Fintype.ofFinite I
+  exact Module.Finite.trans (R := ℝ) ℂ (Mat I)
 
 /-- Full multivariate Fréchet derivative of the effective potential on all complex
 matrix entries, viewed as a real vector space. -/
 theorem effective_fderiv [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (U : Mat I)
-    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U-D a))
+    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U - D a))
     (hD : ∀ a, (D a).IsHermitian) (hermU : U.IsHermitian)
     (unitM : IsUnit (cauchy p D U)) :
     HasFDerivAt (fun X => X-(cauchy p D X)⁻¹)
@@ -601,7 +624,7 @@ theorem effective_fderiv [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (U : 
   have summand (a : A) : DifferentiableAt ℝ (fun X => p a • (X-D a)⁻¹) U :=
     ((invDiff _ (unitW a)).comp U (differentiableAt_id.sub_const (D a))).const_smul (p a)
   have df : DifferentiableAt ℝ (fun X => X-(cauchy p D X)⁻¹) U :=
-    differentiableAt_id.sub ((invDiff _ unitM).comp U (DifferentiableAt.sum (u := Finset.univ)
+    differentiableAt_id.sub ((invDiff _ unitM).comp U (DifferentiableAt.fun_sum (u := Finset.univ)
         (fun a _ => summand a)))
   apply df.hasFDerivAt.congr_fderiv
   apply ContinuousLinearMap.ext
@@ -627,7 +650,7 @@ def residual [DecidableEq I] [DecidableEq S] (p : S → A → ℝ) (D : S → A 
 /-- Actual Fréchet derivative of the coupled multivariate subordination residual. -/
 theorem residual_fderiv [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (U : S → Mat I)
-    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s-D s a))
+    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s - D s a))
     (hD : ∀ s a, (D s a).IsHermitian) (hermU : ∀ s, (U s).IsHermitian)
     (unitM : ∀ s, IsUnit (cauchy (p s) (D s) (U s))) :
     HasFDerivAt (residual p D Z) (LinearMap.toContinuousLinearMap
@@ -638,16 +661,17 @@ theorem residual_fderiv [DecidableEq I] [DecidableEq S]
   have component (j : S) :=
     (effective_fderiv (p j) (D j) (U j) (mass j) (unitW j) (hD j) (hermU j) (unitM j)).comp U
       (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) j U)
-  have sum := HasFDerivAt.sum (u := Finset.univ.erase s) (fun j _ => component j)
-  have deriv := ((hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) s U).sub_const Z).add sum
+  have sum := HasFDerivAt.fun_sum (u := Finset.univ.erase s) (fun j _ => component j)
+  have deriv :=
+    ((hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) s U).sub_const Z).fun_add sum
   apply deriv.congr_fderiv
   apply ContinuousLinearMap.ext
   intro X
-  simp only [ContinuousLinearMap.add_apply, _root_.sum_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.neg_apply, ContinuousLinearMap.proj_apply,
+  simp only [_root_.add_apply, _root_.sum_apply, ContinuousLinearMap.comp_apply,
+    _root_.neg_apply, ContinuousLinearMap.proj_apply,
         LinearMap.coe_toContinuousLinearMap',
     LinearMap.sub_apply, LinearMap.id_coe, id_eq, Pi.sub_apply, Finset.sum_neg_distrib,
-        multiLinear, multi]
+        multiLinear]
   abel
 
 private theorem exists_strict_inv [DecidableEq I] {M : Mat I} (unitM : IsUnit M) :
@@ -659,7 +683,7 @@ private theorem exists_strict_inv [DecidableEq I] {M : Mat I} (unitM : IsUnit M)
 /-- The full effective derivative is strict and therefore meets the regularity
 hypothesis of the finite-dimensional inverse function theorem. -/
 theorem effective_strict_fderiv [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (U : Mat I)
-    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U-D a))
+    (mass : ∑ a, p a = 1) (unitW : ∀ a, IsUnit (U - D a))
     (hD : ∀ a, (D a).IsHermitian) (hermU : U.IsHermitian)
     (unitM : IsUnit (cauchy p D U)) :
     HasStrictFDerivAt (fun X => X-(cauchy p D X)⁻¹)
@@ -669,7 +693,7 @@ theorem effective_strict_fderiv [DecidableEq I] (p : A → ℝ) (D : A → Mat I
   obtain ⟨_, invMean⟩ := exists_strict_inv unitM
   have each (a : A) :=
       ((invEval a).comp U ((hasStrictFDerivAt_id (𝕜 := ℝ) U).sub_const (D a))).const_smul (p a)
-  have cumul := HasStrictFDerivAt.sum (u := Finset.univ) (fun a _ => each a)
+  have cumul := HasStrictFDerivAt.fun_sum (u := Finset.univ) (fun a _ => each a)
   have result := (hasStrictFDerivAt_id (𝕜 := ℝ) U).sub (invMean.comp U cumul)
   have predicted := effective_fderiv p D U mass unitW hD hermU unitM
   exact result.congr_fderiv (result.hasFDerivAt.unique predicted)
@@ -677,7 +701,7 @@ theorem effective_strict_fderiv [DecidableEq I] (p : A → ℝ) (D : A → Mat I
 /-- Strict Fréchet derivative of the coupled multivariate subordination residual. -/
 theorem residual_strict_fderiv [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (U : S → Mat I)
-    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s-D s a))
+    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s - D s a))
     (hD : ∀ s a, (D s a).IsHermitian) (hermU : ∀ s, (U s).IsHermitian)
     (unitM : ∀ s, IsUnit (cauchy (p s) (D s) (U s))) :
     HasStrictFDerivAt (residual p D Z) (LinearMap.toContinuousLinearMap
@@ -688,29 +712,29 @@ theorem residual_strict_fderiv [DecidableEq I] [DecidableEq S]
   have component (j : S) :=
     (effective_strict_fderiv (p j) (D j) (U j) (mass j) (unitW j) (hD j) (hermU j) (unitM j)).comp U
       (hasStrictFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) j U)
-  have sum := HasStrictFDerivAt.sum (u := Finset.univ.erase s) (fun j _ => component j)
+  have sum := HasStrictFDerivAt.fun_sum (u := Finset.univ.erase s) (fun j _ => component j)
   have deriv :=
-      ((hasStrictFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) s U).sub_const Z).add sum
+      ((hasStrictFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : S => Mat I) s U).sub_const Z).fun_add sum
   apply deriv.congr_fderiv
   apply ContinuousLinearMap.ext
   intro X
-  simp only [ContinuousLinearMap.add_apply, _root_.sum_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.neg_apply, ContinuousLinearMap.proj_apply,
+  simp only [_root_.add_apply, _root_.sum_apply, ContinuousLinearMap.comp_apply,
+    _root_.neg_apply, ContinuousLinearMap.proj_apply,
         LinearMap.coe_toContinuousLinearMap',
     LinearMap.sub_apply, LinearMap.id_coe, id_eq, Pi.sub_apply, Finset.sum_neg_distrib,
-        multiLinear, multi]
+        multiLinear]
   abel
 
 /-- A finite-marginal residual with an invertible coupled derivative has an
 actual local inverse around the specified matrix tuple. -/
 theorem residual_local_inverse [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (U : S → Mat I)
-    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s-D s a))
+    (mass : ∀ s, ∑ a, p s a = 1) (unitW : ∀ s a, IsUnit (U s - D s a))
     (hD : ∀ s a, (D s a).IsHermitian) (hermU : ∀ s, (U s).IsHermitian)
     (unitM : ∀ s, IsUnit (cauchy (p s) (D s) (U s)))
     (regular : IsUnit ((LinearMap.id : Module.End ℝ (S → Mat I)) - multiLinear
         (fun s => covariance (p s) (fun a =>
-      ((U s-D s a)⁻¹-cauchy (p s) (D s) (U s))*(cauchy (p s) (D s) (U s))⁻¹)))) :
+      ((U s - D s a)⁻¹ - cauchy (p s) (D s) (U s)) * (cauchy (p s) (D s) (U s))⁻¹)))) :
     ∃ e : OpenPartialHomeomorph (S → Mat I)
         (S → Mat I), (e : (S → Mat I) → S → Mat I) = residual p D Z ∧ U ∈ e.source := by
   let F := residual p D Z
@@ -734,11 +758,11 @@ The given positive derivative tuple can be supplied by `differentiated_subordina
 theorem simultaneous_dilution_local_inverse [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (U M H : S → Mat I)
     (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a = 1)
-    (unitW : ∀ s a, IsUnit (U s-D s a)) (hD : ∀ s a, (D s a).IsHermitian)
+    (unitW : ∀ s a, IsUnit (U s - D s a)) (hD : ∀ s a, (D s a).IsHermitian)
     (hermU : ∀ s, (U s).IsHermitian) (mean : ∀ s, cauchy (p s) (D s) (U s) = M s)
     (unitM : ∀ s, IsUnit (M s)) (hH : ∀ s, (H s).PosSemidef)
-    (derivatives : ∀ s, H s=1+multi (fun j => covariance (p j)
-        (fun a => ((U j-D j a)⁻¹-M j)*(M j)⁻¹)) H s)
+    (derivatives : ∀ s, H s = 1 + multi (fun j => covariance (p j)
+        (fun a => ((U j - D j a)⁻¹ - M j) * (M j)⁻¹)) H s)
     (root : residual p D Z U = 0) {t : ℝ} (ht : 0 ≤ t) (ht₁ : t ≤ 1) :
     ∃ e : OpenPartialHomeomorph (S → Mat I) (S → Mat I),
       (e : (S → Mat I) → S → Mat I) = residual (fun s => dilute t (p s))
@@ -862,8 +886,8 @@ theorem inverse_gap_identity [DecidableEq I] (X Y : Mat I) (uX : IsUnit X) (uY :
 /-- Exact mixed two-point kernel for the reciprocal Cauchy transform, prior to
 the row-column Cauchy--Schwarz estimate used for upper-half-plane uniqueness. -/
 theorem reciprocal_two_point_kernel [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
-    (X Y M N : Mat I) (mass : ∑ a, p a = 1) (mx : cauchy p D X=M) (my : cauchy p D Y=N)
-    (ux : ∀ a, IsUnit (X-D a)) (uy : ∀ a, IsUnit (Y-D a)) (um : IsUnit M) (un : IsUnit N) :
+    (X Y M N : Mat I) (mass : ∑ a, p a = 1) (mx : cauchy p D X = M) (my : cauchy p D Y = N)
+    (ux : ∀ a, IsUnit (X - D a)) (uy : ∀ a, IsUnit (Y - D a)) (um : IsUnit M) (un : IsUnit N) :
     (M⁻¹-X)-(N⁻¹-Y) =
       M⁻¹ * (∑ a, p a • (((X-D a)⁻¹-M)*(X-Y)*((Y-D a)⁻¹-N))) * N⁻¹ := by
   have diff (a : A) : (Y-D a)⁻¹-(X-D a)⁻¹=(X-D a)⁻¹*(X-Y)*(Y-D a)⁻¹ := by
@@ -893,8 +917,11 @@ private def doubled (X Y : Mat I) : Mat (I ⊕ I) := fromBlocks X 0 0 Y
 private def off (X : Mat I) : Mat (I ⊕ I) := fromBlocks 0 X Xᴴ 0
 
 open scoped MatrixOrder in
-private theorem double_psd {X Y : Mat I} (hx : X.PosSemidef) (hy : Y.PosSemidef) :
+omit [Fintype I] in
+private theorem double_psd [Finite I] {X Y : Mat I} (hx : X.PosSemidef) (hy : Y.PosSemidef) :
     (doubled X Y).PosSemidef := by
+  classical
+  let := Fintype.ofFinite I
   obtain ⟨F, hf⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx.nonneg
   obtain ⟨G, hg⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hy.nonneg
   apply Matrix.nonneg_iff_posSemidef.mp
@@ -961,34 +988,36 @@ theorem mixed_fixed_point_zero [DecidableEq I] [DecidableEq S]
   ext i j
   exact congrArg (fun A : Mat (I⊕I) => A (Sum.inl i) (Sum.inr j)) (congrFun z s)
 
-private def leftKraus [DecidableEq I] (D : A → Mat I) (Q M : Mat I) (a : A) :=
+/-- The left Kraus coefficient in the two-point resolvent identity. -/
+def leftKraus [DecidableEq I] (D : A → Mat I) (Q M : Mat I) (a : A) :=
   (((Q - D a)⁻¹ - M)ᴴ) * (M⁻¹)ᴴ
 
-private def rightKraus [DecidableEq I] (D : A → Mat I) (Q M : Mat I) (a : A) :=
+/-- The right Kraus coefficient in the two-point resolvent identity. -/
+def rightKraus [DecidableEq I] (D : A → Mat I) (Q M : Mat I) (a : A) :=
   ((Q - D a)⁻¹ - M) * M⁻¹
 
 private theorem two_point_mixed [DecidableEq I] (p : A → ℝ) (D : A → Mat I)
-    (X Y M N : Mat I) (mass : ∑ a, p a = 1) (mx : cauchy p D X=M) (my : cauchy p D Y=N)
-    (ux : ∀ a, IsUnit (X-D a)) (uy : ∀ a, IsUnit (Y-D a)) (um : IsUnit M) (un : IsUnit N) :
+    (X Y M N : Mat I) (mass : ∑ a, p a = 1) (mx : cauchy p D X = M) (my : cauchy p D Y = N)
+    (ux : ∀ a, IsUnit (X - D a)) (uy : ∀ a, IsUnit (Y - D a)) (um : IsUnit M) (un : IsUnit N) :
     (M⁻¹-X)-(N⁻¹-Y)=mixed p (leftKraus D X M) (rightKraus D Y N) (X-Y) := by
   rw [reciprocal_two_point_kernel p D X Y M N mass mx my ux uy um un]
   simp [mixed, leftKraus, rightKraus, Matrix.conjTranspose_mul, Matrix.mul_sum, Matrix.sum_mul,
-    Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc]
+    Matrix.mul_assoc]
 
 /-- Two simultaneous regular solutions with the normalized positive left and
 right imaginary-part identities must coincide. The matrix arguments themselves
 need not commute or be Hermitian. -/
 theorem two_point_solution_unique [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (Q R M N H G : S → Mat I)
-    (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a=1)
-    (mq : ∀ s, cauchy (p s) (D s) (Q s)=M s) (mr : ∀ s, cauchy (p s) (D s) (R s)=N s)
-    (uq : ∀ s a, IsUnit (Q s-D s a)) (ur : ∀ s a, IsUnit (R s-D s a))
+    (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a = 1)
+    (mq : ∀ s, cauchy (p s) (D s) (Q s) = M s) (mr : ∀ s, cauchy (p s) (D s) (R s) = N s)
+    (uq : ∀ s a, IsUnit (Q s - D s a)) (ur : ∀ s a, IsUnit (R s - D s a))
     (um : ∀ s, IsUnit (M s)) (un : ∀ s, IsUnit (N s))
-    (solQ : ∀ s, Q s = Z+∑ j ∈ Finset.univ.erase s, ((M j)⁻¹-Q j))
-    (solR : ∀ s, R s = Z+∑ j ∈ Finset.univ.erase s, ((N j)⁻¹-R j))
+    (solQ : ∀ s, Q s = Z + ∑ j ∈ Finset.univ.erase s, ((M j)⁻¹ - Q j))
+    (solR : ∀ s, R s = Z + ∑ j ∈ Finset.univ.erase s, ((N j)⁻¹ - R j))
     (hH : ∀ s, (H s).PosSemidef) (hG : ∀ s, (G s).PosSemidef)
-    (wardL : ∀ s, H s = 1+multi (fun j => covariance (p j) (leftKraus (D j) (Q j) (M j))) H s)
-    (wardR : ∀ s, G s = 1+multi (fun j => covariance (p j) (rightKraus (D j) (R j) (N j))) G s) :
+    (wardL : ∀ s, H s = 1 + multi (fun j => covariance (p j) (leftKraus (D j) (Q j) (M j))) H s)
+    (wardR : ∀ s, G s = 1 + multi (fun j => covariance (p j) (rightKraus (D j) (R j) (N j))) G s) :
         Q=R := by
   have fixed (s : S) : (Q-R) s=∑ j ∈ Finset.univ.erase s,
       mixed (p j) (leftKraus (D j) (Q j) (M j)) (rightKraus (D j) (R j) (N j)) ((Q-R) j) := by
@@ -999,7 +1028,7 @@ theorem two_point_solution_unique [DecidableEq I] [DecidableEq S]
   exact sub_eq_zero.mp (mixed_fixed_point_zero p _ _ hp H G (Q-R) hH hG wardL wardR fixed)
 
 private theorem star_solution_data [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (X M : Mat I)
-    (hD : ∀ a, (D a).IsHermitian) (mean : cauchy p D X=M) (units : ∀ a, IsUnit (X-D a)) :
+    (hD : ∀ a, (D a).IsHermitian) (mean : cauchy p D X = M) (units : ∀ a, IsUnit (X - D a)) :
     cauchy p D Xᴴ=Mᴴ ∧ (∀ a, IsUnit (Xᴴ-D a)) ∧
       leftKraus D Xᴴ Mᴴ = rightKraus D X M ∧ rightKraus D Xᴴ Mᴴ = leftKraus D X M := by
   have swap (a : A) : Xᴴ-D a=(X-D a)ᴴ := by simp [Matrix.conjTranspose_sub, (hD a).eq]
@@ -1017,8 +1046,8 @@ private theorem star_solution_data [DecidableEq I] (p : A → ℝ) (D : A → Ma
 /-- Both normalized resolvent imaginary-part identities follow from the same
 exact mixed difference kernel; positivity is only needed in the uniqueness step. -/
 private theorem paired_ward [DecidableEq I] (p : A → ℝ) (D : A → Mat I) (Q M : Mat I)
-    (mass : ∑ a, p a=1) (hD : ∀ a, (D a).IsHermitian) (mean : cauchy p D Q=M)
-    (units : ∀ a, IsUnit (Q-D a)) (um : IsUnit M) (z : ℂ) :
+    (mass : ∑ a, p a = 1) (hD : ∀ a, (D a).IsHermitian) (mean : cauchy p D Q = M)
+    (units : ∀ a, IsUnit (Q - D a)) (um : IsUnit M) (z : ℂ) :
     z • ((M⁻¹-Q)-(M⁻¹-Q)ᴴ) = covariance p (leftKraus D Q M) (z • (Q-Qᴴ)) ∧
     z • ((M⁻¹-Q)-(M⁻¹-Q)ᴴ) = covariance p (rightKraus D Q M) (z • (Q-Qᴴ)) := by
   obtain ⟨ms, us, l, r⟩ := star_solution_data p D Q M hD mean units
@@ -1041,14 +1070,15 @@ normalization `c = 1/(2 i η)`, the two positivity hypotheses state nonnegative
 imaginary parts of the candidate solutions. -/
 theorem upper_solution_unique [DecidableEq I] [DecidableEq S]
     (p : S → A → ℝ) (D : S → A → Mat I) (Z : Mat I) (Q R M N : S → Mat I) (c : ℂ)
-    (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a=1) (hD : ∀ s a, (D s a).IsHermitian)
-    (mq : ∀ s, cauchy (p s) (D s) (Q s)=M s) (mr : ∀ s, cauchy (p s) (D s) (R s)=N s)
-    (uq : ∀ s a, IsUnit (Q s-D s a)) (ur : ∀ s a, IsUnit (R s-D s a))
+    (hp : ∀ s a, 0 ≤ p s a) (mass : ∀ s, ∑ a, p s a = 1) (hD : ∀ s a, (D s a).IsHermitian)
+    (mq : ∀ s, cauchy (p s) (D s) (Q s) = M s) (mr : ∀ s, cauchy (p s) (D s) (R s) = N s)
+    (uq : ∀ s a, IsUnit (Q s - D s a)) (ur : ∀ s a, IsUnit (R s - D s a))
     (um : ∀ s, IsUnit (M s)) (un : ∀ s, IsUnit (N s))
-    (solQ : ∀ s, Q s = Z+∑ j ∈ Finset.univ.erase s, ((M j)⁻¹-Q j))
-    (solR : ∀ s, R s = Z+∑ j ∈ Finset.univ.erase s, ((N j)⁻¹-R j))
-    (height : c • (Z-Zᴴ) = 1)
-    (hQ : ∀ s, (c • (Q s-(Q s)ᴴ)).PosSemidef) (hR : ∀ s, (c • (R s-(R s)ᴴ)).PosSemidef) : Q=R := by
+    (solQ : ∀ s, Q s = Z + ∑ j ∈ Finset.univ.erase s, ((M j)⁻¹ - Q j))
+    (solR : ∀ s, R s = Z + ∑ j ∈ Finset.univ.erase s, ((N j)⁻¹ - R j))
+    (height : c • (Z - Zᴴ) = 1)
+    (hQ : ∀ s, (c • (Q s - (Q s)ᴴ)).PosSemidef)
+        (hR : ∀ s, (c • (R s - (R s)ᴴ)).PosSemidef) : Q=R := by
   have imaginary (V T : S → Mat I) (sol : ∀ s, V s=Z+∑ j ∈ Finset.univ.erase s, ((T j)⁻¹-V j))
       (s : S) :
       c • (V s-(V s)ᴴ) = 1 + ∑ j ∈ Finset.univ.erase s, c • (((T j)⁻¹-V j)-((T j)⁻¹-V j)ᴴ) := by

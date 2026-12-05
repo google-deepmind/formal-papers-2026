@@ -27,7 +27,6 @@ public noncomputable section
 
 namespace FourierFreeModel
 open Matrix Monoid.CoprodI
-open scoped Classical
 
 section Column
 variable {I : Type*} [Fintype I] [DecidableEq I] [One I]
@@ -61,6 +60,7 @@ section Cyclic
 variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
 
+open Classical in
 private theorem block_single {I T W : Type*} [Fintype I] [DecidableEq I] [One I]
     (e : W ≃ I × T) (A : Matrix I I ℂ) (k : I)
     (hk : ∀ i, A i 1 = (if i = k then 1 else 0)) (t : T) :
@@ -74,8 +74,9 @@ private theorem block_single {I T W : Type*} [Fintype I] [DecidableEq I] [One I]
   by_cases hu : u = t
   · subst u
     simp [mul_ite, hk, eq_comm]
-  · simp [hu, Ne.symm hu]
+  · simp [hu]
 
+open Classical in
 /-- For strictly positive marginals, the orbit of the vacuum contains every
 individual word basis vector, already in the algebraic color algebra. -/
 theorem vacuum_basis_orbit (p : ∀ s, Mass (G s)) (hp : ∀ s j, 0 < (p s).val j)
@@ -98,8 +99,10 @@ theorem vacuum_basis_orbit (p : ∀ s, Mass (G s)) (hp : ∀ s j, 0 < (p s).val 
       (creatingFunction_column (p s) (hp s) k) t
     simp only [attach_one, newWord] at h
     convert h using 2
-    congr 1
-    exact Subsingleton.elim _ _
+    · congr 1
+    · apply lp.ext
+      funext j
+      simp [t, lp.single_apply, Pi.single_apply]
 
 /-- The orbit of the vacuum spans a dense subspace of the model. -/
 theorem vacuum_cyclic (p : ∀ s, Mass (G s)) (hp : ∀ s j, 0 < (p s).val j)

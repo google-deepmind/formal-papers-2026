@@ -31,15 +31,19 @@ public noncomputable section
 namespace RandomFrameOpenPath
 open Finset
 
-def probability {I : Type*} [Fintype I] (δ : ℝ) (σ : I → Bool) : ℝ :=
+/-- Product probability of a Bernoulli selector with common mean `δ`. -/
+@[expose] def probability {I : Type*} [Fintype I] (δ : ℝ) (σ : I → Bool) : ℝ :=
   ∏ i, if σ i then δ else 1 - δ
 
+/-- The Bernoulli indicator minus its mean. -/
 def centered (δ : ℝ) (b : Bool) : ℝ := (if b then 1 else 0) - δ
 
+/-- Product of the centered indicators at the sites selected by `f`. -/
 def monomial {A I : Type*} [Fintype A] (δ : ℝ) (σ : I → Bool) (f : A → I) : ℝ :=
   ∏ k, centered δ (σ (f k))
 
 open Classical in
+/-- Expected centered monomial for the assignment `f`. -/
 def moment {A I : Type*} [Fintype A] [Fintype I] (δ : ℝ) (f : A → I) : ℝ :=
   ∑ σ : I → Bool, probability δ σ * monomial δ σ f
 

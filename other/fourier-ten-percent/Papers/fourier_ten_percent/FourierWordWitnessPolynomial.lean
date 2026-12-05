@@ -27,26 +27,33 @@ namespace FourierWordWitnessPolynomial
 open FourierMatchingWitness
 open scoped ComplexConjugate
 
+/-- A finite list of complex coefficients paired with words in two letters. -/
 abbrev Terms := List (ℂ × List Bool)
 
+/-- List the nonzero terms of a finitely supported word polynomial. -/
 def fromSupport (p : WordPoly) : Terms :=
   p.support.toList.map fun w => (p w,w)
 
+/-- The polynomial consisting of the single letter `b` with coefficient one. -/
 def ofLetter (b : Bool) : Terms := [(1,[b])]
 
+/-- Multiply word polynomials by multiplying coefficients and concatenating words. -/
 def multiply (p q : Terms) : Terms :=
   p.flatMap fun a => q.map fun b => (a.1*b.1,a.2++b.2)
 
+/-- Conjugate each coefficient and reverse its word. -/
 def adjoint (p : Terms) : Terms :=
   p.map fun a => (conj a.1,a.2.reverse)
 
+/-- The polynomial representing `p† (A² − c²) p` for the sum `A` of the two letters. -/
 def edgeTest (p : Terms) (c : ℝ) : Terms :=
   let a := ofLetter false ++ ofLetter true
   multiply (adjoint p) (multiply (multiply a a ++ [(-(c:ℂ)^2,[])]) p)
 
 variable {A : Type*} [Ring A] [Algebra ℂ A]
 
-def evaluate (P : Bool → A) (p : Terms) : A :=
+/-- The sum of the coefficient-weighted word products in the algebra `A`. -/
+@[expose] def evaluate (P : Bool → A) (p : Terms) : A :=
   (p.map fun a => a.1 • word P a.2).sum
 
 theorem evaluate_fromSupport (P : Bool → A) (p : WordPoly) :

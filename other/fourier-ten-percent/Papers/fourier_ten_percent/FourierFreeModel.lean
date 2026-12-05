@@ -33,7 +33,9 @@ namespace FourierFreeModel
 open Finset Matrix
 open scoped ComplexConjugate InnerProductSpace
 
+/-- The Hilbert space of square-summable complex functions on `W`. -/
 abbrev Hilbert (W : Type*) := lp (fun _ : W => ℂ) 2
+/-- The bounded complex-linear operators on the Hilbert space indexed by `W`. -/
 abbrev Operator (W : Type*) := Hilbert W →L[ℂ] Hilbert W
 
 section Block
@@ -125,6 +127,7 @@ open Monoid.CoprodI
 variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
 
+/-- Words whose first letter, if present, belongs to a factor other than `s`. -/
 abbrev Tail (G : S → Type*) [∀ s, Monoid (G s)] (s : S) :=
   {w : Word G // w.fstIdx ≠ some s}
 
@@ -137,6 +140,7 @@ The identity index represents an empty leading slot. -/
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
+/-- The factor indices of a reduced word, in word order. -/
 @[expose] def tags (w : Word G) : List S := w.toList.map Sigma.fst
 
 omit [∀ s, Fintype (G s)] in
@@ -151,6 +155,7 @@ omit [∀ s, Fintype (G s)] in
   change Word.rcons (M := G) (i := s) ⟨1,t,t.property⟩ = _
   simp [Word.rcons]
 
+/-- A matrix on one factor, paired with its factor index. -/
 abbrev Letter (G : S → Type*) := Σ s, Matrix (G s) (G s) ℂ
 
 /-- Product in operator order, with the rightmost factor acting first. -/
@@ -161,6 +166,7 @@ abbrev Letter (G : S → Type*) := Σ s, Matrix (G s) (G s) ℂ
 @[expose] def vacuum : Hilbert (Word G) := by
   classical exact lp.single 2 Word.empty 1
 
+/-- The coefficient of the vacuum in the image of the vacuum under `B`. -/
 @[expose] def vacuumMean (B : Operator (Word G)) : ℂ :=
   B vacuum Word.empty
 

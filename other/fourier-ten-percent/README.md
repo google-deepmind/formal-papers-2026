@@ -19,4 +19,18 @@ Let each element of the cyclic group of order `n` be retained independently with
 
 Section 2 uses the matching model and a trace test to prove the lower bound. The upper bound in sections 3–5 uses a conditional inverse, estimates for a randomly selected set of entries, and propagation of the positive inertia. The original proof package, built with Lean 4.19.0, reports only the standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) for both declarations.
 
-A clean Lean 4.36.0 build compiled 11 of the 109 paper modules. Compilation stopped in five modules, `RandomColorOpenPath`, `FourierFreeModelTrace`, `RandomHermitianGap`, `FourierProjectionPair`, and `FourierFreeModelMass`. The two headline declarations still require a successful build and axiom audit on this toolchain. The package passes the static formatting, source-option and metadata checks.
+The Lean 4.36.0 port is in progress. An incremental package build compiled 52 of 109 local modules. The two headline declarations still await a full build and axiom audit on this toolchain.
+
+The sampling model is defined in the proof. A single Boolean function chooses the same coordinates for both matrix indices. In every positive dimension, choosing no coordinates gives norm zero and choosing all coordinates gives norm one. Both choices have positive probability. The limit concerns the norm of a typical sample as the dimension grows.
+
+## Reproducing the checks
+
+From this package directory, use the Lean version in `lean-toolchain` and the dependency revisions in `lake-manifest.json`.
+
+```sh
+lake exe cache get
+lake build --no-ansi -q
+lake exe runLinter --no-build Papers.fourier_ten_percent
+lake exe module-system Papers.fourier_ten_percent
+lake exe axioms --root Papers
+```

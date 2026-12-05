@@ -15,7 +15,6 @@ Source license: https://creativecommons.org/licenses/by/4.0/
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import Papers.fourier_ten_percent.RandomColorSubordination
 import Mathlib.Tactic.Bound
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -33,6 +32,7 @@ namespace FourierAnalyticSubordination
 open Finset
 open scoped ComplexConjugate InnerProductSpace
 
+/-- Square-summable complex sequences on the integer line. -/
 abbrev Line := lp (fun _ : ℤ => ℂ) 2
 
 private theorem square_sum (x : Line) : Summable (fun i => ‖x i‖ ^ 2) := by
@@ -47,7 +47,7 @@ private theorem mul_bound (w : ℤ → ℝ) {C : ℝ} (hw : ∀ i, |w i| ≤ C) 
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hw i) _) (sq_nonneg _)
 
 /-- Pointwise multiplication by a bounded real sequence on the word line. -/
-def diagonal (w : ℤ → ℝ) {C : ℝ} (hw : ∀ i, |w i| ≤ C) : Line →L[ℂ] Line :=
+@[expose] def diagonal (w : ℤ → ℝ) {C : ℝ} (hw : ∀ i, |w i| ≤ C) : Line →L[ℂ] Line :=
   let L : Line →ₗ[ℂ] Line := {
     toFun := fun x => ⟨fun i => (w i : ℂ) * x i, by
       apply memℓp_gen
@@ -69,16 +69,16 @@ def diagonal (w : ℤ → ℝ) {C : ℝ} (hw : ∀ i, |w i| ≤ C) : Line →L[�
     diagonal w hw x i = (w i : ℂ) * x i := rfl
 
 /-- Relabel the coordinates of the word Hilbert space by a permutation. -/
-def reindex (e : ℤ ≃ ℤ) : Line →ₗᵢ[ℂ] Line where
+@[expose] def reindex (e : ℤ ≃ ℤ) : Line →ₗᵢ[ℂ] Line where
   toFun x := ⟨fun i => x (e i), by
     apply memℓp_gen
-    simpa using e.summable_iff.mpr (square_sum x)⟩
+    simpa [Function.comp_def] using e.summable_iff.mpr (square_sum x)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   norm_map' x := by
     let y : Line := ⟨fun i => x (e i), by
       apply memℓp_gen
-      simpa using e.summable_iff.mpr (square_sum x)⟩
+      simpa [Function.comp_def] using e.summable_iff.mpr (square_sum x)⟩
     change ‖y‖ = ‖x‖
     have h : ‖y‖^2 = ‖x‖^2 := by
       rw [square_norm, square_norm]
@@ -87,9 +87,9 @@ def reindex (e : ℤ ≃ ℤ) : Line →ₗᵢ[ℂ] Line where
 
 /-- The overlap between consecutive matchings on the alternating-word line.
 Each edge has weight `c`, apart from the central overlap of weight `r`. -/
-def overlap (r c : ℝ) : Line →L[ℂ] Line :=
+@[expose] def overlap (r c : ℝ) : Line →L[ℂ] Line :=
   diagonal (fun i => if i = 0 then r else c) (C := max |r| |c|)
-    (by intro i; dsimp; split_ifs <;> simp) +
+    (by intro i; split_ifs <;> simp) +
   (c : ℂ) • (reindex (Equiv.addRight (1 : ℤ))).toContinuousLinearMap
 
 @[simp] theorem overlap_apply (r c : ℝ) (x : Line) (i : ℤ) :
@@ -113,7 +113,9 @@ private def segment (n : ℕ) : Line :=
 
 private theorem segment_value (n : ℕ) (i : ℤ) :
     segment n i = if 1 ≤ i ∧ i ≤ n then 1 else 0 := by
-  simp [segment, lp.coeFn_sum, lp.coeFn_single, Finset.sum_pi_single]
+  change lp.evalₗ (𝕜 := ℂ) (fun _ : ℤ => ℂ) 2 i (segment n) = _
+  simp only [segment, map_sum, lp.evalₗ_apply, lp.single_apply]
+  simp [Pi.single_apply, eq_comm (a := i)]
 
 private theorem segment_norm (n : ℕ) : ‖segment n‖^2 = n := by
   have h := lp.norm_sum_single (E := fun _ : ℤ => ℂ) (by norm_num : 0 < (2 : ENNReal).toReal)
@@ -150,11 +152,8 @@ theorem overlap_norm {r c : ℝ} (hr : |r| ≤ c) : ‖overlap r c‖ = 2*c := b
     let x := segment (n+1)
     have coeff (i : ℤ) (hi : i ∈ Finset.Icc (1 : ℤ) n) : T x i = (2*c : ℝ) := by
       obtain ⟨lo, hi⟩ := Finset.mem_Icc.mp hi
-      simp [T, x, overlap_apply, segment_value, show i ≠ 0 by omega,
-        show i ≤ (↑(n+1) : ℤ) by omega, lo, show 1 ≤ i+1 by omega,
-        show i+1 ≤ (↑(n+1) : ℤ) by omega]
-      split_ifs
-      all_goals first | (exfalso; omega) | ring
+      simp only [T, x, overlap_apply, segment_value, Complex.ofReal_mul, Complex.ofReal_ofNat]
+      split_ifs <;> first | (exfalso; omega) | ring
     have lower := lp.sum_rpow_le_norm_rpow (by norm_num : 0 < (2 : ENNReal).toReal) (T x)
       (Finset.Icc (1 : ℤ) n)
     have lo : (n : ℝ) * (2*c)^2 ≤ ‖T x‖^2 := by
@@ -165,33 +164,39 @@ theorem overlap_norm {r c : ℝ} (hr : |r| ≤ c) : ‖overlap r c‖ = 2*c := b
     nlinarith
 
 
+/-- Hilbert direct sum of the even and odd vertex spaces. -/
 abbrev Vertices := WithLp 2 (Line × Line)
 
 /-- One weighted matching. Index `i` belongs to even channel `i` and odd
 channel `k.symm i`. The two amplitudes are real numbers with squared sum one. -/
 structure Matching where
+  /-- Sends an odd vertex index to the index of its matched even vertex. -/
   k : ℤ ≃ ℤ
+  /-- The real amplitude at the even endpoint of each edge. -/
   u : ℤ → ℝ
+  /-- The real amplitude at the odd endpoint of each edge, indexed by its even endpoint. -/
   v : ℤ → ℝ
   unit (i : ℤ) : (u i)^2 + (v i)^2 = 1
 
-private theorem Matching.u_bound (m : Matching) (i : ℤ) : |m.u i| ≤ 1 := by
+theorem Matching.u_bound (m : Matching) (i : ℤ) : |m.u i| ≤ 1 := by
   rw [abs_le]; constructor <;> nlinarith [m.unit i, sq_nonneg (m.v i)]
 
-private theorem Matching.v_bound (m : Matching) (i : ℤ) : |m.v i| ≤ 1 := by
+theorem Matching.v_bound (m : Matching) (i : ℤ) : |m.v i| ≤ 1 := by
   rw [abs_le]; constructor <;> nlinarith [m.unit i, sq_nonneg (m.u i)]
 
 /-- The two line coordinates give the isometric inclusion of the range of a
 matching projection in the vertex Hilbert space. -/
-def Matching.inclusion (m : Matching) : Line →ₗᵢ[ℂ] Vertices where
+@[expose] def Matching.inclusion (m : Matching) : Line →ₗᵢ[ℂ] Vertices where
   toFun x := WithLp.toLp 2
     (diagonal m.u m.u_bound x, reindex m.k (diagonal m.v m.v_bound x))
   map_add' x y := by
+    apply WithLp.ofLp_injective
     apply Prod.ext
     · exact map_add _ _ _
     · change reindex m.k (diagonal m.v _ (x+y)) = _
       rw [map_add, map_add]; rfl
   map_smul' r x := by
+    apply WithLp.ofLp_injective
     apply Prod.ext
     · exact map_smul _ _ _
     · change reindex m.k (diagonal m.v _ (r • x)) = _
@@ -214,7 +219,7 @@ def Matching.inclusion (m : Matching) : Line →ₗᵢ[ℂ] Vertices where
     nlinarith [norm_nonneg z, norm_nonneg x]
 
 /-- Orthogonal projection onto the matching range. -/
-def Matching.projection (m : Matching) : Vertices →L[ℂ] Vertices :=
+@[expose] def Matching.projection (m : Matching) : Vertices →L[ℂ] Vertices :=
   m.inclusion.toContinuousLinearMap ∘L m.inclusion.toContinuousLinearMap.adjoint
 
 private abbrev atom (i : ℤ) (a : ℂ) : Line := lp.single 2 i a
@@ -247,19 +252,20 @@ theorem Matching.adjoint_apply (m : Matching) (z : Vertices) (i : ℤ) :
     using innerId
 
 /-- Alternate edges of the two-colored word line, oriented away from the root. -/
-def leftMatching (s t : ℝ) (h : s^2+t^2=1) : Matching where
+@[expose] def leftMatching (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) : Matching where
   k := Equiv.refl ℤ
   u i := if 0 ≤ i then s else t
   v i := if 0 ≤ i then t else s
   unit i := by split_ifs <;> linarith
 
-def rightMatching (s t : ℝ) (h : s^2+t^2=1) : Matching where
+/-- The matching connecting each even vertex to the preceding odd vertex. -/
+@[expose] def rightMatching (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) : Matching where
   k := Equiv.addRight 1
   u i := if i ≤ 0 then s else t
   v i := if i ≤ 0 then t else s
   unit i := by split_ifs <;> linarith
 
-theorem matching_overlap (s t : ℝ) (h : s^2+t^2=1) :
+theorem matching_overlap (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) :
     (leftMatching s t h).inclusion.toContinuousLinearMap.adjoint ∘L
     (rightMatching s t h).inclusion.toContinuousLinearMap = overlap (s^2) (s*t) := by
   apply ContinuousLinearMap.ext; intro x; apply lp.ext; funext i
@@ -310,7 +316,7 @@ theorem projection_product_norm (l r : Matching) :
 
 /-- The exact product norm for the two Bernoulli matchings at every density
 up to one half. -/
-theorem low_density_projection_edge (ρ : ℝ) (hρ : 0 ≤ ρ) (hhalf : ρ ≤ 1/2) :
+theorem low_density_projection_edge (ρ : ℝ) (hρ : 0 ≤ ρ) (hhalf : ρ ≤ 1 / 2) :
     let s := Real.sqrt ρ
     let t := Real.sqrt (1-ρ)
     let h : s^2+t^2=1 := by

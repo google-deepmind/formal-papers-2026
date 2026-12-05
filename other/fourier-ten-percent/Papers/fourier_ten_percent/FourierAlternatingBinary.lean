@@ -78,10 +78,11 @@ noncomputable section
 namespace FourierAnalyticSubordination
 
 /-- The two projections of the alternating-line realization, indexed by a Boolean. -/
-def matchingProjection (s t : ℝ) (h : s^2+t^2=1) (b : Bool) : Vertices →L[ℂ] Vertices :=
+@[expose]
+def matchingProjection (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) (b : Bool) : Vertices →L[ℂ] Vertices :=
   if b then (rightMatching s t h).projection else (leftMatching s t h).projection
 
-theorem matching_centered_word_zero (s t : ℝ) (h : s^2+t^2=1) (w : List Bool)
+theorem matching_centered_word_zero (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) (w : List Bool)
     (chain : w.IsChain (· ≠ ·)) (hne : w ≠ []) :
     vacuumMean ((w.map (fun b => matchingProjection s t h b - (s^2:ℝ) •
       (1:Vertices →L[ℂ] Vertices))).prod) = 0 := by
@@ -95,12 +96,14 @@ theorem matching_centered_word_zero (s t : ℝ) (h : s^2+t^2=1) (w : List Bool)
   have hc := vacuum_centered_alternating s t h k
   dsimp only at hc
   rcases hw with hw | hw <;> rw [hw] <;> cases b
-  · simpa [matchingProjection, centered, real_smul] using hc.2.1
-  · simpa [matchingProjection, centered, real_smul] using hc.1
-  · simpa [matchingProjection, centered, real_smul] using hc.2.2.1
-  · simpa [matchingProjection, centered, real_smul] using hc.2.2.2
+  · simpa [matchingProjection, centered, real_smul, ContinuousLinearMap.one_def] using hc.2.1
+  · simpa [matchingProjection, centered, real_smul, ContinuousLinearMap.one_def] using hc.1
+  · simpa [matchingProjection, centered, real_smul, ContinuousLinearMap.one_def] using hc.2.2.1
+  · simpa [matchingProjection, centered, real_smul, ContinuousLinearMap.one_def] using hc.2.2.2
 
 end FourierAnalyticSubordination
+
+end
 
 end
 

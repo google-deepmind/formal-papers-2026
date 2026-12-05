@@ -33,6 +33,7 @@ section OffHead
 variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
   [∀ s, DecidableEq (G s)] [∀ s, Fintype (G s)]
 
+/-- The vector vanishes on all words beginning in factor `s`. -/
 def Away (s : S) (x : Hilbert (Word G)) : Prop :=
   ∀ w, w.fstIdx = some s → x w = 0
 
@@ -60,11 +61,11 @@ theorem inner_block_away (s : S) (A : Matrix (G s) (G s) ℂ)
   by_cases hw : w.fstIdx = some s
   · simp [hx _ hw]
   · rw [block_away_entry s A y hy w hw]
-    simp [RCLike.inner_apply,mul_assoc,mul_comm,mul_left_comm]
+    simp [RCLike.inner_apply,mul_assoc]
 
 theorem norm_color_away (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ)
     (x : Hilbert (Word G)) (hx : Away s x) (q : ℝ) (hq : 0 ≤ q)
-    (variance : colorMatrix (p s) (star f * f) 1 1 = (q : ℂ)^2) :
+    (variance : colorMatrix (p s) (star f * f) 1 1 = (q : ℂ) ^ 2) :
     ‖colorOperator p s f x‖ = q * ‖x‖ := by
   have h := inner_block_away s (colorMatrix (p s) (star f * f)) x x hx hx
   rw [variance,inner_self_eq_norm_sq_to_K] at h
@@ -84,11 +85,15 @@ end OffHead
 section Two
 variable {I : Type*} [Monoid I] [Fintype I] [DecidableEq I]
 
+/-- The constant two-factor family with index type `I` in each factor. -/
 abbrev Family (I : Type*) := fun _ : Bool => I
+/-- Reduced words in the two copies of `I`. -/
 abbrev BinaryWord (I : Type*) [Monoid I] := Word (Family I)
+/-- The same marginal measure in each of the two factors. -/
 abbrev repeatedMass (p : Mass I) := fun _ : Bool => p
 
-def alternatingColors (f : I → ℂ) (s : Bool) : ℕ → List (Color (Family I))
+/-- A length-`n` list of copies of `f` alternating between the factors starting at `s`. -/
+@[expose] def alternatingColors (f : I → ℂ) (s : Bool) : ℕ → List (Color (Family I))
   | 0 => []
   | n+1 => ⟨s,f⟩ :: alternatingColors f (!s) n
 
@@ -99,9 +104,11 @@ theorem alternating_reduced (p : Mass I) (f : I → ℂ)
   | zero => trivial
   | succ n ih =>
     refine ⟨hc,?_,ih (!s)⟩
-    cases n <;> cases s <;> simp [alternatingColors,colorLetters]
+    cases n <;> cases s <;> simp [alternatingColors]
 
-def alternatingVector (p : Mass I) (f : I → ℂ) (s : Bool) (n : ℕ) : Hilbert (BinaryWord I) :=
+/-- The alternating color word of length `n` applied to the vacuum. -/
+@[expose] def alternatingVector (p : Mass I) (f : I → ℂ) (s : Bool) (n : ℕ) :
+    Hilbert (BinaryWord I) :=
   colorWord (repeatedMass p) (alternatingColors f s n) vacuum
 
 @[simp] theorem alternatingVector_zero (p : Mass I) (f : I → ℂ) (s : Bool) :
@@ -125,7 +132,7 @@ theorem alternatingVector_away (p : Mass I) (f : I → ℂ) (hc : colorMatrix p 
   cases n <;> cases s <;> simp [colorLetters,alternatingColors] at hh
 
 theorem alternatingVector_norm (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (s : Bool) (n : ℕ) : ‖alternatingVector p f s n‖ = q^n := by
   induction n generalizing s with
   | zero => classical simp [vacuum,lp.norm_single]
@@ -134,17 +141,17 @@ theorem alternatingVector_norm (p : Mass I) (f : I → ℂ) (hc : colorMatrix p 
     simpa using alternatingVector_away p f hc (!s) n
 
 /-- The contribution starting in a fixed factor, including the empty word. -/
-def alternatingSum (p : Mass I) (f : I → ℂ) (s : Bool) : Hilbert (BinaryWord I) :=
+@[expose] def alternatingSum (p : Mass I) (f : I → ℂ) (s : Bool) : Hilbert (BinaryWord I) :=
   ∑' n, alternatingVector p f s n
 
 theorem alternating_summable (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (s : Bool) : Summable (alternatingVector p f s) := by
   apply Summable.of_norm
   simpa only [alternatingVector_norm p f hc q hq var] using summable_geometric_of_lt_one hq hq'
 
 theorem alternatingSum_eq (p : Mass I) (f : I → ℂ) (hc : colorMatrix p f 1 1 = 0)
-    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f*f) 1 1 = (q:ℂ)^2)
+    (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (var : colorMatrix p (star f * f) 1 1 = (q : ℂ) ^ 2)
     (s : Bool) :
     alternatingSum p f s = vacuum +
         colorOperator (repeatedMass p) s f (alternatingSum p f (!s)) := by

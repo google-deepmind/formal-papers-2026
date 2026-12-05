@@ -30,11 +30,14 @@ namespace RandomColorOpenPath
 open Finset
 open scoped ComplexConjugate
 
+/-- A probability distribution on the finite color space at each site. -/
 structure Law (S Ω : Type*) [Fintype Ω] where
+  /-- Probability mass assigned to each color at a site. -/
   p : S → Ω → ℝ
   nonneg : ∀ s ω, 0 ≤ p s ω
   total : ∀ s, ∑ ω, p s ω = 1
 
+/-- Product probability of a particular assignment of colors to sites. -/
 @[expose] def mass {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) (σ : S → Ω) : ℝ :=
   ∏ s, P.p s (σ s)
 
@@ -54,6 +57,7 @@ theorem mass_one {S Ω : Type*} [Fintype S] [Fintype Ω] (P : Law S Ω) :
   ∏ a, letter a (σ (q a))
 
 open Classical in
+/-- Expected product of letter values for the given assignment of positions to sites. -/
 def moment {A S Ω : Type*} [Fintype A] [Fintype S] [Fintype Ω]
     (P : Law S Ω) (letter : A → Ω → ℝ) (q : A → S) : ℝ :=
   ∑ σ:S→Ω, mass P σ*mono letter q σ

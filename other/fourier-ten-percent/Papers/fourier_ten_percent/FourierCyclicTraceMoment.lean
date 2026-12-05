@@ -29,20 +29,23 @@ public noncomputable section
 
 namespace FourierCyclicTraceMoment
 open Finset Matrix RandomColorOpenPath RandomJointOpenPath FourierObservedWords
-open scoped Classical Matrix
+open scoped Matrix
 
 variable {I Ω : Type*} [Fintype I]
 
 /-- Normalized trace of the actual finite matrix. -/
-def normalizedTrace (A : Matrix I I ℂ) : ℂ := A.trace / Fintype.card I
+@[expose] def normalizedTrace (A : Matrix I I ℂ) : ℂ := A.trace / Fintype.card I
 
-private def coeff (edge : ℕ → Matrix I I ℂ) (o k : ℕ) (v : Fin (k+1) → I) : ℂ :=
+/-- Product of transition coefficients along the path closed at its first site. -/
+def coeff (edge : ℕ → Matrix I I ℂ) (o k : ℕ) (v : Fin (k + 1) → I) : ℂ :=
   pathCoeff edge o k (v 0) (v 0) (fun a => v a.succ)
 
-private def letters (d : I → Ω → ℝ) (f : ℕ → I → Ω → ℝ) (o k : ℕ) :
+/-- The diagonal closing letter followed by the interior letters of the path. -/
+def letters (d : I → Ω → ℝ) (f : ℕ → I → Ω → ℝ) (o k : ℕ) :
     Fin (k+1) → I → Ω → ℝ :=
   Fin.cons d (fun a => f (o+a))
 
+open Classical in
 /-- The trace of an actual closed matrix word equals the singleton-cancelling site sum.
 A coordinate visited by multiple factors reads the same sample each time. -/
 theorem trace_closed_word (edge : ℕ → Matrix I I ℂ) (d : I → Ω → ℝ) (f : ℕ → I → Ω → ℝ)
@@ -66,12 +69,13 @@ theorem trace_closed_word (edge : ℕ → Matrix I I ℂ) (d : I → Ω → ℝ)
     Fin.prod_univ_succ,Complex.ofReal_mul]
   ring
 
+open Classical in
 /-- Every positive even moment of the normalized closed trace decays as n⁻²ʳ. -/
 theorem flat_closed_trace_moment [Nonempty I] [Fintype Ω]
     (P : Law I Ω) (edge : ℕ → Matrix I I ℂ) (d : I → Ω → ℝ) (f : ℕ → I → Ω → ℝ)
-    (hd : ∀ i, ∑ ω, P.p i ω*d i ω = 0) (hf : ∀ q i, ∑ ω, P.p i ω*f q i ω = 0)
+    (hd : ∀ i, ∑ ω, P.p i ω * d i ω = 0) (hf : ∀ q i, ∑ ω, P.p i ω * f q i ω = 0)
     (bd : ∀ i ω, |d i ω| ≤ 1) (bf : ∀ q i ω, |f q i ω| ≤ 1)
-    {C : ℝ} (hC : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C/Real.sqrt (Fintype.card I))
+    {C : ℝ} (hC : 0 ≤ C) (flat : ∀ q i j, ‖edge q i j‖ ≤ C / Real.sqrt (Fintype.card I))
     (o k r : ℕ) :
     (∑ σ : I → Ω, mass P σ * ‖normalizedTrace
        (diagonal (fun i => (d i (σ i) : ℂ)) * word edge f σ o k)‖^(2*r)) ≤
@@ -102,11 +106,12 @@ theorem flat_closed_trace_moment [Nonempty I] [Fintype Ω]
     ← sum_div]
   exact div_le_div_of_nonneg_right hraw (by positivity)
 
+open Classical in
 /-- The cyclic trace is the normalized trace of the sampled product in the physical basis.
 Only the equality of the observation bases at the two ends is needed. -/
 theorem observed_closed_trace {B : Type*} (U : B → Matrix I I ℂ) (basis : ℕ → B)
     (d : I → Ω → ℝ) (f : ℕ → I → Ω → ℝ) (σ : I → Ω) (o k : ℕ)
-    (hcycle : basis (o+k+1) = basis o) :
+    (hcycle : basis (o + k + 1) = basis o) :
     normalizedTrace ((U (basis o) * diagonal (fun i => (d i (σ i) : ℂ)) * (U (basis o))ᴴ) *
       sampledProduct U basis f σ o k) =
     normalizedTrace (diagonal (fun i => (d i (σ i) : ℂ)) * word (transitions U basis) f σ o k) := by

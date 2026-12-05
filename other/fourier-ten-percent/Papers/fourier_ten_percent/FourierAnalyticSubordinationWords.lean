@@ -27,8 +27,9 @@ namespace FourierAnalyticSubordination
 open scoped InnerProductSpace ComplexConjugate
 
 /-- Unit mass at an even or odd vertex of the word line. -/
-def evenVertex (i : ℤ) : Vertices := WithLp.toLp 2 (lp.single 2 i 1, 0)
-def oddVertex (i : ℤ) : Vertices := WithLp.toLp 2 (0, lp.single 2 i 1)
+@[expose] def evenVertex (i : ℤ) : Vertices := WithLp.toLp 2 (lp.single 2 i 1, 0)
+/-- The unit basis vector at odd vertex `i`. -/
+@[expose] def oddVertex (i : ℤ) : Vertices := WithLp.toLp 2 (0, lp.single 2 i 1)
 
 private lemma single_value (i j : ℤ) : lp.single (E := fun _ : ℤ => ℂ) 2 i 1 j =
     if j = i then 1 else 0 := by
@@ -44,6 +45,7 @@ theorem Matching.projection_even (m : Matching) (i : ℤ) :
     rw [Matching.adjoint_apply]
     change ↑(m.u j) * lp.single (E := fun _ : ℤ => ℂ) 2 i 1 j + ↑(m.v j) * 0 = _
     rw [single_value]; ring
+  apply WithLp.ofLp_injective
   apply Prod.ext <;> apply lp.ext <;> funext j
   · change ↑(m.u j) * (m.inclusion.toContinuousLinearMap.adjoint z j) =
       _ * lp.single (E := fun _ : ℤ => ℂ) 2 i 1 j + _ * 0
@@ -69,6 +71,7 @@ theorem Matching.projection_odd (m : Matching) (i : ℤ) :
     change ↑(m.u j) * 0 + ↑(m.v j) *
         lp.single (E := fun _ : ℤ => ℂ) 2 (m.k.symm i) 1 (m.k.symm j) = _
     rw [single_value]; simp
+  apply WithLp.ofLp_injective
   apply Prod.ext <;> apply lp.ext <;> funext j
   · change ↑(m.u j) * (m.inclusion.toContinuousLinearMap.adjoint z j) =
       _ * lp.single (E := fun _ : ℤ => ℂ) 2 i 1 j + _ * 0
@@ -84,22 +87,22 @@ theorem Matching.projection_odd (m : Matching) (i : ℤ) :
       simp [hj, hn]
 
 /-- The generator of the centered subspace of a two-point probability algebra. -/
-def centered (m : Matching) (s : ℝ) : Vertices →L[ℂ] Vertices :=
+@[expose] def centered (m : Matching) (s : ℝ) : Vertices →L[ℂ] Vertices :=
   m.projection - ((s : ℂ)^2) • ContinuousLinearMap.id ℂ Vertices
 
-private theorem centered_even (m : Matching) (i : ℤ) (s t : ℝ) (hu : m.u i=s) (hv : m.v i=t) :
+private theorem centered_even (m : Matching) (i : ℤ) (s t : ℝ) (hu : m.u i = s) (hv : m.v i = t) :
     centered m s (evenVertex i) = ((s : ℂ)*t) • oddVertex (m.k.symm i) := by
   change m.projection (evenVertex i) - (s : ℂ)^2 • evenVertex i = _
   rw [m.projection_even, hu, hv]; abel
 
-private theorem centered_odd (m : Matching) (i : ℤ) (s t : ℝ) (hu : m.u i=t) (hv : m.v i=s) :
+private theorem centered_odd (m : Matching) (i : ℤ) (s t : ℝ) (hu : m.u i = t) (hv : m.v i = s) :
     centered m s (oddVertex (m.k.symm i)) = ((s : ℂ)*t) • evenVertex i := by
   change m.projection (oddVertex (m.k.symm i)) - (s : ℂ)^2 • oddVertex (m.k.symm i) = _
   rw [m.projection_odd, hu, hv, mul_comm (t : ℂ)]; abel
 
 section Bernoulli
 
-variable (s t : ℝ) (h : s^2+t^2=1)
+variable (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1)
 
 private abbrev A := centered (leftMatching s t h) s
 private abbrev B := centered (rightMatching s t h) s
@@ -118,7 +121,7 @@ private theorem Bpos (n : ℕ) :
 private theorem Bneg (n : ℕ) :
     B s t h (evenVertex (-(n : ℤ))) = ((s : ℂ)*t) • oddVertex (-(n : ℤ)-1) := by
   have hn : -(n : ℤ) ≤ 0 := by omega
-  simpa [B, rightMatching, Equiv.addRight] using centered_even (rightMatching s t h)
+  simpa [B, rightMatching, Equiv.addRight, sub_eq_add_neg] using centered_even (rightMatching s t h)
     (-(n : ℤ)) s t (by simp [rightMatching, hn]) (by simp [rightMatching, hn])
 
 private theorem Aneg (n : ℕ) :
@@ -149,7 +152,7 @@ private theorem right_pairs (n : ℕ) :
     rw [show -(n:ℤ)-1=(-1) + -(n:ℤ) by ring]
 
 /-- Vacuum expectation at the empty word (the even vertex indexed by zero). -/
-def vacuumMean (T : Vertices →L[ℂ] Vertices) : ℂ := (T (evenVertex 0)).fst 0
+@[expose] def vacuumMean (T : Vertices →L[ℂ] Vertices) : ℂ := (T (evenVertex 0)).fst 0
 
 private theorem even_at_root (i : ℤ) (c : ℂ) :
     (c • evenVertex i).fst 0 = if (0 : ℤ) = i then c else 0 := by

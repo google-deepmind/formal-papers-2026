@@ -36,10 +36,10 @@ variable [DecidableEq D] [DecidableEq H]
 /-- A bound on the sum over sites of the conditional squared change under a
 fresh independent replacement at one site. The previous sample can be arbitrary. -/
 theorem compressed_replacement_cap (F : I → Matrix H D ℂ) (P : Law I Ω)
-    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x,(T i x).IsHermitian)
+    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x, (T i x).IsHermitian)
     {C ℓ β : ℝ} (hℓ : 0 ≤ ℓ) (cap : ∀ i x, ‖T i x‖ ≤ C)
     (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
-    (capture : ((β:ℂ) • (1:Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
+    (capture : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
     (σ : I → Ω) :
     (((((2*C)^2*ℓ*β : ℝ):ℂ) • (1:Matrix H H ℂ)) -
       ∑ i, ∑ x, (P.p i x:ℂ) •
@@ -67,10 +67,10 @@ theorem compressed_replacement_cap (F : I → Matrix H D ℂ) (P : Law I Ω)
 /-- The conditional bound for the signed update with the literal Bernoulli
 mask. Zeroing the matrices of ineligible sites permits arbitrary fixed histories. -/
 theorem masked_replacement_cap (F : I → Matrix H D ℂ) (P : Law I Ω)
-    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x,(T i x).IsHermitian)
-    {C ℓ β θ : ℝ} (hC : 0≤C) (hℓ : 0≤ℓ) (hθ : 0≤θ) (hθ' : θ≤1)
-    (cap : ∀ i x, ‖T i x‖ ≤ C) (leverage : ∀ i, ‖(F i)ᴴ*F i‖ ≤ ℓ)
-    (capture : ((β:ℂ) • (1:Matrix H H ℂ) - ∑ i, F i*(F i)ᴴ).PosSemidef)
+    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x, (T i x).IsHermitian)
+    {C ℓ β θ : ℝ} (hC : 0 ≤ C) (hℓ : 0 ≤ ℓ) (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
+    (cap : ∀ i x, ‖T i x‖ ≤ C) (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
+    (capture : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
     (σ : I → Option Ω) :
     (((((2*C)^2*ℓ*β : ℝ):ℂ) • (1:Matrix H H ℂ)) -
       ∑ i, ∑ x, ((maskedLaw P hθ hθ').p i x:ℂ) •
@@ -91,17 +91,17 @@ theorem masked_replacement_cap (F : I → Matrix H D ℂ) (P : Law I Ω)
 
 
 open FourierMatrixConcentrationExchange RandomColorCapture
-open scoped Classical
 
+open Classical in
 /-- The probability bound for the actual signed, independently masked sum,
 conditional on any fixed history satisfying the displayed frame bounds. -/
 theorem masked_norm_tail (F : I → Matrix H D ℂ) (P : Law I Ω)
-    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x,(T i x).IsHermitian)
-    (center : ∀ i,∑ x,(P.p i x:ℂ) • T i x=0)
-    {C ℓ β θ t : ℝ} (hC : 0≤C) (hℓ : 0≤ℓ) (hβ : 0≤β) (hθ : 0≤θ) (hθ' : θ≤1)
-    (cap : ∀ i x, ‖T i x‖ ≤ C) (leverage : ∀ i, ‖(F i)ᴴ*F i‖ ≤ ℓ)
-    (capture : ((β:ℂ) • (1:Matrix H H ℂ) - ∑ i, F i*(F i)ᴴ).PosSemidef)
-    (p : ℕ) (hp : 0<p) (ht : 0<t) :
+    (T : I → Ω → Matrix D D ℂ) (herm : ∀ i x, (T i x).IsHermitian)
+    (center : ∀ i, ∑ x, (P.p i x : ℂ) • T i x = 0)
+    {C ℓ β θ t : ℝ} (hC : 0 ≤ C) (hℓ : 0 ≤ ℓ) (hβ : 0 ≤ β) (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
+    (cap : ∀ i x, ‖T i x‖ ≤ C) (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
+    (capture : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
+    (p : ℕ) (hp : 0 < p) (ht : 0 < t) :
     (∑ σ ∈ univ.filter (fun σ => t ≤ ‖∑ i, update (F i) (T i) (σ i)‖),
       mass (maskedLaw P hθ hθ') σ) ≤
       (Fintype.card H:ℝ) * (2*p*((2*C)^2*ℓ*β))^p / t^(2*p) := by
@@ -113,13 +113,13 @@ theorem masked_norm_tail (F : I → Matrix H D ℂ) (P : Law I Ω)
     (masked_replacement_cap F P T herm hC hℓ hθ hθ' cap leverage capture) p hp ht
 
 /-- The product law of a common Bernoulli selector on the site set. -/
-def selectorLaw (I : Type*) {θ : ℝ} (hθ : 0≤θ) (hθ' : θ≤1) : Law I Bool where
+@[expose] def selectorLaw (I : Type*) {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ ≤ 1) : Law I Bool where
   p _ := captureP θ
   nonneg _ b := by cases b <;> simp [captureP,hθ,sub_nonneg.mpr hθ']
-  total _ := by simp [Fintype.sum_bool,captureP]
+  total _ := by simp [captureP]
 
 /-- Sum the positive capture matrices of selected sites. -/
-def selectedCapture (F : I → Matrix H D ℂ) (σ : I → Bool) : Matrix H H ℂ :=
+@[expose] def selectedCapture (F : I → Matrix H D ℂ) (σ : I → Bool) : Matrix H H ℂ :=
   ∑ i, if σ i then F i*(F i)ᴴ else 0
 
 private def captureCoefficient (D : Type*) [DecidableEq D] (θ : ℝ) (b : Bool) : Matrix D D ℂ :=
@@ -130,13 +130,14 @@ private theorem capture_form (F : Matrix H D ℂ) (θ : ℝ) (b : Bool) :
     F * captureCoefficient D θ b * Fᴴ = difference F θ b := by
   simp [captureCoefficient,difference,Matrix.mul_smul,Matrix.smul_mul]
 
+open Classical in
 /-- The probability that a Bernoulli selector captures more than its mean cap
 plus a deviation. There is no independence assumption between columns of one site. -/
 theorem capture_norm_tail (F : I → Matrix H D ℂ) {ℓ β θ t : ℝ}
-    (hℓ : 0≤ℓ) (hβ : 0≤β) (hθ : 0≤θ) (hθ' : θ≤1)
-    (leverage : ∀ i, ‖(F i)ᴴ*F i‖ ≤ ℓ)
-    (capture : ((β:ℂ) • (1:Matrix H H ℂ) - ∑ i, F i*(F i)ᴴ).PosSemidef)
-    (p : ℕ) (hp : 0<p) (ht : 0<t) :
+    (hℓ : 0 ≤ ℓ) (hβ : 0 ≤ β) (hθ : 0 ≤ θ) (hθ' : θ ≤ 1)
+    (leverage : ∀ i, ‖(F i)ᴴ * F i‖ ≤ ℓ)
+    (capture : ((β : ℂ) • (1 : Matrix H H ℂ) - ∑ i, F i * (F i)ᴴ).PosSemidef)
+    (p : ℕ) (hp : 0 < p) (ht : 0 < t) :
     (∑ σ ∈ univ.filter (fun σ => θ*β+t ≤ ‖selectedCapture F σ‖),
       mass (selectorLaw I hθ hθ') σ) ≤
       (Fintype.card H:ℝ) * (2*p*(4*ℓ*β))^p / t^(2*p) := by
@@ -151,7 +152,7 @@ theorem capture_norm_tail (F : I → Matrix H D ℂ) {ℓ β θ t : ℝ}
       nontriviality Matrix D D ℂ
       simp
     have coeff : |(if b then 1 else 0)-θ| ≤ 1 := by
-      cases b <;> simp only [Bool.false_eq_true,if_false,if_true] <;>
+      cases b <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;>
         apply abs_le.mpr <;> constructor <;> linarith
     rw [show T b = (((if b then 1 else 0)-θ:ℝ):ℂ) • (1:Matrix D D ℂ) by rfl,
       norm_smul,Complex.norm_real,Real.norm_eq_abs]
@@ -163,7 +164,6 @@ theorem capture_norm_tail (F : I → Matrix H D ℂ) {ℓ β θ t : ℝ}
     simpa only [squareSum,T,capture_form,mul_one,show (2:ℝ)^2=4 by norm_num] using bound
   have sampled := operatorNormTail P (fun i => difference (F i) θ)
     (fun i b => by
-      change (difference (F i) θ b).IsHermitian
       rw [←capture_form]
       change (F i * T b * (F i)ᴴ).IsHermitian
       unfold IsHermitian
@@ -185,7 +185,7 @@ theorem capture_norm_tail (F : I → Matrix H D ℂ) {ℓ β θ t : ℝ}
     simp only [selectedCapture,sampleSum,S,smul_sum,←sum_add_distrib]
     apply sum_congr rfl
     intro i _
-    cases e : σ i <;> simp only [difference,e,Bool.false_eq_true,if_false,if_true,
+    cases σ i <;> simp only [difference,Bool.false_eq_true,ite_false,ite_true,
       Complex.ofReal_sub,Complex.ofReal_zero,Complex.ofReal_one,←add_smul,
           sub_add_cancel,one_smul,zero_smul]
   rw [dec] at h

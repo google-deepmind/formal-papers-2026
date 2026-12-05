@@ -161,6 +161,7 @@ at the chosen site. Remaining sites have the literal `none` outcome. -/
     | some w => exact mul_nonneg lo (P.nonneg i w)
   total i := by simp [Fintype.sum_option,←mul_sum,P.total]
 
+/-- The compressed matrix update for a revealed color, with zero for a masked site. -/
 @[expose] def update (F : Matrix H D ℂ) (T : Ω → Matrix D D ℂ) : Option Ω → Matrix H H ℂ
   | none => 0
   | some ω => F*T ω*Fᴴ

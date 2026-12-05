@@ -85,6 +85,7 @@ theorem spectral_order_compress {A : Matrix I I ℂ} (h : A.IsHermitian)
   rw [← heq]
   exact (pos.mul_mul_conjTranspose_same U).conjTranspose_mul_mul_same E
 
+/-- The indicator of the closed spectral window centered at zero. -/
 def windowValue (a x : ℝ) : ℝ := if |x| ≤ a then 1 else 0
 
 theorem window_idempotent {A : Matrix I I ℂ} (h : A.IsHermitian) (a : ℝ) :
@@ -94,6 +95,7 @@ theorem window_idempotent {A : Matrix I I ℂ} (h : A.IsHermitian) (a : ℝ) :
   funext x
   by_cases hc : |x| ≤ a <;> simp [windowValue,hc]
 
+/-- The quadratic cutoff equal to one at the window boundary and zero at the spectral radius. -/
 @[expose] def cutoff (K a x : ℝ) := (K^2-x^2)/(K^2-a^2)
 
 theorem cutoff_nonneg {K a x : ℝ} (ha : 0 ≤ a) (haK : a < K) (hx : |x| ≤ K) :

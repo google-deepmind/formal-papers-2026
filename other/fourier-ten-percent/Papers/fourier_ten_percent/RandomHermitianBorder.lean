@@ -57,8 +57,10 @@ theorem Congruent.trans {A : Matrix I I ℂ} {B : Matrix J J ℂ} {C : Matrix K 
   · rw [Matrix.mul_assoc,← Matrix.mul_assoc V U P,vu,Matrix.one_mul,qp]
   · rw [g,h,conjTranspose_mul]; simp only [Matrix.mul_assoc]
 
+/-- The complex diagonal matrix with the given real entries. -/
 @[expose] def realDiag (d : I → ℝ) : Matrix I I ℂ := diagonal (fun i => (d i : ℂ))
 
+/-- The real part of the quadratic form associated to a complex matrix. -/
 @[expose] def qform (A : Matrix I I ℂ) (x : I → ℂ) := (star x ⬝ᵥ (A *ᵥ x)).re
 
 omit [DecidableEq I] [DecidableEq J] in
@@ -77,6 +79,7 @@ theorem qform_diagonal (d : I → ℝ) (x : I → ℂ) :
   rw [show conj (x i)*((d i:ℂ)*x i)=(d i:ℂ)*(x i*conj (x i)) by ring,
     Complex.mul_conj,← Complex.ofReal_mul,Complex.ofReal_re]
 
+/-- Indices at which a real diagonal entry is strictly positive. -/
 abbrev PosLabels (d : I → ℝ) := {i // 0 < d i}
 
 /-- The coordinate embedding of the positive part of a diagonal form. -/
@@ -145,6 +148,7 @@ theorem npos_congruent {A : Matrix I I ℂ} {B : Matrix J J ℂ}
     npos ha=npos hb :=
         diagonal_count_eq _ _ ((spectral_congruent ha).trans (h.trans (spectral_congruent hb).symm))
 
+/-- The block-diagonal direct sum of two matrices. -/
 @[expose] def direct (A : Matrix I I ℂ) (B : Matrix J J ℂ) : Matrix (I⊕J) (I⊕J) ℂ :=
   fromBlocks A 0 0 B
 
@@ -274,6 +278,7 @@ private theorem halved_hermitian {M : Matrix I I ℂ} (hm : M.IsHermitian) :
   unfold IsHermitian
   simp [conjTranspose_smul,hm.eq]
 
+/-- The doubled pivot with off-diagonal identity blocks and a zero lower diagonal block. -/
 def hyper (M : Matrix I I ℂ) : Matrix (I⊕I) (I⊕I) ℂ :=
   fromBlocks M 1 1 0
 
@@ -360,6 +365,7 @@ theorem resolvent_hermitian (W : Matrix I I ℂ) (G : Matrix I K ℂ) (hw : W.Is
     (borderResolvent W G).IsHermitian := by
   simpa [borderResolvent] using schur_left_hermitian W G (0:Matrix K K ℂ) hw isHermitian_zero
 
+/-- The bordered matrix in the exterior and window spectral coordinates. -/
 def spectralBorder (W : Matrix I I ℂ) (B : Matrix J J ℂ) (G : Matrix I K ℂ) (F : Matrix J K ℂ) :
     Matrix (I⊕(J⊕K)) (I⊕(J⊕K)) ℂ :=
   fromBlocks W (join (0:Matrix I J ℂ) G) (join (0:Matrix I J ℂ) G)ᴴ (fromBlocks B F Fᴴ 0)
@@ -446,6 +452,7 @@ theorem border_change (A : Matrix I I ℂ) (E : Matrix I K ℂ) (U : Matrix I J 
   · simp [fromBlocks_multiply,vu]
   · simp [border,fromBlocks_conjTranspose,fromBlocks_multiply,conjTranspose_mul,Matrix.mul_assoc]
 
+/-- Stack two matrices with the same column index set vertically. -/
 @[expose] def stack (U : Matrix I K ℂ) (V : Matrix J K ℂ) : Matrix (I⊕J) K ℂ := Sum.elim U V
 
 theorem coordinate_reassociation (A : Matrix I I ℂ) (C : Matrix I K ℂ) (M : Matrix K K ℂ) :
@@ -484,6 +491,7 @@ theorem shared_border {Widx Vidx : Type*} [Fintype Widx] [Fintype Vidx]
   rw [split,inclusion] at mid
   exact (coordinate_reassociation A C M).symm.trans (mid.trans (spectral_reassociation W B G F))
 
+/-- The number of strictly negative eigenvalues, counted with multiplicity. -/
 def nneg {A : Matrix I I ℂ} (ha : A.IsHermitian) := Fintype.card {i // ha.eigenvalues i<0}
 
 theorem inertia_exhausts {A : Matrix I I ℂ} [Invertible A] (ha : A.IsHermitian) :

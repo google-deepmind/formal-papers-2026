@@ -55,7 +55,7 @@ private theorem reduced_iff (l : List (Letter G)) : Reduced l ↔
     cases l with
     | nil => simp
     | cons b l =>
-      simp only [List.map_cons, List.cons.injEq, not_and, forall_eq', List.isChain_cons_cons,
+      simp only [List.map_cons, List.isChain_cons_cons,
         List.mem_cons, forall_eq_or_imp]
       aesop
 

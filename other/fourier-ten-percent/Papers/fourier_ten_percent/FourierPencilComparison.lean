@@ -27,11 +27,14 @@ namespace FourierPencilComparison
 open FourierCenteredWords
 
 variable {S J : Type*}
+/-- A finite expansion in real coefficients and words of labels. -/
 abbrev Terms (S J : Type*) := List (Term S J)
 
+/-- Multiply two word expansions by concatenating words and multiplying coefficients. -/
 def product (p q : Terms S J) : Terms S J :=
   p.flatMap fun u => q.map fun v => (u.1*v.1,u.2++v.2)
 
+/-- The natural power of a word expansion, with the empty word as its unit. -/
 def raise (p : Terms S J) : ℕ → Terms S J
   | 0 => [(1,[])]
   | n+1 => product p (raise p n)
@@ -77,9 +80,11 @@ theorem raise_degree (p : Terms S J) (n : ℕ) (affine : ∀ u ∈ p, u.2.length
 
 variable {A : Type*} [Ring A] [Algebra ℝ A]
 
+/-- Evaluate a word as the ordered product of its labeled factors. -/
 @[expose] def word (P : Label S J → A) (w : List (Label S J)) : A :=
   (w.map P).prod
 
+/-- Sum the evaluations of the words with their real coefficients. -/
 @[expose] def eval (P : Label S J → A) (p : Terms S J) : A :=
   evaluate (word P) p
 

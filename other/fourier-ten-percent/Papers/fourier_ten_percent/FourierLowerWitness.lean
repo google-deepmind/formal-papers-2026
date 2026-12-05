@@ -42,14 +42,14 @@ theorem quadratic (A B : H →L[ℂ] H) (ha : star A = A) (c : ℝ) (x : H) :
     simpa only [hA] using A.adjoint_inner_right (B x) (A (B x))
   rw [_root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp,
     star_eq_adjoint, adjoint_inner_right]
-  rw [ContinuousLinearMap.sub_apply, ContinuousLinearMap.smul_apply,
-      ContinuousLinearMap.one_apply, inner_sub_right, inner_smul_right, pow_two,
+  rw [_root_.sub_apply, _root_.smul_apply,
+      _root_.one_apply_eq_self, inner_sub_right, inner_smul_right, pow_two,
     _root_.mul_apply_eq_comp, aa]
   simp [inner_self_eq_norm_sq_to_K, Complex.sub_re, Complex.mul_re, pow_two]
 
 end Quadratic
 
-theorem matchingProjection_star (s t : ℝ) (h : s^2+t^2=1) (b : Bool) :
+theorem matchingProjection_star (s t : ℝ) (h : s ^ 2 + t ^ 2 = 1) (b : Bool) :
     star (matchingProjection s t h b) = matchingProjection s t h b := by
   cases b <;> simp [matchingProjection, Matching.projection, star_eq_adjoint, adjoint_comp]
 
@@ -59,7 +59,7 @@ theorem vacuum_inner (A : Vertices →L[ℂ] Vertices) :
 
 /-- A strictly positive limiting trace detects the event that the principal
 norm exceeds any nonnegative candidate below 3/5. -/
-theorem positive_witness {b : ℝ} (hb : 0≤b) (htop : b<3/5) :
+theorem positive_witness {b : ℝ} (hb : 0 ≤ b) (htop : b < 3 / 5) :
     ∃ p : Terms, 0 < (vacuumMean (evaluate tenthProjection (edgeTest p (1+b)))).re := by
   obtain ⟨p,hp⟩ := tenth_rayleigh (c := 1+b) (by linarith) (by linarith)
   refine ⟨fromSupport p,?_⟩
@@ -74,7 +74,8 @@ theorem positive_witness {b : ℝ} (hb : 0≤b) (htop : b<3/5) :
 
 variable {I : Type*} [Fintype I] [DecidableEq I]
 
-def finiteProjection (F : Matrix I I ℂ) (s : Finset I) : Bool → Matrix I I ℂ
+/-- The coordinate projection for `false` and its conjugate by `F` for `true`. -/
+@[expose] def finiteProjection (F : Matrix I I ℂ) (s : Finset I) : Bool → Matrix I I ℂ
   | false => coordP s
   | true => Fᴴ * coordP s * F
 
@@ -85,7 +86,7 @@ theorem finiteProjection_star (F : Matrix I I ℂ) (s : Finset I) (b : Bool) :
     by_cases e : i=j <;> simp [coordP_apply, Matrix.conjTranspose_apply, e, Ne.symm]
   cases b
   · exact h
-  · show (Fᴴ*coordP s*F)ᴴ = Fᴴ*coordP s*F
+  · change (Fᴴ*coordP s*F)ᴴ = Fᴴ*coordP s*F
     rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,h.eq,
       Matrix.mul_assoc]
 
@@ -96,12 +97,12 @@ private theorem inner_coord (T : Matrix I I ℂ) (i : I) :
   change ⟪WithLp.toLp 2 (Pi.single i 1),
     (Matrix.toEuclideanLin T) (WithLp.toLp 2 (Pi.single i 1))⟫_ℂ = _
   rw [Matrix.toLpLin_apply, WithLp.ofLp_toLp,Matrix.mulVec_single_one]
-  simp [PiLp.inner_apply, RCLike.inner_apply, Pi.single_apply]
+  simp [PiLp.inner_apply, RCLike.inner_apply]
 
 /-- If the finite principal norm is at most b, the same signed quadratic
 polynomial is nonpositive at every vector and has nonpositive normalized trace. -/
 theorem trace_nonpos_of_principal_le [Nonempty I] (F : Matrix I I ℂ)
-    (hF : F ∈ unitary (Matrix I I ℂ)) (s : Finset I) {b : ℝ} (hb : 0≤b)
+    (hF : F ∈ unitary (Matrix I I ℂ)) (s : Finset I) {b : ℝ} (hb : 0 ≤ b)
     (small : principalNorm F s ≤ b) (p : Terms) :
     (normalizedTrace (evaluate (finiteProjection F s) (edgeTest p (1+b)))).re ≤ 0 := by
   let P := finiteProjection F s

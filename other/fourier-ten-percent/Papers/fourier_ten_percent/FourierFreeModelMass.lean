@@ -37,11 +37,12 @@ open scoped ComplexConjugate
 
 variable {I : Type*} [Fintype I] [DecidableEq I] [One I]
 
-def Mass (I : Type*) [Fintype I] := {p : I → ℝ // (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}
+/-- Probability weights on a finite set, with nonnegative entries and total mass one. -/
+abbrev Mass (I : Type*) [Fintype I] := {p : I → ℝ // (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}
 
-instance : TopologicalSpace (Mass I) := inferInstanceAs (TopologicalSpace (Subtype _))
 
-def amplitude (p : Mass I) (i : I) : ℂ := Real.sqrt (p.val i)
+/-- The nonnegative square root of a color weight, embedded into the complex numbers. -/
+@[expose] def amplitude (p : Mass I) (i : I) : ℂ := Real.sqrt (p.val i)
 
 omit [DecidableEq I] [One I] in
 @[simp] theorem amplitude_sq (p : Mass I) (i : I) : amplitude p i ^ 2 = (p.val i : ℂ) := by
@@ -61,7 +62,7 @@ private theorem augmented_sq (p : Mass I) :
     ∑ i, augmented p i ^ 2 = 2 * (1 + amplitude p 1) := by
   have scalar (i : I) : augmented p i ^ 2 = (if i = 1 then 1 + 2 * amplitude p i else 0) +
       (p.val i : ℂ) := by
-    rw [← amplitude_sq]
+    rw [← amplitude_sq p i]
     unfold augmented
     split_ifs <;> ring
   simp_rw [scalar]
@@ -100,8 +101,8 @@ theorem colorRotation_sq (p : Mass I) : colorRotation p * colorRotation p = 1 :=
 
 theorem colorRotation_col (p : Mass I) (i : I) : colorRotation p i 1 = - amplitude p i := by
   simp only [colorRotation, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
-    Matrix.one_apply, vecMulVec_apply, augmented, ite_eq_left rfl]
-  field_simp [denominator_ne p]
+    Matrix.one_apply, vecMulVec_apply, augmented]
+  by_cases hi : i = 1 <;> simp [hi] <;> field_simp [denominator_ne p]; ring
 
 theorem colorRotation_symm (p : Mass I) (i j : I) : colorRotation p i j = colorRotation p j i := by
   simp [colorRotation, Matrix.one_apply, vecMulVec, eq_comm, mul_comm]
@@ -113,7 +114,7 @@ theorem colorRotation_star (p : Mass I) : (colorRotation p)ᴴ = colorRotation p
     simp [colorRotation, Matrix.one_apply, vecMulVec, augmented, amplitude, hi, hj, hij]
 
 /-- Matrix representing an arbitrary scalar observable of a single color. -/
-def colorMatrix (p : Mass I) (f : I → ℂ) : Matrix I I ℂ :=
+@[expose] def colorMatrix (p : Mass I) (f : I → ℂ) : Matrix I I ℂ :=
   colorRotation p * diagonal f * colorRotation p
 
 theorem colorMatrix_one (p : Mass I) : colorMatrix p 1 = 1 := by
@@ -121,7 +122,7 @@ theorem colorMatrix_one (p : Mass I) : colorMatrix p 1 = 1 := by
   rw [Matrix.diagonal_one, mul_one, colorRotation_sq]
 
 theorem colorMatrix_mul (p : Mass I) (f g : I → ℂ) :
-    colorMatrix p (f*g) = colorMatrix p f * colorMatrix p g := by
+    colorMatrix p (f * g) = colorMatrix p f * colorMatrix p g := by
   unfold colorMatrix
   change colorRotation p * diagonal (fun i => f i * g i) * colorRotation p = _
   rw [← diagonal_mul_diagonal f g]
@@ -172,7 +173,7 @@ variable {S : Type*} {G : S → Type*} [DecidableEq S] [∀ s, Monoid (G s)]
 
 /-- A finite marginal law now acts on a common Hilbert space for every mass
 parameter. Strictly positive masses will give cyclicity of the vacuum. -/
-def colorOperator (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ) : Operator (Word G) :=
+@[expose] def colorOperator (p : ∀ s, Mass (G s)) (s : S) (f : G s → ℂ) : Operator (Word G) :=
   block (splitWord s) (colorMatrix (p s) f)
 
 theorem colorOperator_one (p : ∀ s, Mass (G s)) (s : S) : colorOperator p s 1 = 1 := by
@@ -187,7 +188,7 @@ theorem continuous_colorOperator (s : S) (f : G s → ℂ) :
   continuous_block _ _ fun i j => (continuous_colorMatrix f i j).comp (continuous_apply s)
 
 /-- A finite word in functions of colors, evaluated on the reduced-word Hilbert space. -/
-def colorWord (p : ∀ s, Mass (G s)) (w : List (Σ s, G s → ℂ)) : Operator (Word G) :=
+@[expose] def colorWord (p : ∀ s, Mass (G s)) (w : List (Σ s, G s → ℂ)) : Operator (Word G) :=
   (w.map fun a => colorOperator p a.1 a.2).prod
 
 theorem continuous_colorWord (w : List (Σ s, G s → ℂ)) :
@@ -201,7 +202,10 @@ words as the marginal weights vary on their product of simplices. -/
 theorem continuous_colorPolynomial_norm {K : Type*} (terms : Finset K) (c : K → ℂ)
     (w : K → List (Σ s, G s → ℂ)) :
     Continuous fun (p : ∀ s, Mass (G s)) => ‖∑ k ∈ terms, c k • colorWord p (w k)‖ := by
-  exact (continuous_finsetSum _ fun k _ => continuous_const.smul (continuous_colorWord (w k))).norm
+  apply Continuous.norm
+  apply continuous_finsetSum
+  intro k _
+  exact (continuous_colorWord (w k)).const_smul (c k)
 
 end Operators
 
