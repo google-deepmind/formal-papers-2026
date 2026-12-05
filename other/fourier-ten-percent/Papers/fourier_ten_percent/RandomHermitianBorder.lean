@@ -57,17 +57,17 @@ theorem Congruent.trans {A : Matrix I I ℂ} {B : Matrix J J ℂ} {C : Matrix K 
   · rw [Matrix.mul_assoc,← Matrix.mul_assoc V U P,vu,Matrix.one_mul,qp]
   · rw [g,h,conjTranspose_mul]; simp only [Matrix.mul_assoc]
 
-def realDiag (d : I→ℝ) : Matrix I I ℂ := diagonal (fun i => (d i:ℂ))
+def realDiag (d : I → ℝ) : Matrix I I ℂ := diagonal (fun i => (d i : ℂ))
 
-def qform (A : Matrix I I ℂ) (x : I→ℂ) := (star x ⬝ᵥ (A *ᵥ x)).re
+def qform (A : Matrix I I ℂ) (x : I → ℂ) := (star x ⬝ᵥ (A *ᵥ x)).re
 
 omit [DecidableEq I] [DecidableEq J] in
-theorem qform_pullback (U : Matrix I J ℂ) (A : Matrix I I ℂ) (x : J→ℂ) :
+theorem qform_pullback (U : Matrix I J ℂ) (A : Matrix I I ℂ) (x : J → ℂ) :
     qform (Uᴴ*A*U) x=qform A (U *ᵥ x) := by
   unfold qform
   rw [←mulVec_mulVec,←mulVec_mulVec,dotProduct_mulVec,vecMul_conjTranspose,star_star]
 
-theorem qform_diagonal (d : I→ℝ) (x : I→ℂ) :
+theorem qform_diagonal (d : I → ℝ) (x : I → ℂ) :
     qform (realDiag d) x=∑ i,d i*Complex.normSq (x i) := by
   unfold realDiag qform
   simp only [dotProduct, Complex.re_sum,mulVec_diagonal]
@@ -77,15 +77,15 @@ theorem qform_diagonal (d : I→ℝ) (x : I→ℂ) :
   rw [show conj (x i)*((d i:ℂ)*x i)=(d i:ℂ)*(x i*conj (x i)) by ring,
     Complex.mul_conj,← Complex.ofReal_mul,Complex.ofReal_re]
 
-abbrev PosLabels (d : I→ℝ) := {i // 0<d i}
+abbrev PosLabels (d : I → ℝ) := {i // 0 < d i}
 
 /-- The coordinate embedding of the positive part of a diagonal form. -/
-def embedPos (d : I→ℝ) : (PosLabels d→ℂ) →ₗ[ℂ] (I→ℂ) where
+def embedPos (d : I → ℝ) : (PosLabels d → ℂ) →ₗ[ℂ] (I → ℂ) where
   toFun v i := if h : 0<d i then v ⟨i,h⟩ else 0
   map_add' v w := by ext i; by_cases h : 0<d i <;> simp [h]
   map_smul' c v := by ext i; by_cases h : 0<d i <;> simp [h]
 
-private theorem positive_support (d : I→ℝ) (v : PosLabels d→ℂ) (nonzero : v≠0) :
+private theorem positive_support (d : I → ℝ) (v : PosLabels d → ℂ) (nonzero : v ≠ 0) :
     0<qform (realDiag d) (embedPos d v) := by
   rw [qform_diagonal]
   apply sum_pos'
@@ -100,8 +100,8 @@ private theorem positive_support (d : I→ℝ) (v : PosLabels d→ℂ) (nonzero 
 
 /-- A quadratic pullback cannot increase the number of strictly positive
 diagonal entries, even for a rectangular or singular coordinate map. -/
-theorem diagonal_count_le (d : I→ℝ) (e : J→ℝ) (U : Matrix I J ℂ)
-    (eq : realDiag e=Uᴴ*realDiag d*U) :
+theorem diagonal_count_le (d : I → ℝ) (e : J → ℝ) (U : Matrix I J ℂ)
+    (eq : realDiag e = Uᴴ * realDiag d * U) :
     Fintype.card (PosLabels e)≤Fintype.card (PosLabels d) := by
   let L := (LinearMap.funLeft ℂ ℂ (fun i : PosLabels d => i.1)).comp (U.mulVecLin.comp (embedPos e))
   have inj : Function.Injective L := by
@@ -120,7 +120,7 @@ theorem diagonal_count_le (d : I→ℝ) (e : J→ℝ) (U : Matrix I J ℂ)
     · exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hi) (Complex.normSq_nonneg _)
   simpa only [Module.finrank_pi] using LinearMap.finrank_le_finrank_of_injective inj
 
-theorem diagonal_count_eq (d : I→ℝ) (e : J→ℝ) (h : Congruent (realDiag d) (realDiag e)) :
+theorem diagonal_count_eq (d : I → ℝ) (e : J → ℝ) (h : Congruent (realDiag d) (realDiag e)) :
     Fintype.card (PosLabels d)=Fintype.card (PosLabels e) := by
   have g := h.symm
   obtain ⟨U,_,_,_,hu⟩ := h
@@ -162,7 +162,7 @@ theorem Congruent.direct {I' J' : Type*} [Fintype I'] [Fintype J'] [DecidableEq 
   · simp [fromBlocks_multiply,vu,qp]
   · simp [fromBlocks_multiply,fromBlocks_conjTranspose,RandomHermitianBorder.direct,eq,eq']
 
-theorem npos_of_diagonal {A : Matrix I I ℂ} (ha : A.IsHermitian) (d : J→ℝ)
+theorem npos_of_diagonal {A : Matrix I I ℂ} (ha : A.IsHermitian) (d : J → ℝ)
     (h : Congruent (realDiag d) A) : npos ha=Fintype.card (PosLabels d) :=
   diagonal_count_eq _ _ ((spectral_congruent ha).trans h.symm)
 
@@ -310,11 +310,11 @@ theorem npos_hyper (M : Matrix I I ℂ) (hm : M.IsHermitian) :
     simp [PosLabels]
   have hn : npos (isHermitian_one.neg : (-1:Matrix I I ℂ).IsHermitian)=0 := by
     rw [npos_of_diagonal _ (fun _:I=>(-1:ℝ)) (minus ▸ Congruent.refl _)]
-    letI : IsEmpty (PosLabels (fun _:I=>(-1:ℝ))) := ⟨fun i => by have hit := i.2; norm_num at hit⟩
+    let : IsEmpty (PosLabels (fun _:I=>(-1:ℝ))) := ⟨fun i => by have hit := i.2; norm_num at hit⟩
     exact Fintype.card_of_isEmpty
   rw [←npos_congruent (direct_hermitian isHermitian_one isHermitian_one.neg) _
       (hyper_congruent M hm),
-    npos_direct,hp,hn,Nat.add_zero]
+    npos_direct isHermitian_one isHermitian_one.neg, hp, hn, Nat.add_zero]
 
 private def hyperInverse (M : Matrix I I ℂ) : Matrix (I⊕I) (I⊕I) ℂ :=
   fromBlocks 0 1 1 (-M)
@@ -336,7 +336,7 @@ theorem coordinate_hermitian (A : Matrix I I ℂ) (C : Matrix I J ℂ) (M : Matr
 theorem coordinate_inertia (A : Matrix I I ℂ) (C : Matrix I J ℂ) (M : Matrix J J ℂ)
     (ha : A.IsHermitian) (hm : M.IsHermitian) :
     npos (coordinate_hermitian A C M ha hm)=npos ha+Fintype.card J := by
-  letI : Invertible (hyper M) := invertibleOfLeftInverse _ _ (hyper_inverse_mul M)
+  let : Invertible (hyper M) := invertibleOfLeftInverse _ _ (hyper_inverse_mul M)
   have inv : (hyper M)⁻¹=hyperInverse M := Matrix.inv_eq_left_inv (hyper_inverse_mul M)
   have van : join C (0:Matrix I J ℂ)*(hyper M)⁻¹*(join C (0:Matrix I J ℂ))ᴴ=0 := by
     rw [inv]; simp [hyperInverse,join_mul_blocks,join_mul_adjoint_join]
@@ -344,8 +344,11 @@ theorem coordinate_inertia (A : Matrix I I ℂ) (C : Matrix I J ℂ) (M : Matrix
     rw [van,sub_zero]
   have congr := schur_right A (join C (0:Matrix I J ℂ)) (hyper M) (hyper_hermitian hm)
   rw [remove] at congr
-  rw [←npos_congruent (direct_hermitian ha (hyper_hermitian hm)) _ congr,
-      npos_direct,npos_hyper M hm]
+  calc
+    _ = npos (direct_hermitian ha (hyper_hermitian hm)) :=
+      (npos_congruent _ (coordinate_hermitian A C M ha hm) congr).symm
+    _ = npos ha + npos (hyper_hermitian hm) := npos_direct ha (hyper_hermitian hm)
+    _ = _ := by rw [npos_hyper M hm]
 
 /-- The actual compressed inverse of the negative lower-space block. -/
 def borderResolvent (W : Matrix I I ℂ) (G : Matrix I K ℂ) : Matrix K K ℂ :=
@@ -383,7 +386,11 @@ theorem spectral_inertia (W : Matrix I I ℂ) (B : Matrix J J ℂ) (G : Matrix I
   rw [middle] at first
   have hr := resolvent_hermitian W G hw
   have hmid := hb.fromBlocks (rfl : Fᴴ=Fᴴ) hr
-  rw [←npos_congruent (direct_hermitian hw hmid) _ first,npos_direct,npos_schur_right B F _ hb hr]
+  calc
+    _ = npos (direct_hermitian hw hmid) :=
+      (npos_congruent _ (spectral_hermitian W B G F hw hb) first).symm
+    _ = npos hw + npos hmid := npos_direct hw hmid
+    _ = _ := congrArg (npos hw + ·) (npos_schur_right B F _ hb hr)
 
 /-- The exact signed deletion balance. The two coordinate presentations are
 related by an invertible change of basis. The inverse on W and the compression
@@ -401,24 +408,25 @@ theorem bordered_inertia {Widx Vidx : Type*} [Fintype Widx] [Fintype Vidx]
   rw [←coordinate_inertia A C M ha hm,←spectral_inertia W B G F hw hb]
   exact npos_congruent _ _ same
 
-private def perm (e : I≃J) : Matrix I J ℂ := fun i j => if e i=j then 1 else 0
+private def perm (e : I ≃ J) : Matrix I J ℂ := fun i j => if e i = j then 1 else 0
 
 omit [Fintype I] [DecidableEq I] in
-private theorem perm_mul {L : Type*} (e : I≃J) (A : Matrix J L ℂ) :
+private theorem perm_mul {L : Type*} (e : I ≃ J) (A : Matrix J L ℂ) :
     perm e*A=A.submatrix e id := by
   ext i j; simp [perm,Matrix.mul_apply,ite_mul]
 
-omit [Fintype J] in
-private theorem mul_perm {L : Type*} (e : I≃J) (A : Matrix L I ℂ) :
+omit [Fintype J] [DecidableEq I] in
+private theorem mul_perm {L : Type*} (e : I ≃ J) (A : Matrix L I ℂ) :
     A*perm e=A.submatrix id e.symm := by
+  classical
   ext i j; simp [perm,Matrix.mul_apply,mul_ite,← e.eq_symm_apply]
 
 omit [Fintype I] [Fintype J] in
-private theorem star_perm (e : I≃J) : (perm e)ᴴ=perm e.symm := by
+private theorem star_perm (e : I ≃ J) : (perm e)ᴴ=perm e.symm := by
   ext i j
   simp [perm,conjTranspose_apply,← e.eq_symm_apply,eq_comm]
 
-theorem congruent_reindex (A : Matrix I I ℂ) (e : I≃J) :
+theorem congruent_reindex (A : Matrix I I ℂ) (e : I ≃ J) :
     Congruent A (A.submatrix e.symm e.symm) := by
   refine ⟨perm e,perm e.symm,?_,?_,?_⟩
   · rw [perm_mul]; ext i j; simp [perm,Matrix.one_apply]
@@ -430,7 +438,7 @@ def border (A : Matrix I I ℂ) (E : Matrix I K ℂ) : Matrix (I⊕K) (I⊕K) �
   fromBlocks A E Eᴴ 0
 
 theorem border_change (A : Matrix I I ℂ) (E : Matrix I K ℂ) (U : Matrix I J ℂ) (V : Matrix J I ℂ)
-    (uv : U*V=1) (vu : V*U=1) :
+    (uv : U * V = 1) (vu : V * U = 1) :
     Congruent (border A E) (border (Uᴴ*A*U) (Uᴴ*E)) := by
   refine ⟨fromBlocks U 0 0 (1:Matrix K K ℂ),fromBlocks V 0 0 (1:Matrix K K ℂ),?_,?_,?_⟩
   · simp [fromBlocks_multiply,uv]
@@ -445,9 +453,10 @@ theorem coordinate_reassociation (A : Matrix I I ℂ) (C : Matrix I K ℂ) (M : 
   apply (congruent_reindex _ (Equiv.sumAssoc I K K)).trans
   convert Congruent.refl (coordinateBorder A C M) using 1
   ext i j
-  rcases i with i|(i|i) <;> rcases j with j|(j|j) <;>
-    simp [coordinateBorder,border,join,stack,hyper,Matrix.conjTranspose_apply,
-        Matrix.one_apply,eq_comm]
+  rcases i with i | (i | i) <;> rcases j with j | (j | j) <;> first
+    | rfl
+    | change (1 : Matrix K K ℂ)ᴴ i j = (1 : Matrix K K ℂ) i j
+      rw [conjTranspose_one]
 
 theorem spectral_reassociation (W : Matrix I I ℂ) (B : Matrix J J ℂ) (G : Matrix I K ℂ)
     (F : Matrix J K ℂ) :
@@ -455,8 +464,9 @@ theorem spectral_reassociation (W : Matrix I I ℂ) (B : Matrix J J ℂ) (G : Ma
   apply (congruent_reindex _ (Equiv.sumAssoc I J K)).trans
   convert Congruent.refl (spectralBorder W B G F) using 1
   ext i j
-  rcases i with i|(i|i) <;> rcases j with j|(j|j) <;>
-    simp [spectralBorder,border,join,stack,direct,Matrix.conjTranspose_apply]
+  rcases i with i | (i | i) <;> rcases j with j | (j | j) <;> first
+    | rfl
+    | exact (map_zero (starRingEnd ℂ)).symm
 
 /-- The shared border follows directly from a unitary spectral basis of the
 original matrix, transporting the coordinate inclusion together with it. -/
@@ -464,9 +474,9 @@ theorem shared_border {Widx Vidx : Type*} [Fintype Widx] [Fintype Vidx]
     [DecidableEq Widx] [DecidableEq Vidx]
     (A : Matrix I I ℂ) (C : Matrix I K ℂ) (M : Matrix K K ℂ)
     (W : Matrix Widx Widx ℂ) (B : Matrix Vidx Vidx ℂ) (G : Matrix Widx K ℂ) (F : Matrix Vidx K ℂ)
-    (U : Matrix (I⊕K) (Widx⊕Vidx) ℂ) (uu : U*Uᴴ=1) (uu' : Uᴴ*U=1)
-    (split : Uᴴ*(fromBlocks A C Cᴴ M)*U=direct W B)
-    (inclusion : Uᴴ*stack (0:Matrix I K ℂ) (1:Matrix K K ℂ)=stack G F) :
+    (U : Matrix (I ⊕ K) (Widx ⊕ Vidx) ℂ) (uu : U * Uᴴ = 1) (uu' : Uᴴ * U = 1)
+    (split : Uᴴ * fromBlocks A C Cᴴ M * U = direct W B)
+    (inclusion : Uᴴ * stack (0 : Matrix I K ℂ) (1 : Matrix K K ℂ) = stack G F) :
     Congruent (coordinateBorder A C M) (spectralBorder W B G F) := by
   have mid := border_change (fromBlocks A C Cᴴ M)
       (stack (0:Matrix I K ℂ) (1:Matrix K K ℂ)) U Uᴴ uu uu'
@@ -497,9 +507,9 @@ theorem signed_coordinate_deletion {Widx Vidx : Type*} [Fintype Widx] [Fintype V
     (W : Matrix Widx Widx ℂ) (B : Matrix Vidx Vidx ℂ) (G : Matrix Widx K ℂ) (F : Matrix Vidx K ℂ)
     [Invertible W] [Invertible (borderResolvent W G)] (ha : A.IsHermitian) (hm : M.IsHermitian)
     (hw : W.IsHermitian) (hb : B.IsHermitian)
-    (U : Matrix (I⊕K) (Widx⊕Vidx) ℂ) (uu : U*Uᴴ=1) (uu' : Uᴴ*U=1)
-    (split : Uᴴ*(fromBlocks A C Cᴴ M)*U=direct W B)
-    (inclusion : Uᴴ*stack (0:Matrix I K ℂ) (1:Matrix K K ℂ)=stack G F) :
+    (U : Matrix (I ⊕ K) (Widx ⊕ Vidx) ℂ) (uu : U * Uᴴ = 1) (uu' : Uᴴ * U = 1)
+    (split : Uᴴ * fromBlocks A C Cᴴ M * U = direct W B)
+    (inclusion : Uᴴ * stack (0 : Matrix I K ℂ) (1 : Matrix K K ℂ) = stack G F) :
     (npos ha:ℤ)=(npos hw:ℤ)+npos
         (schur_right_hermitian B F (borderResolvent W G) hb (resolvent_hermitian W G hw))-
       nneg (resolvent_hermitian W G hw) := by

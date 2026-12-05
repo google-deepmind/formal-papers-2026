@@ -60,14 +60,14 @@ theorem raise_mass (p : Terms S J) (n : ℕ) : mass (raise p n)=(mass p)^n := by
   | succ n ih => rw [raise,product_mass,ih,pow_succ']
 
 theorem product_degree (p q : Terms S J) (d e : ℕ)
-    (hd : ∀ u∈p, u.2.length≤d) (he : ∀ u∈q, u.2.length≤e) :
+    (hd : ∀ u ∈ p, u.2.length ≤ d) (he : ∀ u ∈ q, u.2.length ≤ e) :
     ∀ u∈product p q, u.2.length≤d+e := by
   intro u hu
   obtain ⟨a,ha,hu⟩ := List.mem_flatMap.1 hu
   obtain ⟨b,hb,rfl⟩ := List.mem_map.1 hu
   exact List.length_append.trans_le (Nat.add_le_add (hd a ha) (he b hb))
 
-theorem raise_degree (p : Terms S J) (n : ℕ) (affine : ∀ u∈p, u.2.length≤1) :
+theorem raise_degree (p : Terms S J) (n : ℕ) (affine : ∀ u ∈ p, u.2.length ≤ 1) :
     ∀ u∈raise p n, u.2.length≤n := by
   induction n with
   | zero => simp [raise]
@@ -120,14 +120,14 @@ variable [DecidableEq S] [DecidableEq J]
 
 /-- A simultaneous centered-word comparison extends to any finite polynomial
 test with the absolute coefficient sum and the degree as its only costs. -/
-theorem polynomial_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0:ℝ) 1)
+theorem polynomial_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0 : ℝ) 1)
     (P : Label S J → A) (Q : Label S J → B)
-    (hP : ∀ i j, i.1=j.1 → P i * P j = (if i=j then 1 else 0 : ℝ) • P i)
-    (hQ : ∀ i j, i.1=j.1 → Q i * Q j = (if i=j then 1 else 0 : ℝ) • Q i)
+    (hP : ∀ i j, i.1 = j.1 → P i * P j = (if i = j then 1 else 0 : ℝ) • P i)
+    (hQ : ∀ i j, i.1 = j.1 → Q i * Q j = (if i = j then 1 else 0 : ℝ) • Q i)
     (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M) (p : Terms S J) (K : ℕ)
-    (degree : ∀ u∈p, u.2.length≤K) {ε : ℝ} (hε : 0≤ε)
-    (h : ∀ v, Reduced v → v.length≤K →
-      ‖L (word (centered α P) v)-R (word (centered α Q) v)‖≤ε) :
+    (degree : ∀ u ∈ p, u.2.length ≤ K) {ε : ℝ} (hε : 0 ≤ ε)
+    (h : ∀ v, Reduced v → v.length ≤ K →
+      ‖L (word (centered α P) v) - R (word (centered α Q) v)‖ ≤ ε) :
     ‖L (eval P p)-R (eval Q p)‖≤mass p*(2^K*ε) := by
   have step (w : List (Label S J)) (hw : w.length≤K) :
       ‖L (word P w)-R (word Q w)‖≤2^K*ε := by
@@ -151,14 +151,14 @@ theorem polynomial_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc
 /-- Powers of an affine pencil need centered-word observations only up to the
 power's degree. The coefficient cost is exactly the affine entry mass raised
 to that power. -/
-theorem affine_power_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0:ℝ) 1)
+theorem affine_power_error (α : Label S J → ℝ) (hα : ∀ i, α i ∈ Set.Icc (0 : ℝ) 1)
     (P : Label S J → A) (Q : Label S J → B)
-    (hP : ∀ i j, i.1=j.1 → P i * P j = (if i=j then 1 else 0 : ℝ) • P i)
-    (hQ : ∀ i j, i.1=j.1 → Q i * Q j = (if i=j then 1 else 0 : ℝ) • Q i)
+    (hP : ∀ i j, i.1 = j.1 → P i * P j = (if i = j then 1 else 0 : ℝ) • P i)
+    (hQ : ∀ i j, i.1 = j.1 → Q i * Q j = (if i = j then 1 else 0 : ℝ) • Q i)
     (L : A →ₗ[ℝ] M) (R : B →ₗ[ℝ] M) (p : Terms S J) (n : ℕ)
-    (affine : ∀ u∈p, u.2.length≤1) {ε : ℝ} (hε : 0≤ε)
-    (h : ∀ v, Reduced v → v.length≤n →
-      ‖L (word (centered α P) v)-R (word (centered α Q) v)‖≤ε) :
+    (affine : ∀ u ∈ p, u.2.length ≤ 1) {ε : ℝ} (hε : 0 ≤ ε)
+    (h : ∀ v, Reduced v → v.length ≤ n →
+      ‖L (word (centered α P) v) - R (word (centered α Q) v)‖ ≤ ε) :
     ‖L ((eval P p)^n)-R ((eval Q p)^n)‖ ≤ (mass p)^n*(2^n*ε) := by
   simpa [raise_evaluates,raise_mass] using polynomial_error α hα P Q hP hQ L R (raise p n)
     n (raise_degree p n affine) hε h

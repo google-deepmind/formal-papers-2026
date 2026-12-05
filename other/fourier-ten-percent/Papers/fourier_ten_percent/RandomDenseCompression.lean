@@ -161,7 +161,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (s : Finset ι)
 def coordJ : Matrix ι s ℂ := fun i j => if i = (j : ι) then 1 else 0
 
 /-- Orthogonal projection on precisely the coordinates in the selector. -/
-def coordP : Matrix ι ι ℂ := coordJ s * (coordJ s)ᴴ
+@[expose] def coordP : Matrix ι ι ℂ := coordJ s * (coordJ s)ᴴ
 
 theorem mul_coordJ {κ : Type*} (A : Matrix κ ι ℂ) (i : κ) (j : s) :
     (A * coordJ s) i j = A i j := by

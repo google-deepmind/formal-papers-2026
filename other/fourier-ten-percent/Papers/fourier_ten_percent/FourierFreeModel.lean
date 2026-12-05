@@ -92,13 +92,14 @@ def matrixUnit (i j : I) : Operator W :=
 variable [Fintype I]
 
 /-- The same finite matrix acts on every copy indexed by the tail. -/
-def block (A : Matrix I I ℂ) : Operator W :=
+@[expose] def block (A : Matrix I I ℂ) : Operator W :=
   ∑ i, ∑ j, A i j • matrixUnit e i j
 
 theorem block_apply (A : Matrix I I ℂ) (x : Hilbert W) (w : W) :
     block e A x w = ∑ j, A (e w).1 j * x (e.symm (j,(e w).2)) := by
-  simp [block, _root_.sum_apply, lp.coeFn_sum, Finset.sum_apply, mul_ite,
-    Finset.sum_ite_irrel, ← ite_mul]
+  change lp.evalₗ (𝕜 := ℂ) (fun _ : W => ℂ) 2 w (block e A x) = _
+  simp only [block, _root_.sum_apply, _root_.smul_apply, map_sum, map_smul]
+  simp [lp.evalₗ_apply, mul_ite, Finset.sum_ite_irrel]
 
 @[simp] theorem block_one : block e (1 : Matrix I I ℂ) = 1 := by
   ext x w
@@ -129,14 +130,14 @@ abbrev Tail (G : S → Type*) [∀ s, Monoid (G s)] (s : S) :=
 
 /-- Split the word at its first letter when that letter belongs to factor `s`.
 The identity index represents an empty leading slot. -/
-def splitWord (s : S) : Word G ≃ G s × Tail G s :=
+@[expose] def splitWord (s : S) : Word G ≃ G s × Tail G s :=
   (Word.equivPair s).trans
     { toFun := fun p => (p.head, ⟨p.tail,p.fstIdx_ne⟩)
       invFun := fun p => ⟨p.1,p.2,p.2.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
-def tags (w : Word G) : List S := w.toList.map Sigma.fst
+@[expose] def tags (w : Word G) : List S := w.toList.map Sigma.fst
 
 omit [∀ s, Fintype (G s)] in
 theorem tags_attach (s : S) (i : G s) (t : Tail G s) :
@@ -153,19 +154,19 @@ omit [∀ s, Fintype (G s)] in
 abbrev Letter (G : S → Type*) := Σ s, Matrix (G s) (G s) ℂ
 
 /-- Product in operator order, with the rightmost factor acting first. -/
-def wordOperator (l : List (Letter G)) : Operator (Word G) :=
+@[expose] def wordOperator (l : List (Letter G)) : Operator (Word G) :=
   (l.map fun a => block (splitWord a.1) a.2).prod
 
 /-- The cyclic vector indexed by the empty word. -/
-def vacuum : Hilbert (Word G) := by
+@[expose] def vacuum : Hilbert (Word G) := by
   classical exact lp.single 2 Word.empty 1
 
-def vacuumMean (B : Operator (Word G)) : ℂ :=
+@[expose] def vacuumMean (B : Operator (Word G)) : ℂ :=
   B vacuum Word.empty
 
 /-- The reduced-word condition uses the centered matrix coefficient in each
 finite marginal, and tests only consecutive factor indices. -/
-def Reduced : List (Letter G) → Prop
+@[expose] def Reduced : List (Letter G) → Prop
   | [] => True
   | a :: l => a.2 1 1 = 0 ∧ (∀ r, l.map Sigma.fst ≠ a.1 :: r) ∧ Reduced l
 
@@ -200,7 +201,7 @@ theorem reduced_word_support (l : List (Letter G)) (h : Reduced l) :
   | nil =>
     intro w h
     have hw : w ≠ Word.empty := by rintro rfl; exact h rfl
-    simp [wordOperator, vacuum, lp.single_apply, Pi.single_apply, Ne.symm hw]
+    simp [wordOperator, vacuum, lp.single_apply, Ne.symm hw]
   | cons a l ih =>
     exact centered_step a.1 a.2 h.1 _ h.2.1 _ (ih h.2.2)
 
