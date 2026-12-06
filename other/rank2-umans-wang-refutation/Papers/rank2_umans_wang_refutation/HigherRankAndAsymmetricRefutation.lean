@@ -7,7 +7,6 @@ Authors: Jonas Hertner
 -/
 
 public import PaperLib.Combinatorics.Additive.GeneralizedArithmeticProgression
-public import Papers.rank2_umans_wang_refutation.AsymmetricRank2Refutation
 public import Papers.rank2_umans_wang_refutation.Rank2UmansWangRefutation
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -32,7 +31,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Higher-Rank Partial-Linear-Space and Asymmetric Rank-2 Refutations of Umans-Wang
+# Higher-Rank Partial-Linear-Space Refutations of the Umans-Wang Divisor Conjecture
 
 This module establishes unconditional refutations strictly beyond both Chebyshev's
 `2 * β < 1 - α` barrier (`arXiv:2511.10851`) and He-Sahai's one-dimensional progression refutation
@@ -60,12 +59,6 @@ This module establishes unconditional refutations strictly beyond both Chebyshev
    `gapReducedStepSpan S T` (non-vacuous for `0 < c < √(8 / 27)`, including arbitrary-rank
    unit-step progressions) yields the sharp He-Sahai constant `√(8 / 27) * n ^ (3 / 4) / √(log n)`
    unconditionally for all `0 < α < 1 / 2` and all `β`.
-4. **Sharp Asymmetric-Band Zero-Bounded-Scale Rank-2 Upgrade and Parabolic Barrier**
-   (publicly re-exported from `Papers.rank2_umans_wang_refutation.AsymmetricRank2Refutation`):
-   `parabolic_barrier_identity`, `parabolic_barrier_rank2_cover`,
-   `rank2_asymmetric_semiprime_cover_lower_bound`,
-   `not_boundedRankStrongDivisorConjecture_two_asymmetric`, and
-   `not_boundedRankStrongDivisorConjecture_two_one_third`.
 -/
 
 public section

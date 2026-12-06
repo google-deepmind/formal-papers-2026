@@ -35,9 +35,11 @@ zero megatheorems:
   smooth-absorption phase transition showing that every `M`-rough integer `m ∈ [1, n]` with
   `n ≤ M ^ 3` has at most two prime factors (counting multiplicity), so `k ≥ 3`-factor composite
   methods vanish precisely at `α = 1 / 3`.
-* `Papers.rank2_umans_wang_refutation.balanced_parabolic_barrier_cover`: explicit balanced
-  rank-2 hyperbolic-parabolic barrier cover of dimensions `(2 * M - 1) × M` (both sides `O(M)`)
-  covering every product `(t + i * s) * (t + j * s)` for `i, j < M` with `i * j < M`.
+* `Papers.rank2_umans_wang_refutation.parabolic_barrier_identity` and
+  `Papers.rank2_umans_wang_refutation.balanced_parabolic_barrier_cover`: the exact algebraic
+  parabolic barrier identity and explicit balanced rank-2 hyperbolic-parabolic barrier cover of
+  dimensions `(2 * M - 1) × M` (both sides `O(M)`) covering every product
+  `(t + i * s) * (t + j * s)` for `i, j < M` with `i * j < M`.
 * `Papers.rank2_umans_wang_refutation.point_line_exclusion_le_one`,
   `Papers.rank2_umans_wang_refutation.heavy_lines_intersect_in_box`, and
   `Papers.rank2_umans_wang_refutation.heavy_lines_inter_nonempty`: 2D determinant rigidity,
@@ -122,6 +124,12 @@ theorem smooth_absorption_rough_classification {n M m : ℕ}
 
 /-! ### 2. Balanced Hyperbolic-Parabolic Barrier Cover -/
 
+/-- The algebraic **Parabolic Barrier identity**: quadratic expansion of `(t + i * s) * (t + j * s)`
+as a rank-2 affine linear form in `x = i + j` and `y = i * j`. -/
+theorem parabolic_barrier_identity (t s i j : ℤ) :
+    t ^ 2 + t * s * (i + j) + s ^ 2 * (i * j) = (t + i * s) * (t + j * s) := by
+  ring
+
 /-- **Balanced hyperbolic-parabolic barrier cover**: for any positive integer `t`, any `s`, and
 any `M ≥ 1`, there exist 1-component progressions `S, T : GeneralizedAP` with balanced dimensions
 `S.prodSize = 2 * M - 1` and `T.prodSize = M` (both `O(M)`, total box area `O(M ^ 2)`) such that
@@ -160,6 +168,7 @@ theorem balanced_parabolic_barrier_cover {t s M : ℕ} (ht : 0 < t) (hM : 1 ≤ 
       GeneralizedAP.toFinset_singleton p₁ ▸ ArithProg.mem_toFinset.mpr ⟨x, hx, rfl⟩,
       p₂.start + y * p₂.step,
       GeneralizedAP.toFinset_singleton p₂ ▸ ArithProg.mem_toFinset.mpr ⟨y, hy, rfl⟩, ?_⟩
+    rw [← parabolic_barrier_identity (t : ℤ) (s : ℤ) (i : ℤ) (j : ℤ)]
     have hyZ : (y : ℤ) = ((M - 1 : ℕ) : ℤ) - (i : ℤ) * (j : ℤ) := by
       have := Int.ofNat_sub hij_le; simpa [y] using this
     dsimp only [p₁, p₂, x]; push_cast; rw [hyZ]; ring

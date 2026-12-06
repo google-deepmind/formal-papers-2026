@@ -6,19 +6,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jonas Hertner
 -/
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.Prod
 public import Mathlib.Data.Nat.Prime.Basic
 
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.Int.Basic
-import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -28,9 +25,8 @@ import Mathlib.Tactic.Ring
 This module provides reusable discrete planar geometry lemmas on finite integer boxes
 `[0, L₁) × [0, L₂)` used in zero-bounded-scale rank-2 GAP semiprime-cover lower bounds:
 
-* `Papers.rank2_umans_wang_refutation.exists_collinear_line` and
-  `Papers.rank2_umans_wang_refutation.line_eq_of_two_mem`: primitive-direction line representation
-  for collinear point sets in `ℕ × ℕ`.
+* `Papers.rank2_umans_wang_refutation.exists_collinear_line`: primitive-direction line
+  representation for collinear point sets in `ℕ × ℕ`.
 * `Papers.rank2_umans_wang_refutation.line_box_geometry`: arithmetic-progression parameterization
   and direction-length bounds for box intersections of primitive integer lines.
 * `Papers.rank2_umans_wang_refutation.noncollinear_card_mul_prime_le`: discrete `ℤ²`
@@ -41,8 +37,6 @@ This module provides reusable discrete planar geometry lemmas on finite integer 
 public section
 
 namespace Papers.rank2_umans_wang_refutation
-
-open scoped BigOperators
 
 /-! ### Collinear Point Sets and Primitive Integer Lines -/
 
@@ -98,47 +92,6 @@ private theorem normDir_spec {dx dy : ℤ} (hne : dx ≠ 0 ∨ dy ≠ 0) :
   · exact ⟨⟨hgcd_q, hpos⟩, (gNat : ℤ), by omega, hmulx.symm, hmuly.symm⟩
   · exact ⟨⟨by simpa only [Int.gcd, Int.natAbs_neg] using hgcd_q, by omega⟩, -(gNat : ℤ),
       by omega, by dsimp only; linarith, by dsimp only; linarith⟩
-
-private theorem primDir_eq_of_cross_eq {v v' : ℤ × ℤ}
-    (hv : IsPrimDir v) (hv' : IsPrimDir v') (hcross : v.1 * v'.2 = v.2 * v'.1) : v = v' := by
-  have habs_eq : v.1.natAbs * v'.2.natAbs = v.2.natAbs * v'.1.natAbs := by
-    simpa only [Int.natAbs_mul] using congrArg Int.natAbs hcross
-  have h1_abs : v.1.natAbs = v'.1.natAbs := Nat.dvd_antisymm
-    (Nat.Coprime.dvd_of_dvd_mul_left hv.1 ⟨v'.2.natAbs, habs_eq.symm⟩)
-    (Nat.Coprime.dvd_of_dvd_mul_left hv'.1 ⟨v.2.natAbs, by linarith⟩)
-  have hv1_nn : 0 ≤ v.1 := by rcases hv.2 with h | ⟨h, _⟩ <;> omega
-  have hv1'_nn : 0 ≤ v'.1 := by rcases hv'.2 with h | ⟨h, _⟩ <;> omega
-  have h1 : v.1 = v'.1 := by omega
-  refine Prod.ext h1 ?_
-  by_cases hz : v.1 = 0
-  · have : 0 < v.2 := by rcases hv.2 with h | ⟨_, h⟩ <;> omega
-    have : 0 < v'.2 := by rcases hv'.2 with h | ⟨_, h⟩ <;> omega
-    have : v.2.natAbs = 1 := by have := hv.1; rw [hz] at this; simpa [Int.gcd] using this
-    have : v'.2.natAbs = 1 := by have := hv'.1; rw [← h1, hz] at this; simpa [Int.gcd] using this
-    omega
-  · rw [← h1] at hcross; exact (mul_left_cancel₀ hz (by linarith : v.1 * v'.2 = v.1 * v.2)).symm
-
-/-- Two primitive integer lines containing the same pair of distinct lattice points coincide. -/
-theorem line_eq_of_two_mem {ℓ₁ ℓ₂ : (ℤ × ℤ) × ℤ} {u w : ℕ × ℕ}
-    (h1 : IsPrimDir ℓ₁.1) (h2 : IsPrimDir ℓ₂.1) (hne : u ≠ w)
-    (hu1 : onLine ℓ₁ u) (hw1 : onLine ℓ₁ w) (hu2 : onLine ℓ₂ u) (hw2 : onLine ℓ₂ w) : ℓ₁ = ℓ₂ := by
-  have hd1 : ℓ₁.1.2 * ((w.1 : ℤ) - u.1) = ℓ₁.1.1 * ((w.2 : ℤ) - u.2) := by linarith
-  have hd2 : ℓ₂.1.2 * ((w.1 : ℤ) - u.1) = ℓ₂.1.1 * ((w.2 : ℤ) - u.2) := by linarith
-  have hcross : ℓ₁.1.1 * ℓ₂.1.2 = ℓ₁.1.2 * ℓ₂.1.1 := by
-    by_cases hx : (w.1 : ℤ) - u.1 = 0
-    · have hy : (w.2 : ℤ) - u.2 ≠ 0 := fun _ ↦ hne (Prod.ext (by omega) (by omega))
-      have hprod : (ℓ₁.1.1 * ℓ₂.1.2 - ℓ₁.1.2 * ℓ₂.1.1) * ((w.2 : ℤ) - u.2) = 0 := by
-        rw [show (ℓ₁.1.1 * ℓ₂.1.2 - ℓ₁.1.2 * ℓ₂.1.1) * ((w.2 : ℤ) - u.2) =
-          ℓ₂.1.2 * (ℓ₁.1.1 * ((w.2 : ℤ) - u.2)) - ℓ₁.1.2 * (ℓ₂.1.1 * ((w.2 : ℤ) - u.2)) by ring,
-          ← hd1, ← hd2]; ring
-      linarith [(mul_eq_zero.mp hprod).resolve_right hy]
-    · have hprod : (ℓ₁.1.1 * ℓ₂.1.2 - ℓ₁.1.2 * ℓ₂.1.1) * ((w.1 : ℤ) - u.1) = 0 := by
-        rw [show (ℓ₁.1.1 * ℓ₂.1.2 - ℓ₁.1.2 * ℓ₂.1.1) * ((w.1 : ℤ) - u.1) =
-          ℓ₁.1.1 * (ℓ₂.1.2 * ((w.1 : ℤ) - u.1)) - ℓ₂.1.1 * (ℓ₁.1.2 * ((w.1 : ℤ) - u.1)) by ring,
-          hd2, hd1]; ring
-      linarith [(mul_eq_zero.mp hprod).resolve_right hx]
-  have hv := primDir_eq_of_cross_eq h1 h2 hcross
-  exact Prod.ext hv (by rw [← hu1, ← hu2, hv])
 
 /-- Every collinear subset of `ℕ × ℕ` with at least two points lies on a primitive integer line. -/
 theorem exists_collinear_line {T : Finset (ℕ × ℕ)}
@@ -255,145 +208,6 @@ theorem line_box_geometry {L₁ L₂ : ℕ} {ℓ : (ℤ × ℤ) × ℤ}
   exact ⟨(((u_min.1 : ℤ) + ℓ.1.1).toNat, ((u_min.2 : ℤ) + ℓ.1.2).toNat),
     Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega), Finset.mem_range.mpr (by omega)⟩,
     by omega, by omega⟩
-
-/-- Double-counting bound: if `|Lines| ≥ 2` and every distinct pair of elements satisfies
-`w ℓ₁ + w ℓ₂ ≤ K`, then `2 * ∑ ℓ ∈ Lines, w ℓ ≤ Lines.card * K`. -/
-theorem pairwise_weight_cap_sum {α : Type*}
-    (Lines : Finset α) (w : α → ℕ) (K : ℕ) (hM : 2 ≤ Lines.card)
-    (hpair : ∀ ℓ₁ ∈ Lines, ∀ ℓ₂ ∈ Lines, ℓ₁ ≠ ℓ₂ → w ℓ₁ + w ℓ₂ ≤ K) :
-    2 * ∑ ℓ ∈ Lines, w ℓ ≤ Lines.card * K := by
-  classical
-  have hsum_le :
-      ∑ ℓ₁ ∈ Lines, ∑ ℓ₂ ∈ Lines.erase ℓ₁, (w ℓ₁ + w ℓ₂) ≤
-        Lines.card * ((Lines.card - 1) * K) :=
-    (Finset.sum_le_sum fun ℓ₁ hℓ₁ ↦ (Finset.sum_le_sum fun ℓ₂ hℓ₂ ↦
-      hpair ℓ₁ hℓ₁ ℓ₂ (Finset.mem_of_mem_erase hℓ₂) (Finset.ne_of_mem_erase hℓ₂).symm).trans_eq
-      (by rw [Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hℓ₁])).trans_eq
-      (by rw [Finset.sum_const, smul_eq_mul])
-  have hsum_eq :
-      (∑ ℓ₁ ∈ Lines, ∑ ℓ₂ ∈ Lines.erase ℓ₁, (w ℓ₁ + w ℓ₂)) + 2 * ∑ ℓ ∈ Lines, w ℓ =
-        2 * Lines.card * ∑ ℓ ∈ Lines, w ℓ := by
-    have htot : (∑ ℓ₁ ∈ Lines, ∑ ℓ₂ ∈ Lines.erase ℓ₁, (w ℓ₁ + w ℓ₂)) +
-        ∑ ℓ₁ ∈ Lines, (w ℓ₁ + w ℓ₁) = ∑ ℓ₁ ∈ Lines, ∑ ℓ₂ ∈ Lines, (w ℓ₁ + w ℓ₂) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun ℓ₁ hℓ₁ ↦ by
-        rw [add_comm]; exact Finset.add_sum_erase Lines (fun ℓ₂ ↦ w ℓ₁ + w ℓ₂) hℓ₁
-    rw [Finset.sum_add_distrib, ← two_mul] at htot
-    have hright : ∑ ℓ₁ ∈ Lines, ∑ ℓ₂ ∈ Lines, (w ℓ₁ + w ℓ₂) =
-        2 * Lines.card * ∑ ℓ ∈ Lines, w ℓ := by
-      simp only [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, ← Finset.mul_sum]; ring
-    linarith
-  have hL : (Lines.card - 1) * (2 * ∑ ℓ ∈ Lines, w ℓ) + 2 * ∑ ℓ ∈ Lines, w ℓ =
-      2 * Lines.card * ∑ ℓ ∈ Lines, w ℓ := by
-    cases hc : Lines.card with | zero => omega | succ m => simp only [Nat.add_sub_cancel]; ring
-  have hR : (Lines.card - 1) * (Lines.card * K) = Lines.card * ((Lines.card - 1) * K) := by ring
-  exact Nat.le_of_mul_le_mul_left (by omega :
-    (Lines.card - 1) * (2 * ∑ ℓ ∈ Lines, w ℓ) ≤ (Lines.card - 1) * (Lines.card * K)) (by omega)
-
-/-- Algebraic elimination step combining `2 * V₁ ≤ M * K` and `(M - 2) * (T₀ - 1)^2 ≤ 2 * L` into
-`(V₁ - K) * (T₀ - 1)^2 ≤ L * K`. -/
-theorem cube_algebra_step {V₁ K M T₀ L : ℕ}
-    (hMK : 2 * V₁ ≤ M * K) (hdir : (M - 2) * ((T₀ - 1) * (T₀ - 1)) ≤ 2 * L) :
-    (V₁ - K) * ((T₀ - 1) * (T₀ - 1)) ≤ L * K := by
-  by_cases hVK : V₁ ≤ K
-  · simp [Nat.sub_eq_zero_of_le hVK]
-  · have hM2 : 2 * (V₁ - K) ≤ (M - 2) * K := by
-      by_cases hM : M < 2
-      · have := Nat.mul_le_mul_right K (by omega : M ≤ 1); omega
-      · have : (M - 2) * K + 2 * K = M * K := by rw [← Nat.add_mul, Nat.sub_add_cancel (by omega)]
-        omega
-    set S := (T₀ - 1) * (T₀ - 1)
-    have := Nat.mul_le_mul_right S hM2; have := Nat.mul_le_mul_left K hdir
-    nlinarith
-
-/-- Cube-law direction-counting bound on a finite box `[0, L₁) × [0, L₂)`: given a finite family
-`Lines` of primitive integer lines with pairwise distinct directions (`Set.InjOn Prod.fst Lines`)
-such that `2 * V₁ ≤ Lines.card * K` and every `ℓ ∈ Lines` contains at least `T₀` box points, we
-have `(V₁ - K) * ((T₀ - 1) * (T₀ - 1)) ≤ (L₁ * L₂) * K`. -/
-theorem collinear_lines_cube_bound {L₁ L₂ V₁ K T₀ : ℕ}
-    {Lines : Finset ((ℤ × ℤ) × ℤ)}
-    (hL₁ : 1 ≤ L₁) (hL₂ : 1 ≤ L₂)
-    (hLines_prim : ∀ ℓ ∈ Lines, IsPrimDir ℓ.1)
-    (hdir_inj : Set.InjOn Prod.fst (Lines : Set ((ℤ × ℤ) × ℤ)))
-    (hMK : 2 * V₁ ≤ Lines.card * K)
-    (hline_pts : ∀ ℓ ∈ Lines,
-      T₀ ≤ ((Finset.range L₁ ×ˢ Finset.range L₂).filter (onLine ℓ)).card) :
-    (V₁ - K) * ((T₀ - 1) * (T₀ - 1)) ≤ (L₁ * L₂) * K := by
-  classical
-  set B := Finset.range L₁ ×ˢ Finset.range L₂
-  set M_L := Lines.card
-  by_cases hT : T₀ ≤ 1
-  · simp [show T₀ - 1 = 0 by omega]
-  · set D := T₀ - 1; have hD_pos : 0 < D := by omega
-    have hbox_dir : ∀ ℓ ∈ Lines, D * ℓ.1.1.natAbs < L₁ ∧ D * ℓ.1.2.natAbs < L₂ := fun ℓ hℓ ↦ by
-      have := hline_pts ℓ hℓ
-      obtain ⟨_, _, k_max, hkle, hbd1, hbd2, _, _, _⟩ :=
-        line_box_geometry hL₁ hL₂ (hLines_prim ℓ hℓ)
-          (show 1 ≤ (B.filter (onLine ℓ)).card by omega)
-      change (B.filter (onLine ℓ)).card ≤ k_max + 1 at hkle
-      exact ⟨lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega : D ≤ k_max)) hbd1,
-        lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega : D ≤ k_max)) hbd2⟩
-    set L_axis := Lines.filter fun ℓ ↦ ℓ.1.1 = 0 ∨ ℓ.1.2 = 0
-    set L_diag := Lines.filter fun ℓ ↦ ¬ (ℓ.1.1 = 0 ∨ ℓ.1.2 = 0)
-    have haxis_le : L_axis.card ≤ 2 := by
-      have hsub : L_axis.image Prod.fst ⊆
-          ({((0 : ℤ), (1 : ℤ)), ((1 : ℤ), (0 : ℤ))} : Finset _) := fun _ hv ↦ by
-        rcases Finset.mem_image.mp hv with ⟨ℓ, hℓ, rfl⟩
-        have hpr := hLines_prim ℓ (Finset.mem_filter.mp hℓ).1
-        rcases (Finset.mem_filter.mp hℓ).2 with h1 | h2
-        · have : 0 < ℓ.1.2 := by rcases hpr.2 with h | ⟨_, h⟩ <;> omega
-          have : ℓ.1.2.natAbs = 1 := by
-            have := hpr.1; rw [h1] at this; simpa [Int.gcd] using this
-          rw [show ℓ.1 = (0, 1) from Prod.ext h1 (by omega)]; simp
-        · have : 0 < ℓ.1.1 := by rcases hpr.2 with h | ⟨_, h⟩ <;> omega
-          have : ℓ.1.1.natAbs = 1 := by
-            have := hpr.1; rw [h2] at this; simpa [Int.gcd] using this
-          rw [show ℓ.1 = (1, 0) from Prod.ext (by omega) h2]; simp
-      have hinj := hdir_inj.mono (Finset.filter_subset (fun ℓ ↦ ℓ.1.1 = 0 ∨ ℓ.1.2 = 0) Lines)
-      exact (Finset.card_image_of_injOn hinj).symm.trans_le
-        ((Finset.card_le_card hsub).trans (by decide))
-    have hdiag_le : L_diag.card ≤ 2 * (L₁ / D) * (L₂ / D) := by
-      let enc : (ℤ × ℤ) × ℤ → ℕ × Bool × ℕ :=
-        fun ℓ ↦ (ℓ.1.1.natAbs, decide (0 < ℓ.1.2), ℓ.1.2.natAbs)
-      set BoxEnc := Finset.Icc 1 (L₁ / D) ×ˢ ((Finset.univ : Finset Bool) ×ˢ Finset.Icc 1 (L₂ / D))
-      have hsub : L_diag.image enc ⊆ BoxEnc := fun _ hy ↦ by
-        rcases Finset.mem_image.mp hy with ⟨ℓ, hℓ, rfl⟩
-        have hnz := (Finset.mem_filter.mp hℓ).2; push Not at hnz
-        obtain ⟨hb1, hb2⟩ := hbox_dir ℓ (Finset.mem_filter.mp hℓ).1
-        have h1 : ℓ.1.1.natAbs ≤ L₁ / D :=
-          (Nat.le_div_iff_mul_le hD_pos).mpr (by rw [mul_comm]; omega)
-        have h2 : ℓ.1.2.natAbs ≤ L₂ / D :=
-          (Nat.le_div_iff_mul_le hD_pos).mpr (by rw [mul_comm]; omega)
-        exact Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz.1, h1⟩,
-          Finset.mem_product.mpr ⟨Finset.mem_univ _,
-            Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz.2, h2⟩⟩⟩
-      have hinj : Set.InjOn enc (L_diag : Set _) := fun ℓ₁ hℓ₁ ℓ₂ hℓ₂ heq ↦ by
-        have h1L := (Finset.mem_filter.mp hℓ₁).1; have h2L := (Finset.mem_filter.mp hℓ₂).1
-        have h1nz := (Finset.mem_filter.mp hℓ₁).2; have h2nz := (Finset.mem_filter.mp hℓ₂).2
-        push Not at h1nz h2nz
-        have hx1 : 0 < ℓ₁.1.1 := by rcases (hLines_prim ℓ₁ h1L).2 with h | ⟨h, _⟩ <;> omega
-        have hx2 : 0 < ℓ₂.1.1 := by rcases (hLines_prim ℓ₂ h2L).2 with h | ⟨h, _⟩ <;> omega
-        have h1eq : ℓ₁.1.1.natAbs = ℓ₂.1.1.natAbs := congrArg Prod.fst heq
-        have h2sgn : 0 < ℓ₁.1.2 ↔ 0 < ℓ₂.1.2 :=
-          decide_eq_decide.mp (congrArg (Prod.fst ∘ Prod.snd) heq)
-        have h2abs : ℓ₁.1.2.natAbs = ℓ₂.1.2.natAbs := congrArg (Prod.snd ∘ Prod.snd) heq
-        exact hdir_inj h1L h2L (Prod.ext (by omega) (by omega))
-      calc L_diag.card = (L_diag.image enc).card := (Finset.card_image_of_injOn hinj).symm
-        _ ≤ BoxEnc.card := Finset.card_le_card hsub
-        _ = 2 * (L₁ / D) * (L₂ / D) := by
-            simp only [BoxEnc, Finset.card_product, Nat.card_Icc, Finset.card_univ,
-              Fintype.card_bool, Nat.add_sub_cancel]; ring
-    have hM_le_sum : M_L ≤ 2 + 2 * (L₁ / D) * (L₂ / D) := by
-      have htot : L_axis.card + L_diag.card = M_L := Finset.card_filter_add_card_filter_not
-        (s := Lines) (p := fun ℓ ↦ ℓ.1.1 = 0 ∨ ℓ.1.2 = 0)
-      omega
-    have hdir_ineq : (M_L - 2) * (D * D) ≤ 2 * (L₁ * L₂) := by
-      refine (Nat.mul_le_mul_right (D * D) (by omega :
-        M_L - 2 ≤ 2 * (L₁ / D) * (L₂ / D))).trans ?_
-      rw [show 2 * (L₁ / D) * (L₂ / D) * (D * D) =
-        2 * (((L₁ / D) * D) * ((L₂ / D) * D)) by ring]
-      have := Nat.div_mul_le_self L₁ D; have := Nat.div_mul_le_self L₂ D; gcongr
-    exact cube_algebra_step hMK hdir_ineq
 
 /-! ### Discrete `ℤ²` Lattice Basis and Parallelogram Packing (`|S_p| * p ≤ 25 * L₁ * L₂`) -/
 
