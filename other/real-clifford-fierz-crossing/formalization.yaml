@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.real_clifford_fierz_crossing"
+  description: "Split-signature Clifford matrices, scalar Fierz reconstruction, tensor crossings for m = 1, 2, finite binomial product bounds, Krawtchouk involution, blade-square signature sums, and complex Z_q clock-and-shift commutators."
+  authors:
+    - "Haris Mekic"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Split Real Clifford-Fierz Crossing Identities, Krawtchouk Dualities, and Z_q Clock-Shift Obstructions"
+    authors:
+      - "Haris Mekic"
+    id: "real-clifford-fierz-crossing"
+    type: "other"
+    relationship: "independently-proves"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    language: "en"
+    note: "Original Lean 4 formalization. The triangular check covers m = 1 through 4. The asymmetric comparison concerns binomial bounds. The N = 2 determinant identity holds over commutative rings. The modular counting results are linked to noncommutation of the row-cut tensor matrices."
+
+classification:
+  arxiv:
+    - "math.RA"
+    - "math.CO"
+  msc2020:
+    - "15A66"
+    - "05A19"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "manual"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "self-assessed"
