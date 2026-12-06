@@ -4,13 +4,13 @@ version: "v0.4"
 
 project:
   name: "Papers.bhargava_ho_line2180_disproof"
-  description: "End-to-end Lean 4 proof of GL_3 x GL_3 invariance for the degree-6 and degree-12 polynomial invariants of V = R^3 tensor Sym_2(R^3), universal prime-p disproof of the squarefull-discriminant implication in Bhargava and Ho (arXiv:2207.03309v2, Proposition 8.5, line 2180) on both B_irr(p, 0) and B_K(p^2), and certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) on Mathlib WeierstrassCurve.Affine.Point."
+  description: "End-to-end Lean 4 formalization of GL_3 x GL_3 invariant theory on V = R^3 tensor Sym_2(R^3), universal prime-p disproof of Bhargava and Ho (arXiv:2207.03309v2, Proposition 8.5, line 2180) with certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) at p = 7, the complete constructive rank-1 mod-p^2 repair (missing Lemma 8.6') via G'(Q) scaling into the codimension-2 nodal locus Z_p with at-most-3-to-1 orbit fibers, and an unconditional Lang-Weil-free mod-p^2 local density bound rho(p^2) <= 15 / p^2 for all primes p >= 2."
   authors:
     - "Jonas Hertner"
   license: "Apache-2.0"
 
 sources:
-  - title: "Universal Prime-p Disproof of Bhargava-Ho (arXiv:2207.03309v2, Line 2180) and Certified Global Q-Irreducibility"
+  - title: "Universal Prime-p Disproof and Constructive Rank-1 Repair of Bhargava-Ho (arXiv:2207.03309v2, Proposition 8.5, Line 2180)"
     authors:
       - "Jonas Hertner"
     id: "bhargava-ho-line2180-disproof"
@@ -21,7 +21,7 @@ sources:
     author_endorsement: "participated"
     year: 2026
     source_category: "other"
-    note: "Original counterexample, symbolic GL_3 x GL_3 invariance proof, and global Q-irreducibility certification first presented in this formalization (and companion manuscript paperC_thin_3selmer_and_bh_counterexample.tex); refutes a localized proof step in Bhargava and Ho (arXiv:2207.03309v2, Section 8.4, line 2180) without claiming any error in their main average-size theorem."
+    note: "Original counterexample, symbolic GL_3 x GL_3 invariance proof, global Q-irreducibility certification, constructive rank-1 mod-p^2 repair (missing Lemma 8.6'), and unconditional Lang-Weil-free mod-p^2 local density bound rho(p^2) <= 15 / p^2 first presented in this formalization; refutes the localized claim at line 2180 of Bhargava and Ho (arXiv:2207.03309v2, Section 8.4) and supplies a complete self-contained repair rescuing Proposition 8.5."
 
 classification:
   arxiv:
@@ -40,7 +40,7 @@ automation:
       framework: "Antigravity"
 
 status:
-  scope: "Complete end-to-end symbolic GL_3 x GL_3 invariant theory on V = R^3 tensor Sym_2(R^3), universal prime-p disproof of Bhargava-Ho line 2180 on B_irr(p, 0) and B_K(p^2), and certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) directly on Mathlib WeierstrassCurve.Affine.Point."
+  scope: "Complete 9-module Lean 4 formalization covering symbolic GL_3 x GL_3 invariant theory on V = R^3 tensor Sym_2(R^3), universal prime-p disproof of Bhargava-Ho line 2180 on B_irr(p, 0) and B_K(p^2), certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) on Mathlib WeierstrassCurve.Affine.Point, exact 6x6 adjugate determinant identity invA4 = -det(adj6x6), rank-1 kernel characterization, constructive rank-1 mod-p^2 repair (missing Lemma 8.6') with well-definedness on SL_3(Z) x SL_3(Z)-orbits and at-most-3-to-1 fiber bound, end-to-end non-vacuity bridges, and unconditional mod-p^2 local density bound rho(p^2) <= 15 / p^2 for all primes p >= 2."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
@@ -61,6 +61,48 @@ status:
       sorry_count: 0
     - declaration: "Papers.bhargava_ho_line2180_disproof.bhargava_ho_p7_irreducible_witness"
       file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.invA4_eq_neg_det_adj6x6"
+      file: "Papers/bhargava_ho_line2180_disproof/AdjugateInvariants.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.fourA2Int_eq_four_invA2"
+      file: "Papers/bhargava_ho_line2180_disproof/AdjugateInvariants.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.ker_adj6x6_rank1_of_dim_one"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1Kernel.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.a4Int_on_nodalCodim2_mod_p_reasons"
+      file: "Papers/bhargava_ho_line2180_disproof/ModP2ExpansionAndNodal.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.constructive_rank1_repair"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.rank1_repair_well_defined_on_orbits"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.rank1_repair_fiber_at_most_three"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.kostantTriple_mem_rank1ModP2Locus"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.irrTriple_mem_rank1ModP2Locus"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.irrTriple_7_0_constructive_repair"
+      file: "Papers/bhargava_ho_line2180_disproof/Rank1KernelAndRepair.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.card_a4_sing_le_twelve"
+      file: "Papers/bhargava_ho_line2180_disproof/SingularLocusBound.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.card_hensel_fiber_eq"
+      file: "Papers/bhargava_ho_line2180_disproof/LocalDensityBound.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.card_a4Int_mod_p2_le"
+      file: "Papers/bhargava_ho_line2180_disproof/LocalDensityBound.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.local_density_a4Int_mod_p2_le"
+      file: "Papers/bhargava_ho_line2180_disproof/LocalDensityBound.lean"
       sorry_count: 0
 
 review:

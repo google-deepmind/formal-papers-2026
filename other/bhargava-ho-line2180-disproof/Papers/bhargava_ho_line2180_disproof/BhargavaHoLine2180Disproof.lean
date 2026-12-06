@@ -85,7 +85,7 @@ abbrev MatTriple (R : Type*) := Fin 3 → Matrix (Fin 3) (Fin 3) R
   fun i => ∑ r : Fin 3, g1 i r • (g2 * M r * g2.transpose)
 
 /-- The `GL_3 × GL_3` action preserves the symmetric subspace `V(R) = R^3 ⊗ Sym_2(R^3)`. -/
-private theorem isSymTriple_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
+theorem isSymTriple_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
     {M : MatTriple R} (hM : IsSymTriple M) : IsSymTriple (sl3Act g1 g2 M) := by
   intro i
   simp only [sl3Act, Matrix.transpose_sum, Matrix.transpose_smul, Matrix.transpose_mul,
@@ -467,7 +467,7 @@ private lemma invI6_g1 {R : Type*} [CommRing R] (g1 : Matrix (Fin 3) (Fin 3) R)
 
 /-- Full `GL_3 × GL_3` relative invariance of `invI6` over any commutative ring `R`:
 `invI6 ((g1, g2) · M) = det(g1)^2 * det(g2)^4 * invI6 M`. -/
-private theorem invI6_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
+theorem invI6_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
     (M : MatTriple R) :
     invI6 (sl3Act g1 g2 M) = g1.det ^ 2 * g2.det ^ 4 * invI6 M := by
   have h := invI6_g1 g1 (fun i => g2 * M i * g2.transpose)
@@ -771,7 +771,7 @@ private lemma aronholdSContract_linear {R : Type*} [CommRing R] (g1 : Matrix (Fi
 
 /-- Full `GL_3 × GL_3` relative invariance of the Aronhold invariant `aronholdS`:
 `aronholdS (cubicCoeffs ((g1, g2) · M)) = det(g1)^4 * det(g2)^8 * aronholdS (cubicCoeffs M)`. -/
-private theorem aronholdS_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
+theorem aronholdS_sl3Act {R : Type*} [CommRing R] (g1 g2 : Matrix (Fin 3) (Fin 3) R)
     (M : MatTriple R) :
     aronholdS (cubicCoeffs (sl3Act g1 g2 M)) =
       g1.det ^ 4 * g2.det ^ 8 * aronholdS (cubicCoeffs M) := by
