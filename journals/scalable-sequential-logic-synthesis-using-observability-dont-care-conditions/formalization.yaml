@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "scalable-sequential-logic-synthesis-using-observability-dont-care-conditions"
+  description: "Sequential equivalence of observability-based synthesis and register pruning."
+  authors:
+    - "fusang991"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Scalable Sequential Logic Synthesis Using Observability Don’t Care Conditions"
+    authors:
+      - "Dewmini Sudara Marakkalage"
+      - "Eleonora Testa"
+      - "Giulia Meuli"
+      - "Walter Lau Neto"
+      - "Alan Mishchenko"
+      - "Giovanni De Micheli"
+      - "Luca Amarù"
+    id: "doi:10.1109/TCAD.2025.3583206"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://doi.org/10.1109/TCAD.2025.3583206"
+    source_category: "journals"
+    doi: "10.1109/TCAD.2025.3583206"
+    venue: "IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "GPT-6"
+      framework: "Codex"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
