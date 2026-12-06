@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.rank2_umans_wang_refutation"
+  description: "End-to-end Lean 4 zero-bounded-scale refutation of Umans and Wang's BoundedRankStrongDivisorConjecture 2 alpha beta across 0 < alpha < 1 / 2 and 2 * beta < min(1 - alpha, 3 / 2 - 3 * alpha), built directly on PaperLib.Nat.GeneralizedAP and Mathlib Chebyshev bounds."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Unconditional Zero-Bounded-Scale Rank-2 Refutation of the Umans-Wang Divisor Conjecture"
+    authors:
+      - "Jonas Hertner"
+    id: "rank2-umans-wang-refutation"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Original proof first presented in this formalization (and companion manuscript paperA_divisor_covers.tex); directly extends He and Sahai (arXiv:2608.06681) from 1D arithmetic progressions to rank-2 generalized arithmetic progressions against formal-papers-2025/arxiv/2511.10851."
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.CO"
+    - "cs.CC"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/google-deepmind/formal-papers-2025/tree/main/arxiv/2511.10851"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete end-to-end refutation of BoundedRankStrongDivisorConjecture 2 alpha beta for 0 < alpha < 1 / 2 and 2 * beta < if alpha <= 1 / 4 then 1 - alpha else 3 / 2 - 3 * alpha, with zero bounded-scale assumption on step sizes."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.rank2_umans_wang_refutation.rank2_gap_semiprime_cover_lower_bound"
+      file: "Papers/rank2_umans_wang_refutation/Rank2UmansWangRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two"
+      file: "Papers/rank2_umans_wang_refutation/Rank2UmansWangRefutation.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
