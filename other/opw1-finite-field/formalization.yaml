@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.opw1_finite_field"
+  description: "End-to-end Lean 4 proof of finite-field Conjecture OPW(1) over ZMod 2: linear-length m = 7 * g outer-product flips achieve uniform constant survival density >= 1 / 93391 simultaneously across every adversarial alternating matrix C0 in Alt_{2g}(ZMod 2) for all g >= 1."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Linear-Flip Finite-Field Resolution of Conjecture OPW(1) over ZMod 2"
+    authors:
+      - "Jonas Hertner"
+    id: "opw1-finite-field"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Original proof first presented in this formalization (and companion manuscript paperB_opw1_and_4descent.tex); contributed directly by the sole author under Apache-2.0 and the Google CLA."
+
+classification:
+  arxiv:
+    - "math.CO"
+    - "math.NT"
+    - "math.PR"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete end-to-end proof of the finite-field linear-flip theorem OPW(1) over ZMod 2 for all g >= 1 in both the shifted-hyperplane and uniform-pair models, with zero external analytic black boxes."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.opw1_finite_field.opw1_shifted_hyperplane_theorem"
+      file: "Papers/opw1_finite_field/OPW1FiniteField.lean"
+      sorry_count: 0
+    - declaration: "Papers.opw1_finite_field.opw1_uniform_pairs_theorem"
+      file: "Papers/opw1_finite_field/OPW1FiniteField.lean"
+      sorry_count: 0
+    - declaration: "Papers.opw1_finite_field.opw1_linear_flip_exists"
+      file: "Papers/opw1_finite_field/OPW1FiniteField.lean"
+      sorry_count: 0
+    - declaration: "Papers.opw1_finite_field.isAlt_even_rank"
+      file: "Papers/opw1_finite_field/OPW1FiniteField.lean"
+      sorry_count: 0
+    - declaration: "Papers.opw1_finite_field.weighted_telescoping_flow_bound"
+      file: "Papers/opw1_finite_field/OPW1FiniteField.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
