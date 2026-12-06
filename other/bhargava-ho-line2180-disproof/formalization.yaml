@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.bhargava_ho_line2180_disproof"
+  description: "End-to-end Lean 4 proof of GL_3 x GL_3 invariance for the degree-6 and degree-12 polynomial invariants of V = R^3 tensor Sym_2(R^3), universal prime-p disproof of the squarefull-discriminant implication in Bhargava and Ho (arXiv:2207.03309v2, Proposition 8.5, line 2180) on both B_irr(p, 0) and B_K(p^2), and certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) on Mathlib WeierstrassCurve.Affine.Point."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Universal Prime-p Disproof of Bhargava-Ho (arXiv:2207.03309v2, Line 2180) and Certified Global Q-Irreducibility"
+    authors:
+      - "Jonas Hertner"
+    id: "bhargava-ho-line2180-disproof"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Original counterexample, symbolic GL_3 x GL_3 invariance proof, and global Q-irreducibility certification first presented in this formalization (and companion manuscript paperC_thin_3selmer_and_bh_counterexample.tex); refutes a localized proof step in Bhargava and Ho (arXiv:2207.03309v2, Section 8.4, line 2180) without claiming any error in their main average-size theorem."
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.AG"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete end-to-end symbolic GL_3 x GL_3 invariant theory on V = R^3 tensor Sym_2(R^3), universal prime-p disproof of Bhargava-Ho line 2180 on B_irr(p, 0) and B_K(p^2), and certified global Q-irreducibility Q_7 not in 3 * E_{7,0}(Q) directly on Mathlib WeierstrassCurve.Affine.Point."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.bhargava_ho_line2180_disproof.invA2_invA4_sl3_invariant"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.associatedCurve_Δ_eq_invDelta"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.bhargava_ho_line2180_universal_disproof"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.bhargava_ho_line2180_kostant_disproof"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.Q7_Q_not_in_three_E70_Q"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+    - declaration: "Papers.bhargava_ho_line2180_disproof.bhargava_ho_p7_irreducible_witness"
+      file: "Papers/bhargava_ho_line2180_disproof/BhargavaHoLine2180Disproof.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
