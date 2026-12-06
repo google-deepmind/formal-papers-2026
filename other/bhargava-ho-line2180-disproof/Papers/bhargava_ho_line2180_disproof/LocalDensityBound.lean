@@ -8,10 +8,14 @@ Authors: Jonas Hertner
 
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Algebra.Ring.Real
 public import Papers.bhargava_ho_line2180_disproof.SingularLocusBound
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Sigma
@@ -20,9 +24,10 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# Unconditional Explicit Local Density Bound `ρ(p^2) ≤ 15 / p^2` for ALL Primes `p ≥ 2`
+# Unconditional Local Density Bound `ρ(p^2) ≤ 14 / p^2` and Proposition 8.5 Analytic Sieve Tail
 
 This module re-exports the finite-field nodal and singular locus bounds (`NodalAndRank1Bounds`,
 `SingularLocusBound`) and proves:
@@ -35,8 +40,12 @@ This module re-exports the finite-field nodal and singular locus bounds (`NodalA
    `#{M ∈ V(ℤ/p^2ℤ) | a4Int M = 0 ∧ IsA4Smooth p (M mod p)} ≤ (p^2 + p + 1) * (p^3 - 1) * p^29`.
 4. `card_a4Int_mod_p2_le` (**Headline Unconditional Density Theorem**): for EVERY prime `p ≥ 2`
    (zero excluded primes, zero Lang-Weil),
-   `#{M ∈ V(ℤ/p^2ℤ) | a4Int M = 0} ≤ 15 * p^34`,
-   with rational density corollary `local_density_a4Int_mod_p2_le` (`ρ(p^2) ≤ 15 / p^2`).
+   `#{M ∈ V(ℤ/p^2ℤ) | a4Int M = 0} ≤ 14 * p^34`,
+   with rational density corollary `local_density_a4Int_mod_p2_le` (`ρ(p^2) ≤ 14 / p^2`).
+5. **Proposition 8.5 Analytic Sieve Tail (`o_M(1)`)**: defining the real prime-supported density
+   `localDensityA4ModP2`, proves global summability (`summable_localDensityA4ModP2`), the explicit
+   telescoping tail bound `∑'_{p > M} ρ(p^2) ≤ 14 / M` (`tsum_tail_localDensityA4ModP2_le`), and
+   `∑'_{p > M} ρ(p^2) → 0` as `M → ∞` (`tendsto_tail_localDensityA4ModP2_zero`).
 -/
 
 namespace Papers.bhargava_ho_line2180_disproof
@@ -402,9 +411,9 @@ private lemma card_a4_sing_mod_p2_le (p : ℕ) [Fact p.Prime] (hp5 : 5 ≤ p) :
 
 /-- **Headline Unconditional Mod-`p^2` Cardinality Bound (ZERO Excluded Primes!)**: for EVERY
 prime `p ≥ 2`, the vanishing locus `{M ∈ V(ℤ / p^2 ℤ) | a4Int M = 0}` has cardinality at most
-`15 * p ^ 34`. -/
+`14 * p ^ 34`. -/
 theorem card_a4Int_mod_p2_le (p : ℕ) [Fact p.Prime] :
-    Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} ≤ 15 * p ^ 34 := by
+    Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} ≤ 14 * p ^ 34 := by
   have hp_prime : p.Prime := Fact.out
   by_cases hp5 : 5 ≤ p
   · have hp2 : p ≠ 2 := by omega
@@ -445,36 +454,149 @@ theorem card_a4Int_mod_p2_le (p : ℕ) [Fact p.Prime] :
             (card_a4_sing_mod_p2_le p hp5))
       _ ≤ 2 * p ^ 34 + 12 * p ^ 34 := Nat.add_le_add_right hsm _
       _ = 14 * p ^ 34 := by ring
-      _ ≤ 15 * p ^ 34 := Nat.mul_le_mul_right _ (by decide)
   · have hp3 : p ≤ 3 := by
       have hlt : p < 5 := Nat.lt_of_not_ge hp5
       have hne4 : p ≠ 4 := fun h => by rw [h] at hp_prime; exact absurd hp_prime (by decide)
       omega
-    have hp2le : p ^ 2 ≤ 15 := by nlinarith
+    have hp2le : p ^ 2 ≤ 14 := by nlinarith
     calc Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0}
         ≤ Fintype.card (SymTriple (ZMod (p ^ 2))) := Fintype.card_subtype_le _
       _ = (p ^ 2) ^ 18 := card_symTriple_zmod (p ^ 2)
       _ = p ^ 2 * p ^ 34 := by ring
-      _ ≤ 15 * p ^ 34 := Nat.mul_le_mul_right _ hp2le
+      _ ≤ 14 * p ^ 34 := Nat.mul_le_mul_right _ hp2le
 
 /-- **Rational Local Density Corollary**: for EVERY prime `p ≥ 2`, the mod-`p^2` local density
-`ρ(p^2) = #{M ∈ V(ℤ / p^2 ℤ) | a4Int M = 0} / |V(ℤ / p^2 ℤ)|` satisfies `ρ(p^2) ≤ 15 / p^2`. -/
+`ρ(p^2) = #{M ∈ V(ℤ / p^2 ℤ) | a4Int M = 0} / |V(ℤ / p^2 ℤ)|` satisfies `ρ(p^2) ≤ 14 / p^2`. -/
 theorem local_density_a4Int_mod_p2_le (p : ℕ) [Fact p.Prime] :
     (Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} : ℚ) /
-      (Fintype.card (SymTriple (ZMod (p ^ 2))) : ℚ) ≤ 15 / (p : ℚ) ^ 2 := by
+      (Fintype.card (SymTriple (ZMod (p ^ 2))) : ℚ) ≤ 14 / (p : ℚ) ^ 2 := by
   have hp_prime : p.Prime := Fact.out
   have hppos : (0 : ℚ) < (p : ℚ) := Nat.cast_pos.mpr hp_prime.pos
   have hden : (Fintype.card (SymTriple (ZMod (p ^ 2))) : ℚ) = (p : ℚ) ^ 36 := by
     rw [card_symTriple_zmod (p ^ 2)]
     push_cast; ring
   have hnum : (Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} : ℚ) ≤
-      15 * (p : ℚ) ^ 34 := by
+      14 * (p : ℚ) ^ 34 := by
     exact_mod_cast card_a4Int_mod_p2_le p
   rw [hden, div_le_div_iff₀ (pow_pos hppos 36) (pow_pos hppos 2)]
   calc (Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} : ℚ) * (p : ℚ) ^ 2
-      ≤ (15 * (p : ℚ) ^ 34) * (p : ℚ) ^ 2 :=
+      ≤ (14 * (p : ℚ) ^ 34) * (p : ℚ) ^ 2 :=
         mul_le_mul_of_nonneg_right hnum (pow_nonneg hppos.le 2)
-    _ = 15 * (p : ℚ) ^ 36 := by ring
+    _ = 14 * (p : ℚ) ^ 36 := by ring
+
+/-! ### Section 5: Bhargava-Ho Proposition 8.5 Analytic Sieve Tail (`o_M(1)`) -/
+
+/-- Prime-supported real-valued mod-`p^2` local density of `{a4Int = 0}`, equal to
+`#{M ∈ V(ℤ / p^2 ℤ) | a4Int M = 0} / |V(ℤ / p^2 ℤ)|` for prime `p` and `0` otherwise. -/
+@[expose] noncomputable def localDensityA4ModP2 (p : ℕ) : ℝ :=
+  if h : p.Prime then
+    letI : Fact p.Prime := ⟨h⟩
+    (Fintype.card {M : SymTriple (ZMod (p ^ 2)) // a4Int M.1 = 0} : ℝ) /
+      (Fintype.card (SymTriple (ZMod (p ^ 2))) : ℝ)
+  else 0
+
+/-- Nonnegativity of `localDensityA4ModP2 p` for every `p : ℕ`. -/
+theorem localDensityA4ModP2_nonneg (p : ℕ) : 0 ≤ localDensityA4ModP2 p := by
+  unfold localDensityA4ModP2
+  split_ifs with h
+  · exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  · exact le_rfl
+
+/-- Pointwise upper bound `localDensityA4ModP2 p ≤ 14 / p^2` for every `p : ℕ`. -/
+theorem localDensityA4ModP2_le (p : ℕ) : localDensityA4ModP2 p ≤ 14 / (p : ℝ) ^ 2 := by
+  unfold localDensityA4ModP2
+  split_ifs with h
+  · have : Fact p.Prime := ⟨h⟩
+    have hr := Rat.cast_le (K := ℝ).mpr (local_density_a4Int_mod_p2_le p)
+    simpa using hr
+  · exact div_nonneg (by norm_num) (sq_nonneg _)
+
+/-- **Global Summability**: the mod-`p^2` local densities of `{a4Int = 0}` over all primes `p`
+form a summable real series. -/
+theorem summable_localDensityA4ModP2 : Summable localDensityA4ModP2 := by
+  have hinv : Summable (fun n : ℕ => ((n : ℝ) ^ 2)⁻¹) :=
+    Real.summable_nat_pow_inv.mpr (by decide : 1 < 2)
+  have hmaj : Summable (fun n : ℕ => 14 / (n : ℝ) ^ 2) := by
+    simpa [div_eq_mul_inv] using hinv.mul_left 14
+  exact Summable.of_nonneg_of_le localDensityA4ModP2_nonneg localDensityA4ModP2_le hmaj
+
+/-- **Explicit Sieve Tail Bound**: for every `M ≥ 1`,
+`∑'_{p > M} localDensityA4ModP2 p ≤ 14 / M`, proved via the elementary telescoping bound
+`1 / k^2 ≤ 1 / (k - 1) - 1 / k`. -/
+theorem tsum_tail_localDensityA4ModP2_le (M : ℕ) (hM : 1 ≤ M) :
+    ∑' p : {p : ℕ // M < p}, localDensityA4ModP2 p.1 ≤ 14 / (M : ℝ) := by
+  refine Real.tsum_le_of_sum_le (fun p => localDensityA4ModP2_nonneg p.1) fun u => ?_
+  let d : ℕ := u.sup Subtype.val - M
+  let φ : ℕ → ℕ := fun i => M + 1 + i
+  have hφ_inj : Function.Injective φ := fun a b hab => by
+    dsimp only [φ] at hab; omega
+  have hsub : u.image Subtype.val ⊆ (Finset.range d).image φ := by
+    intro k hk
+    rw [Finset.mem_image] at hk ⊢
+    obtain ⟨x, hxu, rfl⟩ := hk
+    have hgt : M < x.1 := x.2
+    have hle : x.1 ≤ u.sup Subtype.val := Finset.le_sup (f := Subtype.val) hxu
+    refine ⟨x.1 - (M + 1), Finset.mem_range.mpr ?_, ?_⟩
+    · dsimp only [d]; omega
+    · dsimp only [φ]; omega
+  have htele : ∀ i : ℕ,
+      14 / ((M + 1 + i : ℕ) : ℝ) ^ 2 ≤
+        14 * (1 / ((M + i : ℕ) : ℝ) - 1 / ((M + (i + 1) : ℕ) : ℝ)) := by
+    intro i
+    have hMi : (0 : ℝ) < ((M + i : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hM1i : (0 : ℝ) < ((M + 1 + i : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hcast : ((M + (i + 1) : ℕ) : ℝ) = ((M + 1 + i : ℕ) : ℝ) := by
+      congr 1; omega
+    have hcast2 : ((M + 1 + i : ℕ) : ℝ) = ((M + i : ℕ) : ℝ) + 1 := by
+      push_cast; ring
+    rw [hcast]
+    have hdiff : 1 / ((M + i : ℕ) : ℝ) - 1 / ((M + 1 + i : ℕ) : ℝ) =
+        1 / (((M + i : ℕ) : ℝ) * ((M + 1 + i : ℕ) : ℝ)) := by
+      field_simp
+      linarith [hcast2]
+    rw [hdiff]
+    have hle : ((M + i : ℕ) : ℝ) * ((M + 1 + i : ℕ) : ℝ) ≤ ((M + 1 + i : ℕ) : ℝ) ^ 2 := by
+      nlinarith [hcast2]
+    have hinv : 1 / ((M + 1 + i : ℕ) : ℝ) ^ 2 ≤
+        1 / (((M + i : ℕ) : ℝ) * ((M + 1 + i : ℕ) : ℝ)) :=
+      one_div_le_one_div_of_le (mul_pos hMi hM1i) hle
+    have hmul := mul_le_mul_of_nonneg_left hinv (by norm_num : (0 : ℝ) ≤ 14)
+    rwa [mul_one_div] at hmul
+  calc ∑ x ∈ u, localDensityA4ModP2 x.1
+      ≤ ∑ x ∈ u, 14 / (x.1 : ℝ) ^ 2 := Finset.sum_le_sum fun x _ => localDensityA4ModP2_le x.1
+    _ = ∑ k ∈ u.image Subtype.val, 14 / (k : ℝ) ^ 2 := by
+        rw [Finset.sum_image (fun _ _ _ _ h => Subtype.ext h)]
+    _ ≤ ∑ k ∈ (Finset.range d).image φ, 14 / (k : ℝ) ^ 2 :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ =>
+          div_nonneg (by norm_num) (sq_nonneg _)
+    _ = ∑ i ∈ Finset.range d, 14 / ((M + 1 + i : ℕ) : ℝ) ^ 2 := by
+        rw [Finset.sum_image (fun _ _ _ _ h => hφ_inj h)]
+    _ ≤ ∑ i ∈ Finset.range d,
+          14 * (1 / ((M + i : ℕ) : ℝ) - 1 / ((M + (i + 1) : ℕ) : ℝ)) :=
+        Finset.sum_le_sum fun i _ => htele i
+    _ = 14 * ∑ i ∈ Finset.range d,
+          (1 / ((M + i : ℕ) : ℝ) - 1 / ((M + (i + 1) : ℕ) : ℝ)) := by
+        rw [← Finset.mul_sum]
+    _ = 14 * (1 / ((M + 0 : ℕ) : ℝ) - 1 / ((M + d : ℕ) : ℝ)) := by
+        rw [Finset.sum_range_sub' (fun i => 1 / ((M + i : ℕ) : ℝ)) d]
+    _ ≤ 14 * (1 / (M : ℝ)) := by
+        have hnonneg : (0 : ℝ) ≤ 1 / ((M + d : ℕ) : ℝ) :=
+          div_nonneg (by norm_num) (Nat.cast_nonneg _)
+        simp only [Nat.add_zero]
+        nlinarith
+    _ = 14 / (M : ℝ) := by ring
+
+/-- **Bhargava-Ho Proposition 8.5 `o_M(1)` Analytic Sieve Tail**: the tail sum
+`∑'_{p > M} localDensityA4ModP2 p` tends to `0` as `M → ∞`, unconditionally rescuing the
+Proposition 8.5 tail estimate without Lang-Weil or excluded primes. -/
+theorem tendsto_tail_localDensityA4ModP2_zero :
+    Filter.Tendsto (fun M : ℕ ↦ ∑' p : {p : ℕ // M < p}, localDensityA4ModP2 p.1)
+      Filter.atTop (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (tendsto_const_div_atTop_nhds_zero_nat 14) ?_ ?_
+  · exact Filter.Eventually.of_forall fun M =>
+      tsum_nonneg fun p => localDensityA4ModP2_nonneg p.1
+  · exact Filter.eventually_atTop.mpr ⟨1, fun M hM => tsum_tail_localDensityA4ModP2_le M hM⟩
 
 end
 

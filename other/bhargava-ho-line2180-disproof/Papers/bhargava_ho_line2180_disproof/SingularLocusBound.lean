@@ -27,8 +27,7 @@ import Mathlib.Tactic.Ring
 
 This submodule proves the 10-point Vandermonde and polarized-adjugate Cayley-Hamilton bound
 (Piece 5) and combines Pieces 1 through 5 into the unconditional singular locus cardinality
-bounds `card_a4_sing_le_twelve` (`≤ 12 * p^16`) and `card_a4_sing_le` (`≤ 14 * p^16`) for
-every prime `p ≥ 5`.
+bound `card_a4_sing_le_twelve` (`≤ 12 * p^16`) for every prime `p ≥ 5`.
 -/
 
 namespace Papers.bhargava_ho_line2180_disproof
@@ -964,7 +963,7 @@ private lemma card_piece5_le {p : ℕ} [Fact p.Prime] (hp5 : 5 ≤ p) :
         card_subtype_le_of_cover_finset Finset.univ Q (p ^ 15) hcover hbound
     _ = 10 * p ^ 15 := by simp
 
-/-! ### Section 6: Headline Singular Locus Bounds (`≤ 12 * p^16 ≤ 14 * p^16` for all `p ≥ 5`) -/
+/-! ### Section 6: Headline Singular Locus Bound (`≤ 12 * p^16` for all `p ≥ 5`) -/
 
 /-- **Sharp Singular Locus Cardinality Bound**: for every prime `p ≥ 5`, the singular locus
 `Σ_p = {M ∈ V(𝔽_p) | a4Int M = 0 ∧ grad a4Int M = 0}` has cardinality at most `12 * p ^ 16`. -/
@@ -1077,13 +1076,6 @@ theorem card_a4_sing_le_twelve (p : ℕ) [Fact p.Prime] (hp5 : 5 ≤ p) :
     calc 10 * p ^ 15 ≤ (2 * p) * p ^ 15 := Nat.mul_le_mul_right _ (by omega)
       _ = 2 * p ^ 16 := by ring
   omega
-
-/-- **Singular Locus Cardinality Bound (`≤ 14 * p^16`)**: for every prime `p ≥ 5`, the singular
-locus `Σ_p = {M ∈ V(𝔽_p) | a4Int M = 0 ∧ grad a4Int M = 0}` has cardinality at most
-`14 * p ^ 16`. -/
-theorem card_a4_sing_le (p : ℕ) [Fact p.Prime] (hp5 : 5 ≤ p) :
-    Fintype.card {M : SymTriple (ZMod p) // IsA4Sing p M.1} ≤ 14 * p ^ 16 :=
-  (card_a4_sing_le_twelve p hp5).trans (Nat.mul_le_mul_right _ (by decide))
 
 end
 

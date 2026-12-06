@@ -97,11 +97,6 @@ theorem map_apolarForm {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (
     f (apolarForm M) = apolarForm (mapTriple f M) := by
   simp [apolarForm, mapTriple, Matrix.map_apply, map_ofNat]
 
-/-- Ring-homomorphism naturality of `disc2x2`. -/
-theorem map_disc2x2 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (A B : Matrix (Fin 3) (Fin 3) R) : f (disc2x2 A B) = disc2x2 (A.map f) (B.map f) := by
-  simp [disc2x2, Matrix.map_apply, map_ofNat]
-
 private def rPermBlock : Equiv.Perm (Fin 6) := Equiv.swap (2 : Fin 6) 3
 
 private def cPermBlock : Equiv.Perm (Fin 6) :=
@@ -509,8 +504,7 @@ theorem derivA4_rank1_normalForm {R : Type*} [CommRing R] {M W : MatTriple R} (u
   rw [hU1, hD0]
   ring
 
-/-- On any triple `M` with `(M 2).adjugate = 0`, `a4Int M = 0`. -/
-theorem a4Int_eq_zero_of_adjugate_zero {R : Type*} [CommRing R] {M : MatTriple R}
+private theorem a4Int_eq_zero_of_adjugate_zero {R : Type*} [CommRing R] {M : MatTriple R}
     (hM : IsSymTriple M) (h2 : (M 2).adjugate = 0) : a4Int M = 0 := by
   have hcol : adj6x6 M *ᵥ ![0, 0, 1, 0, 0, 0] = 0 := by
     have h := adj6x6_mulVec_diag hM (![0, 0, 1] : Fin 3 → R)
@@ -621,9 +615,7 @@ theorem isInNodalCodim2_sl3Act {k : Type*} [Field k] {g1 g2 : Matrix (Fin 3) (Fi
         rw [hgv, hc r, Matrix.mulVec_smul, smul_smul]
     _ = (∑ r : Fin 3, g1 i r * c r) • (g2 *ᵥ u) := Finset.sum_smul.symm
 
-/-- Normal form characterization of `IsInNodalCodim2` over a field `k`:
-`IsInNodalCodim2 M ↔ ∃ g1 g2 ∈ SL_3(k)` such that `(sl3Act g1 g2 M) 0, 1` kill `e_2`. -/
-theorem isInNodalCodim2_iff_exists_sl3_normalForm {k : Type*} [Field k] {M : MatTriple k} :
+private theorem isInNodalCodim2_iff_exists_sl3_normalForm {k : Type*} [Field k] {M : MatTriple k} :
     IsInNodalCodim2 M ↔
       ∃ g1 g2 : Matrix (Fin 3) (Fin 3) k, g1.det = 1 ∧ g2.det = 1 ∧
         (sl3Act g1 g2 M 0) *ᵥ ![0, 0, 1] = 0 ∧ (sl3Act g1 g2 M 1) *ᵥ ![0, 0, 1] = 0 := by

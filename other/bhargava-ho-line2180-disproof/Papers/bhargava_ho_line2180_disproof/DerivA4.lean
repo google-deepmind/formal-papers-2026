@@ -60,12 +60,6 @@ ring `R`. -/
 @[expose] def sixteenDeltaPrimeInt {R : Type*} [CommRing R] (M : MatTriple R) : R :=
   (fourA2Int M) ^ 2 - 64 * a4Int M
 
-/-- Ring-homomorphism naturality of `sixteenDeltaPrimeInt`. -/
-theorem map_sixteenDeltaPrimeInt {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (M : MatTriple R) : f (sixteenDeltaPrimeInt M) = sixteenDeltaPrimeInt (mapTriple f M) := by
-  simp only [sixteenDeltaPrimeInt, map_sub, map_pow, map_mul, map_ofNat, map_fourA2Int,
-    map_a4Int]
-
 /-- Exact relation `((sixteenDeltaPrimeInt M : ℤ) : ℚ) = 16 * invDeltaPrime M` on symmetric
 integral triples. -/
 theorem sixteenDeltaPrimeInt_eq_sixteen_invDeltaPrime {M : MatTriple ℤ} (hM : IsSymTriple M) :
@@ -92,8 +86,7 @@ theorem map_derivA4 {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (M W
     simp [mapTriple, Polynomial.map_C, Polynomial.map_X]
   rw [heq]
 
-/-- Exact Taylor expansion of `a4Int (M + p • W)` up to `O(p^2)` over any commutative ring `R`. -/
-theorem a4Int_add_smul_eq {R : Type*} [CommRing R] (M W : MatTriple R) (p : R) :
+private theorem a4Int_add_smul_eq {R : Type*} [CommRing R] (M W : MatTriple R) (p : R) :
     ∃ q : R, a4Int (fun i => M i + p • W i) = a4Int M + p * derivA4 M W + p ^ 2 * q := by
   let P : Polynomial R :=
     a4Int (fun i => (M i).map Polynomial.C +

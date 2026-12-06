@@ -83,9 +83,7 @@ noncomputable instance instDecidableIsA4Sing (p : ℕ) [Fact p.Prime] (M : MatTr
     Decidable (IsA4Sing p M) :=
   inferInstanceAs (Decidable (a4Int M = 0 ∧ ∀ W : SymTriple (ZMod p), derivA4 M W.1 = 0))
 
-/-- Canonical bijection `SymTriple R ≃ (Fin 3 → Fin 6 → R)` recording the 18 upper-triangular
-entries of a symmetric matrix triple. -/
-@[expose] def symTripleEquiv (R : Type*) : SymTriple R ≃ (Fin 3 → Fin 6 → R) where
+private def symTripleEquiv (R : Type*) : SymTriple R ≃ (Fin 3 → Fin 6 → R) where
   toFun M i := vec6OfSymMat (M.1 i)
   invFun v := ⟨fun i => symMatOfVec6 (v i), fun i => symMatOfVec6_transpose (v i)⟩
   left_inv M := Subtype.ext (funext fun i => symMatOfVec6_vec6OfSymMat (M.2 i))

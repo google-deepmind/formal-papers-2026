@@ -89,12 +89,10 @@ private lemma forall_fin3 {P : Fin 3 → Prop} : (∀ i : Fin 3, P i) ↔ P 0 �
     (∃ W : MatTriple ℤ, IsSymTriple W ∧ ¬ (((p : ℤ) ^ 2) ∣ a4Int (fun i => M i + (p : ℤ) • W i))) ∧
     ¬ ((p : ℤ) ∣ sixteenDeltaPrimeInt M)
 
-/-- First `G'(ℚ)` scaling matrix `diag(1, 1, p^{-2})` of `γ_p`. -/
-@[expose] def gamma1Rat (p : ℕ) : Matrix (Fin 3) (Fin 3) ℚ :=
+private def gamma1Rat (p : ℕ) : Matrix (Fin 3) (Fin 3) ℚ :=
   Matrix.diagonal ![1, 1, ((p : ℚ) ^ 2)⁻¹]
 
-/-- Second `G'(ℚ)` scaling matrix `diag(1, 1, p)` of `γ_p`. -/
-@[expose] def gamma2Rat (p : ℕ) : Matrix (Fin 3) (Fin 3) ℚ :=
+private def gamma2Rat (p : ℕ) : Matrix (Fin 3) (Fin 3) ℚ :=
   Matrix.diagonal ![1, 1, (p : ℚ)]
 
 /-- Exact integrality domain of `γ_p`: `N 2` has upper-left `2 × 2` block divisible by `p^2` and
@@ -115,17 +113,14 @@ off-diagonal entries in row/col 2 divisible by `p`. -/
     else
       (if r = 2 then (p : ℤ) else 1) * (if c = 2 then (p : ℤ) else 1) * N i r c
 
-theorem sl3IntOrbitEq_refl (M : MatTriple ℤ) : SL3IntOrbitEq M M :=
-  ⟨1, 1, Matrix.det_one, Matrix.det_one, (sl3Act_one M).symm⟩
-
-theorem sl3IntOrbitEq_symm {M1 M2 : MatTriple ℤ} (h : SL3IntOrbitEq M1 M2) :
+private theorem sl3IntOrbitEq_symm {M1 M2 : MatTriple ℤ} (h : SL3IntOrbitEq M1 M2) :
     SL3IntOrbitEq M2 M1 := by
   obtain ⟨g1, g2, h1, h2, rfl⟩ := h
   refine ⟨g1.adjugate, g2.adjugate, by rw [Matrix.det_adjugate, h1]; simp,
     by rw [Matrix.det_adjugate, h2]; simp, ?_⟩
   rw [sl3Act_mul_assoc, Matrix.adjugate_mul, Matrix.adjugate_mul, h1, h2, one_smul, sl3Act_one]
 
-theorem sl3IntOrbitEq_trans {M1 M2 M3 : MatTriple ℤ}
+private theorem sl3IntOrbitEq_trans {M1 M2 M3 : MatTriple ℤ}
     (h12 : SL3IntOrbitEq M1 M2) (h23 : SL3IntOrbitEq M2 M3) : SL3IntOrbitEq M1 M3 := by
   obtain ⟨g1, g2, hg1, hg2, rfl⟩ := h12
   obtain ⟨h1, h2, hh1, hh2, rfl⟩ := h23

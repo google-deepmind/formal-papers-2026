@@ -168,7 +168,7 @@ theorem symMatOfVec6_vec6OfSymMat {R : Type*} {A : Matrix (Fin 3) (Fin 3) R}
   revert i j; simp only [forall_fin3]; repeat' apply And.intro
   all_goals simp [symMatOfVec6, vec6OfSymMat, h10, h20, h21]
 
-theorem symMatOfVec6_injective {R : Type*} : Function.Injective (@symMatOfVec6 R) := by
+private theorem symMatOfVec6_injective {R : Type*} : Function.Injective (@symMatOfVec6 R) := by
   intro u v h
   simpa [vec6OfSymMat_symMatOfVec6] using congrArg vec6OfSymMat h
 
@@ -184,7 +184,7 @@ theorem symMatOfVec6_sym2Mat_mulVec {R : Type*} [CommRing R]
       Fin.sum_univ_six, Fin.sum_univ_three, Matrix.cons_val]
     ring
 
-theorem sym2Mat_mulVec_quadVec {R : Type*} [CommRing R]
+private theorem sym2Mat_mulVec_quadVec {R : Type*} [CommRing R]
     (g : Matrix (Fin 3) (Fin 3) R) (x y z : R) :
     sym2Mat g *ᵥ quadVec x y z =
       quadVec (g 0 0 * x + g 1 0 * y + g 2 0 * z)
@@ -196,7 +196,7 @@ theorem sym2Mat_mulVec_quadVec {R : Type*} [CommRing R]
       Matrix.cons_val]
     ring
 
-theorem sym2Mat_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) :
+private theorem sym2Mat_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) :
     sym2Mat (A * B) = sym2Mat B * sym2Mat A := by
   apply Matrix.ext_of_mulVec_single
   intro j
@@ -204,14 +204,6 @@ theorem sym2Mat_mul {R : Type*} [CommRing R] (A B : Matrix (Fin 3) (Fin 3) R) :
   rw [← Matrix.mulVec_mulVec, symMatOfVec6_sym2Mat_mulVec, symMatOfVec6_sym2Mat_mulVec,
     symMatOfVec6_sym2Mat_mulVec, Matrix.transpose_mul]
   simp only [Matrix.mul_assoc]
-
-theorem sym2Mat_one {R : Type*} [CommRing R] :
-    sym2Mat (1 : Matrix (Fin 3) (Fin 3) R) = 1 := by
-  apply Matrix.ext_of_mulVec_single
-  intro j
-  apply symMatOfVec6_injective
-  rw [symMatOfVec6_sym2Mat_mulVec, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one,
-    Matrix.one_mulVec]
 
 theorem adj6x6_mulVec_quadVec {R : Type*} [CommRing R] {M : MatTriple R} (hM : IsSymTriple M)
     (x y z : R) :
@@ -435,8 +427,7 @@ private lemma map_sym2Mat {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S
   revert i j; simp only [forall_fin6]; repeat' apply And.intro
   all_goals simp [sym2Mat, mulLinQuad]
 
-/-- Exact determinant formula `(sym2Mat g).det = g.det ^ 4` over any commutative ring `R`. -/
-theorem det_sym2Mat {R : Type*} [CommRing R] (g : Matrix (Fin 3) (Fin 3) R) :
+private theorem det_sym2Mat {R : Type*} [CommRing R] (g : Matrix (Fin 3) (Fin 3) R) :
     (sym2Mat g).det = g.det ^ 4 := by
   let Xmat : Matrix (Fin 3) (Fin 3) (MvPolynomial (Fin 9) ℤ) :=
     mat3OfVec9 fun i => MvPolynomial.X i
