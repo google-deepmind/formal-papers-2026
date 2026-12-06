@@ -4,13 +4,13 @@ version: "v0.4"
 
 project:
   name: "Papers.rank2_umans_wang_refutation"
-  description: "End-to-end Lean 4 zero-bounded-scale refutation of Umans and Wang's BoundedRankStrongDivisorConjecture 2 alpha beta across 0 < alpha < 1 / 2 and 2 * beta < min(1 - alpha, 3 / 2 - 3 * alpha), built directly on PaperLib.Nat.GeneralizedAP and Mathlib Chebyshev bounds."
+  description: "End-to-end Lean 4 refutations of Umans and Wang's Strong Divisor Conjecture strictly beyond Chebyshev's 2 * beta < 1 - alpha barrier: arbitrary-rank unbalanced and reduced-step GAP refutations of (1/3, 1/3) via a finite partial-linear-space lemma and Rosser (1941), plus sharp asymmetric-band zero-bounded-scale rank-2 refutation (2 - 4 * alpha) and the exact algebraic Parabolic Barrier."
   authors:
     - "Jonas Hertner"
   license: "Apache-2.0"
 
 sources:
-  - title: "Unconditional Zero-Bounded-Scale Rank-2 Refutation of the Umans-Wang Divisor Conjecture"
+  - title: "Higher-Rank Partial-Linear-Space and Asymmetric Rank-2 Refutations of the Umans-Wang Divisor Conjecture"
     authors:
       - "Jonas Hertner"
     id: "rank2-umans-wang-refutation"
@@ -21,7 +21,7 @@ sources:
     author_endorsement: "participated"
     year: 2026
     source_category: "other"
-    note: "Original proof first presented in this formalization (and companion manuscript paperA_divisor_covers.tex); directly extends He and Sahai (arXiv:2608.06681) from 1D arithmetic progressions to rank-2 generalized arithmetic progressions against formal-papers-2025/arxiv/2511.10851."
+    note: "Original proofs first presented in this formalization; extends He and Sahai (arXiv:2608.06681) beyond 1D progressions and breaks strictly past Chebyshev's 2 * beta < 1 - alpha trade-off from formal-papers-2025/arxiv/2511.10851."
 
 classification:
   arxiv:
@@ -43,10 +43,37 @@ automation:
       framework: "Antigravity"
 
 status:
-  scope: "Complete end-to-end refutation of BoundedRankStrongDivisorConjecture 2 alpha beta for 0 < alpha < 1 / 2 and 2 * beta < if alpha <= 1 / 4 then 1 - alpha else 3 / 2 - 3 * alpha, with zero bounded-scale assumption on step sizes."
+  scope: "Complete end-to-end Lean 4 formalization under standard axioms (zero sorry, zero megatheorems): finite partial-linear-space bounded-degree lemma, arbitrary-rank unbalanced GAP refutation across 2 * beta < max(1 - alpha, 3 / 4) including (1/3, 1/3), arbitrary-rank reduced-step GAP refutation matching He-Sahai's sqrt(8/27) constant including (1/3, 1/3), asymmetric-band zero-bounded-scale rank-2 refutation across 2 * beta < min(1 - alpha, 2 - 4 * alpha), and the exact algebraic Parabolic Barrier."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
+    - declaration: "Papers.rank2_umans_wang_refutation.partialLinearSpace_maxDeg_lower_bound"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_unbalanced_gap_strongDivisorConjecture"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_unbalanced_gap_one_third_one_third"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.eventually_reducedStepSpan_ge"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_reducedStep_gap_strongDivisorConjecture"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_reducedStep_gap_one_third_one_third"
+      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.parabolic_barrier_rank2_cover"
+      file: "Papers/rank2_umans_wang_refutation/AsymmetricRank2Refutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_asymmetric"
+      file: "Papers/rank2_umans_wang_refutation/AsymmetricRank2Refutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_one_third"
+      file: "Papers/rank2_umans_wang_refutation/AsymmetricRank2Refutation.lean"
+      sorry_count: 0
     - declaration: "Papers.rank2_umans_wang_refutation.rank2_gap_semiprime_cover_lower_bound"
       file: "Papers/rank2_umans_wang_refutation/Rank2UmansWangRefutation.lean"
       sorry_count: 0
