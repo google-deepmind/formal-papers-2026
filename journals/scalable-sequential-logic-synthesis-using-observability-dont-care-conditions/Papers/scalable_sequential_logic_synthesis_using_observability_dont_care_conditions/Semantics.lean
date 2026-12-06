@@ -1,12 +1,14 @@
 /-
 Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+/- Source paper attribution (adapted work):
 Adapted from “Scalable Sequential Logic Synthesis Using Observability Don’t Care Conditions”
 by Dewmini Sudara Marakkalage, Eleonora Testa, Giulia Meuli, Walter Lau Neto, Alan Mishchenko,
 Giovanni De Micheli and Luca Amarù (2026), https://doi.org/10.1109/TCAD.2025.3583206.
 Source licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
 This Lean formalization adapts the definitions and supplies machine-checked proofs.
 -/
-module
 
 public import Init
 
