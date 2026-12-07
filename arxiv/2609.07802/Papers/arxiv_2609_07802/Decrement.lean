@@ -12,7 +12,7 @@ public import Papers.arxiv_2609_07802.QBounds
 # The scaled decrement `E_n` (Section 4)
 
 `E_n := 8π n^{3/2} (n+1)^{3/2} Δ_n − log n`. We prove the exact increment identity
-(3.12), `E_{n+1} − E_n = 8π q_n Y_{n+1} − log((n+1)/n)`, and that `E_n` is strictly decreasing
+(4.1), `E_{n+1} − E_n = 8π q_n Y_{n+1} − log((n+1)/n)`, and that `E_n` is strictly decreasing
 (Lemmas 5 and 6), with increments bounded below by `log((n+1)/n) − 1/(n+1)` once
 `α_ℂ > 8/(3π)` is known.
 -/
@@ -47,7 +47,7 @@ theorem Tdec_eq (n : ℕ) :
   push_cast
   ring
 
-/-- Equation (3.12): `T_{n+1} − T_n = q_n Y_{n+1}`. -/
+/-- Equation (4.1): `T_{n+1} − T_n = q_n Y_{n+1}`. -/
 theorem Tdec_succ_sub (n : ℕ) : Tdec (n + 1) - Tdec n = qd n * Y (n + 1) := by
   have hrec := prop3.2.2 (n + 1) (by omega)
   rw [show n + 1 + 1 = n + 2 by ring, show n + 1 - 1 = n by omega] at hrec

@@ -9,13 +9,13 @@ public import Papers.arxiv_2609_07802.Defs
 /-!
 # The curvature function `φ(t) = (1+t)^{3/2} + (1−t)^{3/2} − 2 − 3t²/4`
 
-Power-series facts behind Lemma 6, the positivity of the bracket in (3.12), and the lower
+Power-series facts behind Lemma 6, the positivity of the bracket in (4.1), and the lower
 bound `q_{d−1} > 3/(64 d^{5/2})` from the upper-bound part of the proof of Theorem 1:
 
 * `phi t = Σ_n C(3/2, n+4) (t^{n+4} + (−t)^{n+4})` for `|t| < 1`, with nonnegative terms when
   `t > 0`;
 * `3t⁴/64 < φ(t)` for `0 < t < 1`;
-* (3.15): `64 φ(t)/(3t⁴) < −log(1−t)/(t(1+t/2))` for `0 < t < 1`, by coefficientwise
+* (4.6): `64 φ(t)/(3t⁴) < −log(1−t)/(t(1+t/2))` for `0 < t < 1`, by coefficientwise
   comparison of the two power series.
 -/
 
@@ -133,7 +133,7 @@ theorem lt_phi {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) : 3 * t ^ 4 / 64 < phi t :=
 theorem phi_pos {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) : 0 < phi t :=
   lt_trans (by positivity) (lt_phi ht0 ht1)
 
-/-! ### The right-hand side series of (3.15) -/
+/-! ### The right-hand side series of (4.6) -/
 
 /-- Coefficients `a_m = Σ_{k≤m} (−1/2)^{m−k}/(k+1)` of `−log(1−t)/(t(1+t/2))`. -/
 def acoef (m : ℕ) : ℝ := ∑ k ∈ range (m + 1), 1 / ((k : ℝ) + 1) * (-1 / 2) ^ (m - k)
@@ -194,7 +194,7 @@ theorem acoef_even_ge (j : ℕ) : 1 / (3 * ((j : ℝ) + 1)) ≤ acoef (2 * j) :=
     push_cast at ih ⊢
     exact acoef_step j _ hj ih
 
-/-- The series of the right-hand side of (3.15). -/
+/-- The series of the right-hand side of (4.6). -/
 theorem hasSum_rhs {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     HasSum (fun m ↦ acoef m * t ^ m) (-Real.log (1 - t) / (t * (1 + t / 2))) := by
   have hlog := Real.hasSum_pow_div_log_of_abs_lt_one (x := t)
@@ -256,7 +256,7 @@ theorem lam_lt (j : ℕ) (hj : 3 ≤ j) : 128 / 3 * bc (2 * j + 4) < 1 / (3 * ((
           mul_le_mul_of_nonneg_right ih.le (by positivity)
       _ = 1 / (3 * ((j : ℝ) + 1 + 1)) := by field_simp; ring
 
-/-- Coefficients of the left-hand side of (3.15). -/
+/-- Coefficients of the left-hand side of (4.6). -/
 def ecoef (n : ℕ) : ℝ := 64 / 3 * bc (n + 4) * (1 + (-1) ^ n)
 
 theorem ecoef_le_acoef (n : ℕ) : ecoef n ≤ acoef n := by
@@ -276,7 +276,7 @@ theorem ecoef_le_acoef (n : ℕ) : ecoef n ≤ acoef n := by
     simp only [mul_neg, mul_one, add_neg_cancel, mul_zero]
     exact (acoef_bounds _).1
 
-/-- The series of the left-hand side of (3.15). -/
+/-- The series of the left-hand side of (4.6). -/
 theorem hasSum_lhs {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     HasSum (fun n ↦ ecoef n * t ^ n) (64 / (3 * t ^ 4) * phi t) := by
   have h := (hasSum_phi (t := t) (by rw [abs_lt]; constructor <;> linarith)).mul_left
@@ -287,7 +287,7 @@ theorem hasSum_lhs {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
   have : t ^ 4 ≠ 0 := by positivity
   field_simp
 
-/-- **(3.15)**: `64 φ(t)/(3t⁴) < −log(1−t)/(t(1+t/2))` for `0 < t < 1`. -/
+/-- **(4.6)**: `64 φ(t)/(3t⁴) < −log(1−t)/(t(1+t/2))` for `0 < t < 1`. -/
 theorem curvature_lt {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     64 / (3 * t ^ 4) * phi t < -Real.log (1 - t) / (t * (1 + t / 2)) := by
   refine hasSum_lt (i := 2) (fun n ↦ ?_) ?_ (hasSum_lhs ht0 ht1) (hasSum_rhs ht0 ht1)

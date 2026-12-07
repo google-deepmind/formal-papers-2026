@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Corollary4
+public import Papers.arxiv_2609_07802.Corollary2
 public import Papers.arxiv_2609_07802.Elementary
 public import Papers.arxiv_2609_07802.QBounds
 
 /-!
-# Lemmas 5–6, Theorem 1, Corollary 4, and the Introduction's consequences
+# Lemmas 5–6, Theorem 1, Corollary 2, and the Introduction's consequences
 -/
 
 public section
@@ -20,7 +20,7 @@ namespace Papers.arxiv_2609_07802
 
 open MeasureTheory Real Finset
 
-/-- (3.15), the stronger form proved in Lemma 6, valid for all `0 < t < 1`. -/
+/-- (4.6), the stronger form proved in Lemma 6, valid for all `0 < t < 1`. -/
 theorem curvature_series_comparison {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     64 / (3 * t ^ 4) * ((1 + t) ^ ((3 : ℝ) / 2) + (1 - t) ^ ((3 : ℝ) / 2) - 2 - 3 / 4 * t ^ 2) <
       -Real.log (1 - t) / (t * (1 + t / 2)) := by
@@ -81,10 +81,10 @@ theorem Lambda_pos (d : ℕ) (hd : 1 ≤ d) : 0 < Lambda d := Lambda_pos' d hd
 /-- `Ω_d > 0` (text after (1.11)). -/
 theorem Omega_pos (d : ℕ) (hd : 1 ≤ d) : 0 < Omega d := Omega_pos' d hd
 
-/-- **Corollary 4** (1.12): `8/(3π) + Λ_d < α_ℂ(d) < 8/(3π) + Ω_d` for every `d ≥ 1`. -/
-theorem corollary4 (d : ℕ) (hd : 1 ≤ d) :
+/-- **Corollary 2** (1.12): `8/(3π) + Λ_d < α_ℂ(d) < 8/(3π) + Ω_d` for every `d ≥ 1`. -/
+theorem corollary2 (d : ℕ) (hd : 1 ≤ d) :
     8 / (3 * π) + Lambda d < alphaC d ∧ alphaC d < 8 / (3 * π) + Omega d :=
-  ⟨corollary4_lower d hd, corollary4_upper d hd⟩
+  ⟨corollary2_lower d hd, corollary2_upper d hd⟩
 
 /-- `Δ_d > 0` for `d ≥ 1`. -/
 theorem Delta_pos (d : ℕ) (hd : 1 ≤ d) : 0 < Delta d :=
@@ -105,7 +105,7 @@ theorem strictAntiOn_alphaC : StrictAntiOn alphaC (Set.Ici 1) := by
 /-- Equation (1.9): `8/(3π) < α_ℂ(d) ≤ √(π/4)` for every `d ≥ 1`. -/
 theorem alphaC_bounds (d : ℕ) (hd : 1 ≤ d) :
     8 / (3 * π) < alphaC d ∧ alphaC d ≤ Real.sqrt (π / 4) := by
-  refine ⟨by linarith [(corollary4 d hd).1, Lambda_pos d hd], ?_⟩
+  refine ⟨by linarith [(corollary2 d hd).1, Lambda_pos d hd], ?_⟩
   have h1 : Real.sqrt (π / 4) = Real.sqrt π / 2 := by
     rw [Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4),
       show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
@@ -120,8 +120,8 @@ theorem sq_decrement_bound (d : ℕ) (hd : 1 ≤ d) :
     0 < (16 / (3 * π) + Lambda d + Lambda (d + 1)) * ((ell d - 10 / 3) /
         (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2))) := by
   obtain ⟨hL0, hL, -⟩ := theorem1 d hd
-  have hc1 := (corollary4 d hd).1
-  have hc2 := (corollary4 (d + 1) (by omega)).1
+  have hc1 := (corollary2 d hd).1
+  have hc2 := (corollary2 (d + 1) (by omega)).1
   have hΛ1 := Lambda_pos d hd
   have hΛ2 := Lambda_pos (d + 1) (by omega)
   have hS : 0 < 16 / (3 * π) + Lambda d + Lambda (d + 1) := by positivity
@@ -142,7 +142,7 @@ theorem sq_decrement_bound (d : ℕ) (hd : 1 ≤ d) :
 /-- Equation (1.21): bounds on the approximation ratio `α_ℂ(d)²`. -/
 theorem sq_bounds (d : ℕ) (hd : 1 ≤ d) :
     (8 / (3 * π) + Lambda d) ^ 2 < alphaC d ^ 2 ∧ alphaC d ^ 2 < (8 / (3 * π) + Omega d) ^ 2 := by
-  obtain ⟨h1, h2⟩ := corollary4 d hd
+  obtain ⟨h1, h2⟩ := corollary2 d hd
   have h0 : 0 < 8 / (3 * π) + Lambda d := by have := Lambda_pos d hd; positivity
   exact ⟨pow_lt_pow_left₀ h1 h0.le two_ne_zero,
     pow_lt_pow_left₀ h2 (h0.trans h1).le two_ne_zero⟩

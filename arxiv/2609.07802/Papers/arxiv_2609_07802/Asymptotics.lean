@@ -9,7 +9,7 @@ public import Papers.arxiv_2609_07802.SecondOrder
 public import Papers.arxiv_2609_07802.AllOrders
 
 /-!
-# Theorem 2 and the leading asymptotics (1.4), (1.17), (1.18)
+# Theorem 4 and the leading asymptotics (1.4), (1.17), (1.18)
 -/
 
 public section
@@ -20,14 +20,14 @@ namespace Papers.arxiv_2609_07802
 
 open MeasureTheory Real Finset Filter Asymptotics Topology
 
-/-- The `α`-expansion property of Theorem 2 (1.15) at order `M`, for coefficient sequences
+/-- The `α`-expansion property of Theorem 4 (1.15) at order `M`, for coefficient sequences
 `P Q` (only indices `1..M` are used). -/
 def AlphaExpansion (P Q : ℕ → ℝ) (M : ℕ) : Prop :=
   (fun d : ℕ ↦ alphaC d - 8 / (3 * π) -
       ∑ j ∈ Icc 1 M, (P j * Real.log d + Q j) / (d : ℝ) ^ (2 * j)) =O[atTop]
     fun d : ℕ ↦ Real.log d / (d : ℝ) ^ (2 * M + 2)
 
-/-- The `Δ`-expansion property of Theorem 2 (1.16) at order `M`, for coefficient sequences
+/-- The `Δ`-expansion property of Theorem 4 (1.16) at order `M`, for coefficient sequences
 `C D` (indices `0..M`). -/
 def DeltaExpansion (C D : ℕ → ℝ) (M : ℕ) : Prop :=
   (fun d : ℕ ↦ Delta d -
@@ -103,15 +103,15 @@ theorem coeff_eq_zero_of_isBigO {p q : ℝ} {k r : ℕ} (hr : 1 ≤ r)
   have := ge_of_tendsto hlim hq
   exact abs_nonpos_iff.mp (by linarith [abs_nonneg q])
 
-/-- **Theorem 2** (existence): there are sequences `(P_j, Q_j)_{j≥1}` and `(C_j, D_j)_{j≥0}`
+/-- **Theorem 4** (existence): there are sequences `(P_j, Q_j)_{j≥1}` and `(C_j, D_j)_{j≥0}`
 such that (1.15) and (1.16) hold for every `M ≥ 0`. -/
-theorem theorem2_exists :
+theorem theorem4_exists :
     ∃ P Q C D : ℕ → ℝ, (∀ M, AlphaExpansion P Q M) ∧ (∀ M, DeltaExpansion C D M) :=
   ⟨PA, QA, deltaC PA, deltaD PA QA, alpha_expansion_all, fun M ↦ by
     simpa only [DeltaExpansion, Delta_def] using delta_expansion_all M⟩
 
-/-- **Theorem 2** (uniqueness): the coefficients in (1.15) are uniquely determined. -/
-theorem theorem2_unique_alpha {P Q P' Q' : ℕ → ℝ}
+/-- **Theorem 4** (uniqueness): the coefficients in (1.15) are uniquely determined. -/
+theorem theorem4_unique_alpha {P Q P' Q' : ℕ → ℝ}
     (h : ∀ M, AlphaExpansion P Q M) (h' : ∀ M, AlphaExpansion P' Q' M) :
     ∀ j, 1 ≤ j → P j = P' j ∧ Q j = Q' j := by
   intro j
@@ -145,8 +145,8 @@ theorem theorem2_unique_alpha {P Q P' Q' : ℕ → ℝ}
       (by simpa [show 2 * j + 2 = 2 * j + 2 by rfl] using hdiff)
     constructor <;> linarith [this.1, this.2]
 
-/-- **Theorem 2** (uniqueness): the coefficients in (1.16) are uniquely determined. -/
-theorem theorem2_unique_delta {C D C' D' : ℕ → ℝ}
+/-- **Theorem 4** (uniqueness): the coefficients in (1.16) are uniquely determined. -/
+theorem theorem4_unique_delta {C D C' D' : ℕ → ℝ}
     (h : ∀ M, DeltaExpansion C D M) (h' : ∀ M, DeltaExpansion C' D' M) :
     ∀ j, C j = C' j ∧ D j = D' j := by
   intro j
@@ -201,7 +201,7 @@ theorem delta_leading :
 
 /-- The second-order asymptotics of `α_ℂ` with an `o(d⁻²)` remainder (a weak form of (1.17)):
 `16π d² (α_ℂ(d) − 8/(3π)) − log d → γ + 6 log 2 − 17/6`. This is the only asymptotic input
-used in the proofs of Theorem 1 and Corollary 4. -/
+used in the proofs of Theorem 1 and Corollary 2. -/
 theorem alpha_second_order :
     Tendsto (fun d : ℕ ↦ 16 * π * (d : ℝ) ^ 2 * (alphaC d - 8 / (3 * π)) - Real.log d) atTop
       (𝓝 (Real.eulerMascheroniConstant + 6 * Real.log 2 - 17 / 6)) :=

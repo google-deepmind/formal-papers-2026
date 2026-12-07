@@ -7,10 +7,10 @@ module
 public import Papers.arxiv_2609_07802.Curvature
 
 /-!
-# Bounds on `q_d` (3.13)
+# Bounds on `q_d` (4.3)
 
 * `qd_eq_phi`: `q_d = (d+1)^{3/2} φ(1/(d+1))`;
-* `qd_pos`: the bracket in (3.12) is positive;
+* `qd_pos`: the bracket in (4.1) is positive;
 * `qd_gt`: `q_{d} > 3/(64 (d+1)^{5/2})` (the lower bound used for the upper bound in Theorem 1);
 * `qd_lt_of_one_le`: Lemma 6 for every `d ≥ 1`.
 -/
@@ -51,7 +51,7 @@ theorem qd_eq_phi (d : ℕ) :
   rw [← key]
   ring
 
-/-- The bracket in (3.12) is positive: `q_d > 0` for `d ≥ 1`. -/
+/-- The bracket in (4.1) is positive: `q_d > 0` for `d ≥ 1`. -/
 theorem qd_pos (d : ℕ) (hd : 1 ≤ d) : 0 < qd d := by
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   rw [qd_eq_phi]

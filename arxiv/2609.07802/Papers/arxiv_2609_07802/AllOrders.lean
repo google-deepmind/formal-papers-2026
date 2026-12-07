@@ -9,16 +9,17 @@ public import Papers.arxiv_2609_07802.Stability
 public import Papers.arxiv_2609_07802.DeltaFormal
 
 /-!
-# Complete asymptotic expansions (Theorem 2)
+# Complete asymptotic expansions (Theorem 4)
 
 We take the formal solution `Φ_K` of (1.14) with `Q_0 = 8/(3π)` and
-`Q_1 = (γ + 6 log 2 − 17/6)/(16π)` (the two free constants of the triangular system; `P_0 = 0`,
-`P_1 = 1/(16π)`). The second-order asymptotics (1.6) show that `e_d = Y_d − Φ_K(d)` satisfies
-`√d e_d → 0`, so the stability lemma applied to the exact solution `Y` gives
-`α_ℂ(d) = Σ_{j≤K} (P_j log d + Q_j) d^{−2j} + O(d^{−2K})`. This yields (1.15) for every `M`, and
+`Q_1 = (γ + 6 log 2 − 17/6)/(16π)` (the two free constants of the triangular system;
+`P_0 = 0`, `P_1 = 1/(16π)`). The second-order asymptotics `alpha_second_order` show that
+`e_d = Y_d − Φ_K(d)` satisfies `√d e_d → 0`, so the stability lemma applied to the exact
+solution `Y` gives `α_ℂ(d) = Σ_{j≤K} (P_j log d + Q_j) d^{−2j} + O(d^{−2K})`. This yields
+(1.15) for every `M`, and
 then (1.16) by `delta_expansion_of_alpha`.
 
-This replaces the transfer-theorem argument of Section 5 (singularity analysis of the generating
+This replaces the transfer-theorem argument of Section 3 (singularity analysis of the generating
 function) by an elementary argument on the recurrence. The parity statement of Step 2 is built
 into the ansatz: only even powers `d^{3/2−2j}` occur in `Φ_K`.
 -/
@@ -71,7 +72,7 @@ theorem tendsto_inv_sq :
   tendsto_inv_atTop_zero.comp
     ((tendsto_pow_atTop two_ne_zero).comp (tendsto_natCast_atTop_atTop (R := ℝ)))
 
-/-- `d²(α_ℂ(d) − Q_0) − (P_1 log d + Q_1) → 0`, a restatement of (1.6). -/
+/-- `d²(α_ℂ(d) − Q_0) − (P_1 log d + Q_1) → 0`, a restatement of `alpha_second_order`. -/
 theorem tendsto_second_rem :
     Tendsto (fun d : ℕ ↦ (d : ℝ) ^ 2 * (alphaC d - 8 / (3 * π)) -
       (PA 1 * Real.log d + QA 1)) atTop (𝓝 0) := by

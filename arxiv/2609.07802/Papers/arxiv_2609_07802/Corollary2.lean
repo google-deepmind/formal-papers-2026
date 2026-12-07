@@ -7,7 +7,7 @@ module
 public import Papers.arxiv_2609_07802.Identify
 
 /-!
-# Proof of Corollary 4 (Section 5)
+# Proof of Corollary 2 (Section 5)
 
 Lower bound: `α_ℂ(d) − 8/(3π) ≥ τ_{C₀}(d)/(8π)` and each `w_{C₀}(k)` dominates
 `G(k+1) − G(k)` for the antiderivative `G` of `(log x + C₀)/(x+1)³`.
@@ -200,8 +200,8 @@ theorem neg_Gant_lt_tailWt (d : ℕ) (hd : 1 ≤ d) : -Gant d < tailWt C0 d := b
     simp [Function.comp, add_comm]
   exact hasSum_lt (fun j ↦ (hstep j).le) (hstep 0) htel (hasSum_wt_shift C0 d)
 
-/-- Corollary 4, lower bound. -/
-theorem corollary4_lower (d : ℕ) (hd : 1 ≤ d) : 8 / (3 * π) + Lambda d < alphaC d := by
+/-- Corollary 2, lower bound. -/
+theorem corollary2_lower (d : ℕ) (hd : 1 ≤ d) : 8 / (3 * π) + Lambda d < alphaC d := by
   have h1 := le_alphaC_sub_of_le_Eseq hd (c := C0) fun k hk ↦ C0_le_Eseq k (hd.trans hk)
   have h2 := neg_Gant_lt_tailWt d hd
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
@@ -332,8 +332,8 @@ theorem tendsto_Phi : Tendsto Phi atTop (𝓝 0) := by
   rw [add_zero] at this
   exact this.congr fun k ↦ (Phi_def k).symm
 
-/-- Corollary 4, upper bound. -/
-theorem corollary4_upper (d : ℕ) (hd : 1 ≤ d) : alphaC d < 8 / (3 * π) + Omega d := by
+/-- Corollary 2, upper bound. -/
+theorem corollary2_upper (d : ℕ) (hd : 1 ≤ d) : alphaC d < 8 / (3 * π) + Omega d := by
   have hpi := Real.pi_pos
   have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have hd0 : (0 : ℝ) < d := by linarith

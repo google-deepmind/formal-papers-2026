@@ -22,7 +22,7 @@ of a complex Gaussian matrix* (arXiv:2609.07802v1):
 * `ell x := log x + γ + 6 log 2` (1.5), `harmonicR d := H_d`.
 * `Lambda d` (1.10), `Omega d` (1.11), `Y d := d^{3/2} alphaC d` (1.13).
 * `laguerre n := L_n^{(0)}`, `laguerreHalf n := L_n^{(1/2)}` as real functions.
-* `qd d` (3.13) and `Bd d` (Lemma 5).
+* `qd d` (4.3) and `Bd d` (Lemma 5).
 -/
 
 public section
@@ -77,7 +77,7 @@ def genLaguerreFun (α : ℝ) (n : ℕ) (x : ℝ) : ℝ := (Polynomial.genLaguer
 def u (k : ℕ) : ℝ :=
   (Real.sqrt π)⁻¹ * ∫ x in Set.Ioi (0 : ℝ), x ^ ((1 : ℝ) / 2) * Real.exp (-x) * laguerre k x ^ 2
 
-/-- Equation (3.13): `q_d := (d+2)^{3/2} − 2(d+1)^{3/2} + d^{3/2} − 3/(4√(d+1))`. -/
+/-- Equation (4.3): `q_d := (d+2)^{3/2} − 2(d+1)^{3/2} + d^{3/2} − 3/(4√(d+1))`. -/
 def qd (d : ℕ) : ℝ :=
   ((d : ℝ) + 2) ^ ((3 : ℝ) / 2) - 2 * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2) + (d : ℝ) ^ ((3 : ℝ) / 2)
     - 3 / (4 * Real.sqrt ((d : ℝ) + 1))
@@ -87,7 +87,7 @@ def Bd (d : ℕ) : ℝ :=
   8 / (3 * π) * (((d : ℝ) + 1 / 2) * Real.Gamma ((d : ℝ) + 1 / 2)) /
     ((d : ℝ) ^ ((3 : ℝ) / 2) * Real.Gamma d)
 
-/-- The hypergeometric function `F(z) = ₂F₁(−1/2, −1/2; 1; z)` of Section 3. -/
+/-- The hypergeometric function `F(z) = ₂F₁(−1/2, −1/2; 1; z)` of (2.11). -/
 def F (z : ℂ) : ℂ := ordinaryHypergeometric (-1 / 2 : ℂ) (-1 / 2) 1 z
 
 /-! ### Definitional unfoldings -/
