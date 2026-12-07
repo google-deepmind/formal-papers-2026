@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2606.18867"
+  description: "Lean 4 formalization of arXiv:2606.18867 (Strategic Feature Selection): oracle and ridge risk under strategic responses, the lower and upper bounds, the weighted relaxation, robustness and sensitivity results."
+  authors:
+    - "Jivat Neet Kaur"
+    - "Pratik Patil"
+    - "Divya Shanmugam"
+    - "Emma Pierson"
+    - "Michael I. Jordan"
+    - "Nika Haghtalab"
+    - "Meena Jagadeesan"
+    - "Ahmed Alaa"
+    - "Serena Wang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Strategic Feature Selection"
+    authors:
+      - "Jivat Neet Kaur"
+      - "Pratik Patil"
+      - "Divya Shanmugam"
+      - "Emma Pierson"
+      - "Michael I. Jordan"
+      - "Nika Haghtalab"
+      - "Meena Jagadeesan"
+      - "Ahmed Alaa"
+      - "Serena Wang"
+    id: "arxiv:2606.18867"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "http://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2606.18867"
+    source_category: "arxiv"
+    arxiv: "2606.18867"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
