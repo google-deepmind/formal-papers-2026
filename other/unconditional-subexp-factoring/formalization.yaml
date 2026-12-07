@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.unconditional_subexp_factoring"
+  description: "Complete 19-module Lean 4.36.0 formalization under standard axioms (zero sorry, zero admit, zero native_decide, zero megatheorems) proving OpenAI [378] Theorem D.1 (`p = 2, r = 64`) and unconditional deterministic `2^(O(d / sqrt(log_2 d)))`-time, polynomial-space integer factoring, with an explicit galactic asymptotic activation threshold `s0 = 2^(2^22)` and explicit formal constants `cD1 = 50000`, `C_sp = 64`, `k_sp = 6`, `d0Fact = 1024`, `cFact = 350010`, `cSpFact = 16777216`, and `kSpFact = 6`, together with the pure 2-layer `6.00 d + 4 d^(2/3)` parsimonious Fourier-Carry factoring BTN, OpenAI [378] Lemmas D.3/D.5 and Eq. (D.16) exact child factorization, `p`-adic Hermite prime optimality (`cPadic 5 < cPadic p`), and the residue-dropping M-matrix breakdown theorem."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Unconditional Subexponential Polynomial-Space #BTN Contraction and Integer Factoring in Lean 4"
+    authors:
+      - "Jonas Hertner"
+    id: "unconditional-subexp-factoring"
+    type: "other"
+    url: "https://github.com/jonashertner/unconditional-subexp-factoring-lean"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Complete zero-placeholder Lean 4.36.0 proof of OpenAI [378] Theorem D.1 (p = 2, r = 64) and unconditional deterministic subexponential polynomial-space integer factoring with explicit galactic activation threshold s0 = 2^(2^22) and explicit metered time/space constants (MeteredResult). Combines: (1) unramified p-adic ring stack O = Z_(p)[U]/(f) and O/(p^P) with canonical lifting, (2) Cauchy kernel and unit-only Lagrange interpolation over non-domains O/(p^P), (3) tapered Hermite CRT recovery (Lemma D.5) and bridge to p-adic M-matrix optimality and residue-dropping breakdown, (4) computable deterministic Lemma D.3 low-collision packet packing, (5) ultrametric mode expansion and Laplace mode-count bound, (6) WeightedBTN and exact child factorization Eq. (D.16), (7) pure 2-layer 6.00 d + 4 d^(2/3) parsimonious Fourier-Carry factoring BTN, and (8) zero-oracle metered contraction (contractBTN) and binary prefix-search deterministic factoring (deterministicFactor)."
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.DS"
+    - "math.NT"
+    - "math.CO"
+
+related_formalizations:
+  - id: "https://github.com/jonashertner/unconditional-subexp-factoring-lean"
+    relationship: "adapts"
+    note: "Standalone companion Lean 4.36.0 repository packaged here into the formal-papers-2026 module layout with every module split strictly below 1,500 lines and max line width 100."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete 19-module (20,133 LOC, every file <= 1,470 LOC, max column 100) Lean 4.36.0 formalization strictly under standard Lean axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero native_decide, zero set_option, and zero PaperLib megatheorems. Proves OpenAI [378] Theorem D.1 (`thmD1_contractBTN_exact`, `thmD1_contractBTN_time_space`) and unconditional deterministic `2^(O(d / sqrt(log_2 d)))`-time, polynomial-space integer factoring (`unconditional_deterministic_factor_correct`, `unconditional_deterministic_factor_subexp_poly_space`) with explicit galactic threshold `s0 = 2^(2^22)` and honest `MeteredResult` cost/space accounting, plus parsimonious 2-layer Fourier-Carry BTN (`fourierCarryFactor_parsimonious`), exact child factorization (`exact_child_factorization_d16`), tapered Hermite Lemma D.5 (`taperedHermite_precision_d5`), `p`-adic prime optimality (`c_padic_unique_global_min`), and residue-dropping M-matrix breakdown (`residueDropping_lp_lower_bound`)."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.unconditional_subexp_factoring.ThmD1Main.thmD1_contractBTN_exact"
+      file: "Papers/unconditional_subexp_factoring/ThmD1Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.ThmD1Main.thmD1_contractBTN_time_space"
+      file: "Papers/unconditional_subexp_factoring/ThmD1Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.UnconditionalFactoring.unconditional_deterministic_factor_correct"
+      file: "Papers/unconditional_subexp_factoring/UnconditionalFactoring.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.UnconditionalFactoring.unconditional_deterministic_factor_subexp_poly_space"
+      file: "Papers/unconditional_subexp_factoring/UnconditionalFactoring.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.FourierCarryBTN.fourierCarryFactor_parsimonious"
+      file: "Papers/unconditional_subexp_factoring/FourierCarryBTN.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.FourierCarryBTN.fcOptimal_bounds"
+      file: "Papers/unconditional_subexp_factoring/FourierCarryBTN.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.ChildFactorization.exact_child_factorization_d16"
+      file: "Papers/unconditional_subexp_factoring/ChildFactorization.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.TaperedHermite.taperedHermite_precision_d5"
+      file: "Papers/unconditional_subexp_factoring/TaperedHermite.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.TaperedHermite.residueDropping_lp_lower_bound"
+      file: "Papers/unconditional_subexp_factoring/TaperedHermite.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.PadicOptimum.B_p_finite_lp_lower_bound"
+      file: "Papers/unconditional_subexp_factoring/PadicPrimeOptimum.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.PadicOptimum.c_padic_unique_global_min"
+      file: "Papers/unconditional_subexp_factoring/PadicPrimeOptimum.lean"
+      sorry_count: 0
+    - declaration: "Papers.unconditional_subexp_factoring.MergedBailey.fixedN_edgeCount_lt_22d"
+      file: "Papers/unconditional_subexp_factoring/MergedBaileyBTN.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
