@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2609.07802"
+  description: "Lean 4 formalization of non-asymptotic bounds for the average singular value of a complex Gaussian matrix (arXiv:2609.07802)."
+  authors:
+    - "Luís Daniel Abreu"
+    - "Pratik Patil"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Non-asymptotic bounds for the average singular value of a complex Gaussian matrix"
+    authors:
+      - "Luís Daniel Abreu"
+      - "Pratik Patil"
+    id: "arxiv:2609.07802"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2609.07802"
+    source_category: "arxiv"
+    arxiv: "2609.07802"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
