@@ -83,7 +83,8 @@ cases in the kernel subbranch `a₁ n₂ - a₂ n₁ = 0`), `M₂.card` is bound
 * the 3-band `L₃`-canceling kernel sum on `nonAxisPrimDirs Q₃ G_max` with first coefficient `a₁`
   (area `≤ 32 * |B|² / (V² * |Im(f)|)`). -/
 theorem branch_M2_nonhoriz_classification
-    {L₁ L₂ L₃ H_du H_ker D₁ D₂ D₃ D₁k D₂k D₃k p₁_min p₂_min p₃_min V : ℕ} {c a₁ a₂ a₃ : ℤ}
+    {L₁ L₂ L₃ H_du H_ker D₁ D₂ D₃ D₁k D₂k D₃k p₁_min p₂_min p₃_min V : ℕ} {a₁ a₂ a₃ : ℤ}
+    {cOf : ℕ × ℕ × ℕ → ℤ}
     {P₁ P₂ P₃ : Finset ℕ} {M₂ : Finset (ℕ × ℕ × ℕ)}
     (hV : 1 ≤ V) (hp₁_min : 1 ≤ p₁_min) (hp₃_min : 1 ≤ p₃_min)
     (ha₁_pos : 0 < a₁) (ha₂_neg : a₂ < 0) (ha₃_ne : a₃ ≠ 0)
@@ -95,11 +96,11 @@ theorem branch_M2_nonhoriz_classification
     (hdisj13 : Disjoint P₁ P₃)
     (hno_par : 13 * (L₁ * L₂ * L₃) <
       V * ((box3 L₁ L₂ L₃).image fun u ↦
-        c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card)
+        a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card)
     (hQ2_lt : 4 * (L₁ * L₃) < V * p₂_min) (hQ1_lt : 4 * (L₂ * L₃) < V * p₂_min)
     (hGmax_lt : (8 * (L₁ * L₂ * L₃) * L₃) /
       (V * ((box3 L₁ L₂ L₃).image fun u ↦
-        c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card) <
+        a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card) <
       min p₁_min (min p₂_min p₃_min))
     (hHdu : ∀ d : ℤ × ℤ, d.1.natAbs ≤ (4 * (L₁ * L₃)) / V → d.2.natAbs ≤ (4 * (L₂ * L₃)) / V →
       (a₁ * d.1 + a₂ * d.2).natAbs ≤ H_du)
@@ -113,14 +114,14 @@ theorem branch_M2_nonhoriz_classification
     (hM_sub : M₂ ⊆ P₁ ×ˢ (P₂ ×ˢ P₃))
     (hM_spec : ∀ e ∈ M₂,
       let Se := (box3 L₁ L₂ L₃).filter fun u ↦
-        (e.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.2 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
+        (e.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.2 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
       V ≤ Se.card ∧ IsNonCollinear3 Se ∧
       ∃ (n : ℤ × ℤ × ℤ) (d : ℤ), IsPrimVec3 n ∧ (n.1 ≠ 0 ∨ n.2.1 ≠ 0) ∧
         ∀ u ∈ Se, onPlane3 n d u) :
     let Im := ((box3 L₁ L₂ L₃).image fun u ↦
-      c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card
+      a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card
     let Q₁ := (4 * (L₂ * L₃)) / V
     let Q₂ := (4 * (L₁ * L₃)) / V
     let Q₃ := (4 * (L₁ * L₂)) / V
@@ -153,8 +154,8 @@ theorem branch_M2_nonhoriz_classification
   classical
   dsimp only
   set B := box3 L₁ L₂ L₃
-  let f : ℕ × ℕ × ℕ → ℤ := fun u ↦ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
-  set Im := (B.image f).card
+  let f₀ : ℕ × ℕ × ℕ → ℤ := fun u ↦ a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
+  set Im := (B.image f₀).card
   set Q₁ := (4 * (L₂ * L₃)) / V; set Q₂ := (4 * (L₁ * L₃)) / V; set Q₃ := (4 * (L₁ * L₂)) / V
   set G_max := (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im)
   set Q₁₃ := V * p₁_min * p₃_min; set R₁ := V * p₁_min; set R₃ := V * p₃_min
@@ -191,8 +192,8 @@ theorem branch_M2_nonhoriz_classification
     have hker3 : dot3 (a₁, a₂, a₃) (d₀.1, d₀.2, 0) = 0 := by unfold dot3; linarith
     have hne3 : (d₀.1, d₀.2, (0 : ℤ)) ≠ (0, 0, 0) := fun h0 ↦ by
       have : d₀.1 = 0 := congrArg Prod.fst h0; omega
-    have h := card_image_3d_le_of_kernel_vec (L₁ := L₁) (L₂ := L₂) (L₃ := L₃) (c₀ := c) hne3 hker3
-    dsimp only at h
+    have h := card_image_3d_le_of_kernel_vec (L₁ := L₁) (L₂ := L₂) (L₃ := L₃) (c₀ := 0) hne3 hker3
+    dsimp only at h; simp only [zero_add] at h
     calc Im ≤ d₀.1.natAbs * L₂ * L₃ + L₁ * d₀.2.natAbs * L₃ + L₁ * L₂ * (0 : ℤ).natAbs := h
       _ = d₀.1.natAbs * (L₂ * L₃) + L₁ * (d₀.2.natAbs * L₃) := by simp; ring
   set b_ker : ℤ := a₃ * d₀.2
@@ -229,6 +230,7 @@ theorem branch_M2_nonhoriz_classification
     intro e he
     rcases Finset.mem_product.mp (hM_sub he) with ⟨hp1, hp23⟩
     rcases Finset.mem_product.mp hp23 with ⟨hp2, hp3⟩
+    let f : ℕ × ℕ × ℕ → ℤ := fun u ↦ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
     set Se := B.filter fun u ↦ (e.1 : ℤ) ∣ f u ∧ (e.2.1 : ℤ) ∣ f u ∧ (e.2.2 : ℤ) ∣ f u
     obtain ⟨hSe_ge, hSe_nc, n, d_pl, hprim_n, hnh, hon⟩ := hM_spec e he
     have hSe_box : Se ⊆ B := Finset.filter_subset _ B
@@ -249,7 +251,8 @@ theorem branch_M2_nonhoriz_classification
     have hcr_ne : cross3 (a₁, a₂, a₃) n ≠ (0, 0, 0) := by
       intro hpar
       have him := card_image_3d_le_of_parallel_normal (L₁ := L₁) (L₂ := L₂) (L₃ := L₃)
-        (c₀ := c) hn_ne0 hpar
+        (c₀ := 0) hn_ne0 hpar
+      simp only [zero_add] at him
       have hmul : V * Im ≤ V + 12 * (L₁ * L₂ * L₃) := by
         calc V * Im ≤ V * (1 + n.1.natAbs * L₁ + n.2.1.natAbs * L₂ + n.2.2.natAbs * L₃) :=
                 Nat.mul_le_mul_left V him

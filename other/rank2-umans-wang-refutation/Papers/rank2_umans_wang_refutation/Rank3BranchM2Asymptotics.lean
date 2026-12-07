@@ -28,10 +28,12 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Asymptotic Closure of Branch B6 (`M₂` Non-Horizontal Coplanar Heavy Triples)
+# Asymptotic Closure of Branch `M₂` Non-Horizontal Coplanar Heavy Triples
 
-This internal helper module provides `eventually_close_branch_M2_nonhoriz`, closing Branch B6 of
-the 4-band nested rank-3 super-Chebyshev refutation.
+This internal helper module provides `eventually_close_branch_M2_nonhoriz`, closing non-horizontal
+coplanar heavy triples for both thin-box rank-3 (`F = 1, τ_rest = 0`) and unbounded-rank sliced
+(`1 ≤ F ≤ n ^ τ_rest`, per-triple offset `cOf`) refutations with independent dual-box exponents
+`(k₁, k₃)` and arbitrary multiplicity threshold `v₄`.
 -/
 
 public section
@@ -40,7 +42,7 @@ namespace Papers.rank2_umans_wang_refutation
 
 open scoped BigOperators
 
-/-! ### 4. Complete Asymptotic Closure of Branch B6 (`M₂` Non-Horizontal Coplanar Triples) -/
+/-! ### 1. Asymptotic Sum Bound and Kernel / Dual Projection Helpers -/
 
 private theorem eventually_M2_sum_lt
     {α θ₁ θ₂ θ₃ X_du δ_du δ_ker C_log : ℝ} {T_max₄ : ℕ}
@@ -146,16 +148,17 @@ private theorem eventually_M2_sum_lt
   linarith
 
 private theorem m2_ker_sum_lt
-    {α β τ θ₁ θ₂ θ₃ θ₄ η_V δ_ker X_ker C_log : ℝ}
-    {n L₁ L₂ L₃ H D₁k D₂k D₃k V Im : ℕ}
+    {α β τ₃ τ_rest θ₁ θ₂ θ₃ v₄ η_V δ_ker X_ker C_log : ℝ}
+    {n L₁ L₂ L₃ F H D₁k D₂k D₃k V Im : ℕ}
     {a₁ a₂ a₃ : ℤ} {P₁ P₂ P₃ : Finset ℕ}
-    (_hα : 0 < α) (h2β_le2 : 2 * β ≤ 2) (h2βτ_le3 : 2 * β + τ ≤ 3)
-    (hn : 4 ≤ n) (hL₃ : 1 ≤ L₃)
-    (hV_gt : (n : ℝ) ^ (θ₄ / 4 - η_V) < (V : ℝ))
+    (_hα : 0 < α) (h2β_le2 : 2 * β ≤ 2) (h2βτ_le3 : 2 * β + τ₃ ≤ 3)
+    (hn : 4 ≤ n) (hL₃ : 1 ≤ L₃) (hF1 : 1 ≤ F)
+    (hF_le : (F : ℝ) ≤ (n : ℝ) ^ τ_rest)
+    (hVF_gt : (n : ℝ) ^ (v₄ - η_V) < (V : ℝ) * (F : ℝ))
     (ha₁_H : a₁.natAbs ≤ H) (hH_exp : (H : ℝ) ≤ Real.exp ((n : ℝ) ^ α))
-    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ)
-    (hL123_le : ((L₁ * L₂ * L₃ : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
-    (hIm_ge : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) ≤ (Im : ℝ))
+    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ₃)
+    (hL123F_le : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
+    (hImF_ge : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) ≤ (Im : ℝ) * (F : ℝ))
     (hP₁_sub : P₁ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁))
     (hP₂_sub : P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂))
     (hP₃_sub : P₃ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₃))
@@ -171,7 +174,7 @@ private theorem m2_ker_sum_lt
     (hl2k : ((Nat.log 2 D₂k + 1 : ℕ) : ℝ) ≤ C_log * Real.log (n : ℝ))
     (hl3k : ((Nat.log 2 D₃k + 1 : ℕ) : ℝ) ≤ C_log * Real.log (n : ℝ))
     (hHker_vert : (a₃ * (a₁ / (Int.gcd a₁ a₂ : ℤ))).natAbs ≤ H * H)
-    (h384_n : (n : ℝ) ^ (4 * β - 1 + α - θ₄ / 2 + 2 * η_V) < (1 / 384) * (n : ℝ) ^ X_ker)
+    (h384_n : (n : ℝ) ^ (4 * β + τ_rest - 1 + α - 2 * v₄ + 2 * η_V) < (1 / 384) * (n : ℝ) ^ X_ker)
     (hker_n : ∀ (A B D₁ D₂ D₃ : ℕ) (a₁ a₂ : ℤ) (P₁ P₂ P₃ : Finset ℕ) (D : Finset (ℤ × ℤ)),
       P₁ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁) →
       P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂) →
@@ -204,39 +207,49 @@ private theorem m2_ker_sum_lt
   dsimp only
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   have h1n : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
+  have hF_pos : (0 : ℝ) < (F : ℝ) := by exact_mod_cast (by omega : 0 < F)
+  have hL123_le : ((L₁ * L₂ * L₃ : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β) :=
+    (Nat.cast_le.mpr (Nat.le_mul_of_pos_right _ (by omega : 0 < F))).trans hL123F_le
   set Q₃ := (4 * (L₁ * L₂)) / V
   set G_max := (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im)
   set b_ker : ℤ := a₃ * (a₁ / (Int.gcd a₁ a₂ : ℤ))
   set D_ker := (nonAxisPrimDirs Q₃ G_max).filter fun d ↦ 0 < (a₁ * d.1 + b_ker * d.2).natAbs
   have hQ3G_le : ((Q₃ * G_max : ℕ) : ℝ) ≤ (n : ℝ) ^ X_ker := by
     have h1 : ((Q₃ * G_max : ℕ) : ℝ) ≤
-        32 * ((L₁ * L₂ * L₃ : ℕ) : ℝ) ^ 2 / ((V : ℝ) ^ 2 * (Im : ℝ)) := by
+        32 * (((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ^ 2 * (F : ℝ)) /
+          (((V : ℝ) * (F : ℝ)) ^ 2 * ((Im : ℝ) * (F : ℝ))) := by
       rw [Nat.cast_mul]
       have ha : (Q₃ : ℝ) ≤ ((4 * (L₁ * L₂) : ℕ) : ℝ) / (V : ℝ) := Nat.cast_div_le
       have hb : (G_max : ℝ) ≤ ((8 * (L₁ * L₂ * L₃) * L₃ : ℕ) : ℝ) / ((V * Im : ℕ) : ℝ) :=
         Nat.cast_div_le
       refine (mul_le_mul ha hb (by positivity) (by positivity)).trans_eq ?_
-      push_cast; ring
-    have hnum : ((L₁ * L₂ * L₃ : ℕ) : ℝ) ^ 2 ≤ (n : ℝ) ^ (4 * β) := by
-      have h := pow_le_pow_left₀ (Nat.cast_nonneg _) hL123_le 2
+      push_cast; field_simp [hF_pos.ne']; ring
+    have hnum2 : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ^ 2 ≤ (n : ℝ) ^ (4 * β) := by
+      have h := pow_le_pow_left₀ (Nat.cast_nonneg _) hL123F_le 2
       rwa [← Real.rpow_natCast ((n : ℝ) ^ (2 * β)), ← Real.rpow_mul hn_pos.le,
         show 2 * β * ((2 : ℕ) : ℝ) = 4 * β by ring] at h
-    have hden : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + θ₄ / 2 - 2 * η_V) ≤ (V : ℝ) ^ 2 * (Im : ℝ) := by
-      have hV2 : (n : ℝ) ^ (θ₄ / 2 - 2 * η_V) ≤ (V : ℝ) ^ 2 := by
-        have h := pow_le_pow_left₀ (by positivity) hV_gt.le 2
+    have hnum : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ^ 2 * (F : ℝ) ≤ (n : ℝ) ^ (4 * β + τ_rest) := by
+      have hm := mul_le_mul hnum2 hF_le (Nat.cast_nonneg _) (by positivity)
+      rwa [← Real.rpow_add hn_pos] at hm
+    have hden : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + 2 * v₄ - 2 * η_V) ≤
+        ((V : ℝ) * (F : ℝ)) ^ 2 * ((Im : ℝ) * (F : ℝ)) := by
+      have hVF2 : (n : ℝ) ^ (2 * v₄ - 2 * η_V) ≤ ((V : ℝ) * (F : ℝ)) ^ 2 := by
+        have h := pow_le_pow_left₀ (by positivity) hVF_gt.le 2
         rwa [← Real.rpow_natCast, ← Real.rpow_mul hn_pos.le,
-          show (θ₄ / 4 - η_V) * ((2 : ℕ) : ℝ) = θ₄ / 2 - 2 * η_V by ring] at h
-      have hm := mul_le_mul hV2 hIm_ge (by positivity) (by positivity)
-      rwa [show (n : ℝ) ^ (θ₄ / 2 - 2 * η_V) * ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α)) =
-        (1 / 12 : ℝ) * ((n : ℝ) ^ (1 - α) * (n : ℝ) ^ (θ₄ / 2 - 2 * η_V)) by ring,
+          show (v₄ - η_V) * ((2 : ℕ) : ℝ) = 2 * v₄ - 2 * η_V by ring] at h
+      have hm := mul_le_mul hVF2 hImF_ge (by positivity) (by positivity)
+      rwa [show (n : ℝ) ^ (2 * v₄ - 2 * η_V) * ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α)) =
+        (1 / 12 : ℝ) * ((n : ℝ) ^ (1 - α) * (n : ℝ) ^ (2 * v₄ - 2 * η_V)) by ring,
         ← Real.rpow_add hn_pos,
-        show (1 - α) + (θ₄ / 2 - 2 * η_V) = 1 - α + θ₄ / 2 - 2 * η_V by ring] at hm
-    have h2 : 32 * ((L₁ * L₂ * L₃ : ℕ) : ℝ) ^ 2 / ((V : ℝ) ^ 2 * (Im : ℝ)) ≤
-        384 * (n : ℝ) ^ (4 * β - 1 + α - θ₄ / 2 + 2 * η_V) := by
+        show (1 - α) + (2 * v₄ - 2 * η_V) = 1 - α + 2 * v₄ - 2 * η_V by ring] at hm
+    have h2 : 32 * (((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ^ 2 * (F : ℝ)) /
+          (((V : ℝ) * (F : ℝ)) ^ 2 * ((Im : ℝ) * (F : ℝ))) ≤
+        384 * (n : ℝ) ^ (4 * β + τ_rest - 1 + α - 2 * v₄ + 2 * η_V) := by
       refine (div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left hnum (by norm_num))
         (by positivity) hden).trans_eq ?_
-      rw [show 32 * (n : ℝ) ^ (4 * β) / ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + θ₄ / 2 - 2 * η_V)) =
-        384 * ((n : ℝ) ^ (4 * β) / (n : ℝ) ^ (1 - α + θ₄ / 2 - 2 * η_V)) by ring,
+      rw [show 32 * (n : ℝ) ^ (4 * β + τ_rest) /
+          ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + 2 * v₄ - 2 * η_V)) =
+        384 * ((n : ℝ) ^ (4 * β + τ_rest) / (n : ℝ) ^ (1 - α + 2 * v₄ - 2 * η_V)) by ring,
         ← Real.rpow_sub hn_pos]
       congr 2; ring
     have h384lt := mul_lt_mul_of_pos_left h384_n (by norm_num : (0 : ℝ) < 384)
@@ -322,16 +335,16 @@ private theorem m2_ker_sum_lt
         ext p; simp only [Finset.mem_filter, Int.ofNat_dvd_left]
       rw [heq]; exact (hcap_ker _ (Finset.mem_filter.mp hd).2 (hker_val d hd)).2.2)
 
-
 private theorem m2_du_T1_T2_T3_bounds
-    {α β τ θ₁ θ₂ θ₃ θ₄ η_V X_du : ℝ}
-    {n L₁ L₂ L₃ H D₁ D₂ D₃ V : ℕ}
+    {α β τ₃ τ_rest θ₁ θ₂ θ₃ v₄ η_V X_du : ℝ}
+    {n L₁ L₂ L₃ F H D₁ D₂ D₃ V : ℕ}
     {a₁ a₂ : ℤ} {P₁ P₂ P₃ : Finset ℕ}
     (hθ₁_pos : 0 < θ₁) (hθ₂_pos : 0 < θ₂) (hθ₃_pos : 0 < θ₃)
-    (hn : 4 ≤ n)
-    (hV_gt : (n : ℝ) ^ (θ₄ / 4 - η_V) < (V : ℝ))
-    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ)
-    (hL123_le : ((L₁ * L₂ * L₃ : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
+    (hn : 4 ≤ n) (hF1 : 1 ≤ F)
+    (hF_le : (F : ℝ) ≤ (n : ℝ) ^ τ_rest)
+    (hVF_gt : (n : ℝ) ^ (v₄ - η_V) < (V : ℝ) * (F : ℝ))
+    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ₃)
+    (hL123F_le : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
     (hP₂_sub : P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂))
     (hP₂_nd1 : ∀ p ∈ P₂, ¬ (p : ℤ) ∣ a₁)
     (hP₁_le : (P₁.card : ℝ) ≤ (n : ℝ) ^ θ₁)
@@ -339,7 +352,7 @@ private theorem m2_du_T1_T2_T3_bounds
     (hP₃_le : (P₃.card : ℝ) ≤ (n : ℝ) ^ θ₃)
     (hD₁_le : (D₁ : ℝ) ≤ (3 / θ₁) * (n : ℝ) ^ α) (hD₂_le : (D₂ : ℝ) ≤ (3 / θ₂) * (n : ℝ) ^ α)
     (hD₃_le : (D₃ : ℝ) ≤ (3 / θ₃) * (n : ℝ) ^ α)
-    (h16_n : (n : ℝ) ^ (2 * β + τ - θ₄ / 2 + 2 * η_V) < (1 / 16) * (n : ℝ) ^ X_du) :
+    (h16_n : (n : ℝ) ^ (2 * β + τ₃ + τ_rest - 2 * v₄ + 2 * η_V) < (1 / 16) * (n : ℝ) ^ X_du) :
     let p₁_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₁⌋₊ + 1
     let p₃_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₃⌋₊ + 1
     let H_du := 8 * n ^ 2 * H
@@ -363,6 +376,7 @@ private theorem m2_du_T1_T2_T3_bounds
       (3 / θ₁) * (2 * (n : ℝ) ^ (θ₃ + θ₂ + α) + 64 * (n : ℝ) ^ (X_du - θ₃ + α)) := by
   dsimp only
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  have hF_pos : (0 : ℝ) < (F : ℝ) := by exact_mod_cast (by omega : 0 < F)
   set H_du := 8 * (n ^ 2) * H
   set p₁_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₁⌋₊ + 1
   set p₂_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₂⌋₊ + 1
@@ -384,23 +398,26 @@ private theorem m2_du_T1_T2_T3_bounds
     0 < (a₁ * d.1 + a₂ * d.2).natAbs ∧ (a₁ * d.1 + a₂ * d.2).natAbs ≤ H_du
   have hQ2Q1_le : ((Q₂ * Q₁ : ℕ) : ℝ) ≤ (n : ℝ) ^ X_du := by
     have h1 : ((Q₂ * Q₁ : ℕ) : ℝ) ≤
-        16 * (((L₁ * L₂ * L₃ : ℕ) : ℝ) * (L₃ : ℝ)) / (V : ℝ) ^ 2 := by
+        16 * (((L₁ * L₂ * L₃ * F : ℕ) : ℝ) * (L₃ : ℝ) * (F : ℝ)) / ((V : ℝ) * (F : ℝ)) ^ 2 := by
       rw [Nat.cast_mul]
       have ha : (Q₂ : ℝ) ≤ (4 * (L₁ * L₃) : ℕ) / (V : ℝ) := Nat.cast_div_le
       have hb : (Q₁ : ℝ) ≤ (4 * (L₂ * L₃) : ℕ) / (V : ℝ) := Nat.cast_div_le
       refine (mul_le_mul ha hb (by positivity) (by positivity)).trans_eq ?_
-      push_cast; ring
-    have hnum : ((L₁ * L₂ * L₃ : ℕ) : ℝ) * (L₃ : ℝ) ≤ (n : ℝ) ^ (2 * β + τ) := by
-      have hm := mul_le_mul hL123_le hL₃_le (by positivity) (by positivity)
-      rwa [← Real.rpow_add hn_pos] at hm
-    have hV2 : (n : ℝ) ^ (θ₄ / 2 - 2 * η_V) ≤ (V : ℝ) ^ 2 := by
-      have h := pow_le_pow_left₀ (by positivity) hV_gt.le 2
+      push_cast; field_simp [hF_pos.ne']; ring
+    have hnum : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) * (L₃ : ℝ) * (F : ℝ) ≤
+        (n : ℝ) ^ (2 * β + τ₃ + τ_rest) := by
+      have hm1 := mul_le_mul hL123F_le hL₃_le (by positivity) (by positivity)
+      have hm2 := mul_le_mul hm1 hF_le (by positivity) (by positivity)
+      rwa [← Real.rpow_add hn_pos, ← Real.rpow_add hn_pos] at hm2
+    have hVF2 : (n : ℝ) ^ (2 * v₄ - 2 * η_V) ≤ ((V : ℝ) * (F : ℝ)) ^ 2 := by
+      have h := pow_le_pow_left₀ (by positivity) hVF_gt.le 2
       rwa [← Real.rpow_natCast, ← Real.rpow_mul hn_pos.le,
-        show (θ₄ / 4 - η_V) * ((2 : ℕ) : ℝ) = θ₄ / 2 - 2 * η_V by ring] at h
-    have h2 : 16 * (((L₁ * L₂ * L₃ : ℕ) : ℝ) * (L₃ : ℝ)) / (V : ℝ) ^ 2 ≤
-        16 * (n : ℝ) ^ (2 * β + τ - θ₄ / 2 + 2 * η_V) := by
+        show (v₄ - η_V) * ((2 : ℕ) : ℝ) = 2 * v₄ - 2 * η_V by ring] at h
+    have h2 : 16 * (((L₁ * L₂ * L₃ * F : ℕ) : ℝ) * (L₃ : ℝ) * (F : ℝ)) /
+          ((V : ℝ) * (F : ℝ)) ^ 2 ≤
+        16 * (n : ℝ) ^ (2 * β + τ₃ + τ_rest - 2 * v₄ + 2 * η_V) := by
       refine (div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left hnum (by norm_num))
-        (by positivity) hV2).trans_eq ?_
+        (by positivity) hVF2).trans_eq ?_
       rw [mul_div_assoc, ← Real.rpow_sub hn_pos]; congr 2; ring
     have h16lt := mul_lt_mul_of_pos_left h16_n (by norm_num : (0 : ℝ) < 16)
     rw [show 16 * (1 / 16 * (n : ℝ) ^ X_du) = (n : ℝ) ^ X_du by ring] at h16lt
@@ -555,17 +572,18 @@ private theorem m2_du_T1_T2_T3_bounds
   exact ⟨hQ2Q1_le, hT1, hT2, hT3⟩
 
 private theorem close_M2_nonhoriz_six_terms
-    {α β τ θ₁ θ₂ θ₃ θ₄ η_V δ_du δ_ker X_du X_ker C_log : ℝ}
-    {T_max₄ n L₁ L₂ L₃ H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V Im : ℕ}
+    {α β τ₃ τ_rest θ₁ θ₂ θ₃ v₄ η_V δ_du δ_ker X_du X_ker C_log : ℝ}
+    {T_max₄ n L₁ L₂ L₃ F H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V Im : ℕ}
     {a₁ a₂ a₃ : ℤ} {P₁ P₂ P₃ : Finset ℕ} {M₂ : Finset (ℕ × ℕ × ℕ)}
     (hα : 0 < α) (hθ₁_pos : 0 < θ₁) (hθ₂_pos : 0 < θ₂) (hθ₃_pos : 0 < θ₃)
-    (h2β_le2 : 2 * β ≤ 2) (h2βτ_le3 : 2 * β + τ ≤ 3)
-    (hn : 4 ≤ n) (hL₃ : 1 ≤ L₃)
-    (hV_gt : (n : ℝ) ^ (θ₄ / 4 - η_V) < (V : ℝ))
+    (h2β_le2 : 2 * β ≤ 2) (h2βτ_le3 : 2 * β + τ₃ ≤ 3)
+    (hn : 4 ≤ n) (hL₃ : 1 ≤ L₃) (hF1 : 1 ≤ F)
+    (hF_le : (F : ℝ) ≤ (n : ℝ) ^ τ_rest)
+    (hVF_gt : (n : ℝ) ^ (v₄ - η_V) < (V : ℝ) * (F : ℝ))
     (ha₁_H : a₁.natAbs ≤ H) (hH_exp : (H : ℝ) ≤ Real.exp ((n : ℝ) ^ α))
-    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ)
-    (hL123_le : ((L₁ * L₂ * L₃ : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
-    (hIm_ge : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) ≤ (Im : ℝ))
+    (hL₃_le : (L₃ : ℝ) ≤ (n : ℝ) ^ τ₃)
+    (hL123F_le : ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β))
+    (hImF_ge : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) ≤ (Im : ℝ) * (F : ℝ))
     (hP₁_sub : P₁ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁))
     (hP₂_sub : P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂))
     (hP₃_sub : P₃ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₃))
@@ -598,8 +616,8 @@ private theorem close_M2_nonhoriz_six_terms
     (hM_lb : P₁.card * P₂.card * P₃.card ≤ 16 * (Nat.log 2 D₄ + 1) ^ (T_max₄ + 1) * M₂.card)
     (hHdu_real : ((8 * n ^ 2 * H : ℕ) : ℝ) ≤ 8 * (n : ℝ) ^ (2 : ℕ) * Real.exp ((n : ℝ) ^ α))
     (hHker_vert : (a₃ * (a₁ / (Int.gcd a₁ a₂ : ℤ))).natAbs ≤ H * H)
-    (h16_n : (n : ℝ) ^ (2 * β + τ - θ₄ / 2 + 2 * η_V) < (1 / 16) * (n : ℝ) ^ X_du)
-    (h384_n : (n : ℝ) ^ (4 * β - 1 + α - θ₄ / 2 + 2 * η_V) < (1 / 384) * (n : ℝ) ^ X_ker)
+    (h16_n : (n : ℝ) ^ (2 * β + τ₃ + τ_rest - 2 * v₄ + 2 * η_V) < (1 / 16) * (n : ℝ) ^ X_du)
+    (h384_n : (n : ℝ) ^ (4 * β + τ_rest - 1 + α - 2 * v₄ + 2 * η_V) < (1 / 384) * (n : ℝ) ^ X_ker)
     (hSum_n : (32 * (n : ℝ) ^ (X_du - θ₁ - θ₃ + α) * (3 / θ₂) +
         (3 / θ₃) * (2 * (n : ℝ) ^ (θ₁ + θ₂ + α) + 64 * (n : ℝ) ^ (X_du - θ₁ + α)) +
         (3 / θ₁) * (2 * (n : ℝ) ^ (θ₃ + θ₂ + α) + 64 * (n : ℝ) ^ (X_du - θ₃ + α)) +
@@ -686,8 +704,8 @@ private theorem close_M2_nonhoriz_six_terms
   set Q₁ := (4 * (L₂ * L₃)) / V; set Q₂ := (4 * (L₁ * L₃)) / V
   set D_du := (nonAxisPrimDirs Q₂ Q₁).filter fun d ↦
     0 < (a₁ * d.1 + a₂ * d.2).natAbs ∧ (a₁ * d.1 + a₂ * d.2).natAbs ≤ H_du
-  obtain ⟨hQ2Q1_le, hT1, hT2, hT3⟩ := m2_du_T1_T2_T3_bounds hθ₁_pos hθ₂_pos hθ₃_pos hn hV_gt
-    hL₃_le hL123_le hP₂_sub hP₂_nd1 hP₁_le hP₂_le hP₃_le hD₁_le hD₂_le hD₃_le h16_n
+  obtain ⟨hQ2Q1_le, hT1, hT2, hT3⟩ := m2_du_T1_T2_T3_bounds hθ₁_pos hθ₂_pos hθ₃_pos hn hF1 hF_le
+    hVF_gt hL₃_le hL123F_le hP₂_sub hP₂_nd1 hP₁_le hP₂_le hP₃_le hD₁_le hD₂_le hD₃_le h16_n
   have hT4 := hdu_n Q₂ Q₁ D₁ D₂ D₃ a₁ a₂ P₁ P₂ P₃ D_du hP₁_sub hP₂_sub hP₃_sub
     hP₁_le hP₂_le hP₃_le hP₁_nd hP₂_nd1 hP₃_nd hD₂_le hl1 hl2 hl3 hQ2Q1_le
     (Finset.filter_subset _ _)
@@ -720,9 +738,9 @@ private theorem close_M2_nonhoriz_six_terms
       (5 / θ₁) * (5 / θ₂) * (5 / θ₃) * (n : ℝ) ^ (3 * α) by
         rw [show (3 * α : ℝ) = α + α + α by ring, Real.rpow_add hn_pos, Real.rpow_add hn_pos]
         ring] at hm
-  have hT6 := m2_ker_sum_lt hα h2β_le2 h2βτ_le3 hn hL₃ hV_gt ha₁_H hH_exp hL₃_le hL123_le hIm_ge
-    hP₁_sub hP₂_sub hP₃_sub hP₁_nd hP₂_nd1 hP₃_nd hP₁_le hP₂_le hP₃_le hcap_ker hD₂k_le
-    hl1k hl2k hl3k hHker_vert h384_n hker_n
+  have hT6 := m2_ker_sum_lt hα h2β_le2 h2βτ_le3 hn hL₃ hF1 hF_le hVF_gt ha₁_H hH_exp hL₃_le
+    hL123F_le hImF_ge hP₁_sub hP₂_sub hP₃_sub hP₁_nd hP₂_nd1 hP₃_nd hP₁_le hP₂_le hP₃_le hcap_ker
+    hD₂k_le hl1k hl2k hl3k hHker_vert h384_n hker_n
   have hM2_r : (M₂.card : ℝ) ≤
       32 * (n : ℝ) ^ (X_du - θ₁ - θ₃ + α) * (3 / θ₂) +
       (3 / θ₃) * (2 * (n : ℝ) ^ (θ₁ + θ₂ + α) + 64 * (n : ℝ) ^ (X_du - θ₁ + α)) +
@@ -752,37 +770,44 @@ private theorem close_M2_nonhoriz_six_terms
     (by positivity) (by positivity)
   linarith
 
+/-! ### 2. Complete Asymptotic Closure of Non-Horizontal Coplanar Triples `M₂` -/
 
-/-- **Complete Asymptotic Closure of Branch B6 (`M₂` Non-Horizontal Coplanar Heavy Triples):**
-Closes every dense set `M₂ ⊆ P₁ × (P₂ × P₃)` of non-horizontal coplanar heavy triples via
-`branch_M2_nonhoriz_classification`, `primDir_sum_deg_le_nat` (on the 3 surviving `r_e > 1` terms),
-and `exists_dual_box_3band_lt` (on both the 2D dual projection `D_du` and the `L₃`-canceling kernel
-box `D_ker`). -/
+/-- **Complete Asymptotic Closure of Branch `M₂` (Non-Horizontal Coplanar Heavy Triples):**
+Closes every dense set `M₂ ⊆ P₁ × (P₂ × P₃)` of non-horizontal coplanar heavy triples with
+per-triple offsets `cOf` and outer-fiber multiplicity `1 ≤ F ≤ n ^ τ_rest`, using independent
+dual-box exponents `(k₁, k₃)` on both `D_du` and `D_ker`. -/
 theorem eventually_close_branch_M2_nonhoriz
-    {α β τ θ₁ θ₂ θ₃ θ₄ η_V C_log : ℝ} {k T_max₄ : ℕ}
-    (hk : 2 ≤ k) (hα : 0 < α) (hτ : 0 ≤ τ) (_hβ : 0 < β) (hηV : 0 < η_V) (hClog : 0 < C_log)
-    (hθ₄ : α < θ₄) (hθ₁ : θ₄ < θ₁) (hθ₃ : θ₁ < θ₃) (hθ₂ : θ₃ < θ₂)
-    (hsum : θ₁ + θ₂ + θ₃ + θ₄ = 1)
-    (_h4α : 4 * α < 1 - θ₄)
-    (hPar : 2 * β < 1 - α + θ₄ / 4 - η_V)
-    (hQ2 : β + τ < θ₄ / 4 - η_V + θ₂)
-    (hGmax : 2 * β + τ - 1 + α - θ₄ / 4 + η_V < θ₁)
-    (hDu1 : 2 * β + τ - θ₄ / 2 + 3 * η_V < (k : ℝ) * θ₁)
-    (hDu2 : ((k - 2 : ℕ) : ℝ) * (2 * β + τ - θ₄ / 2 + 3 * η_V) + 2 * α < (k : ℝ) * θ₂)
-    (hKer1 : 4 * β - 1 + α - θ₄ / 2 + 3 * η_V < (k : ℝ) * θ₁)
-    (hKer2 : ((k - 2 : ℕ) : ℝ) * (4 * β - 1 + α - θ₄ / 2 + 3 * η_V) + 2 * α < (k : ℝ) * θ₂) :
+    {α β τ₃ τ_rest θ₁ θ₂ θ₃ v₄ η_V C_log : ℝ} {k₁ k₃ T_max₄ : ℕ}
+    (hk₁ : 2 ≤ k₁) (hk₃ : 2 ≤ k₃) (hα : 0 < α) (_hτ₃ : 0 ≤ τ₃) (hτr : 0 ≤ τ_rest)
+    (_hβ : 0 < β) (hηV : 0 < η_V) (hClog : 0 < C_log)
+    (hθ₁ : α < θ₁) (hθ₂ : α < θ₂) (hθ₃ : α < θ₃)
+    (hθ₂_le1 : θ₂ ≤ 1) (hv₄_le1 : v₄ ≤ 1)
+    (hPar : 2 * β + τ_rest < 1 - α + v₄ - η_V)
+    (hQ2 : β + τ₃ + τ_rest < v₄ - η_V + θ₂)
+    (hGmax : 2 * β + τ₃ + τ_rest - 1 + α - v₄ + η_V < min θ₁ (min θ₂ θ₃))
+    (hDu_1 : 2 * β + τ₃ + τ_rest - 2 * v₄ + 3 * η_V < (k₁ : ℝ) * θ₁)
+    (hDu_3 : 2 * β + τ₃ + τ_rest - 2 * v₄ + 3 * η_V < (k₃ : ℝ) * θ₃)
+    (hDu_2 : (((k₁ - 1) * (k₃ - 1) - 1 : ℕ) : ℝ) *
+        (2 * β + τ₃ + τ_rest - 2 * v₄ + 3 * η_V) + ((k₁ + k₃ : ℕ) : ℝ) * α <
+      ((k₁ * k₃ : ℕ) : ℝ) * θ₂)
+    (hKer_1 : 4 * β + τ_rest - 1 + α - 2 * v₄ + 3 * η_V < (k₁ : ℝ) * θ₁)
+    (hKer_3 : 4 * β + τ_rest - 1 + α - 2 * v₄ + 3 * η_V < (k₃ : ℝ) * θ₃)
+    (hKer_2 : (((k₁ - 1) * (k₃ - 1) - 1 : ℕ) : ℝ) *
+        (4 * β + τ_rest - 1 + α - 2 * v₄ + 3 * η_V) + ((k₁ + k₃ : ℕ) : ℝ) * α <
+      ((k₁ * k₃ : ℕ) : ℝ) * θ₂) :
     ∀ᶠ n : ℕ in Filter.atTop,
-      ∀ (L₁ L₂ L₃ H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V : ℕ) (c a₁ a₂ a₃ : ℤ) (P₁ P₂ P₃ : Finset ℕ)
-        (M₂ : Finset (ℕ × ℕ × ℕ)),
-        1 ≤ L₁ → 1 ≤ L₂ → 1 ≤ L₃ → 1 ≤ V →
-        (n : ℝ) ^ (θ₄ / 4 - η_V) < (V : ℝ) →
+      ∀ (L₁ L₂ L₃ F H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V : ℕ) (a₁ a₂ a₃ : ℤ)
+        (cOf : ℕ × ℕ × ℕ → ℤ) (P₁ P₂ P₃ : Finset ℕ) (M₂ : Finset (ℕ × ℕ × ℕ)),
+        1 ≤ L₁ → 1 ≤ L₂ → 1 ≤ L₃ → 1 ≤ V → 1 ≤ F →
+        (F : ℝ) ≤ (n : ℝ) ^ τ_rest →
+        (n : ℝ) ^ (v₄ - η_V) < (V : ℝ) * (F : ℝ) →
         0 < a₁ → a₁.natAbs ≤ H → a₂ < 0 → a₂.natAbs ≤ H → a₃ ≠ 0 → a₃.natAbs ≤ H →
         (H : ℝ) ≤ Real.exp ((n : ℝ) ^ α) →
-        (L₁ : ℝ) ≤ (n : ℝ) ^ β → (L₂ : ℝ) ≤ (n : ℝ) ^ β → (L₃ : ℝ) ≤ (n : ℝ) ^ τ →
-        ((L₁ * L₂ * L₃ : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β) →
+        (L₁ : ℝ) ≤ (n : ℝ) ^ β → (L₂ : ℝ) ≤ (n : ℝ) ^ β → (L₃ : ℝ) ≤ (n : ℝ) ^ τ₃ →
+        ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) ≤ (n : ℝ) ^ (2 * β) →
         (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) ≤
           (((box3 L₁ L₂ L₃).image fun u ↦
-            c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card : ℝ) →
+            a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card : ℝ) * (F : ℝ) →
         P₁ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁) →
         P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂) →
         P₃ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₃) →
@@ -813,9 +838,9 @@ theorem eventually_close_branch_M2_nonhoriz
         M₂ ⊆ P₁ ×ˢ (P₂ ×ˢ P₃) →
         (∀ e ∈ M₂,
           let Se := (box3 L₁ L₂ L₃).filter fun u ↦
-            (e.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-            (e.2.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-            (e.2.2 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
+            (e.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+            (e.2.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+            (e.2.2 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
           V ≤ Se.card ∧ IsNonCollinear3 Se ∧
           ∃ (nv : ℤ × ℤ × ℤ) (dv : ℤ), IsPrimVec3 nv ∧ (nv.1 ≠ 0 ∨ nv.2.1 ≠ 0) ∧
             ∀ u ∈ Se, onPlane3 nv dv u) →
@@ -824,49 +849,71 @@ theorem eventually_close_branch_M2_nonhoriz
   have hθ₁_pos : 0 < θ₁ := by linarith
   have hθ₂_pos : 0 < θ₂ := by linarith
   have hθ₃_pos : 0 < θ₃ := by linarith
-  set X_du := 2 * β + τ - θ₄ / 2 + 3 * η_V
-  set X_ker := 4 * β - 1 + α - θ₄ / 2 + 3 * η_V
-  obtain ⟨δ_du, hδ_du_pos, hdu_ev⟩ := exists_dual_box_3band_lt (C_d := 3) (C_log := C_log)
-    hk hα (by linarith) hθ₃.le (by linarith) (by norm_num) hClog hDu1 hDu2
-  obtain ⟨δ_ker, hδ_ker_pos, hker_ev⟩ := exists_dual_box_3band_lt (C_d := 5) (C_log := C_log)
-    hk hα (by linarith) hθ₃.le (by linarith) (by norm_num) hClog hKer1 hKer2
+  set X_du := 2 * β + τ₃ + τ_rest - 2 * v₄ + 3 * η_V
+  set X_ker := 4 * β + τ_rest - 1 + α - 2 * v₄ + 3 * η_V
+  obtain ⟨δ_du, hδ_du_pos, hdu_ev⟩ := exists_dual_box_3band_twoK_lt (C_d := 3) (C_log := C_log)
+    hk₁ hk₃ hα hθ₁ hθ₃ hθ₂ (by norm_num) hClog hDu_1 hDu_3 hDu_2
+  obtain ⟨δ_ker, hδ_ker_pos, hker_ev⟩ := exists_dual_box_3band_twoK_lt (C_d := 5) (C_log := C_log)
+    hk₁ hk₃ hα hθ₁ hθ₃ hθ₂ (by norm_num) hClog hKer_1 hKer_3 hKer_2
   have hXdu_lt_sum : X_du < θ₁ + θ₂ + θ₃ := by
-    have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-    have hcm : ((k - 2 : ℕ) : ℝ) = (k : ℝ) - 2 := by
-      have : ((k - 2 : ℕ) : ℝ) + 2 = (k : ℝ) := by exact_mod_cast (by omega : k - 2 + 2 = k)
-      linarith
-    have h2X : 2 * X_du < (k : ℝ) * (θ₁ + θ₃) := by
-      have h13 : (k : ℝ) * θ₁ < (k : ℝ) * θ₃ := mul_lt_mul_of_pos_left hθ₃ hk_pos
-      linarith
-    have h2 : (k : ℝ) * X_du < (k : ℝ) * (θ₁ + θ₂ + θ₃) := by rw [hcm] at hDu2; linarith
-    exact lt_of_mul_lt_mul_left h2 hk_pos.le
-  have hPar_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β) (γ₂ := 1 - α + θ₄ / 4 - η_V)
-    (c := 1 / 156) (by norm_num) hPar
-  have hQ2_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := β + τ) (γ₂ := θ₄ / 4 - η_V + θ₂)
-    (c := 1 / 8) (by norm_num) hQ2
-  have hGmax_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β + τ - 1 + α - θ₄ / 4 + η_V)
-    (γ₂ := θ₁) (c := 1 / 192) (by norm_num) hGmax
-  have h16_abs := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β + τ - θ₄ / 2 + 2 * η_V)
+    have hk1_pos : (0 : ℝ) < (k₁ : ℝ) := by exact_mod_cast (by omega : 0 < k₁)
+    have hk3_pos : (0 : ℝ) < (k₃ : ℝ) := by exact_mod_cast (by omega : 0 < k₃)
+    have hcoeff : (((k₁ - 1) * (k₃ - 1) - 1 : ℕ) : ℝ) + (k₃ : ℝ) + (k₁ : ℝ) =
+        ((k₁ * k₃ : ℕ) : ℝ) := by
+      have hnat : ((k₁ - 1) * (k₃ - 1) - 1) + k₃ + k₁ = k₁ * k₃ := by
+        have h1 : 1 ≤ (k₁ - 1) * (k₃ - 1) := Nat.mul_pos (by omega) (by omega)
+        have h2 : (k₁ - 1) * (k₃ - 1) + k₁ + k₃ = k₁ * k₃ + 1 := by
+          zify [show 1 ≤ k₁ by omega, show 1 ≤ k₃ by omega]; ring
+        omega
+      exact_mod_cast hnat
+    have h1 := mul_lt_mul_of_pos_left hDu_1 hk3_pos
+    have h3 := mul_lt_mul_of_pos_left hDu_3 hk1_pos
+    have hprod_pos : (0 : ℝ) < ((k₁ * k₃ : ℕ) : ℝ) := by
+      rw [Nat.cast_mul]; exact mul_pos hk1_pos hk3_pos
+    have hsum_lt : ((k₁ * k₃ : ℕ) : ℝ) * X_du < ((k₁ * k₃ : ℕ) : ℝ) * (θ₁ + θ₂ + θ₃) := by
+      have hα_pos : (0 : ℝ) < ((k₁ + k₃ : ℕ) : ℝ) * α := by
+        rw [Nat.cast_add]; positivity
+      have hmul_cast : ((k₁ * k₃ : ℕ) : ℝ) = (k₁ : ℝ) * (k₃ : ℝ) := Nat.cast_mul _ _
+      have h1' : (k₃ : ℝ) * X_du < ((k₁ * k₃ : ℕ) : ℝ) * θ₁ := by
+        rw [hmul_cast]; linarith only [h1]
+      have h3' : (k₁ : ℝ) * X_du < ((k₁ * k₃ : ℕ) : ℝ) * θ₃ := by
+        rw [hmul_cast]; linarith only [h3]
+      have hlin : ((k₁ * k₃ : ℕ) : ℝ) * X_du =
+          (((k₁ - 1) * (k₃ - 1) - 1 : ℕ) : ℝ) * X_du + (k₃ : ℝ) * X_du + (k₁ : ℝ) * X_du := by
+        rw [← hcoeff]; ring
+      linarith only [h1', h3', hDu_2, hlin, hα_pos]
+    exact lt_of_mul_lt_mul_left hsum_lt hprod_pos.le
+  have hPar_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β + τ_rest)
+    (γ₂ := 1 - α + v₄ - η_V) (c := 1 / 156) (by norm_num) hPar
+  have hQ2_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := β + τ₃ + τ_rest)
+    (γ₂ := v₄ - η_V + θ₂) (c := 1 / 8) (by norm_num) hQ2
+  have hGmax_ev := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β + τ₃ + τ_rest - 1 + α - v₄ + η_V)
+    (γ₂ := min θ₁ (min θ₂ θ₃)) (c := 1 / 192) (by norm_num) hGmax
+  have h16_abs := eventually_rpow_lt_const_mul_rpow (γ₁ := 2 * β + τ₃ + τ_rest - 2 * v₄ + 2 * η_V)
     (γ₂ := X_du) (c := 1 / 16) (by norm_num) (by dsimp only [X_du]; linarith)
-  have h384_abs := eventually_rpow_lt_const_mul_rpow (γ₁ := 4 * β - 1 + α - θ₄ / 2 + 2 * η_V)
+  have h384_abs := eventually_rpow_lt_const_mul_rpow
+    (γ₁ := 4 * β + τ_rest - 1 + α - 2 * v₄ + 2 * η_V)
     (γ₂ := X_ker) (c := 1 / 384) (by norm_num) (by dsimp only [X_ker]; linarith)
-  have hβτ_le2 : β + τ ≤ 2 := by linarith
+  have h2β_le2 : 2 * β ≤ 2 := by linarith
+  have hβτ_le2 : β + τ₃ ≤ 2 := by linarith
+  have h2βτ_le3 : 2 * β + τ₃ ≤ 3 := by linarith
   have hSum_ev := eventually_M2_sum_lt (T_max₄ := T_max₄) hα hClog hδ_du_pos hδ_ker_pos
-    hθ₁_pos hθ₂_pos hθ₃_pos (by linarith) (by linarith) (by linarith) hXdu_lt_sum
+    hθ₁_pos hθ₂_pos hθ₃_pos hθ₁ hθ₃ hθ₂ hXdu_lt_sum
   filter_upwards [Filter.eventually_ge_atTop (4 : ℕ), hPar_ev, hQ2_ev, hGmax_ev, h16_abs,
     h384_abs, hSum_ev, hdu_ev, hker_ev]
     with n hn hPar_n hQ2_n hGmax_n h16_n h384_n hSum_n hdu_n hker_n
-    L₁ L₂ L₃ H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V c a₁ a₂ a₃ P₁ P₂ P₃ M₂
-    hL₁ hL₂ hL₃ hV1 hV_gt ha₁_pos ha₁_H ha₂_neg ha₂_H ha₃_ne ha₃_H hH_exp
-    hL₁_le hL₂_le hL₃_le hL123_le hIm_ge
+    L₁ L₂ L₃ F H D₁ D₂ D₃ D₁k D₂k D₃k D₄ V a₁ a₂ a₃ cOf P₁ P₂ P₃ M₂
+    hL₁ hL₂ hL₃ hV1 hF1 hF_le hVF_gt ha₁_pos ha₁_H ha₂_neg ha₂_H ha₃_ne ha₃_H hH_exp
+    hL₁_le hL₂_le hL₃_le hL123F_le hImF_ge
     hP₁_sub hP₂_sub hP₃_sub hdisj13 hP₁_nd hP₂_nd1 hP₂_nd2 hP₃_nd
     hP₁_ge hP₁_le hP₂_ge hP₂_le hP₃_ge hP₃_le
     hcap_du hcap_ker hD₁_le hD₂_le hD₃_le hD₁k_le hD₂k_le hD₃k_le
     hl1 hl2 hl3 hl1k hl2k hl3k hl4 hM_sub hM_spec hM_lb
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   have h1n : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
+  have hF_pos : (0 : ℝ) < (F : ℝ) := by exact_mod_cast (by omega : 0 < F)
   set Im := ((box3 L₁ L₂ L₃).image fun u ↦
-    c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card
+    a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card
   set p₁_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₁⌋₊ + 1
   set p₂_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₂⌋₊ + 1
   set p₃_min := ⌊(1 / 2 : ℝ) * (n : ℝ) ^ θ₃⌋₊ + 1
@@ -885,75 +932,114 @@ theorem eventually_close_branch_M2_nonhoriz
     Nat.succ_le_of_lt (Finset.mem_Ioc.mp (Finset.mem_filter.mp (hP₂_sub hp)).1).1
   have hP₃_min : ∀ p ∈ P₃, p₃_min ≤ p := fun p hp ↦
     Nat.succ_le_of_lt (Finset.mem_Ioc.mp (Finset.mem_filter.mp (hP₃_sub hp)).1).1
-  have hVIm_gt : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + θ₄ / 4 - η_V) < (V : ℝ) * (Im : ℝ) := by
-    have hm := mul_lt_mul_of_pos_right hV_gt (show (0 : ℝ) < (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) by
+  have hVImF2_gt : (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + v₄ - η_V) <
+      ((V : ℝ) * (F : ℝ)) * ((Im : ℝ) * (F : ℝ)) := by
+    have hm := mul_lt_mul_of_pos_right hVF_gt (show (0 : ℝ) < (1 / 12 : ℝ) * (n : ℝ) ^ (1 - α) by
       positivity)
-    have hm2 := lt_of_lt_of_le hm (mul_le_mul_of_nonneg_left hIm_ge (Nat.cast_nonneg V))
-    rwa [show (n : ℝ) ^ (θ₄ / 4 - η_V) * ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α)) =
-      (1 / 12 : ℝ) * ((n : ℝ) ^ (1 - α) * (n : ℝ) ^ (θ₄ / 4 - η_V)) by ring,
+    have hm2 := lt_of_lt_of_le hm (mul_le_mul_of_nonneg_left hImF_ge (by positivity))
+    rwa [show (n : ℝ) ^ (v₄ - η_V) * ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α)) =
+      (1 / 12 : ℝ) * ((n : ℝ) ^ (1 - α) * (n : ℝ) ^ (v₄ - η_V)) by ring,
       ← Real.rpow_add hn_pos,
-      show (1 - α) + (θ₄ / 4 - η_V) = 1 - α + θ₄ / 4 - η_V by ring] at hm2
+      show (1 - α) + (v₄ - η_V) = 1 - α + v₄ - η_V by ring] at hm2
   have hno_par : 13 * (L₁ * L₂ * L₃) < V * Im := by
     have hlt := mul_lt_mul_of_pos_left hPar_n (by norm_num : (0 : ℝ) < 13)
-    rw [show 13 * (1 / 156 * (n : ℝ) ^ (1 - α + θ₄ / 4 - η_V)) =
-      (1 / 12) * (n : ℝ) ^ (1 - α + θ₄ / 4 - η_V) by ring] at hlt
-    have hr : ((13 * (L₁ * L₂ * L₃) : ℕ) : ℝ) < ((V * Im : ℕ) : ℝ) := by
-      rw [Nat.cast_mul (m := 13), Nat.cast_ofNat, Nat.cast_mul (m := V)]; linarith
+    rw [show 13 * (1 / 156 * (n : ℝ) ^ (1 - α + v₄ - η_V)) =
+      (1 / 12) * (n : ℝ) ^ (1 - α + v₄ - η_V) by ring] at hlt
+    have hLHS : 13 * (((L₁ * L₂ * L₃ : ℕ) : ℝ) * (F : ℝ) ^ 2) ≤
+        13 * (n : ℝ) ^ (2 * β + τ_rest) := by
+      have hm := mul_le_mul hL123F_le hF_le (Nat.cast_nonneg _) (by positivity)
+      rw [← Real.rpow_add hn_pos] at hm
+      have hrew : ((L₁ * L₂ * L₃ : ℕ) : ℝ) * (F : ℝ) ^ 2 =
+          ((L₁ * L₂ * L₃ * F : ℕ) : ℝ) * (F : ℝ) := by push_cast; ring
+      rw [hrew]; linarith
+    have hF2_lt : ((13 * (L₁ * L₂ * L₃) : ℕ) : ℝ) * (F : ℝ) ^ 2 <
+        ((V * Im : ℕ) : ℝ) * (F : ℝ) ^ 2 := by
+      have hR : ((V * Im : ℕ) : ℝ) * (F : ℝ) ^ 2 =
+          ((V : ℝ) * (F : ℝ)) * ((Im : ℝ) * (F : ℝ)) := by push_cast; ring
+      rw [hR, Nat.cast_mul (m := 13), Nat.cast_ofNat, mul_assoc]
+      exact (hLHS.trans_lt hlt).trans hVImF2_gt
+    have hr := lt_of_mul_lt_mul_right hF2_lt (by positivity : (0 : ℝ) ≤ (F : ℝ) ^ 2)
     exact_mod_cast hr
-  have hVp2_gt : (1 / 2 : ℝ) * (n : ℝ) ^ (θ₄ / 4 - η_V + θ₂) < (V : ℝ) * (p₂_min : ℝ) := by
-    have hm := mul_lt_mul'' hV_gt hp₂_gt (by positivity) (by positivity)
-    rwa [show (n : ℝ) ^ (θ₄ / 4 - η_V) * ((1 / 2 : ℝ) * (n : ℝ) ^ θ₂) =
-      (1 / 2 : ℝ) * ((n : ℝ) ^ (θ₄ / 4 - η_V) * (n : ℝ) ^ θ₂) by ring,
+  have hVFp2_gt : (1 / 2 : ℝ) * (n : ℝ) ^ (v₄ - η_V + θ₂) < ((V : ℝ) * (F : ℝ)) * (p₂_min : ℝ) := by
+    have hm := mul_lt_mul'' hVF_gt hp₂_gt (by positivity) (by positivity)
+    rwa [show (n : ℝ) ^ (v₄ - η_V) * ((1 / 2 : ℝ) * (n : ℝ) ^ θ₂) =
+      (1 / 2 : ℝ) * ((n : ℝ) ^ (v₄ - η_V) * (n : ℝ) ^ θ₂) by ring,
       ← Real.rpow_add hn_pos] at hm
   have hQ2_lt : 4 * (L₁ * L₃) < V * p₂_min := by
-    have h1 : ((4 * (L₁ * L₃) : ℕ) : ℝ) ≤ 4 * (n : ℝ) ^ (β + τ) := by
+    have h1 : ((4 * (L₁ * L₃) : ℕ) : ℝ) * (F : ℝ) ≤ 4 * (n : ℝ) ^ (β + τ₃ + τ_rest) := by
       push_cast
-      have hm := mul_le_mul hL₁_le hL₃_le (by positivity) (by positivity)
-      rw [← Real.rpow_add hn_pos] at hm; linarith
+      have hm1 := mul_le_mul hL₁_le hL₃_le (by positivity) (by positivity)
+      have hm2 := mul_le_mul hm1 hF_le (by positivity) (by positivity)
+      rw [← Real.rpow_add hn_pos, ← Real.rpow_add hn_pos] at hm2; linarith
     have hlt := mul_lt_mul_of_pos_left hQ2_n (by norm_num : (0 : ℝ) < 4)
-    rw [show 4 * (1 / 8 * (n : ℝ) ^ (θ₄ / 4 - η_V + θ₂)) =
-      (1 / 2) * (n : ℝ) ^ (θ₄ / 4 - η_V + θ₂) by ring] at hlt
-    have hr : ((4 * (L₁ * L₃) : ℕ) : ℝ) < ((V * p₂_min : ℕ) : ℝ) := by
-      rw [Nat.cast_mul (m := V)]; linarith
-    exact_mod_cast hr
+    rw [show 4 * (1 / 8 * (n : ℝ) ^ (v₄ - η_V + θ₂)) =
+      (1 / 2) * (n : ℝ) ^ (v₄ - η_V + θ₂) by ring] at hlt
+    have hF_lt : ((4 * (L₁ * L₃) : ℕ) : ℝ) * (F : ℝ) < ((V * p₂_min : ℕ) : ℝ) * (F : ℝ) := by
+      have hR : ((V * p₂_min : ℕ) : ℝ) * (F : ℝ) = ((V : ℝ) * (F : ℝ)) * (p₂_min : ℝ) := by
+        push_cast; ring
+      rw [hR]; exact (h1.trans_lt hlt).trans hVFp2_gt
+    exact_mod_cast lt_of_mul_lt_mul_right hF_lt hF_pos.le
   have hQ1_lt : 4 * (L₂ * L₃) < V * p₂_min := by
-    have h1 : ((4 * (L₂ * L₃) : ℕ) : ℝ) ≤ 4 * (n : ℝ) ^ (β + τ) := by
+    have h1 : ((4 * (L₂ * L₃) : ℕ) : ℝ) * (F : ℝ) ≤ 4 * (n : ℝ) ^ (β + τ₃ + τ_rest) := by
       push_cast
-      have hm := mul_le_mul hL₂_le hL₃_le (by positivity) (by positivity)
-      rw [← Real.rpow_add hn_pos] at hm; linarith
+      have hm1 := mul_le_mul hL₂_le hL₃_le (by positivity) (by positivity)
+      have hm2 := mul_le_mul hm1 hF_le (by positivity) (by positivity)
+      rw [← Real.rpow_add hn_pos, ← Real.rpow_add hn_pos] at hm2; linarith
     have hlt := mul_lt_mul_of_pos_left hQ2_n (by norm_num : (0 : ℝ) < 4)
-    rw [show 4 * (1 / 8 * (n : ℝ) ^ (θ₄ / 4 - η_V + θ₂)) =
-      (1 / 2) * (n : ℝ) ^ (θ₄ / 4 - η_V + θ₂) by ring] at hlt
-    have hr : ((4 * (L₂ * L₃) : ℕ) : ℝ) < ((V * p₂_min : ℕ) : ℝ) := by
-      rw [Nat.cast_mul (m := V)]; linarith
-    exact_mod_cast hr
+    rw [show 4 * (1 / 8 * (n : ℝ) ^ (v₄ - η_V + θ₂)) =
+      (1 / 2) * (n : ℝ) ^ (v₄ - η_V + θ₂) by ring] at hlt
+    have hF_lt : ((4 * (L₂ * L₃) : ℕ) : ℝ) * (F : ℝ) < ((V * p₂_min : ℕ) : ℝ) * (F : ℝ) := by
+      have hR : ((V * p₂_min : ℕ) : ℝ) * (F : ℝ) = ((V : ℝ) * (F : ℝ)) * (p₂_min : ℝ) := by
+        push_cast; ring
+      rw [hR]; exact (h1.trans_lt hlt).trans hVFp2_gt
+    exact_mod_cast lt_of_mul_lt_mul_right hF_lt hF_pos.le
   have hGmax_lt : (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) < min p₁_min (min p₂_min p₃_min) := by
-    have hmin_eq : min p₁_min (min p₂_min p₃_min) = p₁_min := by
-      have hp13 : p₁_min ≤ p₃_min := Nat.add_le_add_right (Nat.floor_mono
-        (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h1n hθ₃.le) (by norm_num))) 1
-      have hp32 : p₃_min ≤ p₂_min := Nat.add_le_add_right (Nat.floor_mono
-        (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le h1n hθ₂.le) (by norm_num))) 1
-      rw [min_eq_right hp32, min_eq_left hp13]
-    rw [hmin_eq]
-    have hnum : ((8 * (L₁ * L₂ * L₃) * L₃ : ℕ) : ℝ) ≤ 8 * (n : ℝ) ^ (2 * β + τ) := by
-      push_cast
-      have hm := mul_le_mul hL123_le hL₃_le (by positivity) (by positivity)
-      rw [← Real.rpow_add hn_pos] at hm; push_cast at hm; linarith
+    have hnum : ((8 * (L₁ * L₂ * L₃ * F) * L₃ * F : ℕ) : ℝ) ≤
+        8 * (n : ℝ) ^ (2 * β + τ₃ + τ_rest) := by
+      have hm1 := mul_le_mul hL123F_le hL₃_le (by positivity) (by positivity)
+      have hm2 := mul_le_mul hm1 hF_le (by positivity) (by positivity)
+      rw [← Real.rpow_add hn_pos, ← Real.rpow_add hn_pos] at hm2
+      have hrew : ((8 * (L₁ * L₂ * L₃ * F) * L₃ * F : ℕ) : ℝ) =
+          8 * (((L₁ * L₂ * L₃ * F : ℕ) : ℝ) * (L₃ : ℝ) * (F : ℝ)) := by push_cast; ring
+      rw [hrew]; linarith
     have hdiv : (((8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) : ℕ) : ℝ) ≤
-        96 * (n : ℝ) ^ (2 * β + τ - 1 + α - θ₄ / 4 + η_V) := by
+        96 * (n : ℝ) ^ (2 * β + τ₃ + τ_rest - 1 + α - v₄ + η_V) := by
       have h1 : (((8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) : ℕ) : ℝ) ≤
-          ((8 * (L₁ * L₂ * L₃) * L₃ : ℕ) : ℝ) / ((V : ℝ) * (Im : ℝ)) := by
-        have := (Nat.cast_div_le : (((8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) : ℕ) : ℝ) ≤
+          ((8 * (L₁ * L₂ * L₃ * F) * L₃ * F : ℕ) : ℝ) /
+            (((V : ℝ) * (F : ℝ)) * ((Im : ℝ) * (F : ℝ))) := by
+        have h0 := (Nat.cast_div_le : (((8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) : ℕ) : ℝ) ≤
           ((8 * (L₁ * L₂ * L₃) * L₃ : ℕ) : ℝ) / ((V * Im : ℕ) : ℝ))
-        push_cast at this ⊢; exact this
-      refine h1.trans ((div_le_div₀ (by positivity) hnum (by positivity) hVIm_gt.le).trans_eq ?_)
-      rw [show 8 * (n : ℝ) ^ (2 * β + τ) / ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + θ₄ / 4 - η_V)) =
-        96 * ((n : ℝ) ^ (2 * β + τ) / (n : ℝ) ^ (1 - α + θ₄ / 4 - η_V)) by ring,
+        refine h0.trans_eq ?_
+        push_cast; field_simp [hF_pos.ne']
+      refine h1.trans ((div_le_div₀ (by positivity) hnum (by positivity) hVImF2_gt.le).trans_eq ?_)
+      rw [show 8 * (n : ℝ) ^ (2 * β + τ₃ + τ_rest) /
+          ((1 / 12 : ℝ) * (n : ℝ) ^ (1 - α + v₄ - η_V)) =
+        96 * ((n : ℝ) ^ (2 * β + τ₃ + τ_rest) / (n : ℝ) ^ (1 - α + v₄ - η_V)) by ring,
         ← Real.rpow_sub hn_pos]
       congr 2; ring
     have hlt := mul_lt_mul_of_pos_left hGmax_n (by norm_num : (0 : ℝ) < 96)
-    rw [show 96 * (1 / 192 * (n : ℝ) ^ θ₁) = (1 / 2) * (n : ℝ) ^ θ₁ by ring] at hlt
-    exact_mod_cast (hdiv.trans_lt (hlt.trans hp₁_gt))
+    rw [show 96 * (1 / 192 * (n : ℝ) ^ (min θ₁ (min θ₂ θ₃))) =
+      (1 / 2) * (n : ℝ) ^ (min θ₁ (min θ₂ θ₃)) by ring] at hlt
+    have hlt_min : (((8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) : ℕ) : ℝ) <
+        (1 / 2 : ℝ) * (n : ℝ) ^ (min θ₁ (min θ₂ θ₃)) := hdiv.trans_lt hlt
+    have hg1 : (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) < p₁_min := by
+      have hm := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le h1n (min_le_left θ₁ (min θ₂ θ₃)))
+        (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      exact_mod_cast (hlt_min.trans_le hm).trans hp₁_gt
+    have hg2 : (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) < p₂_min := by
+      have hm := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le h1n
+          (le_trans (min_le_right θ₁ _) (min_le_left θ₂ θ₃)))
+        (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      exact_mod_cast (hlt_min.trans_le hm).trans hp₂_gt
+    have hg3 : (8 * (L₁ * L₂ * L₃) * L₃) / (V * Im) < p₃_min := by
+      have hm := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le h1n
+          (le_trans (min_le_right θ₁ _) (min_le_right θ₂ θ₃)))
+        (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      exact_mod_cast (hlt_min.trans_le hm).trans hp₃_gt
+    exact lt_min hg1 (lt_min hg2 hg3)
   set H_du := 8 * (n ^ 2) * H
   set H_ker := H * H
   have hHdu_real : (H_du : ℝ) ≤ 8 * (n : ℝ) ^ (2 : ℕ) * Real.exp ((n : ℝ) ^ α) := by
@@ -1010,7 +1096,7 @@ theorem eventually_close_branch_M2_nonhoriz
     exact Nat.mul_le_mul ha₃_H (hdiv.trans ha₁_H)
   have hM2_bd := branch_M2_nonhoriz_classification (H_du := H_du) (H_ker := H_ker)
     (D₁ := D₁) (D₂ := D₂) (D₃ := D₃) (D₁k := D₁k) (D₂k := D₂k) (D₃k := D₃k)
-    (p₁_min := p₁_min) (p₂_min := p₂_min) (p₃_min := p₃_min)
+    (p₁_min := p₁_min) (p₂_min := p₂_min) (p₃_min := p₃_min) (cOf := cOf)
     hV1 (Nat.succ_pos _) (Nat.succ_pos _) ha₁_pos ha₂_neg ha₃_ne hP₁_pr hP₂_pr hP₃_pr
     hP₁_min hP₂_min hP₃_min hP₂_nd1 hP₂_nd2 hdisj13 hno_par hQ2_lt hQ1_lt hGmax_lt hHdu_bd
     hHker_vert
@@ -1023,11 +1109,12 @@ theorem eventually_close_branch_M2_nonhoriz
     hM_sub hM_spec
   dsimp only at hM2_bd
   exact close_M2_nonhoriz_six_terms (T_max₄ := T_max₄) hα hθ₁_pos hθ₂_pos hθ₃_pos
-    (by linarith) (by linarith) hn hL₃ hV_gt ha₁_H hH_exp hL₃_le hL123_le hIm_ge
+    h2β_le2 h2βτ_le3 hn hL₃ hF1 hF_le hVF_gt ha₁_H hH_exp hL₃_le hL123F_le hImF_ge
     hP₁_sub hP₂_sub hP₃_sub hP₁_nd hP₂_nd1 hP₃_nd hP₁_ge hP₁_le hP₂_ge hP₂_le hP₃_ge hP₃_le
     hcap_du hcap_ker hD₁_le hD₂_le hD₃_le hD₁k_le hD₂k_le hD₃k_le
     hl1 hl2 hl3 hl1k hl2k hl3k hl4 hM_lb hHdu_real hHker_vert h16_n h384_n hSum_n
     hdu_n hker_n hM2_bd
+
 end Papers.rank2_umans_wang_refutation
 
 end

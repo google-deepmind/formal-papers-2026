@@ -36,21 +36,17 @@ import Mathlib.Tactic.Ring
 # Finite Classification for Branch B4 (`M₁`) and Nonzero Sliced 4-Way Split
 
 This internal helper module provides the pure finite combinatorial classifications closing the
-two deepest branches of the 4-band nested rank-3 super-Chebyshev refutation:
+collinear `M₁` branch of the 4-band nested rank-3 super-Chebyshev refutation:
 
 * `Papers.rank2_umans_wang_refutation.primDir_sum_deg_le_nat`: sharp degree-sum bound
   `∑ d ∈ D, deg_P(d) ≤ |P| * (2 + 8 * (A * B_y) / p_min)` over `D ⊆ nonAxisPrimDirs A B_y`.
 * `Papers.rank2_umans_wang_refutation.eventually_scaledPrimeBand_divisors_le_poly_exp`: prime-band
   divisor cap for `m ≤ C_m * n ^ k * Real.exp (B_e * n ^ α)`.
 * `Papers.rank2_umans_wang_refutation.sliced_four_way_pair_classification_nonzero`: nonzero signed
-  sliced 4-way classification (with sharp constant `4`) used inside Branch B4 (`M₁_3D`).
+  sliced 4-way classification (with sharp constant `4`) used inside `M₁_3D`.
 * `Papers.rank2_umans_wang_refutation.branch_M1_collinear_classification`: complete finite
   classification of 3D collinear heavy triples `M₁` covering all 7 `q_e > 1` cases, the flat 2D
   box `w.2.2 = 0`, and the shrunken 3D box `M₁_3D`.
-* `Papers.rank2_umans_wang_refutation.branch_M2_nonhoriz_classification`: complete finite
-  classification of non-horizontal coplanar heavy triples `M₂_nonhoriz` via BAC-CAB, covering
-  all 7 `r_e > 1` cases, the 2D dual projection `nonAxisPrimDirs Q₂ Q₁`, and the `L₃`-canceling
-  kernel box `nonAxisPrimDirs Q₃ G_max`.
 -/
 
 public section
@@ -592,7 +588,8 @@ the flat 2D box `D_flat ⊆ nonAxisPrimDirs A₁ A₂`, or the true-3D shrunken 
 `Z_sh ×ˢ ([0, 2 * A₁] × [0, 2 * A₂])` where the shifted linear form is everywhere nonzero and
 bounded in magnitude by `3 * H`. -/
 theorem branch_M1_collinear_classification
-    {L₁ L₂ L₃ H D₁ D₂ D₃ p₁_min p₂_min p₃_min V : ℕ} {c a₁ a₂ a₃ : ℤ}
+    {L₁ L₂ L₃ H D₁ D₂ D₃ p₁_min p₂_min p₃_min V : ℕ} {c₀ a₁ a₂ a₃ : ℤ}
+    {cOf : ℕ × ℕ × ℕ → ℤ}
     {P₁ P₂ P₃ : Finset ℕ} {M₁ : Finset (ℕ × ℕ × ℕ)}
     (hL₁ : 1 ≤ L₁) (hL₂ : 1 ≤ L₂) (hL₃ : 1 ≤ L₃)
     (hV : 2 ≤ V) (hp₁_min : 1 ≤ p₁_min) (hp₃_min : 1 ≤ p₃_min)
@@ -605,8 +602,8 @@ theorem branch_M1_collinear_classification
     (hP₂_ndvd1 : ∀ p ∈ P₂, ¬ (p : ℤ) ∣ a₁) (hP₂_ndvd2 : ∀ p ∈ P₂, ¬ (p : ℤ) ∣ a₂)
     (hdisj13 : Disjoint P₁ P₃)
     (hB_val : ∀ u ∈ box3 L₁ L₂ L₃,
-      0 < c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ≤ H)
+      0 < c₀ + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        c₀ + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ≤ H)
     (hcap₁ : ∀ m : ℕ, 0 < m → m ≤ H → (P₁.filter fun p ↦ p ∣ m).card ≤ D₁)
     (hcap₂ : ∀ m : ℕ, 0 < m → m ≤ H → (P₂.filter fun p ↦ p ∣ m).card ≤ D₂)
     (hcap₃ : ∀ m : ℕ, 0 < m → m ≤ H → (P₃.filter fun p ↦ p ∣ m).card ≤ D₃)
@@ -616,13 +613,13 @@ theorem branch_M1_collinear_classification
     (hM_sub : M₁ ⊆ P₁ ×ˢ (P₂ ×ˢ P₃))
     (hM_sol : ∀ e ∈ M₁,
       V ≤ ((box3 L₁ L₂ L₃).filter fun u ↦
-        (e.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.2 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card)
+        (e.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.2 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)).card)
     (hM_col : ∀ e ∈ M₁, ¬ IsNonCollinear3 ((box3 L₁ L₂ L₃).filter fun u ↦
-        (e.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.1 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
-        (e.2.2 : ℤ) ∣ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ))) :
+        (e.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.1 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ) ∧
+        (e.2.2 : ℤ) ∣ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ))) :
     let V₁ := V - 1
     let A₁ := (L₁ - 1) / V₁
     let A₂ := (L₂ - 1) / V₁
@@ -662,7 +659,7 @@ theorem branch_M1_collinear_classification
   set A₁ := (L₁ - 1) / V₁; set A₂ := (L₂ - 1) / V₁; set A₃ := (L₃ - 1) / V₁
   set Q₁₃ := V₁ * p₁_min * p₃_min; set Q₁ := V₁ * p₁_min; set Q₃ := V₁ * p₃_min
   set B := box3 L₁ L₂ L₃
-  let f : ℕ × ℕ × ℕ → ℤ := fun u ↦ c + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
+  let f : ℕ × ℕ × ℕ → ℤ := fun u ↦ c₀ + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
   set Z_sh : Finset ℤ :=
     (Finset.Icc 1 A₃).image fun z : ℕ ↦ a₃ * (z : ℤ) - a₁ * (A₁ : ℤ) - a₂ * (A₂ : ℤ)
   set B₂_sh := Finset.range (2 * A₁ + 1) ×ˢ Finset.range (2 * A₂ + 1)
@@ -762,7 +759,8 @@ theorem branch_M1_collinear_classification
     intro e he
     rcases Finset.mem_product.mp (hM_sub he) with ⟨hp1, hp23⟩
     rcases Finset.mem_product.mp hp23 with ⟨hp2, hp3⟩
-    set Se := B.filter fun u ↦ (e.1 : ℤ) ∣ f u ∧ (e.2.1 : ℤ) ∣ f u ∧ (e.2.2 : ℤ) ∣ f u
+    let fe : ℕ × ℕ × ℕ → ℤ := fun u ↦ cOf e + a₁ * (u.1 : ℤ) + a₂ * (u.2.1 : ℤ) + a₃ * (u.2.2 : ℤ)
+    set Se := B.filter fun u ↦ (e.1 : ℤ) ∣ fe u ∧ (e.2.1 : ℤ) ∣ fe u ∧ (e.2.2 : ℤ) ∣ fe u
     have hSe_ge : V ≤ Se.card := hM_sol e he
     obtain ⟨w, u₀, k_max, hprim, hu₀_S, hSe_le, hb1, hb2, hb3, hparam, hstep⟩ :=
       line3_box_geometry (Finset.filter_subset _ B) (hV.trans hSe_ge) (hM_col e he)
@@ -810,10 +808,10 @@ theorem branch_M1_collinear_classification
         ((Finset.card_image_of_injOn hinj).symm.trans_le
           ((Finset.card_le_card hsub).trans_eq (Finset.card_range _)))
       exact (Nat.le_div_iff_mul_le (by omega)).mp (Nat.sub_le_of_le_add hle)
-    have hdiff_eq : ∀ u₁ ∈ Se, ∀ u₂ ∈ Se, ((kOf u₁ : ℤ) - kOf u₂) * b' = f u₁ - f u₂ := by
+    have hdiff_eq : ∀ u₁ ∈ Se, ∀ u₂ ∈ Se, ((kOf u₁ : ℤ) - kOf u₂) * b' = fe u₁ - fe u₂ := by
       intro u₁ hu₁ u₂ hu₂
       have h1 := hkOf u₁ hu₁; have h2 := hkOf u₂ hu₂
-      dsimp only [f, b']; rw [h1.2.1, h1.2.2.1, h1.2.2.2, h2.2.1, h2.2.2.1, h2.2.2.2]; ring
+      dsimp only [fe, b']; rw [h1.2.1, h1.2.2.1, h1.2.2.2, h2.2.1, h2.2.2.1, h2.2.2.2]; ring
     have hdiv1 : ¬ (e.1 : ℤ) ∣ b' → ∀ u₁ ∈ Se, ∀ u₂ ∈ Se, (e.1 : ℤ) ∣ (kOf u₁ : ℤ) - kOf u₂ :=
       fun hnd u₁ hu₁ u₂ hu₂ ↦
         ((Nat.prime_iff_prime_int.mp (hP₁_prime _ hp1)).dvd_or_dvd

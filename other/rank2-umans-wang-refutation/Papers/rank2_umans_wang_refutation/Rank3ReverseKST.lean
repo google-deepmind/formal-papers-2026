@@ -1008,6 +1008,196 @@ theorem dual_2d_projection_box_bound
     (fun d p ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2)
     hs hY_nn hW₂_le hDW₂ hdeg₁ hpair₁ hdeg₃ hpair₃
 
+/-- **Two-`k` Three-Band Dual-Projection Incidence Bound:**
+Generalizes `dual_2d_projection_incidence_bound` to independent codegree caps `s₁, s₃ ≥ 1`
+(with `k₁ = s₁ + 1` on `P₁` and `k₃ = s₃ + 1` on `P₃`), requiring no ordering between the bands
+`P₁` and `P₃`. -/
+theorem dual_2d_projection_incidence_bound_twoK {α β₁ β₃ : Type*}
+    (Dstar : Finset α) (P₁ : Finset β₁) (P₃ : Finset β₃)
+    (inc₁ : α → β₁ → Prop) [DecidableRel inc₁]
+    (inc₃ : α → β₃ → Prop) [DecidableRel inc₃]
+    {W₁ W₂ W₃ D₂ s₁ s₃ : ℕ} {Y : ℝ}
+    (hs₁ : 1 ≤ s₁) (hs₃ : 1 ≤ s₃) (hY_nn : 0 ≤ Y) (hW₂_le : W₂ ≤ D₂)
+    (hDW₂ : ((Dstar.card * W₂ : ℕ) : ℝ) ≤ Y)
+    (hdeg₁ : ∀ d ∈ Dstar, W₁ ≤ (P₁.filter (inc₁ d)).card)
+    (hpair₁ : ∀ d₁ ∈ Dstar, ∀ d₂ ∈ Dstar, d₁ ≠ d₂ →
+      (P₁.filter fun p ↦ inc₁ d₁ p ∧ inc₁ d₂ p).card ≤ s₁)
+    (hdeg₃ : ∀ d ∈ Dstar, W₃ ≤ (P₃.filter (inc₃ d)).card)
+    (hpair₃ : ∀ d₁ ∈ Dstar, ∀ d₂ ∈ Dstar, d₁ ≠ d₂ →
+      (P₃.filter fun p ↦ inc₃ d₁ p ∧ inc₃ d₂ p).card ≤ s₃) :
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ≤ (s₁ : ℝ) * (s₃ : ℝ) * Y ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₃ + 1) ≤
+      (s₁ : ℝ) ^ (s₃ + 1) * ((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) *
+        (P₃.card : ℝ) ^ (s₃ + 1) * Y ^ s₃ * (D₂ : ℝ) ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₁ + 1) ≤
+      (s₃ : ℝ) ^ (s₁ + 1) * ((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) *
+        (P₁.card : ℝ) ^ (s₁ + 1) * Y ^ s₁ * (D₂ : ℝ) ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) ≤
+      ((s₁ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        ((s₃ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        (P₁.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        (P₃.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        Y ^ (s₁ * s₃ - 1) * (D₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) := by
+  have hDW2' : (Dstar.card : ℝ) * (W₂ : ℝ) ≤ Y := by push_cast at hDW₂; exact hDW₂
+  have hW2_real : (W₂ : ℝ) ≤ (D₂ : ℝ) := by exact_mod_cast hW₂_le
+  by_cases h1 : W₁ ≤ s₁
+  · have hW1 : (W₁ : ℝ) ≤ (s₁ : ℝ) := by exact_mod_cast h1
+    by_cases h3 : W₃ ≤ s₃
+    · left
+      have hW3 : (W₃ : ℝ) ≤ (s₃ : ℝ) := by exact_mod_cast h3
+      have heq : ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) =
+          ((W₁ : ℝ) * (W₃ : ℝ)) * ((Dstar.card : ℝ) * (W₂ : ℝ)) := by push_cast; ring
+      rw [heq]
+      exact mul_le_mul (mul_le_mul hW1 hW3 (by positivity) (by positivity)) hDW2'
+        (by positivity) (by positivity)
+    · right; left
+      have hk3_nat := reverse_kst_pow_bound Dstar P₃ inc₃ (by omega : s₃ + 1 ≤ W₃) hdeg₃ hpair₃
+      have hk3 : (Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1) ≤
+          ((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) * (P₃.card : ℝ) ^ (s₃ + 1) := by exact_mod_cast hk3_nat
+      have hW1_pow : (W₁ : ℝ) ^ (s₃ + 1) ≤ (s₁ : ℝ) ^ (s₃ + 1) :=
+        pow_le_pow_left₀ (by positivity) hW1 (s₃ + 1)
+      have hDW2_pow : ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₃ ≤ Y ^ s₃ :=
+        pow_le_pow_left₀ (by positivity) hDW2' s₃
+      have hid : ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₃ + 1) =
+          (W₁ : ℝ) ^ (s₃ + 1) * ((Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1)) *
+            ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₃ * (W₂ : ℝ) := by
+        push_cast
+        rw [mul_pow, mul_pow, mul_pow, mul_pow,
+          pow_succ' (Dstar.card : ℝ) s₃, pow_succ (W₂ : ℝ) s₃]
+        ring
+      rw [hid]
+      calc (W₁ : ℝ) ^ (s₃ + 1) * ((Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1)) *
+              ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₃ * (W₂ : ℝ)
+          ≤ (s₁ : ℝ) ^ (s₃ + 1) * (((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) * (P₃.card : ℝ) ^ (s₃ + 1)) *
+              Y ^ s₃ * (D₂ : ℝ) :=
+            mul_le_mul (mul_le_mul (mul_le_mul hW1_pow hk3 (by positivity) (by positivity))
+              hDW2_pow (by positivity) (by positivity)) hW2_real (by positivity) (by positivity)
+        _ = (s₁ : ℝ) ^ (s₃ + 1) * ((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) *
+              (P₃.card : ℝ) ^ (s₃ + 1) * Y ^ s₃ * (D₂ : ℝ) := by ring
+  · by_cases h3 : W₃ ≤ s₃
+    · right; right; left
+      have hW3 : (W₃ : ℝ) ≤ (s₃ : ℝ) := by exact_mod_cast h3
+      have hk1_nat := reverse_kst_pow_bound Dstar P₁ inc₁ (by omega : s₁ + 1 ≤ W₁) hdeg₁ hpair₁
+      have hk1 : (Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1) ≤
+          ((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) * (P₁.card : ℝ) ^ (s₁ + 1) := by exact_mod_cast hk1_nat
+      have hW3_pow : (W₃ : ℝ) ^ (s₁ + 1) ≤ (s₃ : ℝ) ^ (s₁ + 1) :=
+        pow_le_pow_left₀ (by positivity) hW3 (s₁ + 1)
+      have hDW2_pow : ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₁ ≤ Y ^ s₁ :=
+        pow_le_pow_left₀ (by positivity) hDW2' s₁
+      have hid : ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₁ + 1) =
+          (W₃ : ℝ) ^ (s₁ + 1) * ((Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1)) *
+            ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₁ * (W₂ : ℝ) := by
+        push_cast
+        rw [mul_pow, mul_pow, mul_pow, mul_pow,
+          pow_succ' (Dstar.card : ℝ) s₁, pow_succ (W₂ : ℝ) s₁]
+        ring
+      rw [hid]
+      calc (W₃ : ℝ) ^ (s₁ + 1) * ((Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1)) *
+              ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ s₁ * (W₂ : ℝ)
+          ≤ (s₃ : ℝ) ^ (s₁ + 1) * (((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) * (P₁.card : ℝ) ^ (s₁ + 1)) *
+              Y ^ s₁ * (D₂ : ℝ) :=
+            mul_le_mul (mul_le_mul (mul_le_mul hW3_pow hk1 (by positivity) (by positivity))
+              hDW2_pow (by positivity) (by positivity)) hW2_real (by positivity) (by positivity)
+        _ = (s₃ : ℝ) ^ (s₁ + 1) * ((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) *
+              (P₁.card : ℝ) ^ (s₁ + 1) * Y ^ s₁ * (D₂ : ℝ) := by ring
+    · right; right; right
+      have hk1_nat := reverse_kst_pow_bound Dstar P₁ inc₁ (by omega : s₁ + 1 ≤ W₁) hdeg₁ hpair₁
+      have hk3_nat := reverse_kst_pow_bound Dstar P₃ inc₃ (by omega : s₃ + 1 ≤ W₃) hdeg₃ hpair₃
+      have hk1 : (Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1) ≤
+          ((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) * (P₁.card : ℝ) ^ (s₁ + 1) := by exact_mod_cast hk1_nat
+      have hk3 : (Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1) ≤
+          ((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) * (P₃.card : ℝ) ^ (s₃ + 1) := by exact_mod_cast hk3_nat
+      have hk1p : ((Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1)) ^ (s₃ + 1) ≤
+          (((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) * (P₁.card : ℝ) ^ (s₁ + 1)) ^ (s₃ + 1) :=
+        pow_le_pow_left₀ (by positivity) hk1 (s₃ + 1)
+      have hk3p : ((Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1)) ^ (s₁ + 1) ≤
+          (((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) * (P₃.card : ℝ) ^ (s₃ + 1)) ^ (s₁ + 1) :=
+        pow_le_pow_left₀ (by positivity) hk3 (s₁ + 1)
+      set m := s₁ * s₃ - 1
+      have hm_add : m + ((s₁ + 1) + (s₃ + 1)) = (s₁ + 1) * (s₃ + 1) := by
+        have h1 : 1 ≤ s₁ * s₃ := Nat.mul_pos hs₁ hs₃
+        have hmul : (s₁ + 1) * (s₃ + 1) = s₁ * s₃ + s₁ + s₃ + 1 := by ring
+        dsimp only [m]; omega
+      have hDW2_pow : ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ m ≤ Y ^ m :=
+        pow_le_pow_left₀ (by positivity) hDW2' m
+      have hW2_pow : (W₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) ≤ (D₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) :=
+        pow_le_pow_left₀ (by positivity) hW2_real _
+      have hid : ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) =
+          ((Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1)) ^ (s₃ + 1) *
+            ((Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1)) ^ (s₁ + 1) *
+            ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ m * (W₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) := by
+        push_cast
+        have hD : (Dstar.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) =
+            (Dstar.card : ℝ) ^ (s₃ + 1) * (Dstar.card : ℝ) ^ (s₁ + 1) * (Dstar.card : ℝ) ^ m := by
+          rw [← pow_add, ← pow_add, show (s₃ + 1) + (s₁ + 1) + m = (s₁ + 1) * (s₃ + 1) by omega]
+        have hW2 : (W₂ : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) =
+            (W₂ : ℝ) ^ m * (W₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) := by
+          rw [← pow_add, hm_add]
+        simp only [mul_pow, ← pow_mul]
+        rw [hD, hW2, mul_comm (s₃ + 1) (s₁ + 1)]; ring
+      rw [hid]
+      calc ((Dstar.card : ℝ) * (W₁ : ℝ) ^ (s₁ + 1)) ^ (s₃ + 1) *
+              ((Dstar.card : ℝ) * (W₃ : ℝ) ^ (s₃ + 1)) ^ (s₁ + 1) *
+              ((Dstar.card : ℝ) * (W₂ : ℝ)) ^ m * (W₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1))
+          ≤ (((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) * (P₁.card : ℝ) ^ (s₁ + 1)) ^ (s₃ + 1) *
+              (((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) * (P₃.card : ℝ) ^ (s₃ + 1)) ^ (s₁ + 1) *
+              Y ^ m * (D₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) :=
+            mul_le_mul (mul_le_mul (mul_le_mul hk1p hk3p (by positivity) (by positivity))
+              hDW2_pow (by positivity) (by positivity)) hW2_pow (by positivity) (by positivity)
+        _ = ((s₁ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+              ((s₃ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+              (P₁.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+              (P₃.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+              Y ^ m * (D₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) := by
+            simp only [mul_pow, ← pow_mul]
+            rw [mul_comm (s₃ + 1) (s₁ + 1)]; ring
+
+/-- Ready-to-apply two-`k` 3-band dual-box incidence wrapper combining `shrunken_box_sum_deg_le`,
+`shrunken_box_codeg_le`, and `dual_2d_projection_incidence_bound_twoK`. -/
+theorem dual_2d_projection_box_bound_twoK
+    {n A B_y W₁ W₂ W₃ D₂ s₁ s₃ : ℕ} {θ₁ θ₂ θ₃ X : ℝ} {a₁ a₂ : ℤ}
+    {P₁ P₂ P₃ : Finset ℕ} {Dstar : Finset (ℤ × ℤ)}
+    (hn : 1 ≤ n) (hA : 1 ≤ A) (hB : 1 ≤ B_y) (hs₁ : 1 ≤ s₁) (hs₃ : 1 ≤ s₃) (hW₂_le : W₂ ≤ D₂)
+    (hP₁_sub : P₁ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁))
+    (hP₂_sub : P₂ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₂))
+    (hP₃_sub : P₃ ⊆ scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₃))
+    (hP₂_le : (P₂.card : ℝ) ≤ (n : ℝ) ^ θ₂)
+    (hP₁_ndvd : ∀ p ∈ P₁, ¬ (p : ℤ) ∣ a₁)
+    (hP₂_ndvd : ∀ p ∈ P₂, ¬ (p : ℤ) ∣ a₁)
+    (hP₃_ndvd : ∀ p ∈ P₃, ¬ (p : ℤ) ∣ a₁)
+    (hAB_le : ((A * B_y : ℕ) : ℝ) ≤ (n : ℝ) ^ X)
+    (hDstar : ∀ d ∈ Dstar, IsPrimDir d ∧ 1 ≤ d.1 ∧ d.1 ≤ (A : ℤ) ∧
+      1 ≤ d.2.natAbs ∧ d.2.natAbs ≤ B_y)
+    (hdeg₁ : ∀ d ∈ Dstar, W₁ ≤ (P₁.filter fun (p : ℕ) ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2).card)
+    (hdeg₂ : ∀ d ∈ Dstar, W₂ ≤ (P₂.filter fun (p : ℕ) ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2).card)
+    (hdeg₃ : ∀ d ∈ Dstar, W₃ ≤ (P₃.filter fun (p : ℕ) ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2).card)
+    (hdiv₁ : ∀ m : ℕ, 0 < m → (m : ℝ) ≤ 2 * (n : ℝ) ^ X →
+      ((scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₁)).filter fun p ↦ p ∣ m).card ≤ s₁)
+    (hdiv₃ : ∀ m : ℕ, 0 < m → (m : ℝ) ≤ 2 * (n : ℝ) ^ X →
+      ((scaledPrimeBand (1 / 2) ((n : ℝ) ^ θ₃)).filter fun p ↦ p ∣ m).card ≤ s₃) :
+    let Y : ℝ := (n : ℝ) ^ θ₂ + 400 * (n : ℝ) ^ X
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ≤ (s₁ : ℝ) * (s₃ : ℝ) * Y ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₃ + 1) ≤
+      (s₁ : ℝ) ^ (s₃ + 1) * ((s₃ + 1 : ℕ) : ℝ) ^ (s₃ + 1) *
+        (P₃.card : ℝ) ^ (s₃ + 1) * Y ^ s₃ * (D₂ : ℝ) ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ (s₁ + 1) ≤
+      (s₃ : ℝ) ^ (s₁ + 1) * ((s₁ + 1 : ℕ) : ℝ) ^ (s₁ + 1) *
+        (P₁.card : ℝ) ^ (s₁ + 1) * Y ^ s₁ * (D₂ : ℝ) ∨
+    ((Dstar.card * W₁ * W₂ * W₃ : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) ≤
+      ((s₁ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        ((s₃ + 1 : ℕ) : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        (P₁.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        (P₃.card : ℝ) ^ ((s₁ + 1) * (s₃ + 1)) *
+        Y ^ (s₁ * s₃ - 1) * (D₂ : ℝ) ^ ((s₁ + 1) + (s₃ + 1)) := by
+  have hY_nn : 0 ≤ (n : ℝ) ^ θ₂ + 400 * (n : ℝ) ^ X := by positivity
+  have hDW₂ := shrunken_box_sum_deg_le hn hA hB hP₂_sub hP₂_ndvd hP₂_le hAB_le hDstar hdeg₂
+  have hpair₁ := shrunken_box_codeg_le (a₂ := a₂) hP₁_sub hP₁_ndvd hAB_le hDstar hdiv₁
+  have hpair₃ := shrunken_box_codeg_le (a₂ := a₂) hP₃_sub hP₃_ndvd hAB_le hDstar hdiv₃
+  exact dual_2d_projection_incidence_bound_twoK Dstar P₁ P₃
+    (fun d p ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2)
+    (fun d p ↦ (p : ℤ) ∣ a₁ * d.1 + a₂ * d.2)
+    hs₁ hs₃ hY_nn hW₂_le hDW₂ hdeg₁ hpair₁ hdeg₃ hpair₃
+
 end Papers.rank2_umans_wang_refutation
 
 end

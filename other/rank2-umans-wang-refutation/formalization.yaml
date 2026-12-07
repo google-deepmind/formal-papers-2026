@@ -4,13 +4,13 @@ version: "v0.4"
 
 project:
   name: "Papers.rank2_umans_wang_refutation"
-  description: "End-to-end 30-module Lean 4 formalization under standard axioms (zero sorry, zero megatheorems): unconditional 4-band nested 3D-to-2D rank-3 super-Chebyshev refutation breaking both Chebyshev (2*beta = 1 - alpha) and the tau = alpha/3 3-band ceiling up to tau < alpha/2 - (5/2)*alpha^2 (with explicit general parametric theorem and concrete rational corollaries at alpha = 1/100, 1/50, 1/25, 1/20), unconditional unbounded-rank super-Chebyshev refutation across all 0 < alpha < 1/3 for arbitrary-rank GAPs with bounded rank-2 fiber multiplicity (Theorems S1-S3, strictly subsuming unrestricted rank 2 at tau = 0), universal r-dimensional composite-modulus lattice packing and affinely-independent tuple bounds, sharp constant-4 finite lattice packing under gcd(d, a1, a2) = 1 with exact sharpness family and finite pair-cover bound (refining PR #4 per @itkraus), unconditional destruction of the Mobius-plane barrier and 100%-o(1) heavy-line rigidity right at (1/3, 1/3), exact alpha = 1/3 smooth-absorption phase transition and balanced parabolic barrier, supercritical rigidity (2*beta < 2/3 on 1/3 < alpha < 1/2), and arbitrary-rank unbalanced and reduced-step GAP refutations of (1/3, 1/3)."
+  description: "Standalone 33-module Lean 4.36.0 formalization (33,664 LOC) under standard axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero axiom, zero native_decide, and zero megatheorems: (1) Rank-3 sliced-2D to 3D-dual refutation breaking tau = alpha/2 up to tau < (2/3)*alpha - (7/2)*alpha^2 (floor-aligned) and tau < (2/3)*alpha - 7*alpha^2 (untuned), deleting 3,853 LOC of obsolete Branch B and 3D quartic PD machinery; (2) Unbounded rank r >= 4 doubled ceiling refutation up to tau_3 + tau_rest < (2/3)*alpha - (7/2)*alpha^2 and tau_rest < (1/6)*alpha - (3/2)*alpha^2 via per-triple outer-fiber offsets cOf; (3) Critical (1/3, 1/3) height phase transition (C*c < 1), tightened zero smooth-absorption (|B| - 1 exponent), generalized parabolic height barriers, arbitrary-concurrency integer-slope bound, and mixed-reciprocal bound; (4) Algebraic and combinatorial collapse cores of Theorem A1-MAIN (Siegel exponents in P^2/P^3, d = 1 pencil, d = 2 central conic coprimality and p-adic K_2 U K_2 outlier collapse, real-shifted 1-separated product span) plus Theorem L2-1 explicit Rank-3 semiprime barrier."
   authors:
     - "Jonas Hertner"
   license: "Apache-2.0"
 
 sources:
-  - title: "Unconditional Super-Chebyshev Refutations of Unrestricted Rank-2 Umans-Wang, Critical (1/3, 1/3) Heavy-Line Rigidity, and Higher-Rank (1/3, 1/3) Refutations"
+  - title: "Higher-Rank Super-Chebyshev Refutations and Critical (1/3, 1/3) Barriers for the Umans-Wang Strong Divisor Conjecture"
     authors:
       - "Jonas Hertner"
     id: "rank2-umans-wang-refutation"
@@ -20,8 +20,9 @@ sources:
     license_url: "https://www.apache.org/licenses/LICENSE-2.0"
     author_endorsement: "participated"
     year: 2026
+    url: "https://github.com/jonashertner/umans-wang-higher-rank-lean"
     source_category: "other"
-    note: "Original proofs first presented in this formalization; breaks strictly past Chebyshev's 2*beta < 1 - alpha barrier for unrestricted rank-2 GAPs and arbitrary-rank GAPs with bounded rank-2 fiber count across all 0 < alpha < 1/3 via zero-loss Holder sliced 3-prime potential drop and both-sided KST, breaks strictly past the tau = alpha/3 ceiling for thin-box rank-3 GAPs up to tau < alpha/2 - (5/2)*alpha^2 via 4-band nested 3D-to-2D potential drop, constant-4 3D plane-section packing, recursive sliced 3-prime collinear closure, and 2D dual projection incidence bounds, proves universal r-dimensional composite-modulus lattice packing and affinely-independent tuple bounds, formalizes @itkraus's sharp constant-4 finite lattice packing under gcd(d, a1, a2) = 1 with sharpness witness family and finite pair-cover corollary, destroys the Mobius-plane barrier right at (1/3, 1/3) via quasi-polynomial Bohr/GAP extraction and Szemeredi-Trotter, proves supercritical rigidity on 1/3 < alpha < 1/2, and extends He and Sahai (arXiv:2608.06681) to arbitrary-rank unbalanced and reduced-step GAPs at (1/3, 1/3)."
+    note: "Standalone Lean 4.36.0 formalization of Paper A (Theorems A-1, A2-1, B-1, Tightened B-2, B-3, B-4, A1-PILWC-MIXED, L2-1, the exact algebraic and combinatorial collapse core of Theorem A1-MAIN, and the full PR #4 subcritical/sharp-packing/critical/supercritical foundations), synchronized with https://github.com/jonashertner/umans-wang-higher-rank-lean. The full analytic determinant-method assembly of Theorem A1-MAIN (parameterized (lam, c) heavy-line rigidity, Lemma 1 weighted Szemeredi-Trotter, Siegel-Gelfond curve extraction and poly(L) height reconstruction, d = 3 cubic Vandermonde / Dedekind ideal counting, Heath-Brown 2002 Theorem 3, and Binyamini-Cluckers-Kato 2024) and Section A2.2 3-way balanced rank-4 obstruction remain on paper in the Paper A manuscript and are NOT axiomatized in Lean."
 
 classification:
   arxiv:
@@ -36,6 +37,9 @@ related_formalizations:
     relationship: "builds-on"
   - id: "https://github.com/google-deepmind/formal-papers-2025/tree/main/arxiv/2511.10851"
     relationship: "builds-on"
+  - id: "https://github.com/jonashertner/umans-wang-higher-rank-lean"
+    relationship: "other"
+    note: "Standalone companion release repository for this formalization and Paper A."
 
 automation:
   methods:
@@ -43,116 +47,23 @@ automation:
       framework: "Antigravity"
 
 status:
-  scope: "Complete end-to-end 30-module Lean 4 formalization under standard axioms (zero sorry, zero megatheorems): unconditional 4-band nested 3D-to-2D rank-3 super-Chebyshev refutation breaking both Chebyshev (2*beta = 1 - alpha) and the tau = alpha/3 ceiling all the way up to tau < alpha/2 - (5/2)*alpha^2 (closing all 6 branches via 3D plane-section packing, 3D potential drop, recursive sliced 3-prime, and 2D dual projection reverse-KST), unconditional unbounded-rank super-Chebyshev refutation across 0 < alpha < 1/3 (Theorems S1-S3 for arbitrary-rank GAPs with gapRank2FiberCount <= n^tau, strictly subsuming unrestricted rank 2 at tau = 0), universal r-dimensional composite-modulus lattice packing and affinely-independent (r+1)-tuple bounds, sharp constant-4 finite lattice packing under gcd(d, a1, a2) = 1 with 4-point sharpness family and exact finite pair-cover bound (crediting @itkraus from PR #4 review), unconditional Mobius-plane destruction and 100%-o(1) heavy-line rigidity at (1/3, 1/3), exact alpha = 1/3 smooth-absorption classification and balanced hyperbolic-parabolic barrier, supercritical PaperLib Szemeredi-Trotter non-heavy rank-2 refutation across 2*beta < 2/3 on 1/3 < alpha < 1/2, and arbitrary-rank unbalanced and reduced-step GAP refutations of (1/3, 1/3)."
+  scope: "Formally verified end-to-end in Lean 4.36.0 under [propext, Classical.choice, Quot.sound] with zero sorry and zero megatheorems: Theorems A-1, A2-1, B-1, Tightened B-2, B-3 (generalized u : Z -> Z and affine), B-4, A1-PILWC-MIXED, Theorem L2-1, the algebraic/combinatorial collapse cores of Theorem A1-MAIN (CriticalAlgebraicCurveCollapse.lean), and the full PR #4 rank-2/sharp-packing/critical/supercritical foundations. Remaining on paper in the Paper A manuscript (not axiomatized in Lean): Theorem A1-MAIN's full analytic determinant-method disproof (parameterized (lam, c) heavy-line rigidity, Lemma 1 weighted Szemeredi-Trotter, Siegel-Gelfond curve extraction & poly(L) height reconstruction, d = 3 cubic Vandermonde / Dedekind ideal counting, Heath-Brown 2002 Theorem 3, and Binyamini-Cluckers-Kato 2024) plus Section A2.2's 3-way balanced rank-4 obstruction."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
-    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_superChebyshev"
-      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_reverseKST"
-      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_smallAlpha"
-      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_thirteen_thirty_six"
-      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_one_third_subcritical"
-      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.exists_kProper_centeredProgression_covering_torsionFree"
-      file: "Papers/rank2_umans_wang_refutation/QuasiPolyGAPExtraction.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_nonHeavy_rank2_one_third_one_third"
-      file: "Papers/rank2_umans_wang_refutation/CriticalHeavyLineRigidity.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.smooth_absorption_two_rough_factors"
-      file: "Papers/rank2_umans_wang_refutation/HeavyLineRigidityAndBalancedBarrier.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.balanced_parabolic_barrier_cover"
-      file: "Papers/rank2_umans_wang_refutation/HeavyLineRigidityAndBalancedBarrier.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.heavy_lines_intersect_in_box_sharp"
-      file: "Papers/rank2_umans_wang_refutation/HeavyLineRigidityAndBalancedBarrier.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_nonHeavy_rank2_of_lt_half"
-      file: "Papers/rank2_umans_wang_refutation/SupercriticalNonHeavyRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_nonHeavy_rank2_above_third"
-      file: "Papers/rank2_umans_wang_refutation/SupercriticalNonHeavyRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.partialLinearSpace_maxDeg_lower_bound"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_unbalanced_gap_strongDivisorConjecture"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_unbalanced_gap_one_third_one_third"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.eventually_reducedStepSpan_ge"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_reducedStep_gap_strongDivisorConjecture"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.not_reducedStep_gap_one_third_one_third"
-      file: "Papers/rank2_umans_wang_refutation/HigherRankAndAsymmetricRefutation.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sliced_potential_drop_iteration"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedPotential.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sliced_four_way_pair_classification"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedPotential.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.rDim_fullDim_card_mul_coprime_le"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedPotential.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.ordered_affinelyIndependent_tuples_ge_pow"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedPotential.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_superChebyshev_forwardKST"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSuperChebyshev.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_superChebyshev_smallAlpha"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSuperChebyshev.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_superChebyshev_largeAlpha"
-      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSuperChebyshev.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sharp_noncollinear_sub_two_mul_le"
-      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sharp_noncollinear_card_mul_le"
-      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sharp_lattice_packing_witness"
-      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sharp_lattice_packing_constant_four_optimal"
-      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.sharp_finite_pair_cover_bound_int"
-      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.planeSection_noncollinear_card_mul_max_le"
-      file: "Papers/rank2_umans_wang_refutation/Rank3PlaneGeometry.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.potential_drop_iteration_3d"
-      file: "Papers/rank2_umans_wang_refutation/Rank3PotentialDrop.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.dual_2d_projection_box_bound"
-      file: "Papers/rank2_umans_wang_refutation/Rank3ReverseKST.lean"
-      sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_superChebyshev_master"
+    - declaration: "Papers.rank2_umans_wang_refutation.eventually_sliced_fourBand_floorAligned"
       file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
       sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_superChebyshev_refutation"
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_floorAligned_refutation"
       file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
       sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_breaks_track2_ceiling"
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_untuned_refutation"
+      file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_breaks_halfAlpha_ceiling"
+      file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_concrete_one_twohundredth"
       file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
       sorry_count: 0
     - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_concrete_one_hundredth"
@@ -164,8 +75,104 @@ status:
     - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_concrete_one_twentyfifth"
       file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
       sorry_count: 0
-    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_concrete_one_twentieth"
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_fourBand_concrete_one_twelfth"
       file: "Papers/rank2_umans_wang_refutation/Rank3NestedFourBandRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.gap_rank3_slice_decomposition"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_sliced_twoThirds_refutation"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_sliced_twoThirds_canonical"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_breaks_alpha_over_3_ceiling"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_concrete_one_twohundredth"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_concrete_one_hundredth"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.unboundedRank_concrete_one_twentyfifth"
+      file: "Papers/rank2_umans_wang_refutation/UnboundedRankSlicedTwoThirdsRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.critical_height_phase_transition_refutation"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.critical_height_base2_refutation"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.zero_smooth_absorption_dvd"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.zero_smooth_absorption_log_le"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.zero_smooth_absorption_canonical_o"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.parabolic_height_barrier_twoSided_general"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.parabolic_height_barrier_twoSided"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.parabolic_height_barrier_oneSided_general"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.parabolic_height_barrier_oneSided"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightBarriers.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.integer_slope_pairwise_weight_bound"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightAndSlopeRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.triangle_lattice_linear_identity"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightAndSlopeRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.mixed_reciprocal_pairwise_weight_bound"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeightAndSlopeRefutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.siegel_exponent_P2"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.siegel_exponent_P3"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.degree_one_pencil_collapse"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.central_conic_bilinear_coprime"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.padic_K2_union_K2_outlier_collapse"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.one_separated_product_span_ge"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.one_separated_finset_shift_card_le"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.one_separated_half_weight_le"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_semiprime_barrier_identity"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.rank3_semiprime_box_embedding"
+      file: "Papers/rank2_umans_wang_refutation/CriticalAlgebraicCurveCollapse.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_boundedRankStrongDivisorConjecture_two_superChebyshev"
+      file: "Papers/rank2_umans_wang_refutation/SuperChebyshevRank2Refutation.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.not_nonHeavy_rank2_one_third_one_third"
+      file: "Papers/rank2_umans_wang_refutation/CriticalHeavyLineRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.rank2_umans_wang_refutation.sharp_noncollinear_card_mul_le"
+      file: "Papers/rank2_umans_wang_refutation/SharpFiniteLatticePacking.lean"
       sorry_count: 0
 
 review:
