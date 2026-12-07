@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.hqc_dfr_lean"
+  description: "Pure-kernel 22-module Lean 4.36.0 formalization under standard axioms (zero sorry, zero native_decide, zero set_option, zero floating point, zero megatheorems) of Decryption Failure Rate (DFR) bounds for all three official NIST Round-4 HQC parameter sets (HQC-128, HQC-192, HQC-256), organized into three explicitly separated layers: (Layer 1) 100% unconditional theorems on the exact raw cyclic ring F_2[X]/(X^n - 1) covering official parameter/primality validity, odd-m Parseval all-ones elimination, worst-case and MDS uniform-message tie-breaking reductions, exact rational marginal, AGL(1, F_n) 2-transitivity, exact rational pairwise covariance with strict negative covariance Cov(e'_i, e'_j) < 0 on all three parameter sets, and exact Radon-Nikodym comparison from without-replacement (r_1, r_2) to i.i.d. shifts; (Layer 2) 100% unconditional pure-kernel Hoeffding-Ehrenfest + saddlepoint-Robbins + dyadic Abel summation certificates on the exact S_n-correlated model certifying DFR < 2^(-134) / 2^(-140) (HQC-128), < 2^(-194) / 2^(-200) (HQC-192), and < 2^(-261) / 2^(-271) (HQC-256) with zero coordinate-independence or Gaussian approximations; and (Layer 3) explicit isolation of the single remaining Cyclic-to-Symmetric Replacement hypothesis (SatisfiesCSR) via conditional raw-cyclic-ring bridge theorems alongside machine-checked adversarial counterexamples C2, C3, and C4."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Pure-Kernel Machine-Checked Decryption Failure Rate Bounds for NIST Round-4 HQC (HQC-128, HQC-192, HQC-256): Unconditional Cyclic-Ring Moments, Exact S_n-Correlated Certificates, and Explicit CSR Scope Boundary"
+    authors:
+      - "Jonas Hertner"
+    id: "hqc-dfr-lean"
+    url: "https://github.com/jonashertner/hqc-dfr-lean"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Original Lean 4 formalization and pure-kernel DFR proof framework (https://github.com/jonashertner/hqc-dfr-lean) analyzing the official NIST Round-4 HQC specification (NIST IR 8545, 2025) and engaging with recent DFR analyses including Annechini, Barenghi, and Pelosi (IACR ePrint 2026/795) and Damien Stehle (IACR ePrint 2026/3104). Explicitly separates three layers with zero overclaiming: Layer 1 is 100% unconditional on the raw cyclic ring F_2[X]/(X^n - 1); Layer 2 is 100% unconditional on the exact S_n-correlated walk model (with zero coordinate-independence heuristic, zero Gaussian approximation, and zero floating point); Layer 3 isolates the single remaining hypothesis SatisfiesCSR required to bridge Layer 2 to an unconditional raw-cyclic-ring DFR theorem, and machine-checks counterexamples C2 (positive covariance at n = 11), C3 (Strong Rayleigh / Negative Association failure under XOR at n = 2), and C4 (global good-key overlap barrier > 2^(-112) on HQC-128)."
+
+classification:
+  arxiv:
+    - "cs.CR"
+    - "cs.IT"
+    - "math.PR"
+    - "math.CO"
+
+related_formalizations:
+  - id: "https://github.com/jonashertner/hqc-dfr-lean"
+    relationship: "adapts"
+    note: "Upstream standalone repository adapted to the Lean 4.36.0 module system and formal-papers-2026 strict linter and zero-set_option CI rules."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete 22-module pure-kernel Lean 4.36.0 formalization (zero sorry, zero native_decide, zero set_option, zero megatheorems, standard axioms only) covering all three official NIST Round-4 HQC parameter sets across three explicitly separated layers: Layer 1 (unconditional raw cyclic ring F_2[X]/(X^n - 1) parameters, code geometry, exact marginal, strict negative pairwise covariance, and Radon-Nikodym comparison), Layer 2 (unconditional pure-kernel S_n-correlated DFR certificates below 2^(-128), 2^(-192), and 2^(-256) under both worst-case and MDS uniform-message tie-breaking, plus +RN combined bounds), and Layer 3 (explicit conditional raw-cyclic-ring bridge theorems under SatisfiesCSR and machine-checked counterexamples C2, C3, and C4). Does NOT claim an unconditional raw-cyclic-ring DFR bound without SatisfiesCSR."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.hqc_dfr_lean.hqc128_valid"
+      file: "Papers/hqc_dfr_lean/Params.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_valid"
+      file: "Papers/hqc_dfr_lean/Params.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_valid"
+      file: "Papers/hqc_dfr_lean/Params.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.all_ones_elim_odd_m"
+      file: "Papers/hqc_dfr_lean/CodeGeometry.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.dfr_le_worst_case"
+      file: "Papers/hqc_dfr_lean/CodeGeometry.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.dfr_le_mds_unif_tie"
+      file: "Papers/hqc_dfr_lean/CodeGeometry.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.exact_marginal_hqc"
+      file: "Papers/hqc_dfr_lean/RingBasic.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.rn_without_to_iid"
+      file: "Papers/hqc_dfr_lean/RingBasic.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.exact_pairwise_cov"
+      file: "Papers/hqc_dfr_lean/RingMoments.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.cov_neg_hqc128"
+      file: "Papers/hqc_dfr_lean/RingMoments.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.cov_neg_hqc192"
+      file: "Papers/hqc_dfr_lean/RingMoments.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.cov_neg_hqc256"
+      file: "Papers/hqc_dfr_lean/RingMoments.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc128_dfr_lt_two_pow_neg128"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc128_dfr_worst_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc128_dfr_mds_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_dfr_lt_two_pow_neg192"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_dfr_worst_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_dfr_mds_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_dfr_lt_two_pow_neg256"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_dfr_worst_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_dfr_mds_lt_tight"
+      file: "Papers/hqc_dfr_lean/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc128_cyclic_dfr_worst_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc128_cyclic_dfr_mds_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_cyclic_dfr_worst_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc192_cyclic_dfr_mds_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_cyclic_dfr_worst_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.hqc256_cyclic_dfr_mds_of_csr"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.counterexample_c3_strong_rayleigh_n2"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.counterexample_c2_pos_cov_n11"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+    - declaration: "Papers.hqc_dfr_lean.counterexample_c4_global_good_key_hqc128"
+      file: "Papers/hqc_dfr_lean/AdversarialAndBridge.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
