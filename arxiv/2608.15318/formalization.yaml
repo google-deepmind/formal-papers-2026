@@ -40,6 +40,10 @@ automation:
     - method: "autonomous"
       models:
         - "Gemini 4"
+    - method: "agent"
+      models:
+        - "GPT-6 Astra Pro"
+      tool_setup: "Incremental formalization of the exhaustive permutation check in Section 4."
 
 status:
   axioms:
