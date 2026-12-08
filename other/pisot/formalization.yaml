@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "pisot"
+  description: "Pure discrete spectrum of irreducible Pisot substitution shifts and their suspensions with positive Perron tile lengths."
+  authors:
+    - "Chunqing Liu"
+    - "Chuyu Liu"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.36.0"
+
+sources:
+  - title: "Pure discrete spectrum for irreducible Pisot substitutions"
+    authors:
+      - "Chunqing Liu"
+      - "Chuyu Liu"
+    id: "pisot"
+    type: "article"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://github.com/smilexiaoyu/pisot-substitution-paper/blob/df590834239dcfa8c9e170946674a1c7f51c48e6/main.pdf"
+    source_category: "other"
+    language: "en"
+
+classification:
+  msc2020:
+    - "37B10"
+    - "37A30"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.pisot.Compatibility.Pisot.paperlib_pisot_substitution_conjecture"
+      file: "Papers/pisot/Compatibility/PaperLibPisot.lean"
+      sorry_count: 0
+    - declaration: "Papers.pisot.Pisot.Concordance.final_certificate"
+      file: "Papers/pisot/Pisot/Final.lean"
+      sorry_count: 0
+    - declaration: "Papers.pisot.Compatibility.Pisot.manuscript_pisot_substitution"
+      file: "Papers/pisot/Compatibility/PisotManuscript.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
