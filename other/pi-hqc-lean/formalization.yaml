@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.pi_hqc_lean"
+  description: "Pure-kernel 11-module Lean 4.36.0 formalization (4,100 LOC, max file 926 LOC, max col 100) under strictly standard Lean axioms [propext, Classical.choice, Quot.sound] (zero sorry, zero native_decide, zero set_option, zero floating point, zero PaperLib megatheorems) proving unconditional, distribution-free, worst-case zero-weak-key Decryption Failure Rate (DFR) bounds (< 2^-129, < 2^-192, < 2^-256) and exact GF(2) cyclotomic irreducibility for all three canonical NIST Category 1/3/5 parameter sets of pi-HQC (n in {26947, 59083, 98869}; https://github.com/jonashertner/pi-hqc and https://brave.new). Eliminates all cryptographic and probabilistic model assumptions on (x, y, r_1, r_2, e) by composing four pure-kernel pillars: (1) deterministic raw-cyclic ring error cancellation and triangle weight bound wt(x * r_2 + y * r_1 + e) <= 2 * w * w_r + w_e; (2) exact S_n orbit-stabilizer fiber bijection pushing Unif(S_n) onto the exact Hamming weight slice; (3) Local-LYM weight-slice monotonicity and 1D Chebyshev multi-block Negative Upper Orthant Dependence (NUOD, C = 1); and (4) linear-code ML monotonicity, odd-m Parseval all-ones elimination for RM(1, 7)^5, recursive Pratt/Lucas primality + primitive-root-2 + GF(2) cyclotomic irreducibility, and exact falling-factorial binary-splitting hypergeometric tail certificates."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "pi-HQC: Unconditional Worst-Case Zero-Weak-Key Code-Based Key Encapsulation with Machine-Checked Lean 4 Proofs and Triple-Hybrid Deployment"
+    authors:
+      - "Jonas Hertner"
+    id: "pi-hqc-lean"
+    url: "https://github.com/jonashertner/pi-hqc"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    note: "Original Lean 4.36.0 formalization and pure-kernel unconditional worst-case zero-weak-key DFR proof framework (https://github.com/jonashertner/pi-hqc, project hub https://brave.new) for pi-HQC-128 (n = 26947, DFR < 2^-129), pi-HQC-192 (n = 59083, DFR < 2^-192), and pi-HQC-256 (n = 98869, DFR < 2^-256). Resolves the raw-cyclic CSR modeling barrier isolated in our companion formalization other/hqc-dfr-lean (Zenodo DOI 10.5281/zenodo.24956847) by applying a public per-ciphertext uniform permutation pi ~ Unif(S_n) to the masked ciphertext component. Honest scope boundaries: outer shortened RS[n_1, k_rs] algebraic decoding over GF(256) and human IND-CPA / SFO^notperp_m QROM game-hopping reductions are outside the Lean mechanization; all theorems certify the exact probability over pi ~ Unif(S_n) that at least delta + 1 inner RM(1, 7)^5 blocks fail ML decoding, universally over every weight-bounded (x, y, r_1, r_2, e), intra-block coordinate layout eB, transmitted outer codeword cw, and deterministic ML tie-breaker tieRank."
+
+classification:
+  arxiv:
+    - "cs.CR"
+    - "cs.IT"
+    - "math.PR"
+    - "math.CO"
+
+related_formalizations:
+  - id: "https://github.com/jonashertner/pi-hqc"
+    relationship: "adapts"
+    note: "Upstream standalone repository (tag v1.0.0) adapted to the formal-papers-2026 module namespace (Papers.pi_hqc_lean.*) and strict mathlibStandardSet / flexible / longLine CI rules."
+  - id: "https://github.com/jonashertner/hqc-dfr-lean"
+    relationship: "builds-on"
+    note: "Companion formalization other/hqc-dfr-lean (Zenodo DOI 10.5281/zenodo.24956847) isolating the raw-cyclic CSR hypothesis for unmodified NIST HQC."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+
+status:
+  scope: "Complete 11-module (4,100 LOC, max file 926 LOC, max col 100) pure-kernel Lean 4.36.0 formalization strictly under standard Lean axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero native_decide, zero set_option, zero floating point, and zero PaperLib megatheorems. Certifies all three canonical NIST Category 1/3/5 parameter sets of pi-HQC (pi-HQC-128 < 2^-129, pi-HQC-192 < 2^-192, pi-HQC-256 < 2^-256) simultaneously proving Nat.Prime n, orderOf (2 : ZMod n) = n - 1, Irreducible (Polynomial.cyclotomic n (ZMod 2)), worst-case tie failure (outerDecodeFail), and actual ML decoding failure (outerMLDecodeFail) universally over all weight-bounded (x, y, r_1, r_2, e), intra-block layouts eB, outer codewords cw, and deterministic ML tie-breakers tieRank. Outer RS[n_1, k_rs] algebraic decoding over GF(256) and QROM game-hopping reductions are human proofs outside this Lean formalization."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.pi_hqc_lean.piHqc_decaps_error_cancel"
+      file: "Papers/pi_hqc_lean/TriangleWeight.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc_error_weight_le"
+      file: "Papers/pi_hqc_lean/TriangleWeight.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.permProb_pushforward_eq_weightSliceProb"
+      file: "Papers/pi_hqc_lean/UniformPermLaw.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.monotone_weight_slice_prob_mono_W"
+      file: "Papers/pi_hqc_lean/LymChebyshevNA.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.nuod_two_disjoint_monotone"
+      file: "Papers/pi_hqc_lean/LymChebyshevNA.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.nuod_finset_disjoint_monotone"
+      file: "Papers/pi_hqc_lean/LymChebyshevNA.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.linearCodeMLFail_isMonotone"
+      file: "Papers/pi_hqc_lean/LinearCodeMonotone.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.all_ones_elim_odd_m"
+      file: "Papers/pi_hqc_lean/LinearCodeMonotone.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.weightSliceProb_rmBlockFail_le"
+      file: "Papers/pi_hqc_lean/LinearCodeMonotone.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc_unconditional_generic_dfr"
+      file: "Papers/pi_hqc_lean/MasterTheorem.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc_unconditional_worstCase_dfr"
+      file: "Papers/pi_hqc_lean/MasterTheorem.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc_unconditional_mlDecoder_dfr"
+      file: "Papers/pi_hqc_lean/MasterTheorem.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.prime_and_orderOf_two_26947"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.prime_and_orderOf_two_59083"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.prime_and_orderOf_two_98869"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.cyclotomic_irreducible_zmod2_of_orderOf_two"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.cyclotomic_26947_irreducible_zmod2"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.cyclotomic_59083_irreducible_zmod2"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.cyclotomic_98869_irreducible_zmod2"
+      file: "Papers/pi_hqc_lean/PrattPrimality.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.hypergeomTailProb_le_geometric"
+      file: "Papers/pi_hqc_lean/HypergeomCert.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc128_unconditional_worstCase_dfr_lt_129"
+      file: "Papers/pi_hqc_lean/Cert128.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc128_unconditional_mlDecoder_dfr_lt_129"
+      file: "Papers/pi_hqc_lean/Cert128.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc128_certified"
+      file: "Papers/pi_hqc_lean/Cert128.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc192_unconditional_worstCase_dfr_lt"
+      file: "Papers/pi_hqc_lean/Cert192.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc192_unconditional_mlDecoder_dfr_lt"
+      file: "Papers/pi_hqc_lean/Cert192.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc192_certified"
+      file: "Papers/pi_hqc_lean/Cert192.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc256_unconditional_worstCase_dfr_lt"
+      file: "Papers/pi_hqc_lean/Cert256.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc256_unconditional_mlDecoder_dfr_lt"
+      file: "Papers/pi_hqc_lean/Cert256.lean"
+      sorry_count: 0
+    - declaration: "Papers.pi_hqc_lean.piHqc256_certified"
+      file: "Papers/pi_hqc_lean/Cert256.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
