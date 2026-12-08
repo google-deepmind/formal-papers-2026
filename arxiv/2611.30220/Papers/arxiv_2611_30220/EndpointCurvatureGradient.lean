@@ -15,7 +15,7 @@ open MeasureTheory ProbabilityTheory Real Set Filter
 open scoped BigOperators Topology
 namespace Papers.arxiv_2611_30220.EndpointCurvature
 open Papers.arxiv_2611_30220.ConditionalContinuity
-local instance : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+attribute [local instance] unitExponentialProbability
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
 /-- The vector obtained by adding `t` to coordinate `i` of `w`. -/

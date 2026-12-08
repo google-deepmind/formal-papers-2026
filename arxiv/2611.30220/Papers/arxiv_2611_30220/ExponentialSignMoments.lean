@@ -19,7 +19,11 @@ open scoped BigOperators Topology ENNReal
 namespace Papers.arxiv_2611_30220.ConditionalContinuity
 open Papers.arxiv_2611_30220.Representations
 
-local instance : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure one_pos
+/-- The exponential law of unit rate is a probability measure. -/
+theorem unitExponentialProbability : IsProbabilityMeasure (expMeasure 1) :=
+  isProbabilityMeasure_expMeasure one_pos
+
+attribute [local instance] unitExponentialProbability
 
 private theorem ae_nonneg_exp : ∀ᵐ x ∂expMeasure 1, 0 ≤ x := by
   rw [expMeasure, gammaMeasure]
