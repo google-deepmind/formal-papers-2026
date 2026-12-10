@@ -205,8 +205,8 @@ theorem ellDiff_bound {s c t : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) (ht0 : 0 ≤ t
 
 /-- `∫_0^π |cos θ| / (1 + sin θ) dθ = 2 log 2`. -/
 theorem integral_abs_cos_div : ∫ θ in (0 : ℝ)..π, |cos θ| / (1 + sin θ) = 2 * Real.log 2 := by
-  have hs : ∀ θ ∈ Set.Icc (0 : ℝ) π, 0 < 1 + sin θ := fun θ hθ ↦ by
-    linarith [Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2]
+  have hs : ∀ θ ∈ Set.Icc (0 : ℝ) π, 0 < 1 + sin θ := fun θ ⟨h0, hπ⟩ ↦ by
+    linarith [Real.sin_nonneg_of_nonneg_of_le_pi h0 hπ]
   have hcont : ContinuousOn (fun θ ↦ |cos θ| / (1 + sin θ)) (Set.Icc 0 π) :=
     (continuous_abs.comp continuous_cos).continuousOn.div (by fun_prop)
       fun θ hθ ↦ (hs θ hθ).ne'
@@ -224,7 +224,8 @@ theorem integral_abs_cos_div : ∫ θ in (0 : ℝ)..π, |cos θ| / (1 + sin θ) 
       intro θ hθ
       rw [Set.uIcc_of_le hpi2] at hθ
       have hθ' : θ ∈ Set.Icc 0 π := Set.Icc_subset_Icc le_rfl hpi2' hθ
-      have hc : 0 ≤ cos θ := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1], hθ.2⟩
+      obtain ⟨hθ0, hθ1⟩ := hθ
+      have hc : 0 ≤ cos θ := Real.cos_nonneg_of_mem_Icc ⟨by linarith, hθ1⟩
       rw [abs_of_nonneg hc]
       exact ((hasDerivAt_sin θ).const_add 1).log (hs θ hθ').ne'
     rw [integral_eq_sub_of_hasDerivAt hderiv (hII 0 (π / 2) (by
@@ -237,7 +238,8 @@ theorem integral_abs_cos_div : ∫ θ in (0 : ℝ)..π, |cos θ| / (1 + sin θ) 
       intro θ hθ
       rw [Set.uIcc_of_le hpi2'] at hθ
       have hθ' : θ ∈ Set.Icc 0 π := Set.Icc_subset_Icc hpi2 le_rfl hθ
-      have hc : cos θ ≤ 0 := Real.cos_nonpos_of_pi_div_two_le_of_le hθ.1 (by linarith [hθ.2])
+      obtain ⟨hθ0, hθ1⟩ := hθ
+      have hc : cos θ ≤ 0 := Real.cos_nonpos_of_pi_div_two_le_of_le hθ0 (by linarith)
       rw [abs_of_nonpos hc]
       convert (((hasDerivAt_sin θ).const_add 1).log (hs θ hθ').ne').neg using 1
       ring
@@ -273,62 +275,80 @@ theorem cos_ne_zero_of_mem {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ π) (hne : θ
   refine Real.injOn_cos ⟨h0, h1⟩ ⟨by positivity, by linarith [Real.pi_pos]⟩ ?_
   rw [hc, Real.cos_pi_div_two]
 
+/-- For `0 < x < 1`, `𝒦(x) + log(1 − x)` splits as the integral of the comparison defect
+plus `2 log(1 + √(2 − x))`. -/
+private lemma ellK_add_log_eq {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1) :
+    ellK x + Real.log (1 - x) =
+      (∫ θ in (0 : ℝ)..π, ellDiff x θ) + 2 * Real.log (1 + Real.sqrt (1 + (1 - x))) := by
+  obtain ⟨-, hx1⟩ := hx
+  have hs : 0 < 1 - x := by linarith
+  have hc2 : Continuous fun θ ↦ sin θ * (Real.sqrt (cos θ ^ 2 + (1 - x)))⁻¹ :=
+    continuous_sin.mul ((Real.continuous_sqrt.comp (by fun_prop)).inv₀
+      fun θ ↦ (Real.sqrt_pos.mpr (by positivity)).ne')
+  have hc1 := continuous_inv_sqrt_one_sub hx1
+  have : ∫ θ in (0 : ℝ)..π, ellDiff x θ = ellK x - 2 * arsinh (Real.sqrt (1 - x))⁻¹ := by
+    rw [ellK_def, ← integral_sin_mul_inv_sqrt hs,
+      ← intervalIntegral.integral_sub (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _)]
+    rfl
+  rw [this, arsinh_inv_sqrt hs]
+  ring
+
+/-- Pointwise limit of the comparison defect: for `θ ∈ (0, π]`, `θ ≠ π/2`,
+`ellDiff x θ → |cos θ| / (1 + sin θ)` as `x → 1⁻`. -/
+private lemma tendsto_ellDiff_one {θ : ℝ} (hθ : θ ∈ Set.Ioc 0 π) (hθne : θ ≠ π / 2) :
+    Tendsto (fun x ↦ ellDiff x θ) (𝓝[<] 1) (𝓝 (|cos θ| / (1 + sin θ))) := by
+  obtain ⟨hθ0, hθπ⟩ := hθ
+  have hcos := cos_ne_zero_of_mem hθ0.le hθπ hθne
+  have ht0 := Real.sin_nonneg_of_nonneg_of_le_pi hθ0.le hθπ
+  have hc2 : 0 < cos θ ^ 2 := by positivity
+  have e1 : Real.sqrt (1 - 1 * sin θ ^ 2) ≠ 0 := by
+    rw [one_mul, ← cos_sq']; exact (Real.sqrt_pos.mpr hc2).ne'
+  have e2 : Real.sqrt (cos θ ^ 2 + (1 - 1)) ≠ 0 := by
+    rw [sub_self, add_zero]; exact (Real.sqrt_pos.mpr hc2).ne'
+  have hcont : ContinuousAt (fun x ↦ ellDiff x θ) 1 := by
+    unfold ellDiff
+    exact (ContinuousAt.inv₀ (f := fun x : ℝ ↦ Real.sqrt (1 - x * sin θ ^ 2))
+      (by fun_prop) e1).sub (continuousAt_const.mul
+        (ContinuousAt.inv₀ (f := fun x : ℝ ↦ Real.sqrt (cos θ ^ 2 + (1 - x))) (by fun_prop) e2))
+  convert hcont.tendsto.mono_left nhdsWithin_le_nhds using 2
+  unfold ellDiff
+  rw [one_mul, ← cos_sq', sub_self, add_zero, Real.sqrt_sq_eq_abs]
+  have habs : 0 < |cos θ| := abs_pos.mpr hcos
+  have h1s : 0 < 1 + sin θ := by linarith
+  field_simp
+  nlinarith [sq_abs (cos θ), sin_sq_add_cos_sq θ]
+
+/-- Dominated convergence for the comparison defect:
+`∫_0^π ellDiff x θ dθ → 2 log 2` as `x → 1⁻`. -/
+private lemma tendsto_integral_ellDiff :
+    Tendsto (fun x ↦ ∫ θ in (0 : ℝ)..π, ellDiff x θ) (𝓝[<] 1) (𝓝 (2 * Real.log 2)) := by
+  have hev : ∀ᶠ x in 𝓝[<] (1 : ℝ), x ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsLT (by norm_num)
+  rw [← integral_abs_cos_div]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 2) ?_ ?_
+    intervalIntegrable_const ?_
+  · filter_upwards [hev] with x hx
+    obtain ⟨-, hx1⟩ := hx
+    exact (continuous_ellDiff hx1).aestronglyMeasurable
+  · filter_upwards [hev] with x hx
+    obtain ⟨hx0, hx1⟩ := hx
+    refine Filter.Eventually.of_forall fun θ hθ ↦ ?_
+    rw [Set.uIoc_of_le Real.pi_pos.le] at hθ
+    obtain ⟨hθ0, hθπ⟩ := hθ
+    have ht0 := Real.sin_nonneg_of_nonneg_of_le_pi hθ0.le hθπ
+    obtain ⟨h0, h2⟩ := ellDiff_bound (s := 1 - x) (c := cos θ) (t := sin θ)
+      (by linarith) (by linarith) ht0 (by rw [add_comm]; exact sin_sq_add_cos_sq θ)
+    have heq : 1 - x * sin θ ^ 2 = cos θ ^ 2 + (1 - x) * sin θ ^ 2 := by
+      nlinarith [sin_sq_add_cos_sq θ]
+    rw [Real.norm_eq_abs, ellDiff, heq, abs_of_nonneg h0]
+    exact h2
+  · filter_upwards [MeasureTheory.Measure.ae_ne volume (π / 2)] with θ hθne hθ
+    rw [Set.uIoc_of_le Real.pi_pos.le] at hθ
+    exact tendsto_ellDiff_one hθ hθne
+
 /-- **The logarithmic singularity**: `𝒦(x) + log(1 − x) → 4 log 2` as `x → 1⁻`. -/
 theorem tendsto_ellK_add_log :
     Tendsto (fun x ↦ ellK x + Real.log (1 - x)) (𝓝[<] 1) (𝓝 (4 * Real.log 2)) := by
   have hev : ∀ᶠ x in 𝓝[<] (1 : ℝ), x ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsLT (by norm_num)
-  have hdecomp : ∀ x ∈ Set.Ioo (0 : ℝ) 1, ellK x + Real.log (1 - x) =
-      (∫ θ in (0 : ℝ)..π, ellDiff x θ) + 2 * Real.log (1 + Real.sqrt (1 + (1 - x))) := by
-    intro x hx
-    have hs : 0 < 1 - x := by linarith [hx.2]
-    have hc2 : Continuous fun θ ↦ sin θ * (Real.sqrt (cos θ ^ 2 + (1 - x)))⁻¹ :=
-      continuous_sin.mul ((Real.continuous_sqrt.comp (by fun_prop)).inv₀
-        fun θ ↦ (Real.sqrt_pos.mpr (by positivity)).ne')
-    have hc1 := continuous_inv_sqrt_one_sub hx.2
-    have : ∫ θ in (0 : ℝ)..π, ellDiff x θ = ellK x - 2 * arsinh (Real.sqrt (1 - x))⁻¹ := by
-      rw [ellK_def, ← integral_sin_mul_inv_sqrt hs,
-        ← intervalIntegral.integral_sub (hc1.intervalIntegrable _ _) (hc2.intervalIntegrable _ _)]
-      rfl
-    rw [this, arsinh_inv_sqrt hs]
-    ring
-  have hlim1 : Tendsto (fun x ↦ ∫ θ in (0 : ℝ)..π, ellDiff x θ) (𝓝[<] 1)
-      (𝓝 (2 * Real.log 2)) := by
-    rw [← integral_abs_cos_div]
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 2) ?_ ?_
-      intervalIntegrable_const ?_
-    · filter_upwards [hev] with x hx
-      exact (continuous_ellDiff hx.2).aestronglyMeasurable
-    · filter_upwards [hev] with x hx
-      refine Filter.Eventually.of_forall fun θ hθ ↦ ?_
-      rw [Set.uIoc_of_le Real.pi_pos.le] at hθ
-      have ht0 := Real.sin_nonneg_of_nonneg_of_le_pi hθ.1.le hθ.2
-      obtain ⟨h0, h2⟩ := ellDiff_bound (s := 1 - x) (c := cos θ) (t := sin θ)
-        (by linarith [hx.2]) (by linarith [hx.1]) ht0 (by rw [add_comm]; exact sin_sq_add_cos_sq θ)
-      have heq : 1 - x * sin θ ^ 2 = cos θ ^ 2 + (1 - x) * sin θ ^ 2 := by
-        nlinarith [sin_sq_add_cos_sq θ]
-      rw [Real.norm_eq_abs, ellDiff, heq, abs_of_nonneg h0]
-      exact h2
-    · filter_upwards [MeasureTheory.Measure.ae_ne volume (π / 2)] with θ hθne hθ
-      rw [Set.uIoc_of_le Real.pi_pos.le] at hθ
-      have hcos := cos_ne_zero_of_mem hθ.1.le hθ.2 hθne
-      have ht0 := Real.sin_nonneg_of_nonneg_of_le_pi hθ.1.le hθ.2
-      have hc2 : 0 < cos θ ^ 2 := by positivity
-      have e1 : Real.sqrt (1 - 1 * sin θ ^ 2) ≠ 0 := by
-        rw [one_mul, ← cos_sq']; exact (Real.sqrt_pos.mpr hc2).ne'
-      have e2 : Real.sqrt (cos θ ^ 2 + (1 - 1)) ≠ 0 := by
-        rw [sub_self, add_zero]; exact (Real.sqrt_pos.mpr hc2).ne'
-      have hcont : ContinuousAt (fun x ↦ ellDiff x θ) 1 := by
-        unfold ellDiff
-        exact (ContinuousAt.inv₀ (f := fun x : ℝ ↦ Real.sqrt (1 - x * sin θ ^ 2))
-          (by fun_prop) e1).sub (continuousAt_const.mul
-            (ContinuousAt.inv₀ (f := fun x : ℝ ↦ Real.sqrt (cos θ ^ 2 + (1 - x))) (by fun_prop) e2))
-      convert hcont.tendsto.mono_left nhdsWithin_le_nhds using 2
-      unfold ellDiff
-      rw [one_mul, ← cos_sq', sub_self, add_zero, Real.sqrt_sq_eq_abs]
-      have habs : 0 < |cos θ| := abs_pos.mpr hcos
-      have h1s : 0 < 1 + sin θ := by linarith
-      field_simp
-      nlinarith [sq_abs (cos θ), sin_sq_add_cos_sq θ]
   have hlim2 : Tendsto (fun x ↦ 2 * Real.log (1 + Real.sqrt (1 + (1 - x)))) (𝓝[<] 1)
       (𝓝 (2 * Real.log 2)) := by
     have hc : ContinuousAt (fun x : ℝ ↦ 2 * Real.log (1 + Real.sqrt (1 + (1 - x)))) 1 :=
@@ -336,7 +356,8 @@ theorem tendsto_ellK_add_log :
     convert hc.tendsto.mono_left nhdsWithin_le_nhds using 2
     norm_num
   rw [show 4 * Real.log 2 = 2 * Real.log 2 + 2 * Real.log 2 by ring]
-  exact (hlim1.add hlim2).congr' (by filter_upwards [hev] with x hx; exact (hdecomp x hx).symm)
+  exact (tendsto_integral_ellDiff.add hlim2).congr'
+    (by filter_upwards [hev] with x hx; exact (ellK_add_log_eq hx).symm)
 
 /-! ### Abel's theorem and Landau's constant -/
 
@@ -391,8 +412,8 @@ theorem landauTerm_bounds (j : ℕ) :
 
 theorem summable_landauTerm :
     Summable fun j : ℕ ↦ halfCoeff j ^ 2 - 1 / (π * ((j : ℝ) + 1)) := by
-  refine Summable.of_nonneg_of_le (fun j ↦ (landauTerm_bounds j).1)
-    (fun j ↦ (landauTerm_bounds j).2) ?_
+  refine Summable.of_nonneg_of_le (fun j ↦ (landauTerm_bounds j).left)
+    (fun j ↦ (landauTerm_bounds j).right) ?_
   have := (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
   simpa using this
 
@@ -405,10 +426,9 @@ theorem hasSum_landau :
   have hev : ∀ᶠ x in 𝓝[<] (1 : ℝ), x ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsLT (by norm_num)
   have hval : ∀ x ∈ Set.Ioo (0 : ℝ) 1, ∑' n, f n * x ^ n =
       (ellK x + Real.log (1 - x)) / π + (1 - x) * Real.log (1 - x) / (π * x) := by
-    intro x hx
-    have hx0 := hx.1
-    have hxa : |x| < 1 := by rw [abs_of_pos hx0]; exact hx.2
-    have h1 := hasSum_halfCoeff_sq_mul_pow hx0.le hx.2
+    rintro x ⟨hx0, hx1⟩
+    have hxa : |x| < 1 := by rw [abs_of_pos hx0]; exact hx1
+    have h1 := hasSum_halfCoeff_sq_mul_pow hx0.le hx1
     have h2 := (Real.hasSum_pow_div_log_of_abs_lt_one hxa).div_const (π * x)
     have h3 : HasSum (fun n : ℕ ↦ 1 / (π * ((n : ℝ) + 1)) * x ^ n)
         (-Real.log (1 - x) / (π * x)) := by

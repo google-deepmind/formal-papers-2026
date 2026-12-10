@@ -50,64 +50,77 @@ theorem singularValues_nonneg {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) (j : Fi
     0 ≤ singularValues A j := by
   rw [singularValues_def]; exact Real.sqrt_nonneg _
 
+/-- Entrywise form of `conjTranspose_mul_eigenvectorUnitary`: the columns of `A W` are
+orthogonal, the `j`-th having squared norm `σ_j(A)²`. -/
+private lemma sum_star_mul_eigenvectorUnitary {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
+    (i j : Fin d) :
+    let B : Matrix (Fin d) (Fin d) ℂ :=
+      A * ((isHermitian_conjTranspose_mul_self A).eigenvectorUnitary : Matrix _ _ ℂ)
+    ∑ k, star (B k i) * B k j = if i = j then (singularValues A j : ℂ) ^ 2 else 0 := by
+  intro B
+  have := congrFun (congrFun (conjTranspose_mul_eigenvectorUnitary A) i) j
+  rw [Matrix.mul_apply, diagonal_apply] at this
+  simp only [conjTranspose_apply] at this
+  rw [this]
+  split_ifs with h
+  · rw [h, ← Complex.ofReal_pow, sq_singularValues]
+  · rfl
+
+/-- If the columns of `B` are orthogonal with squared norms `σ_j²`, then the nonzero columns
+rescaled by `σ_j⁻¹` form an orthonormal family. -/
+private lemma orthonormal_scaled_columns {d : ℕ} {B : Matrix (Fin d) (Fin d) ℂ} {σ : Fin d → ℝ}
+    (hcol : ∀ i j, ∑ k, star (B k i) * B k j = if i = j then (σ j : ℂ) ^ 2 else 0) :
+    Orthonormal ℂ ({j | σ j ≠ 0}.domRestrict
+      fun j ↦ WithLp.toLp 2 (fun i ↦ ((σ j : ℂ))⁻¹ * B i j)) := by
+  rw [orthonormal_iff_ite]
+  rintro ⟨i, hi⟩ ⟨j, hj⟩
+  have hi' : (σ i : ℂ) ≠ 0 := by exact_mod_cast hi
+  have key : ∑ k, (σ j : ℂ)⁻¹ * B k j * (starRingEnd ℂ) ((σ i : ℂ)⁻¹ * B k i)
+      = (σ i : ℂ)⁻¹ * (σ j : ℂ)⁻¹ * ∑ k, star (B k i) * B k j := by
+    rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [map_mul, map_inv₀, Complex.conj_ofReal, Complex.star_def]; ring
+  simp only [Set.domRestrict_apply, PiLp.inner_apply, RCLike.inner_apply, Subtype.mk.injEq]
+  rw [key, hcol]
+  by_cases hij : i = j
+  · subst hij; simp only [↓reduceIte]; field_simp
+  · simp [hij]
+
+/-- If the columns of `B` are orthogonal with squared norms `σ_j²`, then `B = V diag(σ)` for
+some unitary `V`. -/
+private lemma exists_unitary_mul_diagonal {d : ℕ} {B : Matrix (Fin d) (Fin d) ℂ}
+    {σ : Fin d → ℝ}
+    (hcol : ∀ i j, ∑ k, star (B k i) * B k j = if i = j then (σ j : ℂ) ^ 2 else 0) :
+    ∃ V ∈ unitaryGroup (Fin d) ℂ, B = V * diagonal (fun j ↦ (σ j : ℂ)) := by
+  obtain ⟨b, hb⟩ :=
+    (orthonormal_scaled_columns hcol).exists_orthonormalBasis_extension_of_card_eq (by simp)
+  set V := (EuclideanSpace.basisFun (Fin d) ℂ).toBasis.toMatrix b.toBasis with hV
+  have hVij : ∀ i j, V i j = b j i := fun _ _ ↦ rfl
+  refine ⟨V, (EuclideanSpace.basisFun (Fin d) ℂ).toMatrix_orthonormalBasis_mem_unitary b, ?_⟩
+  ext i j
+  rw [mul_diagonal, hVij]
+  by_cases hj : σ j = 0
+  · have h0 : star (fun k ↦ B k j) ⬝ᵥ (fun k ↦ B k j) = 0 := by
+      have := hcol j j
+      simp only [↓reduceIte, hj, Complex.ofReal_zero] at this
+      simpa [dotProduct] using this
+    rw [dotProduct_star_self_eq_zero] at h0
+    simp [hj, congrFun h0 i]
+  · have hj' : (σ j : ℂ) ≠ 0 := by exact_mod_cast hj
+    rw [hb j hj]
+    field_simp
+
 /-- Every square complex matrix has a singular value decomposition. -/
 theorem exists_isSVD {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) : ∃ V W, IsSVD A V W := by
   set hH := isHermitian_conjTranspose_mul_self A
   set W : Matrix (Fin d) (Fin d) ℂ := (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) with hW
-  set B := A * W with hB
-  have hcol : ∀ i j, ∑ k, star (B k i) * B k j =
-      if i = j then (hH.eigenvalues j : ℂ) else 0 := by
-    intro i j
-    have : (Bᴴ * B) i j = diagonal (fun j ↦ (hH.eigenvalues j : ℂ)) i j :=
-      congrFun (congrFun (conjTranspose_mul_eigenvectorUnitary A) i) j
-    rw [Matrix.mul_apply, diagonal_apply] at this
-    simp only [conjTranspose_apply] at this
-    rw [this]
-    split_ifs with h
-    · rw [h]
-    · rfl
-  set σ := singularValues A with hσ
-  have hlam : ∀ j, (hH.eigenvalues j : ℂ) = (σ j : ℂ) ^ 2 := fun j ↦ by
-    rw [hσ, ← Complex.ofReal_pow, sq_singularValues]
-  let v : Fin d → EuclideanSpace ℂ (Fin d) :=
-    fun j ↦ WithLp.toLp 2 (fun i ↦ ((σ j : ℂ))⁻¹ * B i j)
-  have hv : Orthonormal ℂ ({j | σ j ≠ 0}.domRestrict v) := by
-    rw [orthonormal_iff_ite]
-    rintro ⟨i, hi⟩ ⟨j, hj⟩
-    have hi' : (σ i : ℂ) ≠ 0 := by exact_mod_cast hi
-    have key : ∑ k, (σ j : ℂ)⁻¹ * B k j * (starRingEnd ℂ) ((σ i : ℂ)⁻¹ * B k i)
-        = (σ i : ℂ)⁻¹ * (σ j : ℂ)⁻¹ * ∑ k, star (B k i) * B k j := by
-      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [map_mul, map_inv₀, Complex.conj_ofReal, Complex.star_def]; ring
-    simp only [Set.domRestrict_apply, v, PiLp.inner_apply, RCLike.inner_apply,
-      Subtype.mk.injEq]
-    rw [key, hcol]
-    by_cases hij : i = j
-    · subst hij; simp only [↓reduceIte, hlam]; field_simp
-    · simp [hij]
-  obtain ⟨b, hb⟩ := hv.exists_orthonormalBasis_extension_of_card_eq (by simp)
-  set V := (EuclideanSpace.basisFun (Fin d) ℂ).toBasis.toMatrix b.toBasis with hV
-  have hVij : ∀ i j, V i j = b j i := fun _ _ ↦ rfl
-  have hWu : W ∈ unitaryGroup (Fin d) ℂ := hH.eigenvectorUnitary.2
-  refine ⟨V, W, (EuclideanSpace.basisFun (Fin d) ℂ).toMatrix_orthonormalBasis_mem_unitary b,
-    hWu, ?_⟩
-  have hBV : B = V * diagonal (fun j ↦ (σ j : ℂ)) := by
-    ext i j
-    rw [mul_diagonal, hVij]
-    by_cases hj : σ j = 0
-    · have h0 : star (fun k ↦ B k j) ⬝ᵥ (fun k ↦ B k j) = 0 := by
-        have := hcol j j
-        simp only [↓reduceIte, hlam, hj, Complex.ofReal_zero] at this
-        simpa [dotProduct] using this
-      rw [dotProduct_star_self_eq_zero] at h0
-      simp [hj, congrFun h0 i]
-    · have hj' : (σ j : ℂ) ≠ 0 := by exact_mod_cast hj
-      rw [hb j hj]
-      simp only [v]; field_simp
+  obtain ⟨V, hVu, hBV⟩ := exists_unitary_mul_diagonal (B := A * W)
+    (sum_star_mul_eigenvectorUnitary A)
+  have hWu : W ∈ unitaryGroup (Fin d) ℂ := hH.eigenvectorUnitary.property
+  refine ⟨V, W, hVu, hWu, ?_⟩
   have hWW : W * Wᴴ = 1 := by
     rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff.mp hWu
   calc A = A * (W * Wᴴ) := by rw [hWW, Matrix.mul_one]
-    _ = B * Wᴴ := by rw [hB, Matrix.mul_assoc]
+    _ = A * W * Wᴴ := by rw [Matrix.mul_assoc]
     _ = _ := by rw [hBV]
 
 /-- `Re tr(X Σ) = Σ_k σ_k Re X_kk`. -/
@@ -160,12 +173,13 @@ theorem sum_singularValues_smul {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) {c : 
   have hre : ∀ U : Matrix (Fin d) (Fin d) ℂ,
       (trace (Uᴴ * ((c : ℂ) • A))).re = c * (trace (Uᴴ * A)).re := fun U ↦ by
     rw [Matrix.mul_smul, trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  obtain ⟨hmem, hub⟩ := isGreatest_re_trace A
   refine (isGreatest_re_trace ((c : ℂ) • A)).unique ⟨?_, ?_⟩
-  · obtain ⟨U, hU, hUe⟩ := (isGreatest_re_trace A).1
+  · obtain ⟨U, hU, hUe⟩ := hmem
     exact ⟨U, hU, by rw [hre, ← hUe]⟩
   · rintro r ⟨U, hU, rfl⟩
     rw [hre]
-    exact mul_le_mul_of_nonneg_left ((isGreatest_re_trace A).2 ⟨U, hU, rfl⟩) hc
+    exact mul_le_mul_of_nonneg_left (hub ⟨U, hU, rfl⟩) hc
 
 /-- Equation (1.3): `α_ℂ(d) = (d√d)⁻¹ 𝔼[max_{U ∈ 𝒰_d} Re tr(Uᴴ G_d)]`, `d ≥ 1`. -/
 theorem alphaC_eq_variational (d : ℕ) (hd : 1 ≤ d) :

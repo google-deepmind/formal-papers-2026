@@ -65,7 +65,7 @@ private lemma lpt_contDiffAt (p A B : ℝ) {m : WithTop ℕ∞} {y : ℝ} (hy : 
     funext (logPowF_def p A B)
   rw [hf]
   exact (Real.contDiffAt_rpow_const_of_ne hy.ne').mul
-    ((contDiffAt_const.mul (Real.contDiffAt_log.2 hy.ne')).add contDiffAt_const)
+    ((contDiffAt_const.mul (Real.contDiffAt_log.mpr hy.ne')).add contDiffAt_const)
 
 private lemma lpt_rpow_le (q : ℝ) {d ξ : ℝ} (hd : 0 < d) (h1 : d / 2 ≤ ξ) (h2 : ξ ≤ 2 * d) :
     ξ ^ q ≤ 2 ^ |q| * d ^ q := by
@@ -115,6 +115,29 @@ theorem iteratedDeriv_logPowF (p A B : ℝ) (k : ℕ) {x : ℝ} (hx : 0 < x) :
     simp only [logPowF_def]
     ring
 
+/-- The Lagrange remainder bound: for `ξ ∈ (d − 1, d + 1)` and `|h| ≤ 1`,
+`ξ^q |a log ξ + b| |h|^{n+1}/(n+1)! ≤ 2^{|q|} (|a| + |b|) d^q (1 + log d)`. -/
+private lemma lpt_remainder_le (q a b : ℝ) (n : ℕ) {d h ξ : ℝ} (hd : 2 ≤ d) (hh : |h| ≤ 1)
+    (hξ1 : d - 1 < ξ) (hξ2 : ξ < d + 1) :
+    ξ ^ q * |a * Real.log ξ + b| * |h| ^ (n + 1) / ((n + 1).factorial : ℝ) ≤
+      2 ^ |q| * (|a| + |b|) * d ^ q * (1 + Real.log d) := by
+  have hd0 : 0 < d := by linarith
+  have hlog : 0 ≤ 1 + Real.log d := by linarith [Real.log_nonneg (by linarith : (1 : ℝ) ≤ d)]
+  have hfac : (1 : ℝ) ≤ ((n + 1).factorial : ℝ) := by
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
+  have hpow : |h| ^ (n + 1) ≤ 1 := pow_le_one₀ (abs_nonneg h) hh
+  have hr := lpt_rpow_le q hd0 (ξ := ξ) (by linarith) (by linarith)
+  have hl := lpt_log_bound a b hd (ξ := ξ) (by linarith) (by linarith)
+  calc ξ ^ q * |a * Real.log ξ + b| * |h| ^ (n + 1) / ((n + 1).factorial : ℝ)
+      ≤ ξ ^ q * |a * Real.log ξ + b| * 1 / 1 := by
+        have hX : 0 ≤ ξ ^ q * |a * Real.log ξ + b| :=
+          mul_nonneg (Real.rpow_nonneg (by linarith) q) (abs_nonneg _)
+        gcongr
+    _ ≤ (2 ^ |q| * d ^ q) * ((|a| + |b|) * (1 + Real.log d)) := by
+        rw [mul_one, div_one]
+        exact mul_le_mul hr hl (abs_nonneg _) (by positivity)
+    _ = 2 ^ |q| * (|a| + |b|) * d ^ q * (1 + Real.log d) := by ring
+
 /-- **Taylor's theorem** for `F_{p,A,B}` at `d + h`, `|h| ≤ 1`, `d ≥ 2`, to order `n`. -/
 theorem logPowF_taylor (p A B : ℝ) (n : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ d h : ℝ, 2 ≤ d → |h| ≤ 1 →
@@ -128,7 +151,7 @@ theorem logPowF_taylor (p A B : ℝ) (n : ℕ) :
   intro d h hd hh
   have hd0 : 0 < d := by linarith
   have hlog : 0 ≤ 1 + Real.log d := by linarith [Real.log_nonneg (by linarith : (1 : ℝ) ≤ d)]
-  obtain ⟨hh1, hh2⟩ := abs_le.1 hh
+  obtain ⟨hh1, hh2⟩ := abs_le.mp hh
   rcases eq_or_ne h 0 with rfl | h0
   · rw [sum_range_succ', sum_eq_zero (fun k _ => by simp)]
     simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_mul, Nat.cast_zero,
@@ -138,11 +161,13 @@ theorem logPowF_taylor (p A B : ℝ) (n : ℕ) :
   have hne : d ≠ d + h := fun e => h0 (by linarith)
   have hcd : ContDiffOn ℝ (n + 1) (logPowF p A B) (Set.uIcc d (d + h)) := by
     intro y hy
-    have : d - 1 ≤ y := le_trans (le_inf (by linarith) (by linarith)) hy.1
+    obtain ⟨hy1, -⟩ := hy
+    have : d - 1 ≤ y := le_trans (le_inf (by linarith) (by linarith)) hy1
     exact (lpt_contDiffAt p A B (by linarith)).contDiffWithinAt
   obtain ⟨ξ, hξ, heq⟩ := taylor_mean_remainder_lagrange_iteratedDeriv hne hcd
-  have hξ1 : d - 1 < ξ := lt_of_le_of_lt (le_inf (by linarith) (by linarith)) hξ.1
-  have hξ2 : ξ < d + 1 := lt_of_lt_of_le hξ.2 (sup_le (by linarith) (by linarith))
+  obtain ⟨hξl, hξr⟩ := hξ
+  have hξ1 : d - 1 < ξ := lt_of_le_of_lt (le_inf (by linarith) (by linarith)) hξl
+  have hξ2 : ξ < d + 1 := lt_of_lt_of_le hξr (sup_le (by linarith) (by linarith))
   have hsum : taylorWithinEval (logPowF p A B) n (Set.uIcc d (d + h)) d (d + h) =
       ∑ k ∈ range (n + 1), h ^ k / (k.factorial : ℝ) *
         logPowF (p - k) (A * fallF p k) (B * fallF p k + A * fallD p k) d := by
@@ -154,19 +179,6 @@ theorem logPowF_taylor (p A B : ℝ) (n : ℕ) :
   rw [← hsum, heq, iteratedDeriv_logPowF p A B (n + 1) (by linarith), ← hq, ← ha, ← hb,
     logPowF_def, add_sub_cancel_left, abs_div, abs_mul, abs_mul, abs_pow, Nat.abs_cast,
     abs_of_pos (Real.rpow_pos_of_pos (by linarith) q)]
-  have hfac : (1 : ℝ) ≤ ((n + 1).factorial : ℝ) := by
-    exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero _)
-  have hpow : |h| ^ (n + 1) ≤ 1 := pow_le_one₀ (abs_nonneg h) hh
-  have hr := lpt_rpow_le q hd0 (ξ := ξ) (by linarith) (by linarith)
-  have hl := lpt_log_bound a b hd (ξ := ξ) (by linarith) (by linarith)
-  calc ξ ^ q * |a * Real.log ξ + b| * |h| ^ (n + 1) / ((n + 1).factorial : ℝ)
-      ≤ ξ ^ q * |a * Real.log ξ + b| * 1 / 1 := by
-        have hX : 0 ≤ ξ ^ q * |a * Real.log ξ + b| :=
-          mul_nonneg (Real.rpow_nonneg (by linarith) q) (abs_nonneg _)
-        gcongr
-    _ ≤ (2 ^ |q| * d ^ q) * ((|a| + |b|) * (1 + Real.log d)) := by
-        rw [mul_one, div_one]
-        exact mul_le_mul hr hl (abs_nonneg _) (by positivity)
-    _ = 2 ^ |q| * (|a| + |b|) * d ^ q * (1 + Real.log d) := by ring
+  exact lpt_remainder_le q a b n hd hh hξ1 hξ2
 
 end Papers.arxiv_2609_07802

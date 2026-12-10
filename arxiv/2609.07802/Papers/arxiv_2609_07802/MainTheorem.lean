@@ -105,7 +105,7 @@ theorem strictAntiOn_alphaC : StrictAntiOn alphaC (Set.Ici 1) := by
 /-- Equation (1.9): `8/(3π) < α_ℂ(d) ≤ √(π/4)` for every `d ≥ 1`. -/
 theorem alphaC_bounds (d : ℕ) (hd : 1 ≤ d) :
     8 / (3 * π) < alphaC d ∧ alphaC d ≤ Real.sqrt (π / 4) := by
-  refine ⟨by linarith [(corollary2 d hd).1, Lambda_pos d hd], ?_⟩
+  refine ⟨by linarith [corollary2_lower d hd, Lambda_pos d hd], ?_⟩
   have h1 : Real.sqrt (π / 4) = Real.sqrt π / 2 := by
     rw [Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 4),
       show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
@@ -120,8 +120,8 @@ theorem sq_decrement_bound (d : ℕ) (hd : 1 ≤ d) :
     0 < (16 / (3 * π) + Lambda d + Lambda (d + 1)) * ((ell d - 10 / 3) /
         (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2))) := by
   obtain ⟨hL0, hL, -⟩ := theorem1 d hd
-  have hc1 := (corollary2 d hd).1
-  have hc2 := (corollary2 (d + 1) (by omega)).1
+  have hc1 := corollary2_lower d hd
+  have hc2 := corollary2_lower (d + 1) (by omega)
   have hΛ1 := Lambda_pos d hd
   have hΛ2 := Lambda_pos (d + 1) (by omega)
   have hS : 0 < 16 / (3 * π) + Lambda d + Lambda (d + 1) := by positivity

@@ -50,7 +50,10 @@ theorem convS_def (n : ℕ) :
 theorem convS_zero : convS 0 = 1 := by simp [convS_def, gaussCoeff_zero, eCoeff_zero]
 
 theorem convS_one : convS 1 = 11 / 4 := by
-  simp [convS_def, sum_range_succ, gaussCoeff_zero, eCoeff_zero, eCoeff_one, gaussCoeff_succ]
+  simp only [convS_def, Nat.reduceAdd, sum_range_succ, range_one, sum_singleton,
+    gaussCoeff_zero, one_pow, tsub_zero, eCoeff_one, one_mul, gaussCoeff_succ, CharP.cast_eq_zero,
+    one_div, zero_sub, zero_add, div_one, mul_neg, even_two, Even.neg_pow, inv_pow, tsub_self,
+    eCoeff_zero, mul_one]
   norm_num
 
 /-- The certificate `G_m`. -/

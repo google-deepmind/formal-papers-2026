@@ -40,7 +40,7 @@ theorem boxFib_eq_filter (a J N : ℕ) (c : ℕ → ℕ → ℝ) (m : ℕ) :
   rw [← sum_filter]
   by_cases h : a * j ≤ m ∧ m - a * j < N
   · rw [ite_eq_left h]
-    have : (range N).filter (fun k ↦ a * (j, k).1 + (j, k).2 = m) = {m - a * j} := by
+    have : (range N).filter (fun k ↦ a * (j, k).fst + (j, k).snd = m) = {m - a * j} := by
       ext k
       simp only [mem_filter, mem_range, mem_singleton]
       omega
@@ -57,9 +57,9 @@ theorem box_regroup (a J N L : ℕ) (c : ℕ → ℕ → ℝ) (t : ℝ) :
         ∑ x ∈ (range J ×ˢ range N) with L < a * x.1 + x.2,
           c x.1 x.2 * t ^ (a * x.1 + x.2) := by
   rw [← sum_product' (range J) (range N) (fun j k ↦ c j k * t ^ (a * j + k)),
-    ← sum_filter_add_sum_filter_not (range J ×ˢ range N) (fun x ↦ a * x.1 + x.2 ≤ L)]
+    ← sum_filter_add_sum_filter_not (range J ×ˢ range N) (fun x ↦ a * x.fst + x.snd ≤ L)]
   congr 1
-  · rw [← sum_fiberwise_of_maps_to (g := fun x : ℕ × ℕ ↦ a * x.1 + x.2) (t := range (L + 1))
+  · rw [← sum_fiberwise_of_maps_to (g := fun x : ℕ × ℕ ↦ a * x.fst + x.snd) (t := range (L + 1))
       (fun x hx ↦ by simp only [mem_filter] at hx; simp only [mem_range]; omega)]
     refine sum_congr rfl fun m hm ↦ ?_
     rw [mem_range] at hm
@@ -70,8 +70,8 @@ theorem box_regroup (a J N L : ℕ) (c : ℕ → ℕ → ℝ) (t : ℝ) :
       constructor
       · rintro ⟨h1, -, h3⟩; exact ⟨h1, h3⟩
       · rintro ⟨h1, h3⟩; exact ⟨h1, by omega, h3⟩
-    · simp only [mem_filter] at hx
-      rw [hx.2]
+    · obtain ⟨-, hxm⟩ := mem_filter.mp hx
+      rw [hxm]
   · refine sum_congr ?_ fun _ _ ↦ rfl
     ext x
     simp only [mem_filter, not_le]

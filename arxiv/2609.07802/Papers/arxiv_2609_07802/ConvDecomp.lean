@@ -101,7 +101,9 @@ theorem tailU_def (m : ℕ) :
 theorem psum_tailT (m : ℕ) : psum tailT m = 1 / π - tailU m := by
   induction m with
   | zero =>
-    simp [psum_def, tailT_def, tailU_def, halfCoeff_zero]
+    simp only [psum_def, zero_add, range_one, tailT_def, sum_sub_distrib, sum_const,
+      card_singleton, one_smul, sum_singleton, CharP.cast_eq_zero, mul_zero, halfCoeff_zero,
+      one_pow, mul_one, one_div, tailU_def]
     ring
   | succ m ih =>
     rw [psum_def, sum_range_succ, ← psum_def, ih, tailT_def, tailU_def, tailU_def,

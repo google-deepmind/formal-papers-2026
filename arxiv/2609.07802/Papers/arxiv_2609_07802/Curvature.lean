@@ -276,7 +276,7 @@ theorem ecoef_le_acoef (n : ℕ) : ecoef n ≤ acoef n := by
       linarith
   · rw [ecoef, pow_succ, pow_mul, neg_one_sq, one_pow]
     simp only [mul_neg, mul_one, add_neg_cancel, mul_zero]
-    exact (acoef_bounds _).1
+    exact (acoef_bounds _).left
 
 /-- The series of the left-hand side of (4.6). -/
 theorem hasSum_lhs {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :

@@ -18,12 +18,12 @@ Gaussian matrix*, arXiv:2609.07802v1 (2026).
 | (1.2)–(1.3) Ky Fan / variational form | `isGreatest_re_trace`, `re_trace_polar`, `alphaC_eq_variational` | `KyFan.lean` |
 | `α_ℂ(1) = √π/2` | `alphaC_one` | `Lemma5.lean` |
 | (1.4) Marchenko–Pastur limit | `tendsto_alphaC`, `marchenkoPastur_sqrt_moment` | `AllOrders.lean`, `Asymptotics.lean` |
-| **Theorem 1** (1.7) | `theorem1` | `MainTheorem.lean` |
+| **Theorem 1** (1.7) | `theorem1` (parts `theorem1_lower_pos`, `theorem1_lower`, `theorem1_upper` in `Identify.lean`) | `MainTheorem.lean` |
 | (1.8), monotonicity | `enclosure_width`, `strictAntiOn_alphaC` | `MainTheorem.lean` |
 | (1.9) | `alphaC_bounds` | `MainTheorem.lean` |
 | `Λ_d > 0`, `Ω_d > 0` | `Lambda_pos`, `Omega_pos` | `MainTheorem.lean` |
 | **Corollary 2** (1.12) | `corollary2` | `MainTheorem.lean` |
-| **Proposition 3** (1.14) | `prop3` | `Recurrence.lean` |
+| **Proposition 3** (1.14) | `prop3` (parts `Y_zero`, `Y_one`, `Y_recurrence`) | `Recurrence.lean` |
 | **Theorem 4** (1.15)–(1.16) | `theorem4_exists`, `theorem4_unique_alpha`, `theorem4_unique_delta` | `Asymptotics.lean` |
 | (1.17), (1.18) | `alpha_leading`, `delta_leading` | `Asymptotics.lean` |
 | Second-order asymptotics (weak form of (1.17)) | `alpha_second_order` | `Asymptotics.lean` (proof in `SecondOrder.lean`) |

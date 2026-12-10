@@ -34,73 +34,88 @@ def DeltaExpansion (C D : ℕ → ℝ) (M : ℕ) : Prop :=
       ∑ j ∈ range (M + 1), (C j * Real.log d + D j) / (d : ℝ) ^ (j + 3)) =O[atTop]
     fun d : ℕ ↦ Real.log d / (d : ℝ) ^ (M + 4)
 
+/-- From `(p log d + q)/d^k = O(log d / d^{k+r})` with `r ≥ 1`, eventually
+`|p log d + q| ≤ |C| (log d / d)` for some constant `C`. -/
+private theorem abs_lin_le_of_isBigO {p q : ℝ} {k r : ℕ} (hr : 1 ≤ r)
+    (h : (fun d : ℕ ↦ (p * Real.log d + q) / (d : ℝ) ^ k) =O[atTop]
+      fun d : ℕ ↦ Real.log d / (d : ℝ) ^ (k + r)) :
+    ∃ C : ℝ, ∀ᶠ d : ℕ in atTop, |p * Real.log d + q| ≤ |C| * (Real.log d / d) := by
+  obtain ⟨C, hC⟩ := h.bound
+  refine ⟨C, ?_⟩
+  filter_upwards [hC, eventually_ge_atTop 1] with d hd hd1
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+  have hd0 : (0 : ℝ) < d := by linarith
+  have hl := Real.log_nonneg hd'
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_div, abs_of_nonneg hl,
+    abs_of_pos (pow_pos hd0 k), pow_add, abs_of_pos (mul_pos (pow_pos hd0 k) (pow_pos hd0 r))]
+    at hd
+  have hk : (0 : ℝ) < (d : ℝ) ^ k := by positivity
+  have hdr : (d : ℝ) ≤ (d : ℝ) ^ r := by
+    calc (d : ℝ) = (d : ℝ) ^ 1 := (pow_one _).symm
+      _ ≤ (d : ℝ) ^ r := pow_le_pow_right₀ hd' hr
+  rw [div_le_iff₀ hk] at hd
+  calc |p * Real.log d + q| ≤ C * (Real.log d / ((d : ℝ) ^ k * (d : ℝ) ^ r)) * (d : ℝ) ^ k := hd
+    _ = C * (Real.log d / (d : ℝ) ^ r) := by field_simp
+    _ ≤ |C| * (Real.log d / (d : ℝ) ^ r) := by
+        gcongr; exact le_abs_self C
+    _ ≤ |C| * (Real.log d / d) := by
+        gcongr
+
+/-- `c · (log d / d) → 0`. -/
+private theorem tendsto_const_mul_log_div (c : ℝ) :
+    Tendsto (fun d : ℕ ↦ c * (Real.log d / d)) atTop (𝓝 0) := by
+  have := (isLittleO_log_rpow_atTop (r := 1) (by norm_num)).tendsto_div_nhds_zero
+  have h2 := (this.comp tendsto_natCast_atTop_atTop).const_mul c
+  simp only [mul_zero] at h2
+  refine h2.congr' ?_
+  filter_upwards with d; simp [Function.comp]
+
+/-- If eventually `|p log d + q| ≤ c (log d / d)`, then `p = 0`. -/
+private theorem eq_zero_of_abs_lin_le {p q c : ℝ}
+    (hC' : ∀ᶠ d : ℕ in atTop, |p * Real.log d + q| ≤ c * (Real.log d / d)) : p = 0 := by
+  by_contra hp
+  have hp' : 0 < |p| := abs_pos.mpr hp
+  have hlog : Tendsto (fun d : ℕ ↦ Real.log d) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hsmall : ∀ᶠ d : ℕ in atTop, c * (Real.log d / d) ≤ |p| / 2 * Real.log d := by
+    filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (⌈2 * c / |p|⌉₊ + 1)]
+      with d hd1 hd2
+    have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
+    have hl := Real.log_nonneg hd'
+    have hd2' : 2 * c / |p| ≤ d := by
+      have := Nat.le_ceil (2 * c / |p|)
+      have h3 : ((⌈2 * c / |p|⌉₊ + 1 : ℕ) : ℝ) ≤ d := by exact_mod_cast hd2
+      push_cast at h3; linarith
+    rw [mul_div_assoc', div_le_iff₀ (by linarith)]
+    rw [div_le_iff₀ hp'] at hd2'
+    nlinarith
+  obtain ⟨d, ⟨hd1, hd2⟩, hd3⟩ := ((hC'.and hsmall).and
+    (hlog.eventually_gt_atTop (2 * |q| / |p| + 1))).exists
+  have : |p| * Real.log d - |q| ≤ |p * Real.log d + q| := by
+    have h2 : |p * Real.log d + q| ≥ |p * Real.log d| - |q| := by
+      have := abs_sub_abs_le_abs_sub (p * Real.log d) (-q)
+      simp only [sub_neg_eq_add, abs_neg] at this; linarith
+    have hl : 0 ≤ Real.log d := by
+      have := hd3; have : (0 : ℝ) ≤ 2 * |q| / |p| := by positivity
+      linarith
+    rw [abs_mul, abs_of_nonneg hl] at h2; linarith
+  have h4 : |p| / 2 * Real.log d ≤ |q| := by linarith
+  have h5 : 2 * |q| / |p| + 1 < Real.log d := hd3
+  rw [div_add_one hp'.ne', div_lt_iff₀ hp'] at h5
+  nlinarith
+
 /-- Coefficient extraction: if `(p log d + q)/d^k = O(log d / d^{k+r})` with `r ≥ 1`, then
 `p = q = 0`. -/
 theorem coeff_eq_zero_of_isBigO {p q : ℝ} {k r : ℕ} (hr : 1 ≤ r)
     (h : (fun d : ℕ ↦ (p * Real.log d + q) / (d : ℝ) ^ k) =O[atTop]
       fun d : ℕ ↦ Real.log d / (d : ℝ) ^ (k + r)) : p = 0 ∧ q = 0 := by
-  obtain ⟨C, hC⟩ := h.bound
-  have hC' : ∀ᶠ d : ℕ in atTop, |p * Real.log d + q| ≤ |C| * (Real.log d / d) := by
-    filter_upwards [hC, eventually_ge_atTop 1] with d hd hd1
-    have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
-    have hd0 : (0 : ℝ) < d := by linarith
-    have hl := Real.log_nonneg hd'
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_div, abs_of_nonneg hl,
-      abs_of_pos (pow_pos hd0 k), pow_add, abs_of_pos (mul_pos (pow_pos hd0 k) (pow_pos hd0 r))]
-      at hd
-    have hk : (0 : ℝ) < (d : ℝ) ^ k := by positivity
-    have hdr : (d : ℝ) ≤ (d : ℝ) ^ r := by
-      calc (d : ℝ) = (d : ℝ) ^ 1 := (pow_one _).symm
-        _ ≤ (d : ℝ) ^ r := pow_le_pow_right₀ hd' hr
-    rw [div_le_iff₀ hk] at hd
-    calc |p * Real.log d + q| ≤ C * (Real.log d / ((d : ℝ) ^ k * (d : ℝ) ^ r)) * (d : ℝ) ^ k := hd
-      _ = C * (Real.log d / (d : ℝ) ^ r) := by field_simp
-      _ ≤ |C| * (Real.log d / (d : ℝ) ^ r) := by
-          gcongr; exact le_abs_self C
-      _ ≤ |C| * (Real.log d / d) := by
-          gcongr
-  have hlim : Tendsto (fun d : ℕ ↦ |C| * (Real.log d / d)) atTop (𝓝 0) := by
-    have := (isLittleO_log_rpow_atTop (r := 1) (by norm_num)).tendsto_div_nhds_zero
-    have h2 := (this.comp tendsto_natCast_atTop_atTop).const_mul |C|
-    simp only [mul_zero] at h2
-    refine h2.congr' ?_
-    filter_upwards with d; simp [Function.comp]
-  have hp : p = 0 := by
-    by_contra hp
-    have hp' : 0 < |p| := abs_pos.mpr hp
-    have hlog : Tendsto (fun d : ℕ ↦ Real.log d) atTop atTop :=
-      Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-    have hsmall : ∀ᶠ d : ℕ in atTop, |C| * (Real.log d / d) ≤ |p| / 2 * Real.log d := by
-      filter_upwards [eventually_ge_atTop 1, eventually_ge_atTop (⌈2 * |C| / |p|⌉₊ + 1)]
-        with d hd1 hd2
-      have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd1
-      have hl := Real.log_nonneg hd'
-      have hd2' : 2 * |C| / |p| ≤ d := by
-        have := Nat.le_ceil (2 * |C| / |p|)
-        have h3 : ((⌈2 * |C| / |p|⌉₊ + 1 : ℕ) : ℝ) ≤ d := by exact_mod_cast hd2
-        push_cast at h3; linarith
-      rw [mul_div_assoc', div_le_iff₀ (by linarith)]
-      rw [div_le_iff₀ hp'] at hd2'
-      nlinarith [abs_nonneg C]
-    obtain ⟨d, ⟨hd1, hd2⟩, hd3⟩ := ((hC'.and hsmall).and
-      (hlog.eventually_gt_atTop (2 * |q| / |p| + 1))).exists
-    have : |p| * Real.log d - |q| ≤ |p * Real.log d + q| := by
-      have h2 : |p * Real.log d + q| ≥ |p * Real.log d| - |q| := by
-        have := abs_sub_abs_le_abs_sub (p * Real.log d) (-q)
-        simp only [sub_neg_eq_add, abs_neg] at this; linarith
-      have hl : 0 ≤ Real.log d := by
-        have := hd3; have : (0 : ℝ) ≤ 2 * |q| / |p| := by positivity
-        linarith
-      rw [abs_mul, abs_of_nonneg hl] at h2; linarith
-    have h4 : |p| / 2 * Real.log d ≤ |q| := by linarith
-    have h5 : 2 * |q| / |p| + 1 < Real.log d := hd3
-    rw [div_add_one hp'.ne', div_lt_iff₀ hp'] at h5
-    nlinarith
+  obtain ⟨C, hC'⟩ := abs_lin_le_of_isBigO hr h
+  have hp : p = 0 := eq_zero_of_abs_lin_le hC'
   subst hp
   refine ⟨rfl, ?_⟩
   have hq : ∀ᶠ d : ℕ in atTop, |q| ≤ |C| * (Real.log d / d) := by
     filter_upwards [hC'] with d hd; simpa using hd
-  have := ge_of_tendsto hlim hq
+  have := ge_of_tendsto (tendsto_const_mul_log_div |C|) hq
   exact abs_nonpos_iff.mp (by linarith [abs_nonneg q])
 
 /-- **Theorem 4** (existence): there are sequences `(P_j, Q_j)_{j≥1}` and `(C_j, D_j)_{j≥0}`
@@ -141,9 +156,9 @@ theorem theorem4_unique_alpha {P Q P' Q' : ℕ → ℝ}
           obtain ⟨e1, e2⟩ := ih i hi2 hi1; exact ⟨e1.symm, e2.symm⟩)]
       ring
     rw [hsum] at hdiff
-    have := coeff_eq_zero_of_isBigO (k := 2 * j) (r := 2) (by norm_num)
-      (by simpa [show 2 * j + 2 = 2 * j + 2 by rfl] using hdiff)
-    constructor <;> linarith [this.1, this.2]
+    obtain ⟨hP, hQ⟩ := coeff_eq_zero_of_isBigO (k := 2 * j) (r := 2) (by norm_num)
+      (by simpa using hdiff)
+    constructor <;> linarith
 
 /-- **Theorem 4** (uniqueness): the coefficients in (1.16) are uniquely determined. -/
 theorem theorem4_unique_delta {C D C' D' : ℕ → ℝ}
@@ -167,9 +182,9 @@ theorem theorem4_unique_delta {C D C' D' : ℕ → ℝ}
       rw [this]
       ring
     rw [hsum] at hdiff
-    have := coeff_eq_zero_of_isBigO (k := j + 3) (r := 1) le_rfl
+    obtain ⟨hC, hD⟩ := coeff_eq_zero_of_isBigO (k := j + 3) (r := 1) le_rfl
       (by simpa [show j + 3 + 1 = j + 4 by ring] using hdiff)
-    constructor <;> linarith [this.1, this.2]
+    constructor <;> linarith
 
 /-- Equation (1.17). -/
 theorem alpha_leading :
@@ -217,7 +232,7 @@ theorem marchenkoPastur_sqrt_moment :
       (fun x ↦ 1 / (2 * π) * Real.sqrt (4 - x)) (Set.uIoc 0 4) := by
     intro x hx
     rw [Set.uIoc_of_le (by norm_num)] at hx
-    have hx0 : 0 < x := hx.1
+    obtain ⟨hx0, -⟩ := hx
     simp only
     rw [Real.sqrt_div' _ hx0.le]
     have : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx0).ne'

@@ -49,22 +49,22 @@ private lemma lue_scalar_eq_map :
     TauCeti.Probability.properComplexGaussianScalar =
       stdComplexGaussian.map (fun z : ℂ ↦ (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) * z) := by
   set c : ℝ := (Real.sqrt 2)⁻¹
-  have hpair : Measurable fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ) := by
-    have h : (fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ)) =
-        fun p ↦ (p.1 : ℂ) + (p.2 : ℂ) * Complex.I := by
+  have hpair : Measurable fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ) := by
+    have h : (fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ)) =
+        fun p ↦ (p.fst : ℂ) + (p.snd : ℂ) * Complex.I := by
       funext ⟨a, b⟩; apply Complex.ext <;> simp
     rw [h]; fun_prop
   have h1 : TauCeti.Probability.properComplexGaussianScalar =
       (TauCeti.Probability.properComplexGaussianScalar.map (fun z ↦ (z.re, z.im))).map
-        (fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ)) := by
+        (fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ)) := by
     rw [Measure.map_map hpair (by fun_prop)]
-    have : ((fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ)) ∘ fun z : ℂ ↦ (z.re, z.im)) = id := by
+    have : ((fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ)) ∘ fun z : ℂ ↦ (z.re, z.im)) = id := by
       funext z; simp
     rw [this, Measure.map_id]
   rw [h1, TauCeti.Probability.map_re_im_properComplexGaussianScalar, stdComplexGaussian_def,
     Measure.map_map (by fun_prop) hpair]
-  have hcomp : ((fun z : ℂ ↦ ((c : ℝ) : ℂ) * z) ∘ fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ)) =
-      (fun p : ℝ × ℝ ↦ (⟨p.1, p.2⟩ : ℂ)) ∘ Prod.map (c * ·) (c * ·) := by
+  have hcomp : ((fun z : ℂ ↦ ((c : ℝ) : ℂ) * z) ∘ fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ)) =
+      (fun p : ℝ × ℝ ↦ (⟨p.fst, p.snd⟩ : ℂ)) ∘ Prod.map (c * ·) (c * ·) := by
     funext p; apply Complex.ext <;> simp
   rw [hcomp, ← Measure.map_map hpair (by fun_prop),
     ← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), gaussianReal_map_const_mul]
@@ -170,42 +170,41 @@ private lemma lue_image_two_posOrthant (n : ℕ) :
   exact ⟨fun ⟨y, hy, hxy⟩ i ↦ by rw [← hxy]; linarith [hy i],
     fun hx ↦ ⟨fun i ↦ x i / 2, fun i ↦ half_pos (hx i), funext fun i ↦ by ring⟩⟩
 
-/-- Rescaled LUE weight identity for one-point statistics of `X Xᴴ` under
-`stdComplexMatrixMeasure (m + 1) (0 + (m + 1))`. -/
-private lemma lue_lintegral_eig_wishart (m : ℕ) {f : ℝ → ENNReal} (hf : Measurable f) :
-    ∀ n, n = 0 + (m + 1) →
+/-- Dumitriu–Edelman step: one-point statistics of `X Xᴴ / 2` under
+`stdComplexMatrixMeasure (m + 1) (0 + (m + 1))` as a ratio of `β = 2` Laguerre weight integrals. -/
+private lemma lue_lintegral_eig_betaWeight (m : ℕ) {f : ℝ → ENNReal} (hf : Measurable f) :
     ∫⁻ X, ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀ k / 2)
-        ∂(stdComplexMatrixMeasure (m + 1) n) =
-      (∫⁻ y in posOrthant (m + 1), (∑ i, f (y i)) * ENNReal.ofReal (laguerreLUEWeight 0 y)) /
-        ∫⁻ y in posOrthant (m + 1), ENNReal.ofReal (laguerreLUEWeight 0 y) := by
-  intro n hn
-  subst hn
-  set Ψ : (Fin (Fintype.card (Fin (m + 1))) → ℝ) → ENNReal := fun v ↦ ∑ k, f (v k / 2) with hΨ
+        ∂(stdComplexMatrixMeasure (m + 1) (0 + (m + 1))) =
+      (∫⁻ x in posOrthant (m + 1),
+          (∑ i, f (x i / 2)) * ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume) /
+        ∫⁻ x in posOrthant (m + 1), ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume := by
+  set Ψ : (Fin (Fintype.card (Fin (m + 1))) → ℝ) → ENNReal := fun v ↦ ∑ k, f (v k / 2)
   have hΨm : Measurable Ψ :=
     Finset.measurable_sum _ fun k _ ↦ hf.comp ((measurable_pi_apply k).div_const 2)
   have hmeas_p : Measurable fun p : (Fin (m + 1) → ℝ) × (Fin m → ℝ) ↦
-      (isHermitian_bidiagGram p.1 p.2).eigenvalues₀ :=
+      (isHermitian_bidiagGram p.fst p.snd).eigenvalues₀ :=
     (continuous_eigenvalues₀_of_continuous continuous_bidiagGram
-      (fun p ↦ isHermitian_bidiagGram p.1 p.2)).measurable
-  set φ : (Fin (m + 1) → ℝ) → ENNReal := fun x ↦ ∑ i, f (x i / 2) with hφdef
+      (fun p ↦ isHermitian_bidiagGram p.fst p.snd)).measurable
+  set φ : (Fin (m + 1) → ℝ) → ENNReal := fun x ↦ ∑ i, f (x i / 2)
   have hφm : Measurable φ :=
     Finset.measurable_sum _ fun k _ ↦ hf.comp ((measurable_pi_apply k).div_const 2)
   have hφs : ∀ (σ : Equiv.Perm (Fin (m + 1))) (x : Fin (m + 1) → ℝ), φ (x ∘ σ) = φ x :=
     fun σ x ↦ Equiv.sum_comp σ (fun i ↦ f (x i / 2))
   obtain ⟨-, -, hlaw⟩ := lintegral_bidiagChiMeasure_symm (β := 2) (by norm_num) m 0 hφm hφs
-  have h1 : ∫⁻ X, Ψ ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀)
-        ∂(stdComplexMatrixMeasure (m + 1) (0 + (m + 1))) =
-      ∫⁻ p, Ψ ((isHermitian_bidiagGram p.1 p.2).eigenvalues₀) ∂(bidiagChiMeasure 2 m 0) := by
-    rw [← lintegral_map hΨm (lue_measurable_eigenvalues₀ _ _),
-      map_eigenvalues₀_stdComplexMatrixMeasure m 0, lintegral_map hΨm hmeas_p]
-  have h2 : ∫⁻ p, Ψ ((isHermitian_bidiagGram p.1 p.2).eigenvalues₀) ∂(bidiagChiMeasure 2 m 0) =
-      (∫⁻ x in posOrthant (m + 1), φ x * ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume) /
-      (∫⁻ x in posOrthant (m + 1), ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume) := by
-    refine (lintegral_congr fun p ↦ ?_).trans hlaw
-    exact Fintype.sum_equiv (finCongr (Fintype.card_fin _)) _ _ fun k ↦ rfl
-  change ∫⁻ X, Ψ ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀)
-        ∂(stdComplexMatrixMeasure (m + 1) (0 + (m + 1))) = _
-  rw [h1, h2]
+  refine (lintegral_map hΨm (lue_measurable_eigenvalues₀ _ _)).symm.trans ?_
+  rw [map_eigenvalues₀_stdComplexMatrixMeasure m 0, lintegral_map hΨm hmeas_p]
+  refine (lintegral_congr fun p ↦ ?_).trans hlaw
+  exact Fintype.sum_equiv (finCongr (Fintype.card_fin _)) _ _ fun k ↦ rfl
+
+/-- The substitution `x = 2 y` turns the ratio of `β = 2` Laguerre weight integrals into the
+corresponding ratio of LUE weight integrals. -/
+private lemma lue_betaWeight_ratio_eq (m : ℕ) (f : ℝ → ENNReal) :
+    (∫⁻ x in posOrthant (m + 1),
+          (∑ i, f (x i / 2)) * ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume) /
+        ∫⁻ x in posOrthant (m + 1), ENNReal.ofReal (laguerreBetaWeight 2 0 x) ∂volume =
+      (∫⁻ y in posOrthant (m + 1), (∑ i, f (y i)) * ENNReal.ofReal (laguerreLUEWeight 0 y)) /
+        ∫⁻ y in posOrthant (m + 1), ENNReal.ofReal (laguerreLUEWeight 0 y) := by
+  set φ : (Fin (m + 1) → ℝ) → ENNReal := fun x ↦ ∑ i, f (x i / 2) with hφdef
   have hnum := lue_scaleTwo_lintegral
     (fun x : Fin (m + 1) → ℝ ↦ φ x * ENNReal.ofReal (laguerreBetaWeight 2 0 x))
     (posOrthant (m + 1)) (measurableSet_posOrthant (m + 1))
@@ -238,6 +237,18 @@ private lemma lue_lintegral_eig_wishart (m : ℕ) {f : ℝ → ENNReal} (hf : Me
   have hc_top : ENNReal.ofReal ((2 : ℝ) ^ (m + 1)) * ENNReal.ofReal ((2 : ℝ) ^ e) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   rw [ENNReal.mul_div_mul_left _ _ hc_ne0 hc_top]
+
+/-- Rescaled LUE weight identity for one-point statistics of `X Xᴴ` under
+`stdComplexMatrixMeasure (m + 1) (0 + (m + 1))`. -/
+private lemma lue_lintegral_eig_wishart (m : ℕ) {f : ℝ → ENNReal} (hf : Measurable f) :
+    ∀ n, n = 0 + (m + 1) →
+    ∫⁻ X, ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀ k / 2)
+        ∂(stdComplexMatrixMeasure (m + 1) n) =
+      (∫⁻ y in posOrthant (m + 1), (∑ i, f (y i)) * ENNReal.ofReal (laguerreLUEWeight 0 y)) /
+        ∫⁻ y in posOrthant (m + 1), ENNReal.ofReal (laguerreLUEWeight 0 y) := by
+  intro n hn
+  subst hn
+  rw [lue_lintegral_eig_betaWeight m hf, lue_betaWeight_ratio_eq]
 
 /-! ### The LUE as a projection determinantal point process -/
 
@@ -309,6 +320,45 @@ private lemma lue_measurable_laguerre (k : ℕ) : Measurable (laguerre k) := by
   rw [this]
   exact (Polynomial.continuous _).measurable
 
+/-- One-point marginal identity for a projection DPP: the sum of the coordinate marginals of
+`dppPiMeasure μ φ` is `μ` with density `t ↦ K(t, t)`, `K` the Gram kernel of `φ`. -/
+private lemma lue_sum_map_dppPiMeasure {μ : Measure ℝ} [SigmaFinite μ] {N : ℕ}
+    {φ : Fin N → ℝ → ℝ} (hφ : ∀ i j, Integrable (fun t ↦ φ i t * φ j t) μ)
+    (hortho : ∀ i j, ∫ t, φ i t * φ j t ∂μ = if i = j then 1 else 0) :
+    (∑ i : Fin N, (dppPiMeasure μ φ).map (fun x : Fin N → ℝ ↦ x i)) =
+      μ.withDensity (fun t ↦ ENNReal.ofReal (gramKernel φ t t)) := by
+  set P := dppPiMeasure μ φ
+  have : IsProbabilityMeasure P := isProbabilityMeasure_dppPiMeasure_of_integrable_mul hφ hortho
+  have hKint : Integrable (fun t ↦ gramKernel φ t t) μ := by
+    simp_rw [gramKernel_apply]
+    exact integrable_finsetSum _ fun j _ ↦ hφ j j
+  ext A hA
+  rw [FunLike.coe_sum, Finset.sum_apply, withDensity_apply _ hA]
+  rw [Finset.sum_congr rfl fun i _ ↦ Measure.map_apply (measurable_pi_apply i) hA]
+  have hfA : ∀ i j, Integrable (fun t ↦ A.indicator 1 t * φ i t * φ j t) μ := by
+    intro i j
+    refine ((hφ i j).indicator hA).congr (ae_of_all _ fun t ↦ ?_)
+    by_cases ht : t ∈ A <;> simp [ht]
+  have hreal := integral_sum_dppPiMeasure hφ hortho hfA
+  have hind : ∀ (i : Fin N) (x : Fin N → ℝ),
+      A.indicator (1 : ℝ → ℝ) (x i) = ((fun x : Fin N → ℝ ↦ x i) ⁻¹' A).indicator 1 x := by
+    intro i x; by_cases hx : x i ∈ A <;> simp [hx]
+  simp_rw [hind] at hreal
+  rw [integral_finsetSum _ fun i _ ↦ by
+    exact (integrable_const (1 : ℝ)).indicator (measurable_pi_apply i hA)] at hreal
+  rw [Finset.sum_congr rfl fun i _ ↦ integral_indicator_one (measurable_pi_apply i hA)]
+    at hreal
+  have hrhs : (fun t ↦ A.indicator (1 : ℝ → ℝ) t * gramKernel φ t t) =
+      A.indicator (fun t ↦ gramKernel φ t t) := by
+    funext t; by_cases ht : t ∈ A <;> simp [ht]
+  rw [hrhs, integral_indicator hA, integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ fun t ↦ gramKernel_diag_nonneg φ t) hKint.restrict.aestronglyMeasurable]
+    at hreal
+  simp_rw [Measure.real_def] at hreal
+  rw [← ENNReal.toReal_sum (fun i _ ↦ measure_ne_top P _)] at hreal
+  exact (ENNReal.toReal_eq_toReal_iff' (ENNReal.sum_ne_top.mpr fun i _ ↦ measure_ne_top P _)
+    (hKint.restrict (s := A)).lintegral_lt_top.ne).mp hreal
+
 private lemma lue_dpp_one_point (N : ℕ) {f : ℝ → ENNReal} (hf : Measurable f) :
     ∫⁻ x, ∑ i, f (x i) ∂(dppPiMeasure ((volume : Measure ℝ).restrict (Set.Ioi 0))
         (fun i : Fin N ↦ laguerrePhi 0 i.val)) =
@@ -317,54 +367,15 @@ private lemma lue_dpp_one_point (N : ℕ) {f : ℝ → ENNReal} (hf : Measurable
   set μ : Measure ℝ := (volume : Measure ℝ).restrict (Set.Ioi 0) with hμ
   set φ : Fin N → ℝ → ℝ := fun i ↦ laguerrePhi 0 i.val with hφdef
   set P := dppPiMeasure μ φ with hP
-  have hφ : ∀ i j, Integrable (fun t ↦ φ i t * φ j t) μ := lue_integrable_phi N
-  have hortho : ∀ i j, ∫ t, φ i t * φ j t ∂μ = if i = j then 1 else 0 := lue_ortho_phi N
-  have : IsProbabilityMeasure P := isProbabilityMeasure_dppPiMeasure_of_integrable_mul hφ hortho
   have hK : ∀ t, gramKernel φ t t = Real.exp (-t) * ∑ k ∈ range N, laguerre k t ^ 2 := by
     intro t
     rw [gramKernel_apply, Finset.mul_sum,
       ← Fin.sum_univ_eq_sum_range (fun k ↦ Real.exp (-t) * laguerre k t ^ 2) N]
     exact Finset.sum_congr rfl fun i _ ↦ lue_laguerrePhi_sq i.val t
-  have hKint : Integrable (fun t ↦ gramKernel φ t t) μ := by
-    simp_rw [gramKernel_apply]
-    exact integrable_finsetSum _ fun j _ ↦ hφ j j
   have hKmeas : Measurable (fun t ↦ ENNReal.ofReal (gramKernel φ t t)) := by
     simp_rw [hK]
     exact ((Real.measurable_exp.comp measurable_neg).mul
       (Finset.measurable_sum _ fun k _ ↦ (lue_measurable_laguerre k).pow_const 2)).ennreal_ofReal
-  have key : ∀ A, MeasurableSet A →
-      ∑ i : Fin N, P ((fun x : Fin N → ℝ ↦ x i) ⁻¹' A) =
-        ∫⁻ t in A, ENNReal.ofReal (gramKernel φ t t) ∂μ := by
-    intro A hA
-    have hfA : ∀ i j, Integrable (fun t ↦ A.indicator 1 t * φ i t * φ j t) μ := by
-      intro i j
-      refine ((hφ i j).indicator hA).congr (ae_of_all _ fun t ↦ ?_)
-      by_cases ht : t ∈ A <;> simp [ht]
-    have hreal := integral_sum_dppPiMeasure hφ hortho hfA
-    have hind : ∀ (i : Fin N) (x : Fin N → ℝ),
-        A.indicator (1 : ℝ → ℝ) (x i) = ((fun x : Fin N → ℝ ↦ x i) ⁻¹' A).indicator 1 x := by
-      intro i x; by_cases hx : x i ∈ A <;> simp [hx]
-    simp_rw [hind] at hreal
-    rw [integral_finsetSum _ fun i _ ↦ by
-      exact (integrable_const (1 : ℝ)).indicator (measurable_pi_apply i hA)] at hreal
-    rw [Finset.sum_congr rfl fun i _ ↦ integral_indicator_one (measurable_pi_apply i hA)]
-      at hreal
-    have hrhs : (fun t ↦ A.indicator (1 : ℝ → ℝ) t * gramKernel φ t t) =
-        A.indicator (fun t ↦ gramKernel φ t t) := by
-      funext t; by_cases ht : t ∈ A <;> simp [ht]
-    rw [hrhs, integral_indicator hA, integral_eq_lintegral_of_nonneg_ae
-      (ae_of_all _ fun t ↦ gramKernel_diag_nonneg φ t) hKint.restrict.aestronglyMeasurable]
-      at hreal
-    simp_rw [Measure.real_def] at hreal
-    rw [← ENNReal.toReal_sum (fun i _ ↦ measure_ne_top P _)] at hreal
-    exact (ENNReal.toReal_eq_toReal_iff' (ENNReal.sum_ne_top.2 fun i _ ↦ measure_ne_top P _)
-      (hKint.restrict (s := A)).lintegral_lt_top.ne).1 hreal
-  have hmeas_eq : (∑ i : Fin N, P.map (fun x : Fin N → ℝ ↦ x i)) =
-      μ.withDensity (fun t ↦ ENNReal.ofReal (gramKernel φ t t)) := by
-    ext A hA
-    rw [FunLike.coe_sum, Finset.sum_apply, withDensity_apply _ hA]
-    rw [Finset.sum_congr rfl fun i _ ↦ Measure.map_apply (measurable_pi_apply i) hA]
-    exact key A hA
   calc ∫⁻ x, ∑ i, f (x i) ∂P = ∑ i, ∫⁻ x, f (x i) ∂P :=
         lintegral_finsetSum _ fun i _ ↦ hf.comp (measurable_pi_apply i)
     _ = ∑ i : Fin N, ∫⁻ t, f t ∂(P.map (fun x : Fin N → ℝ ↦ x i)) :=
@@ -372,12 +383,37 @@ private lemma lue_dpp_one_point (N : ℕ) {f : ℝ → ENNReal} (hf : Measurable
     _ = ∫⁻ t, f t ∂(∑ i : Fin N, P.map (fun x : Fin N → ℝ ↦ x i)) :=
         (lintegral_finsetSum_measure _ _ _).symm
     _ = ∫⁻ t, ENNReal.ofReal (gramKernel φ t t) * f t ∂μ := by
-        rw [hmeas_eq, lintegral_withDensity_eq_lintegral_mul _ hKmeas hf]; rfl
+        rw [lue_sum_map_dppPiMeasure (lue_integrable_phi N) (lue_ortho_phi N),
+          lintegral_withDensity_eq_lintegral_mul _ hKmeas hf]
+        rfl
     _ = _ := by
         refine lintegral_congr fun t ↦ ?_
         rw [hK, mul_comm]
 
 /-! ### Equation (2.2) -/
+
+/-- Scaling `X ↦ X/√2` halves the eigenvalues of `X Xᴴ`, so it turns the one-point statistic
+`Σ_k f(λ_k)` into `Σ_k f(λ_k / 2)`. -/
+private lemma lue_sum_eigenvalues₀_smul_inv_sqrt_two {n : ℕ} (f : ℝ → ENNReal)
+    (X : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self
+        ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ) • X)).eigenvalues₀ k) =
+      ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀ k / 2) := by
+  set c : ℝ := (Real.sqrt 2)⁻¹ with hc
+  have hmat : ((c : ℂ) • X) * ((c : ℂ) • X)ᴴ = ((1 / 2 : ℝ)) • (X * Xᴴ) := by
+    rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      ← Complex.coe_smul]
+    congr 1
+    rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul]
+    congr 1
+    rw [hc, ← mul_inv, Real.mul_self_sqrt (by norm_num)]
+    norm_num
+  rw [lue_eigenvalues₀_congr _ ((Matrix.isHermitian_mul_conjTranspose_self X).smul
+    (IsSelfAdjoint.all (1 / 2 : ℝ))) hmat]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Matrix.IsHermitian.eigenvalues₀_smul_of_nonneg
+    (Matrix.isHermitian_mul_conjTranspose_self X) (by norm_num)]
+  ring_nf
 
 /-- Equation (2.2): the eigenvalues `λ_j` of `G_d G_dᴴ` satisfy
 `𝔼 Σ_j f(λ_j) = ∫_0^∞ f(x) ρ_d(x) dx` with `ρ_d(x) = e^{-x} Σ_{k<d} L_k(x)²`, for every
@@ -389,7 +425,6 @@ theorem lintegral_sum_eigenvalues_eq (d : ℕ) {f : ℝ → ENNReal} (hf : Measu
         f x * ENNReal.ofReal (Real.exp (-x) * ∑ k ∈ range d, laguerre k x ^ 2) := by
   rcases d with _ | m
   · simp
-  set c : ℝ := (Real.sqrt 2)⁻¹ with hc
   have hsum : ∀ G : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ,
       ∑ j, f ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues j) =
         ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k) :=
@@ -398,27 +433,9 @@ theorem lintegral_sum_eigenvalues_eq (d : ℕ) {f : ℝ → ENNReal} (hf : Measu
       ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k) :=
     Finset.measurable_sum _ fun k _ ↦
       hf.comp ((measurable_pi_apply k).comp (lue_measurable_eigenvalues₀ _ _))
-  have hpt : ∀ X : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ,
-      ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self ((c : ℂ) • X)).eigenvalues₀ k) =
-        ∑ k, f ((Matrix.isHermitian_mul_conjTranspose_self X).eigenvalues₀ k / 2) := by
-    intro X
-    have hmat : ((c : ℂ) • X) * ((c : ℂ) • X)ᴴ = ((1 / 2 : ℝ)) • (X * Xᴴ) := by
-      rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-        ← Complex.coe_smul]
-      congr 1
-      rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul]
-      congr 1
-      rw [hc, ← mul_inv, Real.mul_self_sqrt (by norm_num)]
-      norm_num
-    rw [lue_eigenvalues₀_congr _ ((Matrix.isHermitian_mul_conjTranspose_self X).smul
-      (IsSelfAdjoint.all (1 / 2 : ℝ))) hmat]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Matrix.IsHermitian.eigenvalues₀_smul_of_nonneg
-      (Matrix.isHermitian_mul_conjTranspose_self X) (by norm_num)]
-    ring_nf
   simp_rw [hsum]
   rw [lue_stdComplexGaussianMatrix_eq_map, lintegral_map hFm (by fun_prop)]
-  simp_rw [hpt]
+  simp_rw [lue_sum_eigenvalues₀_smul_inv_sqrt_two f]
   rw [lue_lintegral_eig_wishart m hf (m + 1) (by omega),
     lue_lintegral_posOrthant_eq_dpp (m + 1) (g := fun y ↦ ∑ i, f (y i))
       (Finset.measurable_sum _ fun i _ ↦ hf.comp (measurable_pi_apply i))]
@@ -453,13 +470,13 @@ private lemma lue_sum_singularValues_smul {d : ℕ} (hd : 0 < d) (G : Matrix (Fi
     rw [← mul_inv, Real.mul_self_sqrt hd'.le]
   have heig : (Matrix.isHermitian_conjTranspose_mul_self G).eigenvalues =
       (Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues :=
-    (Matrix.IsHermitian.eigenvalues_eq_eigenvalues_iff _ _).2 (Matrix.charpoly_mul_comm _ _)
+    (Matrix.IsHermitian.eigenvalues_eq_eigenvalues_iff _ _).mpr (Matrix.charpoly_mul_comm _ _)
   rw [Finset.sum_congr rfl fun j _ ↦ singularValues_def _ j, lue_eigenvalues_congr _
     ((Matrix.isHermitian_conjTranspose_mul_self G).smul (IsSelfAdjoint.all (d : ℝ)⁻¹)) hmat,
     ← lue_sum_eigenvalues _ Real.sqrt, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [lue_eigenvalues_smul (Matrix.isHermitian_conjTranspose_mul_self G) (inv_nonneg.2 hd'.le),
-    heig, Real.sqrt_mul (inv_nonneg.2 hd'.le), Real.sqrt_inv]
+  rw [lue_eigenvalues_smul (Matrix.isHermitian_conjTranspose_mul_self G) (inv_nonneg.mpr hd'.le),
+    heig, Real.sqrt_mul (inv_nonneg.mpr hd'.le), Real.sqrt_inv]
 
 private lemma lue_integrableOn_sqrt_mul (k : ℕ) :
     IntegrableOn (fun x : ℝ ↦ x ^ ((1 : ℝ) / 2) * Real.exp (-x) * laguerre k x ^ 2)
@@ -470,11 +487,42 @@ private lemma lue_integrableOn_sqrt_mul (k : ℕ) :
   rw [Polynomial.eval_pow, ← laguerre_def]
   ring
 
+/-- Step 1 of (2.3): `Y_d = 𝔼 Σ_k √λ_k`, `λ` the eigenvalues of `G_d G_dᴴ`. -/
+private lemma lue_Y_eq_integral {d : ℕ} (hd : 0 < d) :
+    Y d = ∫ G, ∑ k, Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k)
+      ∂(stdComplexGaussianMatrix d d) := by
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  rw [Y_def, alphaC_def]
+  simp_rw [lue_sum_singularValues_smul hd]
+  rw [integral_const_mul, integral_const_mul, ← mul_assoc, ← mul_assoc]
+  rw [rpow_three_halves hd'.le]
+  have hs : Real.sqrt d ≠ 0 := (Real.sqrt_pos.mpr hd').ne'
+  field_simp
+
+/-- Step 2 of (2.3): `𝔼 Σ_k √λ_k = ∫_0^∞ √x ρ_d(x) dx` (as lower integrals), from (2.2). -/
+private lemma lue_lintegral_sum_sqrt_eq (d : ℕ) :
+    ∫⁻ G, ENNReal.ofReal
+        (∑ k, Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k))
+        ∂(stdComplexGaussianMatrix d d) =
+      ∫⁻ x in Set.Ioi (0 : ℝ),
+        ENNReal.ofReal (Real.sqrt x * (Real.exp (-x) * ∑ k ∈ range d, laguerre k x ^ 2)) := by
+  have h22 := lintegral_sum_eigenvalues_eq d
+    (f := fun x ↦ ENNReal.ofReal (Real.sqrt x)) Real.continuous_sqrt.measurable.ennreal_ofReal
+  calc _ = ∫⁻ G, ∑ j, ENNReal.ofReal
+          (Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues j))
+          ∂(stdComplexGaussianMatrix d d) := by
+        refine lintegral_congr fun G ↦ ?_
+        rw [ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ Real.sqrt_nonneg _),
+          lue_sum_eigenvalues _ (fun x ↦ ENNReal.ofReal (Real.sqrt x))]
+    _ = _ := h22
+    _ = _ := lintegral_congr fun x ↦ (ENNReal.ofReal_mul (Real.sqrt_nonneg _)).symm
+
 /-- Equation (2.3): `Y_d / √π = Σ_{k<d} u_k`. -/
 theorem Y_eq_sqrt_pi_mul_sum_u (d : ℕ) : Y d = Real.sqrt π * ∑ k ∈ range d, u k := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · simp [Y_def, Real.zero_rpow (by norm_num : ((3 : ℝ) / 2) ≠ 0)]
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  have hY := lue_Y_eq_integral hd
+  have hL := lue_lintegral_sum_sqrt_eq d
   set S : Matrix (Fin d) (Fin d) ℂ → ℝ := fun G ↦
     ∑ k, Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k) with hS
   have hSm : Measurable S :=
@@ -482,30 +530,7 @@ theorem Y_eq_sqrt_pi_mul_sum_u (d : ℕ) : Y d = Real.sqrt π * ∑ k ∈ range 
       Real.continuous_sqrt.measurable.comp
         ((measurable_pi_apply k).comp (lue_measurable_eigenvalues₀ _ _))
   have hS0 : ∀ G, 0 ≤ S G := fun G ↦ Finset.sum_nonneg fun k _ ↦ Real.sqrt_nonneg _
-  -- Step 1: `Y d = 𝔼 S`.
-  have hY : Y d = ∫ G, S G ∂(stdComplexGaussianMatrix d d) := by
-    rw [Y_def, alphaC_def]
-    simp_rw [lue_sum_singularValues_smul hd]
-    rw [integral_const_mul, integral_const_mul, ← mul_assoc, ← mul_assoc]
-    rw [rpow_three_halves hd'.le]
-    have hs : Real.sqrt d ≠ 0 := (Real.sqrt_pos.2 hd').ne'
-    field_simp
-    rfl
-  -- Step 2: `𝔼 S = ∫ √x ρ_d(x) dx` from (2.2).
   set ρ : ℝ → ℝ := fun x ↦ Real.exp (-x) * ∑ k ∈ range d, laguerre k x ^ 2 with hρ
-  have h22 := lintegral_sum_eigenvalues_eq d
-    (f := fun x ↦ ENNReal.ofReal (Real.sqrt x)) Real.continuous_sqrt.measurable.ennreal_ofReal
-  have hL : ∫⁻ G, ENNReal.ofReal (S G) ∂(stdComplexGaussianMatrix d d) =
-      ∫⁻ x in Set.Ioi (0 : ℝ), ENNReal.ofReal (Real.sqrt x * ρ x) := by
-    calc ∫⁻ G, ENNReal.ofReal (S G) ∂(stdComplexGaussianMatrix d d)
-        = ∫⁻ G, ∑ j, ENNReal.ofReal
-            (Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues j))
-            ∂(stdComplexGaussianMatrix d d) := by
-          refine lintegral_congr fun G ↦ ?_
-          rw [hS, ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ Real.sqrt_nonneg _),
-            lue_sum_eigenvalues _ (fun x ↦ ENNReal.ofReal (Real.sqrt x))]
-      _ = _ := h22
-      _ = _ := lintegral_congr fun x ↦ (ENNReal.ofReal_mul (Real.sqrt_nonneg _)).symm
   have hρ0 : ∀ x, 0 ≤ Real.sqrt x * ρ x := fun x ↦ mul_nonneg (Real.sqrt_nonneg _)
     (mul_nonneg (Real.exp_pos _).le (Finset.sum_nonneg fun k _ ↦ sq_nonneg _))
   have hsplit : (fun x ↦ Real.sqrt x * ρ x) =
@@ -520,6 +545,6 @@ theorem Y_eq_sqrt_pi_mul_sum_u (d : ℕ) : Y d = Real.sqrt π * ∑ k ∈ range 
     ← integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hρ0) hint.aestronglyMeasurable, hsplit,
     integral_finsetSum _ fun k _ ↦ lue_integrableOn_sqrt_mul k, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [u_def, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.2 Real.pi_pos).ne', one_mul]
+  rw [u_def, ← mul_assoc, mul_inv_cancel₀ (Real.sqrt_pos.mpr Real.pi_pos).ne', one_mul]
 
 end Papers.arxiv_2609_07802

@@ -73,14 +73,15 @@ theorem fallD_two (p : ℝ) : fallD p 2 = 2 * p - 1 := by
   ring
 
 theorem cL_zero (P : ℕ → ℝ) (m : ℕ) : cL P m 0 = 4 * m * (m - 1) * P m := by
-  rw [cL, aL, fallF_two, pE_def]
-  norm_num
+  rw [cL, aL, fallF_two, pE_def, ite_eq_left rfl, mul_zero, zero_add, Nat.factorial_two]
+  push_cast
   ring
 
 theorem cC_zero (P Q : ℕ → ℝ) (m : ℕ) :
     cC P Q m 0 = 4 * m * (m - 1) * Q m + (2 * pE m - 1) * P m := by
-  rw [cC, aC, fallF_two, fallD_two, pE_def]
-  norm_num
+  rw [cC, aC, fallF_two, fallD_two, pE_def, ite_eq_left rfl, mul_zero, zero_add,
+    Nat.factorial_two]
+  push_cast
   ring
 
 theorem cL_congr {P P' : ℕ → ℝ} {j : ℕ} (h : P j = P' j) (i : ℕ) : cL P j i = cL P' j i := by
@@ -97,7 +98,11 @@ theorem sum_even_taylor (M : ℕ) (G : ℕ → ℝ) :
       2 * G 0 + ∑ i ∈ range (M + 1), 2 / ((2 * i + 2).factorial : ℝ) * G (2 * i + 2) := by
   induction M with
   | zero =>
-    simp [sum_range_succ, Nat.factorial]
+    simp only [mul_zero, zero_add, one_pow, one_div, sum_range_succ, range_one, sum_singleton,
+      Nat.factorial, Nat.cast_one, inv_one, one_mul, pow_zero, ne_eq, one_ne_zero,
+      not_false_eq_true, div_self, Nat.succ_eq_add_one, mul_one, pow_one, div_one, neg_mul,
+      add_neg_cancel, add_zero, Nat.reduceAdd, Nat.cast_ofNat, even_two, Even.neg_pow,
+      Nat.cast_mul, Nat.cast_add, CharP.cast_eq_zero]
     ring
   | succ M ih =>
     rw [show 2 * (M + 1) + 3 = 2 * M + 3 + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih,
@@ -181,10 +186,118 @@ theorem boxFib_triangle {c : ℕ → ℕ → ℝ} {K m : ℕ} (hm : m ≤ K) :
   omega
 
 theorem one_add_log_le_two_sqrt {d : ℝ} (hd : 1 ≤ d) : 1 + Real.log d ≤ 2 * Real.sqrt d := by
-  have hs : 0 < Real.sqrt d := Real.sqrt_pos.2 (by linarith)
+  have hs : 0 < Real.sqrt d := Real.sqrt_pos.mpr (by linarith)
   have h := Real.log_le_sub_one_of_pos hs
   rw [Real.log_sqrt (by linarith)] at h
   linarith
+
+/-- The Taylor remainder of the term `j` at `d + h`, to order `2K + 2`. -/
+private def tayRem (P Q : ℕ → ℝ) (K j : ℕ) (d h : ℝ) : ℝ :=
+  logPowF (pE j) (P j) (Q j) (d + h) -
+    ∑ k ∈ range (2 * K + 2 + 1), h ^ k / (k.factorial : ℝ) * derivTerm P Q j k d
+
+/-- Per-term decomposition: the residual of `x^{p_j}(P_j log x + Q_j)` is its main part plus the
+two Taylor remainders. -/
+private theorem residual_term (P Q : ℕ → ℝ) (K j : ℕ) {d : ℝ} (hd : 0 < d) :
+    logPowF (pE j) (P j) (Q j) (d + 1) - (2 + 3 / (4 * d ^ 2)) * logPowF (pE j) (P j) (Q j) d +
+        logPowF (pE j) (P j) (Q j) (d - 1) =
+      d ^ ((3 : ℝ) / 2) * (d ^ 2)⁻¹ * ∑ i ∈ range (K + 1),
+        (cL P j i * Real.log d + cC P Q j i) * ((d ^ 2)⁻¹) ^ (1 * j + i) +
+      (tayRem P Q K j d 1 + tayRem P Q K j d (-1)) := by
+  rw [← residual_main_j P Q K j hd, sub_eq_add_neg d 1, tayRem, tayRem, sum_add_distrib]
+  ring
+
+/-- The residual of `Φ_K` as a double sum of the coefficients `cL`, `cC` plus remainders. -/
+private theorem residual_decomp (P Q : ℕ → ℝ) (K : ℕ) {d : ℝ} (hd : 0 < d) :
+    PhiK P Q K (d + 1) - (2 + 3 / (4 * d ^ 2)) * PhiK P Q K d + PhiK P Q K (d - 1) =
+      d ^ ((3 : ℝ) / 2) * (d ^ 2)⁻¹ *
+        (Real.log d * ∑ j ∈ range (K + 1), ∑ i ∈ range (K + 1),
+            cL P j i * ((d ^ 2)⁻¹) ^ (1 * j + i) +
+          ∑ j ∈ range (K + 1), ∑ i ∈ range (K + 1), cC P Q j i * ((d ^ 2)⁻¹) ^ (1 * j + i)) +
+      ∑ j ∈ range (K + 1), (tayRem P Q K j d 1 + tayRem P Q K j d (-1)) := by
+  rw [PhiK_def, PhiK_def, PhiK_def, mul_sum, ← sum_sub_distrib, ← sum_add_distrib,
+    sum_congr rfl fun j _ ↦ residual_term P Q K j hd, sum_add_distrib]
+  congr 1
+  rw [← mul_sum]
+  congr 1
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  ring
+
+/-- If the triangular sums vanish up to order `K`, so does the low-order part of the box. -/
+private theorem box_low_eq_zero {c : ℕ → ℕ → ℝ} {K : ℕ}
+    (hz : ∀ m ≤ K, ∑ j ∈ range (m + 1), c j (m - j) = 0) (s : ℝ) :
+    ∑ m ∈ range (K + 1), boxFib 1 (K + 1) (K + 1) c m * s ^ m = 0 :=
+  sum_eq_zero fun m hm ↦ by
+    have hmK : m ≤ K := Nat.lt_succ_iff.mp (mem_range.mp hm)
+    rw [boxFib_triangle hmK, hz m hmK, zero_mul]
+
+/-- `d^{3/2} s^{K+2} ≤ d^{3/2} / d^{2K+3}` for `s = d^{−2}`. -/
+private theorem scale_le {d : ℝ} (hd : 1 ≤ d) (K : ℕ) :
+    d ^ ((3 : ℝ) / 2) * (d ^ 2)⁻¹ * ((d ^ 2)⁻¹) ^ (K + 1) ≤
+      d ^ ((3 : ℝ) / 2) / d ^ (2 * K + 3) := by
+  rw [mul_assoc, ← pow_succ', inv_pow, ← pow_mul, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  exact inv_anti₀ (by positivity) (pow_le_pow_right₀ hd (by omega))
+
+/-- `d^{p_j − (2K+3)} ≤ d^{3/2} / d^{2K+3}` for `d ≥ 1`. -/
+private theorem rpow_pE_sub_le {d : ℝ} (hd : 1 ≤ d) (K j : ℕ) :
+    d ^ (pE j - ((2 * K + 2 + 1 : ℕ) : ℝ)) ≤ d ^ ((3 : ℝ) / 2) / d ^ (2 * K + 3) := by
+  rw [← Real.rpow_natCast d (2 * K + 3), ← Real.rpow_sub (by linarith)]
+  refine Real.rpow_le_rpow_of_exponent_le hd ?_
+  rw [pE_def]
+  push_cast
+  nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+
+/-- `d^{3/2} / d^{2K+3} · (1 + log d) ≤ 2 / d^{2K+1}` for `d ≥ 1`. -/
+private theorem scale_log_le {d : ℝ} (hd : 1 ≤ d) (K : ℕ) :
+    d ^ ((3 : ℝ) / 2) / d ^ (2 * K + 3) * (1 + Real.log d) ≤ 2 / d ^ (2 * K + 1) := by
+  have hd0 : 0 < d := by linarith
+  have hl := one_add_log_le_two_sqrt hd
+  have hsq := Real.sq_sqrt hd0.le
+  rw [rpow_three_halves hd0.le, div_mul_eq_mul_div,
+    div_le_div_iff₀ (by positivity) (by positivity)]
+  have hp : 0 < d ^ (2 * K + 1) := by positivity
+  have hsq0 := Real.sqrt_nonneg d
+  calc d * Real.sqrt d * (1 + Real.log d) * d ^ (2 * K + 1) ≤
+        d * Real.sqrt d * (2 * Real.sqrt d) * d ^ (2 * K + 1) := by gcongr
+    _ = 2 * Real.sqrt d ^ 2 * d * d ^ (2 * K + 1) := by ring
+    _ = 2 * d ^ (2 * K + 3) := by rw [hsq]; ring
+
+/-- Bound on the main part `d^{3/2} s (ℓ t_L + t_C)` from the box-tail bounds on `t_L`, `t_C`. -/
+private theorem main_part_le {d s ℓ tL tC BL BC E : ℝ} {K : ℕ} (hd : 0 < d) (hs0 : 0 ≤ s)
+    (hℓ0 : 0 ≤ ℓ) (hBL0 : 0 ≤ BL) (hBC0 : 0 ≤ BC) (htL : |tL| ≤ BL * s ^ (K + 1))
+    (htC : |tC| ≤ BC * s ^ (K + 1)) (hE1 : d ^ ((3 : ℝ) / 2) * s * s ^ (K + 1) ≤ E) :
+    |d ^ ((3 : ℝ) / 2) * s * (ℓ * tL + tC)| ≤ E * (1 + ℓ) * (BL + BC) := by
+  have hE0 : 0 ≤ E := le_trans (by positivity) hE1
+  rw [abs_mul, abs_of_nonneg (by positivity)]
+  have h1 : |ℓ * tL + tC| ≤ (ℓ * BL + BC) * s ^ (K + 1) := by
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_of_nonneg hℓ0, add_mul, mul_assoc]
+    exact add_le_add (mul_le_mul_of_nonneg_left htL hℓ0) htC
+  calc d ^ ((3 : ℝ) / 2) * s * |ℓ * tL + tC| ≤
+        d ^ ((3 : ℝ) / 2) * s * ((ℓ * BL + BC) * s ^ (K + 1)) :=
+        mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = d ^ ((3 : ℝ) / 2) * s * s ^ (K + 1) * (ℓ * BL + BC) := by ring
+    _ ≤ E * (ℓ * BL + BC) := mul_le_mul_of_nonneg_right hE1 (by positivity)
+    _ ≤ E * (1 + ℓ) * (BL + BC) := by
+        rw [mul_assoc]
+        refine mul_le_mul_of_nonneg_left ?_ hE0
+        nlinarith
+
+/-- Bound on the sum of the Taylor remainders from the per-term bounds. -/
+private theorem rem_part_le {K : ℕ} {rp rm C e : ℕ → ℝ} {ℓ E : ℝ} (hℓ0 : 0 ≤ ℓ)
+    (hC0 : ∀ j, 0 ≤ C j) (he : ∀ j, e j ≤ E) (hrp : ∀ j, |rp j| ≤ C j * e j * (1 + ℓ))
+    (hrm : ∀ j, |rm j| ≤ C j * e j * (1 + ℓ)) :
+    |∑ j ∈ range (K + 1), (rp j + rm j)| ≤ E * (1 + ℓ) * (2 * ∑ j ∈ range (K + 1), C j) := by
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  rw [mul_sum, mul_sum]
+  refine sum_le_sum fun j _ ↦ (abs_add_le _ _).trans ?_
+  have h1 : C j * e j * (1 + ℓ) ≤ C j * E * (1 + ℓ) :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (he j) (hC0 j)) (by linarith)
+  linarith [hrp j, hrm j]
 
 /-- **The residual bound.** If the system holds up to order `K`, then
 `Φ_K(d+1) − (2 + 3/(4d²)) Φ_K(d) + Φ_K(d−1) = O(d^{−2K−1})`. -/
@@ -202,116 +315,29 @@ theorem residual_bound (P Q : ℕ → ℝ) (K : ℕ) (hE : ∀ m ≤ K, FormalEq
   have hBR0 : 0 ≤ BR := sum_nonneg fun j _ ↦ hC0 j
   refine ⟨2 * (BL + BC + 2 * BR), fun d hd ↦ ?_⟩
   have hd0 : 0 < d := by linarith
-  set s := (d ^ 2)⁻¹ with hs
-  have hs0 : 0 ≤ s := by positivity
-  have hs1 : s ≤ 1 := by rw [hs]; exact inv_le_one_of_one_le₀ (by nlinarith)
-  set ℓ := Real.log d with hℓ
-  have hℓ0 : 0 ≤ ℓ := Real.log_nonneg (by linarith)
-  set rp : ℕ → ℝ := fun j ↦ logPowF (pE j) (P j) (Q j) (d + 1) -
-    ∑ k ∈ range (2 * K + 2 + 1), (1 : ℝ) ^ k / (k.factorial : ℝ) * derivTerm P Q j k d with hrp
-  set rm : ℕ → ℝ := fun j ↦ logPowF (pE j) (P j) (Q j) (d + -1) -
-    ∑ k ∈ range (2 * K + 2 + 1), (-1 : ℝ) ^ k / (k.factorial : ℝ) * derivTerm P Q j k d with hrm
-  have hrpb : ∀ j, |rp j| ≤ C j * d ^ (pE j - ((2 * K + 2 + 1 : ℕ) : ℝ)) * (1 + ℓ) :=
-    fun j ↦ hC j d 1 hd (by norm_num)
-  have hrmb : ∀ j, |rm j| ≤ C j * d ^ (pE j - ((2 * K + 2 + 1 : ℕ) : ℝ)) * (1 + ℓ) :=
-    fun j ↦ hC j d (-1) hd (by norm_num)
-  have key : PhiK P Q K (d + 1) - (2 + 3 / (4 * d ^ 2)) * PhiK P Q K d + PhiK P Q K (d - 1) =
-      d ^ ((3 : ℝ) / 2) * s *
-        (ℓ * ∑ j ∈ range (K + 1), ∑ i ∈ range (K + 1), cL P j i * s ^ (1 * j + i) +
-          ∑ j ∈ range (K + 1), ∑ i ∈ range (K + 1), cC P Q j i * s ^ (1 * j + i)) +
-      ∑ j ∈ range (K + 1), (rp j + rm j) := by
-    have e : ∀ j ∈ range (K + 1), logPowF (pE j) (P j) (Q j) (d + 1) -
-        (2 + 3 / (4 * d ^ 2)) * logPowF (pE j) (P j) (Q j) d +
-          logPowF (pE j) (P j) (Q j) (d - 1) =
-        d ^ ((3 : ℝ) / 2) * s * ∑ i ∈ range (K + 1),
-          (cL P j i * ℓ + cC P Q j i) * s ^ (1 * j + i) + (rp j + rm j) := by
-      intro j _
-      rw [← residual_main_j P Q K j hd0, sub_eq_add_neg d 1]
-      simp only [hrp, hrm, sum_add_distrib]
-      ring
-    rw [PhiK_def, PhiK_def, PhiK_def, mul_sum, ← sum_sub_distrib, ← sum_add_distrib,
-      sum_congr rfl e, sum_add_distrib]
-    congr 1
-    rw [← mul_sum]
-    congr 1
-    rw [mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    ring
-  have hzL : ∑ m ∈ range (K + 1), boxFib 1 (K + 1) (K + 1) (cL P) m * s ^ m = 0 :=
-    sum_eq_zero fun m hm ↦ by
-      rw [boxFib_triangle (Nat.lt_succ_iff.mp (mem_range.mp hm)), (hE m _).1, zero_mul]
-      exact Nat.lt_succ_iff.mp (mem_range.mp hm)
-  have hzC : ∑ m ∈ range (K + 1), boxFib 1 (K + 1) (K + 1) (cC P Q) m * s ^ m = 0 :=
-    sum_eq_zero fun m hm ↦ by
-      rw [boxFib_triangle (Nat.lt_succ_iff.mp (mem_range.mp hm)), (hE m _).2, zero_mul]
-      exact Nat.lt_succ_iff.mp (mem_range.mp hm)
-  rw [key, box_regroup 1 (K + 1) (K + 1) K (cL P) s, box_regroup 1 (K + 1) (K + 1) K (cC P Q) s,
-    hzL, hzC, zero_add, zero_add]
+  have hd1 : 1 ≤ d := by linarith
+  have hs0 : 0 ≤ (d ^ 2)⁻¹ := by positivity
+  have hs1 : (d ^ 2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by nlinarith)
+  have hℓ0 : 0 ≤ Real.log d := Real.log_nonneg hd1
+  rw [residual_decomp P Q K hd0, box_regroup 1 (K + 1) (K + 1) K (cL P),
+    box_regroup 1 (K + 1) (K + 1) K (cC P Q),
+    box_low_eq_zero (fun m hm ↦ (hE m hm).left), box_low_eq_zero (fun m hm ↦ (hE m hm).right),
+    zero_add, zero_add]
   have htL := abs_box_tail_le 1 (K + 1) (K + 1) K (cL P) hs0 hs1
   have htC := abs_box_tail_le 1 (K + 1) (K + 1) K (cC P Q) hs0 hs1
   rw [← hBL] at htL
   rw [← hBC] at htC
-  set tL := ∑ x ∈ (range (K + 1) ×ˢ range (K + 1)) with K < 1 * x.1 + x.2,
-    cL P x.1 x.2 * s ^ (1 * x.1 + x.2)
-  set tC := ∑ x ∈ (range (K + 1) ×ˢ range (K + 1)) with K < 1 * x.1 + x.2,
-    cC P Q x.1 x.2 * s ^ (1 * x.1 + x.2)
-  -- the scale `E = d^{3/2}/d^{2K+3}`
   set E := d ^ ((3 : ℝ) / 2) / d ^ (2 * K + 3) with hEdef
-  have hA : 0 < d ^ ((3 : ℝ) / 2) := by positivity
-  have hE1 : d ^ ((3 : ℝ) / 2) * s * s ^ (K + 1) ≤ E := by
-    rw [hEdef, mul_assoc, ← pow_succ', hs, inv_pow, ← pow_mul, div_eq_mul_inv]
-    refine mul_le_mul_of_nonneg_left ?_ hA.le
-    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ (by linarith) (by omega))
-  have hrpow : ∀ j, d ^ (pE j - ((2 * K + 2 + 1 : ℕ) : ℝ)) ≤ E := by
-    intro j
-    rw [hEdef, ← Real.rpow_natCast d (2 * K + 3), ← Real.rpow_sub hd0]
-    refine Real.rpow_le_rpow_of_exponent_le (by linarith) ?_
-    rw [pE_def]
-    push_cast
-    nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
-  have hE0 : 0 ≤ E := by positivity
-  have hmain : |d ^ ((3 : ℝ) / 2) * s * (ℓ * tL + tC)| ≤ E * (1 + ℓ) * (BL + BC) := by
-    rw [abs_mul, abs_of_nonneg (by positivity)]
-    have h1 : |ℓ * tL + tC| ≤ (ℓ * BL + BC) * s ^ (K + 1) := by
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_of_nonneg hℓ0, add_mul, mul_assoc]
-      exact add_le_add (mul_le_mul_of_nonneg_left htL hℓ0) htC
-    calc d ^ ((3 : ℝ) / 2) * s * |ℓ * tL + tC| ≤
-          d ^ ((3 : ℝ) / 2) * s * ((ℓ * BL + BC) * s ^ (K + 1)) :=
-          mul_le_mul_of_nonneg_left h1 (by positivity)
-      _ = d ^ ((3 : ℝ) / 2) * s * s ^ (K + 1) * (ℓ * BL + BC) := by ring
-      _ ≤ E * (ℓ * BL + BC) := mul_le_mul_of_nonneg_right hE1 (by positivity)
-      _ ≤ E * (1 + ℓ) * (BL + BC) := by
-          rw [mul_assoc]
-          refine mul_le_mul_of_nonneg_left ?_ hE0
-          nlinarith
-  have hrest : |∑ j ∈ range (K + 1), (rp j + rm j)| ≤ E * (1 + ℓ) * (2 * BR) := by
-    refine (abs_sum_le_sum_abs _ _).trans ?_
-    rw [hBR, mul_sum, mul_sum]
-    refine sum_le_sum fun j _ ↦ ?_
-    refine (abs_add_le _ _).trans ?_
-    have h1 : C j * d ^ (pE j - ((2 * K + 2 + 1 : ℕ) : ℝ)) * (1 + ℓ) ≤ C j * E * (1 + ℓ) :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hrpow j) (hC0 j)) (by linarith)
-    linarith [hrpb j, hrmb j]
-  have hfin : E * (1 + ℓ) ≤ 2 / d ^ (2 * K + 1) := by
-    have hl := one_add_log_le_two_sqrt (by linarith : (1 : ℝ) ≤ d)
-    have hsq := Real.sq_sqrt hd0.le
-    rw [hEdef, rpow_three_halves hd0.le, div_mul_eq_mul_div,
-      div_le_div_iff₀ (by positivity) (by positivity)]
-    have hp : 0 < d ^ (2 * K + 1) := by positivity
-    have hsq0 := Real.sqrt_nonneg d
-    calc d * Real.sqrt d * (1 + ℓ) * d ^ (2 * K + 1) ≤
-          d * Real.sqrt d * (2 * Real.sqrt d) * d ^ (2 * K + 1) := by gcongr
-      _ = 2 * Real.sqrt d ^ 2 * d * d ^ (2 * K + 1) := by ring
-      _ = 2 * d ^ (2 * K + 3) := by rw [hsq]; ring
-  calc |d ^ ((3 : ℝ) / 2) * s * (ℓ * tL + tC) + ∑ j ∈ range (K + 1), (rp j + rm j)| ≤
-        E * (1 + ℓ) * (BL + BC) + E * (1 + ℓ) * (2 * BR) :=
+  have hmain := main_part_le hd0 hs0 hℓ0 hBL0 hBC0 htL htC (scale_le hd1 K)
+  have hrest := rem_part_le (K := K) (rp := fun j ↦ tayRem P Q K j d 1)
+    (rm := fun j ↦ tayRem P Q K j d (-1)) hℓ0 hC0 (rpow_pE_sub_le hd1 K)
+    (fun j ↦ hC j d 1 hd (by norm_num)) (fun j ↦ hC j d (-1) hd (by norm_num))
+  rw [← hBR] at hrest
+  calc _ ≤ E * (1 + Real.log d) * (BL + BC) + E * (1 + Real.log d) * (2 * BR) :=
         (abs_add_le _ _).trans (add_le_add hmain hrest)
-    _ = E * (1 + ℓ) * (BL + BC + 2 * BR) := by ring
+    _ = E * (1 + Real.log d) * (BL + BC + 2 * BR) := by ring
     _ ≤ 2 / d ^ (2 * K + 1) * (BL + BC + 2 * BR) :=
-        mul_le_mul_of_nonneg_right hfin (by linarith)
+        mul_le_mul_of_nonneg_right (scale_log_le hd1 K) (by linarith)
     _ = 2 * (BL + BC + 2 * BR) / d ^ (2 * K + 1) := by ring
 
 
@@ -320,11 +346,11 @@ theorem residual_bound (P Q : ℕ → ℝ) (K : ℕ) (hE : ∀ m ≤ K, FormalEq
 /-- One step: `(P_m, Q_m)` from the previous coefficients `f j`, `j < m`. -/
 def solveStep (q0 q1 : ℝ) (f : ℕ → ℝ × ℝ) (m : ℕ) : ℝ × ℝ :=
   if m = 0 then (0, q0)
-  else if m = 1 then (cC (fun j ↦ (f j).1) (fun j ↦ (f j).2) 0 1 / 2, q1)
+  else if m = 1 then (cC (fun j ↦ (f j).fst) (fun j ↦ (f j).snd) 0 1 / 2, q1)
   else
-    (-(∑ j ∈ range m, cL (fun j ↦ (f j).1) j (m - j)) / (4 * m * (m - 1)),
-      -(∑ j ∈ range m, cC (fun j ↦ (f j).1) (fun j ↦ (f j).2) j (m - j) +
-        (2 * pE m - 1) * (-(∑ j ∈ range m, cL (fun j ↦ (f j).1) j (m - j)) /
+    (-(∑ j ∈ range m, cL (fun j ↦ (f j).fst) j (m - j)) / (4 * m * (m - 1)),
+      -(∑ j ∈ range m, cC (fun j ↦ (f j).fst) (fun j ↦ (f j).snd) j (m - j) +
+        (2 * pE m - 1) * (-(∑ j ∈ range m, cL (fun j ↦ (f j).fst) j (m - j)) /
           (4 * m * (m - 1)))) / (4 * m * (m - 1)))
 
 /-- The prefixes of the solution. -/
@@ -337,10 +363,10 @@ def solvePre (q0 q1 : ℝ) : ℕ → ℕ → ℝ × ℝ
 def solPQ (q0 q1 : ℝ) (m : ℕ) : ℝ × ℝ := solvePre q0 q1 m m
 
 /-- `P_m`. -/
-def solP (q0 q1 : ℝ) (m : ℕ) : ℝ := (solPQ q0 q1 m).1
+def solP (q0 q1 : ℝ) (m : ℕ) : ℝ := (solPQ q0 q1 m).fst
 
 /-- `Q_m`. -/
-def solQ (q0 q1 : ℝ) (m : ℕ) : ℝ := (solPQ q0 q1 m).2
+def solQ (q0 q1 : ℝ) (m : ℕ) : ℝ := (solPQ q0 q1 m).snd
 
 theorem solvePre_stable (q0 q1 : ℝ) : ∀ n j, j ≤ n → solvePre q0 q1 n j = solPQ q0 q1 j := by
   intro n
@@ -358,27 +384,26 @@ theorem solvePre_stable (q0 q1 : ℝ) : ∀ n j, j ≤ n → solvePre q0 q1 n j 
 
 theorem solveStep_congr (q0 q1 : ℝ) {f f' : ℕ → ℝ × ℝ} {m : ℕ} (h : ∀ j < m, f j = f' j) :
     solveStep q0 q1 f m = solveStep q0 q1 f' m := by
-  have hL : ∑ j ∈ range m, cL (fun j ↦ (f j).1) j (m - j) =
-      ∑ j ∈ range m, cL (fun j ↦ (f' j).1) j (m - j) :=
-    sum_congr rfl fun j hj ↦ cL_congr (by simp [h j (mem_range.mp hj)]) _
-  have hC : ∑ j ∈ range m, cC (fun j ↦ (f j).1) (fun j ↦ (f j).2) j (m - j) =
-      ∑ j ∈ range m, cC (fun j ↦ (f' j).1) (fun j ↦ (f' j).2) j (m - j) :=
-    sum_congr rfl fun j hj ↦ cC_congr (by simp [h j (mem_range.mp hj)])
-      (by simp [h j (mem_range.mp hj)]) _
+  have hL : ∑ j ∈ range m, cL (fun j ↦ (f j).fst) j (m - j) =
+      ∑ j ∈ range m, cL (fun j ↦ (f' j).fst) j (m - j) :=
+    sum_congr rfl fun j hj ↦ cL_congr (congrArg Prod.fst (h j (mem_range.mp hj))) _
+  have hC : ∑ j ∈ range m, cC (fun j ↦ (f j).fst) (fun j ↦ (f j).snd) j (m - j) =
+      ∑ j ∈ range m, cC (fun j ↦ (f' j).fst) (fun j ↦ (f' j).snd) j (m - j) :=
+    sum_congr rfl fun j hj ↦ cC_congr (congrArg Prod.fst (h j (mem_range.mp hj)))
+      (congrArg Prod.snd (h j (mem_range.mp hj))) _
   rcases Nat.lt_or_ge m 2 with hm | hm
   · interval_cases m
     · rfl
     · simp only [solveStep, one_ne_zero, ite_false, ite_true]
-      rw [cC_congr (P' := fun j ↦ (f' j).1) (Q' := fun j ↦ (f' j).2) (by simp [h 0 (by omega)])
-        (by simp [h 0 (by omega)])]
+      rw [cC_congr (P' := fun j ↦ (f' j).fst) (Q' := fun j ↦ (f' j).snd)
+        (congrArg Prod.fst (h 0 (by omega))) (congrArg Prod.snd (h 0 (by omega)))]
   · simp only [solveStep, show m ≠ 0 by omega, show m ≠ 1 by omega, ite_false]
     rw [hL, hC]
 
 theorem solPQ_eq (q0 q1 : ℝ) (m : ℕ) : solPQ q0 q1 m = solveStep q0 q1 (solPQ q0 q1) m := by
   rcases m with _ | n
   · rfl
-  · change solvePre q0 q1 (n + 1) (n + 1) = _
-    rw [solvePre]
+  · rw [solPQ, solvePre]
     dsimp only
     rw [ite_eq_right (by omega : ¬ n + 1 ≤ n)]
     exact solveStep_congr q0 q1 fun j hj ↦ solvePre_stable q0 q1 n j (by omega)
@@ -397,7 +422,9 @@ theorem solP_one (q0 q1 : ℝ) : solP q0 q1 1 = 3 * q0 / 128 := by
     rw [solP, solPQ_eq, solveStep, ite_eq_right one_ne_zero, ite_eq_left rfl]
     rfl
   rw [h, cC, aC, solQ_zero, solP_zero, ite_eq_right one_ne_zero]
-  simp [fallF_def, prod_range_succ, pE_def, Nat.factorial]
+  simp only [Nat.factorial, Nat.succ_eq_add_one, Nat.reduceAdd, zero_add, mul_one,
+    Nat.reduceMul, Nat.cast_ofNat, pE_def, CharP.cast_eq_zero, mul_zero, sub_zero, fallF_def,
+    prod_range_succ, range_one, prod_singleton, Nat.cast_one, zero_mul, add_zero]
   ring
 
 /-- The solution satisfies the system at every order. -/
@@ -430,14 +457,14 @@ theorem formalEq_sol (q0 q1 : ℝ) (m : ℕ) : FormalEq (solP q0 q1) (solQ q0 q1
     have hm2 : (m : ℝ) ≠ 0 := by positivity
     have hPQ : solPQ q0 q1 m = solveStep q0 q1 (solPQ q0 q1) m := solPQ_eq q0 q1 m
     have hPm : P m = -(∑ j ∈ range m, cL P j (m - j)) / (4 * m * (m - 1)) := by
-      change (solPQ q0 q1 m).1 = _
-      rw [hPQ, solveStep, ite_eq_right (by omega), ite_eq_right (by omega)]
+      simp only [P]
+      rw [solP, hPQ, solveStep, ite_eq_right (by omega), ite_eq_right (by omega)]
       rfl
     have hQm : Q m = -(∑ j ∈ range m, cC P Q j (m - j) + (2 * pE m - 1) * P m) /
         (4 * m * (m - 1)) := by
       rw [hPm]
-      change (solPQ q0 q1 m).2 = _
-      rw [hPQ, solveStep, ite_eq_right (by omega), ite_eq_right (by omega)]
+      simp only [Q]
+      rw [solQ, hPQ, solveStep, ite_eq_right (by omega), ite_eq_right (by omega)]
       rfl
     constructor
     · rw [sum_range_succ, Nat.sub_self, cL_zero, hPm]

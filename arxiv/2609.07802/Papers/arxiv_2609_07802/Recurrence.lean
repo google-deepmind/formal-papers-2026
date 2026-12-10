@@ -64,8 +64,8 @@ theorem genLaguerre_connection (α β : ℝ) (n : ℕ) :
   simp_rw [Polynomial.coeff_C_mul, Polynomial.coeff_genLaguerre]
   by_cases hi : i ≤ n
   · rw [ite_eq_left hi, ← sum_range_add_sum_Ico _ (show i ≤ n + 1 by omega),
-      sum_eq_zero (fun k hk ↦ by rw [ite_eq_right (by simp at hk; omega), mul_zero]), zero_add,
-      sum_Ico_eq_sum_range, show n + 1 - i = (n - i) + 1 by omega]
+      sum_eq_zero (fun k hk ↦ by rw [ite_eq_right (by rw [mem_range] at hk; omega), mul_zero]),
+      zero_add, sum_Ico_eq_sum_range, show n + 1 - i = (n - i) + 1 by omega]
     simp_rw [ite_eq_left (Nat.le_add_right i _)]
     have hV := multichoose_add (β + i + 1) (α - β) (n - i)
     rw [Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦
@@ -88,7 +88,7 @@ theorem genLaguerre_connection (α β : ℝ) (n : ℕ) :
     ring
   · rw [ite_eq_right hi]
     refine (sum_eq_zero fun k hk ↦ ?_).symm
-    rw [ite_eq_right (by simp at hk; omega), mul_zero]
+    rw [ite_eq_right (by rw [mem_range] at hk; omega), mul_zero]
 
 /-- Equation (2.8): `L_n = Σ_{k≤n} ((−1/2)_{n−k}/(n−k)!) L_k^{(1/2)}`. -/
 theorem laguerre_connection (n : ℕ) (x : ℝ) :
@@ -282,12 +282,13 @@ theorem Y_recurrence (d : ℕ) (hd : 1 ≤ d) :
     Y (d + 1) = (2 + 3 / (4 * (d : ℝ) ^ 2)) * Y d - Y (d - 1) := by
   obtain ⟨n, rfl⟩ : ∃ n, d = n + 1 := ⟨d - 1, by omega⟩
   rcases n with _ | n
-  · rw [show 0 + 1 + 1 = 1 + 1 by rfl, Y_succ_eq 1, Y_succ_eq 0, convS_one, convS_zero,
-      show 0 + 1 - 1 = 0 by rfl]
-    simp [Y_def]
+  · rw [Y_succ_eq 1, Y_succ_eq 0, convS_one, convS_zero]
+    simp only [zero_add, Nat.cast_one, one_pow, mul_one, tsub_self, Y_def, CharP.cast_eq_zero,
+      ne_eq, div_eq_zero_iff, OfNat.ofNat_ne_zero, or_self, not_false_eq_true, zero_rpow, zero_mul,
+      sub_zero]
     ring
   · rw [show n + 1 + 1 + 1 = (n + 2) + 1 by ring, show n + 1 + 1 - 1 = n + 1 by omega,
-      Y_succ_eq (n + 2), Y_succ_eq (n + 1), show n + 1 + 1 = n + 1 + 1 by rfl, Y_succ_eq n]
+      Y_succ_eq (n + 2), Y_succ_eq (n + 1), Y_succ_eq n]
     have h := convS_recurrence n
     have hd : ((n + 1 + 1 : ℕ) : ℝ) = (n : ℝ) + 2 := by push_cast; ring
     rw [hd]

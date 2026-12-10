@@ -138,64 +138,77 @@ theorem rhoC_def (m : ℕ) : rhoC m = tailU m - 1 / (8 * π) * logCoeff m := (rf
 theorem halfCoeff_one : halfCoeff 1 = 1 / 2 := by
   have h := halfCoeff_succ 0; norm_num [halfCoeff_zero] at h; linarith
 
-theorem abs_rhoC_le (m : ℕ) : |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
+/-- The bound `|ρ_m| ≤ 200/(m+1)²` in the two initial cases `m = 0, 1`. -/
+private lemma abs_rhoC_le_of_lt_two {m : ℕ} (hm : m < 2) :
+    |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
   have hpi := Real.pi_gt_three
   have hpi4 := Real.pi_lt_four
+  interval_cases m
+  · have h0 : rhoC 0 = 1 - 3 / π := by
+      simp [rhoC_def, tailU_def, logCoeff_def, halfCoeff_zero]
+    rw [h0, abs_le]
+    constructor
+    · have : 3 / π ≤ 1 := by rw [div_le_one (by positivity)]; linarith
+      linarith
+    · have : 0 ≤ 3 / π := by positivity
+      linarith
+  · simp only [rhoC_def, tailU_def, logCoeff_def, halfCoeff_one]
+    norm_num
+    have h1 : 7 / π ≤ 3 := by rw [div_le_iff₀ (by positivity)]; linarith
+    have h2 : π⁻¹ * (1 / 8) ≤ 1 := by
+      have : π⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+      nlinarith [inv_pos.mpr Real.pi_pos]
+    have h3 : 0 ≤ 7 / π := by positivity
+    have h4 : 0 ≤ π⁻¹ * (1 / 8) := by positivity
+    rw [abs_le]; constructor <;> nlinarith
+
+/-- For `m ≥ 2`, `π |ρ_m| ≤ 1/(8m²) + 1/(32m³) + ((2m+1)²/m) · 3/m³`, from the expansion
+`π ρ_m = −1/(8m²) + 1/(32m³) + ((2m+1)²/m) E_m` and the bound `|E_m| ≤ 3/m³` on the error of
+`q_m`. -/
+private lemma pi_mul_abs_rhoC_le {m : ℕ} (hm : 2 ≤ m) :
+    π * |rhoC m| ≤ 1 / (8 * (m : ℝ) ^ 2) + 1 / (32 * (m : ℝ) ^ 3) +
+      (2 * (m : ℝ) + 1) ^ 2 / m * (3 / (m : ℝ) ^ 3) := by
+  have hq := abs_qC_sub_le hm
+  have hm1 : (2 : ℝ) ≤ m := by exact_mod_cast hm
+  have hm0 : (m : ℝ) ≠ 0 := by positivity
+  set E := qC m - (1 - 1 / (4 * (m : ℝ)) + 1 / (32 * (m : ℝ) ^ 2)) with hE
+  have hc : halfCoeff m ^ 2 = qC m / (π * m) := by
+    rw [qC_def]; field_simp
+  have key : π * rhoC m = -1 / (8 * (m : ℝ) ^ 2) + 1 / (32 * (m : ℝ) ^ 3) +
+      (2 * (m : ℝ) + 1) ^ 2 / m * E := by
+    rw [rhoC_def, tailU_def, logCoeff_def,
+      ite_eq_right (by exact_mod_cast (by omega : m ≠ 0)), hc, hE]
+    field_simp
+    ring
+  rw [← abs_of_pos Real.pi_pos, ← abs_mul, key]
+  refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (le_of_eq ?_)) ?_)
+  · rw [abs_div, abs_div, abs_neg, abs_one, abs_of_pos (by positivity),
+      abs_of_pos (by positivity)]
+  · rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * (m : ℝ) + 1) ^ 2 / m)]
+    exact mul_le_mul_of_nonneg_left hq (by positivity)
+
+/-- The elementary inequality
+`1/(8m²) + 1/(32m³) + ((2m+1)²/m) · 3/m³ ≤ 600/(m+1)²` for real `m ≥ 2`. -/
+private lemma rhoC_majorant_le {m : ℝ} (hm1 : 2 ≤ m) :
+    1 / (8 * m ^ 2) + 1 / (32 * m ^ 3) + (2 * m + 1) ^ 2 / m * (3 / m ^ 3) ≤
+      600 / (m + 1) ^ 2 := by
+  have hm0 : 0 < m := by linarith
+  rw [div_add_div _ _ (by positivity) (by positivity), div_mul_div_comm,
+    div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
+      (by positivity)]
+  have h2 : (0 : ℝ) ≤ m - 2 := by linarith
+  nlinarith [pow_pos hm0 7, pow_pos hm0 8, pow_pos hm0 9, pow_pos hm0 10,
+    mul_nonneg h2 (pow_pos hm0 9).le, mul_nonneg h2 (pow_pos hm0 8).le,
+    mul_nonneg h2 (pow_pos hm0 7).le, mul_nonneg h2 (pow_pos hm0 6).le]
+
+theorem abs_rhoC_le (m : ℕ) : |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
   rcases lt_or_ge m 2 with hm | hm
-  · interval_cases m
-    · have h0 : rhoC 0 = 1 - 3 / π := by
-        simp [rhoC_def, tailU_def, logCoeff_def, halfCoeff_zero]
-      rw [h0, abs_le]
-      constructor
-      · have : 3 / π ≤ 1 := by rw [div_le_one (by positivity)]; linarith
-        linarith
-      · have : 0 ≤ 3 / π := by positivity
-        linarith
-    · simp only [rhoC_def, tailU_def, logCoeff_def, halfCoeff_one]
-      norm_num
-      have h1 : 7 / π ≤ 3 := by rw [div_le_iff₀ (by positivity)]; linarith
-      have h2 : π⁻¹ * (1 / 8) ≤ 1 := by
-        have : π⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-        nlinarith [inv_pos.mpr Real.pi_pos]
-      have h3 : 0 ≤ 7 / π := by positivity
-      have h4 : 0 ≤ π⁻¹ * (1 / 8) := by positivity
-      rw [abs_le]; constructor <;> nlinarith
-  · have hq := abs_qC_sub_le hm
-    have hm1 : (2 : ℝ) ≤ m := by exact_mod_cast hm
-    have hm0 : (m : ℝ) ≠ 0 := by positivity
-    set E := qC m - (1 - 1 / (4 * (m : ℝ)) + 1 / (32 * (m : ℝ) ^ 2)) with hE
-    have hc : halfCoeff m ^ 2 = qC m / (π * m) := by
-      rw [qC_def]; field_simp
-    have key : π * rhoC m = -1 / (8 * (m : ℝ) ^ 2) + 1 / (32 * (m : ℝ) ^ 3) +
-        (2 * (m : ℝ) + 1) ^ 2 / m * E := by
-      rw [rhoC_def, tailU_def, logCoeff_def,
-        ite_eq_right (by exact_mod_cast (by omega : m ≠ 0)), hc, hE]
-      field_simp
-      ring
-    have hb : |π * rhoC m| ≤ 1 / (8 * (m : ℝ) ^ 2) + 1 / (32 * (m : ℝ) ^ 3) +
-        (2 * (m : ℝ) + 1) ^ 2 / m * (3 / (m : ℝ) ^ 3) := by
-      rw [key]
-      refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (le_of_eq ?_)) ?_)
-      · rw [abs_div, abs_div, abs_neg, abs_one, abs_of_pos (by positivity),
-          abs_of_pos (by positivity)]
-      · rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 * (m : ℝ) + 1) ^ 2 / m)]
-        exact mul_le_mul_of_nonneg_left hq (by positivity)
-    rw [abs_mul, abs_of_pos Real.pi_pos] at hb
-    have hfin : 1 / (8 * (m : ℝ) ^ 2) + 1 / (32 * (m : ℝ) ^ 3) +
-        (2 * (m : ℝ) + 1) ^ 2 / m * (3 / (m : ℝ) ^ 3) ≤ 600 / ((m : ℝ) + 1) ^ 2 := by
-      rw [div_add_div _ _ (by positivity) (by positivity), div_mul_div_comm,
-        div_add_div _ _ (by positivity) (by positivity), div_le_div_iff₀ (by positivity)
-          (by positivity)]
-      have h2 : (0 : ℝ) ≤ (m : ℝ) - 2 := by linarith
-      nlinarith [pow_pos (by linarith : (0 : ℝ) < m) 7, pow_pos (by linarith : (0 : ℝ) < m) 8,
-        pow_pos (by linarith : (0 : ℝ) < m) 9, pow_pos (by linarith : (0 : ℝ) < m) 10,
-        mul_nonneg h2 (pow_pos (by linarith : (0 : ℝ) < m) 9).le,
-        mul_nonneg h2 (pow_pos (by linarith : (0 : ℝ) < m) 8).le,
-        mul_nonneg h2 (pow_pos (by linarith : (0 : ℝ) < m) 7).le,
-        mul_nonneg h2 (pow_pos (by linarith : (0 : ℝ) < m) 6).le]
-    have := hb.trans hfin
-    rw [le_div_iff₀ (by positivity)] at this ⊢
-    nlinarith [abs_nonneg (rhoC m)]
+  · exact abs_rhoC_le_of_lt_two hm
+  have hpi := Real.pi_gt_three
+  have hm1 : (2 : ℝ) ≤ m := by exact_mod_cast hm
+  have := (pi_mul_abs_rhoC_le hm).trans (rhoC_majorant_le hm1)
+  rw [le_div_iff₀ (by positivity)] at this ⊢
+  nlinarith [abs_nonneg (rhoC m)]
 
 
 /-! ### Tannery: `Σ_m ρ_m c_{n−m}/c_n → Σ ρ` -/
@@ -443,7 +456,7 @@ theorem tendsto_wC_sub_one_mul_sigmaH :
     (hlog.const_mul 2)
   rw [zero_add, mul_zero] at hg
   refine squeeze_zero' (Eventually.of_forall fun n ↦
-    mul_nonneg (sub_nonneg.2 (one_le_wC n)) (sigmaH_nonneg n)) ?_ hg
+    mul_nonneg (sub_nonneg.mpr (one_le_wC n)) (sigmaH_nonneg n)) ?_ hg
   filter_upwards [eventually_ge_atTop 1] with n hn
   calc (wC n - 1) * sigmaH n ≤ 1 / (n : ℝ) * sigmaH n :=
         mul_le_mul_of_nonneg_right (wC_sub_one_le hn) (sigmaH_nonneg n)
@@ -557,8 +570,8 @@ theorem main_identity (n : ℕ) :
   simp only [tC, wC]
   have ha : Real.sqrt π ^ 2 = π := Real.sq_sqrt Real.pi_pos.le
   have hb : Real.sqrt ((n : ℝ) + 1) ^ 2 = (n : ℝ) + 1 := Real.sq_sqrt hd.le
-  have ha0 : 0 < Real.sqrt π := Real.sqrt_pos.2 Real.pi_pos
-  have hb0 : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.2 hd
+  have ha0 : 0 < Real.sqrt π := Real.sqrt_pos.mpr Real.pi_pos
+  have hb0 : 0 < Real.sqrt ((n : ℝ) + 1) := Real.sqrt_pos.mpr hd
   have hc0 := halfCoeff_pos n
   have hc1 := halfCoeff_pos (n + 1)
   generalize Real.sqrt π = a at *

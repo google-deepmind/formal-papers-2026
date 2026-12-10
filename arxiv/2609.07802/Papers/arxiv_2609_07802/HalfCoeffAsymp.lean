@@ -77,42 +77,42 @@ theorem tendsto_phiC : Tendsto phiC atTop (𝓝 0) := by
   rw [add_zero] at this
   exact this.congr fun m ↦ (phiC_def m).symm
 
-/-- The telescoping step `|φ_{m+1} − φ_m| ≤ 3/(m+1)⁴`. -/
-theorem abs_phiC_succ_sub_le {m : ℕ} (hm : 1 ≤ m) :
-    |phiC (m + 1) - phiC m| ≤ 3 / ((m : ℝ) + 1) ^ 4 := by
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+/-- The increment `φ_{m+1} − φ_m` in terms of `z = 1/(m+1)`. -/
+private theorem phiC_succ_sub_eq {m : ℕ} (hm : 1 ≤ m) :
+    phiC (m + 1) - phiC m = 2 * Real.log (1 - 1 / ((m : ℝ) + 1) / 2) -
+      Real.log (1 - 1 / ((m : ℝ) + 1)) + 1 / ((m : ℝ) + 1) / 4 -
+      1 / ((m : ℝ) + 1) / (4 * (1 - 1 / ((m : ℝ) + 1))) := by
   set z : ℝ := 1 / ((m : ℝ) + 1) with hz
-  have hz0 : 0 < z := by positivity
-  have hz1 : z ≤ 1 / 2 := by
-    rw [hz, div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
-  have hstep : phiC (m + 1) - phiC m =
-      2 * Real.log (1 - z / 2) - Real.log (1 - z) + z / 4 - z / (4 * (1 - z)) := by
-    have hq := qC_pos hm
-    have hm0 : (m : ℝ) ≠ 0 := by positivity
-    rw [phiC_def, phiC_def, qC_succ hm, Real.log_mul (by positivity) (by positivity),
-      Real.log_mul (by positivity) (by positivity), Real.log_pow]
-    have e1 : ((m : ℝ) + 1) / m = (1 - z)⁻¹ := by
-      rw [hz]
-      field_simp
-      ring_nf
-      field_simp
-    have e2 : (2 * (m : ℝ) + 1) / (2 * m + 2) = 1 - z / 2 := by
-      rw [hz]
-      field_simp
-      ring
-    have e3 : z / (4 * (1 - z)) = 1 / (4 * (m : ℝ)) := by
-      rw [hz]
-      field_simp
-      ring_nf
-      field_simp
-    have e4 : z / 4 = 1 / (4 * (((m + 1 : ℕ) : ℝ))) := by
-      rw [hz]
-      push_cast
-      field_simp
-    rw [e1, e2, e3, e4, Real.log_inv]
-    push_cast
+  have hq := qC_pos hm
+  have hm0 : (m : ℝ) ≠ 0 := by positivity
+  rw [phiC_def, phiC_def, qC_succ hm, Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_pow]
+  have e1 : ((m : ℝ) + 1) / m = (1 - z)⁻¹ := by
+    rw [hz]
+    field_simp
+    ring_nf
+    field_simp
+  have e2 : (2 * (m : ℝ) + 1) / (2 * m + 2) = 1 - z / 2 := by
+    rw [hz]
+    field_simp
     ring
+  have e3 : z / (4 * (1 - z)) = 1 / (4 * (m : ℝ)) := by
+    rw [hz]
+    field_simp
+    ring_nf
+    field_simp
+  have e4 : z / 4 = 1 / (4 * (((m + 1 : ℕ) : ℝ))) := by
+    rw [hz]
+    push_cast
+    field_simp
+  rw [e1, e2, e3, e4, Real.log_inv]
+  push_cast
+  ring
+
+/-- For `0 < z ≤ 1/2`: `|2 log(1 − z/2) − log(1 − z) + z/4 − z/(4(1 − z))| ≤ 3 z⁴`, by the
+logarithmic series with remainder. -/
+private theorem abs_log_combo_le {z : ℝ} (hz0 : 0 < z) (hz1 : z ≤ 1 / 2) :
+    |2 * Real.log (1 - z / 2) - Real.log (1 - z) + z / 4 - z / (4 * (1 - z))| ≤ 3 * z ^ 4 := by
   have hA := Real.abs_log_sub_add_sum_range_le (x := z / 2)
     (by rw [abs_of_pos (by positivity)]; linarith) 3
   have hB := Real.abs_log_sub_add_sum_range_le (x := z)
@@ -136,12 +136,22 @@ theorem abs_phiC_succ_sub_le {m : ℕ} (hm : 1 ≤ m) :
     have : 1 - z ≠ 0 := by linarith
     field_simp
     ring
-  have hfinal : 3 / ((m : ℝ) + 1) ^ 4 = 3 * z ^ 4 := by
-    rw [hz]
+  obtain ⟨hA1, hA2⟩ := abs_le.mp hA
+  obtain ⟨hB1, hB2⟩ := abs_le.mp hB
+  rw [abs_le]
+  constructor <;> nlinarith [pow_pos hz0 4]
+
+/-- The telescoping step `|φ_{m+1} − φ_m| ≤ 3/(m+1)⁴`. -/
+theorem abs_phiC_succ_sub_le {m : ℕ} (hm : 1 ≤ m) :
+    |phiC (m + 1) - phiC m| ≤ 3 / ((m : ℝ) + 1) ^ 4 := by
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hz1 : 1 / ((m : ℝ) + 1) ≤ 1 / 2 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  have hfinal : 3 / ((m : ℝ) + 1) ^ 4 = 3 * (1 / ((m : ℝ) + 1)) ^ 4 := by
     field_simp
-  rw [hstep, hfinal]
-  rw [abs_le] at hA hB ⊢
-  constructor <;> nlinarith [hA.1, hA.2, hB.1, hB.2, pow_pos hz0 4]
+  rw [phiC_succ_sub_eq hm, hfinal]
+  exact abs_log_combo_le (by positivity) hz1
 
 theorem three_div_le_sub {m : ℕ} (hm : 1 ≤ m) :
     3 / ((m : ℝ) + 1) ^ 4 ≤ 1 / (m : ℝ) ^ 3 - 1 / ((m : ℝ) + 1) ^ 3 := by
@@ -176,6 +186,24 @@ theorem abs_phiC_le {m : ℕ} (hm : 1 ≤ m) : |phiC m| ≤ 1 / (m : ℝ) ^ 3 :=
   have : 0 ≤ 1 / (N : ℝ) ^ 3 := by positivity
   linarith
 
+/-- Third-order Taylor bound for `exp`: `|e^u − (1 + u + u²/2)| ≤ (4/18)|u|³` for `|u| ≤ 1`. -/
+private theorem abs_exp_sub_quad_le {u : ℝ} (hu : |u| ≤ 1) :
+    |Real.exp u - (1 + u + u ^ 2 / 2)| ≤ |u| ^ 3 * (4 / 18) := by
+  have hexp := Real.exp_bound (x := u) hu (n := 3) (by norm_num)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hexp
+  norm_num at hexp
+  convert hexp using 2
+  ring
+
+/-- Triangle inequality for the `φ`-part of the expansion of `q_m`. -/
+private theorem abs_phi_part_le (φ w : ℝ) (hw0 : 0 < w) :
+    |φ + (φ ^ 2 - φ * w / 2) / 2| ≤ |φ| + (|φ| ^ 2 + |φ| * w / 2) / 2 := by
+  refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
+  rw [abs_div, abs_two]
+  refine div_le_div_of_nonneg_right ?_ (by norm_num)
+  refine (abs_sub _ _).trans (add_le_add (by rw [abs_pow]) ?_)
+  rw [abs_div, abs_mul, abs_two, abs_of_pos hw0]
+
 /-- **Second-order expansion of `c_m`**: `|π m c_m² − (1 − 1/(4m) + 1/(32m²))| ≤ 3/m³`
 for `m ≥ 2`. -/
 theorem abs_qC_sub_le {m : ℕ} (hm : 2 ≤ m) :
@@ -201,9 +229,7 @@ theorem abs_qC_sub_le {m : ℕ} (hm : 2 ≤ m) :
     calc |u| ≤ |φ| + |w / 4| := by rw [hu]; exact abs_sub _ _
       _ ≤ w ^ 3 + w / 4 := by rw [abs_of_pos (by linarith : (0 : ℝ) < w / 4)]; linarith
       _ ≤ w / 2 := by linarith
-  have hexp := Real.exp_bound (x := u) (by linarith [hu_abs]) (n := 3) (by norm_num)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hexp
-  norm_num at hexp
+  have hE := abs_exp_sub_quad_le (u := u) (by linarith [hu_abs])
   have hu3 : |u| ^ 3 ≤ (w / 2) ^ 3 := pow_le_pow_left₀ (abs_nonneg _) hu_abs 3
   have hφ1 : |φ| ≤ 1 := by
     have := pow_le_pow_left₀ hw0.le hw2 3
@@ -217,17 +243,8 @@ theorem abs_qC_sub_le {m : ℕ} (hm : 2 ≤ m) :
     ring
   have h3 : 3 / (m : ℝ) ^ 3 = 3 * w ^ 3 := by rw [hw]; field_simp
   rw [hkey, h3]
-  have hsplit : |(Real.exp u - (1 + u + u ^ 2 / 2)) + (φ + (φ ^ 2 - φ * w / 2) / 2)| ≤
-      |Real.exp u - (1 + u + u ^ 2 / 2)| + (|φ| + (|φ| ^ 2 + |φ| * w / 2) / 2) := by
-    refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-    refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-    rw [abs_div, abs_two]
-    refine div_le_div_of_nonneg_right ?_ (by norm_num)
-    refine (abs_sub _ _).trans (add_le_add (by rw [abs_pow]) ?_)
-    rw [abs_div, abs_mul, abs_two, abs_of_pos hw0]
-  have hE : |Real.exp u - (1 + u + u ^ 2 / 2)| ≤ |u| ^ 3 * (4 / 18) := by
-    convert hexp using 2
-    ring
+  have hsplit := (abs_add_le (Real.exp u - (1 + u + u ^ 2 / 2)) _).trans
+    (add_le_add le_rfl (abs_phi_part_le φ w hw0))
   have : |φ| * w / 2 ≤ w ^ 3 / 4 := by nlinarith [abs_nonneg φ]
   nlinarith [pow_pos hw0 3, abs_nonneg φ]
 
