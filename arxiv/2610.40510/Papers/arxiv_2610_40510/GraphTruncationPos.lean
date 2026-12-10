@@ -958,7 +958,6 @@ noncomputable def rsscBuildTruncatedRSSCDataOfTruncation {Ω : Type*}
     I := I
     hI_open := hI_open
     ht_mem := ht_c_mem
-    hI_sub := hI_sub
     hP_diff := fun a b ↦ (hP_diff a b).mono hball_sub
     hπ_ne := fun z hz ↦ hπ_ne z (hball_sub hz)
     hZ_real := fun s hs ↦ (rssc_real_firstMoment_limit_pos hd pkg

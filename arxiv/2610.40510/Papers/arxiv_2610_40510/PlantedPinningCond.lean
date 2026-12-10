@@ -477,7 +477,7 @@ private lemma cond_profile_mgf {d n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableE
 integer profile `p`, any independent mark laws `ν`, and any observable `H` that is
 `L`-edit-Lipschitz on supported realizations of `profileFiber d n p`, the deviation `|H - m_n(p)|`
 satisfies a sub-Gaussian tail with variance proxy `(2d + 2)² n L²`. -/
-theorem cond_profile_concentration {d n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
+theorem cond_profile_concentration {d n : ℕ} (hn : n ≠ 0) {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
     [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
     (p : IntProfile Ω) (hp : (profileFiber d n p).Nonempty)
     (ν : Fin n → Measure Bool) [∀ v, IsProbabilityMeasure (ν v)]
@@ -491,9 +491,6 @@ theorem cond_profile_concentration {d n : ℕ} {Ω : Type*} [Fintype Ω] [Decida
   have : IsProbabilityMeasure
       (uniformOn (profileFiber d n p : Set (RegPairing d n × (Fin n → Ω)))) :=
     isProbabilityMeasure_uniformOn (profileFiber d n p).finite_toSet hp
-  by_cases hn : n = 0
-  · subst hn; simp only [Nat.cast_zero, mul_zero, zero_mul, div_zero, Real.exp_zero, mul_one]
-    exact (measureReal_mono (Set.subset_univ _)).trans (by rw [probReal_univ]; norm_num)
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
   obtain ⟨⟨g₀, τ₀⟩, h0⟩ := hp
   obtain ⟨hΦ_maps, hfib_pos, hfib_const⟩ := profileParam_const_fiber h0

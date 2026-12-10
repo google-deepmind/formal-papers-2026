@@ -251,7 +251,7 @@ private lemma cond_profile_second_moment {d n : ℕ} (hn : n ≠ 0) {Ω : Type*}
         abs_nonneg (H (x.1.1, x.1.2, x.2) - profileCondMean p ν H)]
     rw [← measureReal_setOf_eq_sum]
     refine (measureReal_mono hsub).trans ?_
-    have h46 := cond_profile_concentration p hp ν hL hLip (Real.sqrt_nonneg u)
+    have h46 := cond_profile_concentration hn p hp ν hL hLip (Real.sqrt_nonneg u)
     simpa only [U, Real.sq_sqrt hu.le, C₁, neg_div, neg_mul, one_div, inv_mul_eq_div] using h46
   have hint_u := weighted_sum_le_of_exp_tail (fun _ => measureReal_nonneg) hwU_sum
     (fun _ => sq_nonneg _) (by positivity) (by positivity) htail_u
@@ -765,7 +765,7 @@ private lemma lemma_E1_tail {d n : ℕ} (hn : n ≠ 0) {Ω : Type*} [Fintype Ω]
       2 * Real.exp (-c' * q) := by
     calc _ ≤ ∑ p ∈ profs, wP p * (2 * Real.exp (-c' * q)) := by
           refine Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left ?_ (hwP_nn p hp)
-          have h46 := cond_profile_concentration p (hprof_supp p hp).1 ν hL
+          have h46 := cond_profile_concentration hn p (hprof_supp p hp).1 ν hL
             (fun x hx x' hx' => hLip x ⟨(hprof_supp p hp).2.1 _ hx.1, hx.2⟩
               x' ⟨(hprof_supp p hp).2.1 _ hx'.1, hx'.2⟩)
             (by positivity : (0 : ℝ) ≤ a * (n : ℝ) / 2)

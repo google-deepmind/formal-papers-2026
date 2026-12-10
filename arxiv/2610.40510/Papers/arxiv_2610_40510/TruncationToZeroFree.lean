@@ -352,7 +352,7 @@ theorem normConfigWeight_real_nonneg_of_P_nonneg {V Ω : Type*} [Fintype V] [Fin
 
 /-- **Interface packaging Lemma 4.21 (`lem:graph-truncation`) + Lemma 5.5** for a `BetheKernel`
 at a real parameter `t` and regular degree `d ≥ 3`: supplies the open disk `D₁ = ball (t : ℂ) r₁`,
-the open real interval `I ⊆ D₁ ∩ ℝ` around `t`, good-pairing events `E_n`, nonvanishing holomorphic
+an open real neighborhood `I` around `t`, good-pairing events `E_n`, nonvanishing holomorphic
 first-moment limit `a`, real-line mixed cycle factorial-moment ratios `(B2)` on `I`, `(B3)` on
 `D₁`, real-line second-moment upper bound `(B4)` on `I`, locally uniform complex second-moment
 bound `(B5)` on `D₁`, and nonvanishing `1 + δ_ℓ(z) ≠ 0` (`ℓ ≥ 3`) on `D₁`. -/
@@ -362,14 +362,12 @@ structure TruncatedRSSCData {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
   r₁ : ℝ
   /-- Positivity of the disk radius. -/
   hr₁ : 0 < r₁
-  /-- Open real interval `I ⊆ D₁ ∩ ℝ` around `t`. -/
+  /-- Open real neighborhood `I` of `t`. -/
   I : Set ℝ
   /-- Openness of `I`. -/
   hI_open : IsOpen I
   /-- `t` belongs to `I`. -/
   ht_mem : t ∈ I
-  /-- `I` embeds into the complex disk `D₁`. -/
-  hI_sub : ∀ s ∈ I, (s : ℂ) ∈ Metric.ball (t : ℂ) r₁
   /-- Holomorphicity of the edge kernel `P` on `D₁`. -/
   hP_diff : ∀ a b : Ω, DifferentiableOn ℂ (fun z ↦ bk.P z a b) (Metric.ball (t : ℂ) r₁)
   /-- Nonvanishing of vertex marginals `π` on `D₁`. -/
