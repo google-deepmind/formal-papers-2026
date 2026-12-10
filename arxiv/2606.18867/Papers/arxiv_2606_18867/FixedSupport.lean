@@ -63,16 +63,6 @@ theorem mul_msqrt_inv {A : Matrix n n ℝ} (hA : A.PosDef) : msqrt A * msqrt A�
   exact mul_nonsing_inv _ (msqrt_det_isUnit hA)
 
 omit [DecidableEq n] in
-/-- `‖v‖₂² = v ⬝ v`. -/
-theorem l2norm_sq (v : n → ℝ) : l2norm v ^ 2 = v ⬝ᵥ v := by
-  rw [l2norm_def, EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity)]
-  simp [dotProduct, sq]
-
-omit [DecidableEq n] in
-/-- `0 ≤ ‖v‖₂`. -/
-theorem l2norm_nonneg (v : n → ℝ) : 0 ≤ l2norm v := by rw [l2norm_def]; exact norm_nonneg _
-
-omit [DecidableEq n] in
 /-- Cauchy–Schwarz: `|v ⬝ w| ≤ ‖v‖₂ ‖w‖₂`. -/
 theorem abs_dotProduct_le (v w : n → ℝ) : |v ⬝ᵥ w| ≤ l2norm v * l2norm w := by
   have := abs_real_inner_le_norm (WithLp.toLp 2 v : EuclideanSpace ℝ n) (WithLp.toLp 2 w)
@@ -83,9 +73,6 @@ theorem l2norm_mulVec_le (M : Matrix n n ℝ) (v : n → ℝ) :
     l2norm (M *ᵥ v) ≤ opNorm M * l2norm v := by
   rw [l2norm_def, l2norm_def, opNorm_def, ← toEuclideanCLM_toLp]
   exact ContinuousLinearMap.le_opNorm _ _
-
-/-- `0 ≤ ‖M‖_op`. -/
-theorem opNorm_nonneg (M : Matrix n n ℝ) : 0 ≤ opNorm M := by rw [opNorm_def]; exact norm_nonneg _
 
 omit [DecidableEq n] in
 /-- `‖c v‖₂ = |c| ‖v‖₂`. -/
@@ -289,6 +276,28 @@ theorem gammaObj_add_oracleS (S : Finset ι) (v : S → ℝ) :
     smul_dotProduct, smul_eq_mul, ← qf_def (bSS D.K S) v]
   ring
 
+/-- `u*_Sᵀ H⁻¹_SS u*_S ≤ κ_W(S) R(S)²` for the support-restricted oracle. -/
+theorem qf_K_oracleS_le (S : Finset ι) :
+    qf (bSS D.K S) (D.oracleS S) ≤ D.kappaW S * D.normLS S ^ 2 := by
+  have hu := D.l2norm_sqrtSS_oracleS_le S
+  have hu0 := l2norm_nonneg (D.sqrtSS S *ᵥ D.oracleS S)
+  have := D.abs_dotProduct_K_le S (D.oracleS S) (D.oracleS S)
+  rw [← qf_def] at this
+  calc qf (bSS D.K S) (D.oracleS S) ≤
+        D.kappaW S * l2norm (D.sqrtSS S *ᵥ D.oracleS S) *
+          l2norm (D.sqrtSS S *ᵥ D.oracleS S) :=
+        (le_abs_self _).trans this
+    _ ≤ D.kappaW S * D.normLS S * D.normLS S := by
+        have := D.kappaW_nonneg S
+        have : 0 ≤ D.normLS S := hu0.trans hu
+        gcongr
+    _ = D.kappaW S * D.normLS S ^ 2 := by ring
+
+/-- `α_S ≤ 2 κ_W(S) R(S)²`. -/
+theorem alphaS_le (S : Finset ι) : D.alphaS S ≤ 2 * D.kappaW S * D.normLS S ^ 2 := by
+  rw [alphaS_def]
+  linarith [D.qf_K_oracleS_le S]
+
 /-- **Lemma B.4** (curvature bound on the fixed support): for every `λ ≥ 0`,
 `MSE_strat(θ^OR(S, λ)) − OPT~(S) ≤ L_H(S) ‖u_{λ,S} − u*_S‖²₂`. -/
 theorem lemB4_curvature (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) :
@@ -317,13 +326,7 @@ theorem lemB4_curvature (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) :
   set a := ((2 : ℝ) • D.oracleS S + v) ⬝ᵥ (bSS D.K S *ᵥ v)
   have hq0 : 0 ≤ q := qf_nonneg (bSS_posDef D.K_posDef S).posSemidef _
   have hc0 : 0 ≤ c := qf_nonneg (bSS_posDef D.K_posDef S).posSemidef _
-  have hq : q ≤ κ * R ^ 2 := by
-    have := D.abs_dotProduct_K_le S (D.oracleS S) (D.oracleS S)
-    rw [← qf_def] at this
-    calc q ≤ κ * l2norm (D.sqrtSS S *ᵥ D.oracleS S) * l2norm (D.sqrtSS S *ᵥ D.oracleS S) :=
-          (le_abs_self q).trans this
-      _ ≤ κ * R * R := by gcongr
-      _ = κ * R ^ 2 := by ring
+  have hq : q ≤ κ * R ^ 2 := D.qf_K_oracleS_le S
   have hc : c ≤ κ * N ^ 2 := by
     have := D.abs_dotProduct_K_le S v v
     rw [← qf_def] at this
@@ -347,68 +350,67 @@ theorem lemB4_curvature (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) :
     mul_le_mul hq hc hc0 (mul_nonneg hκ (sq_nonneg R))
   nlinarith
 
+/-- The bound of Theorem B.1 for a single `γ ≥ 0`:
+`min_{λ ≥ 0} MSE_strat(θ^OR(S, λ)) − OPT~(S) ≤ C_H(S) ‖H⁻¹_SS-heterogeneity at γ‖²_op`, obtained
+at `λ = α_S γ` from Lemmas B.3 and B.4. -/
+theorem ridgeMin_sub_OPTtS_le (S : Finset ι) {γ : ℝ} (hγ : 0 ≤ γ) :
+    D.ridgeMin S - D.OPTtS S ≤ D.CH S * opNorm (D.hetOp S γ) ^ 2 := by
+  set κ := D.kappaW S
+  set R := D.normLS S
+  have hLH : 0 ≤ D.LH S := by rw [LH_def]; positivity
+  have hκ := D.kappaW_nonneg S
+  have hu := D.l2norm_sqrtSS_oracleS_le S
+  have hu0 := l2norm_nonneg (D.sqrtSS S *ᵥ D.oracleS S)
+  have hR : 0 ≤ R := hu0.trans hu
+  have hα0 := D.alphaS_nonneg S
+  have hα : D.alphaS S ≤ 2 * κ * R ^ 2 := D.alphaS_le S
+  have hg := opNorm_nonneg (D.hetOp S γ)
+  have hlam : 0 ≤ D.alphaS S * γ := mul_nonneg hα0 hγ
+  have h1 : D.ridgeMin S - D.OPTtS S ≤ D.Phi S (D.alphaS S * γ) - D.OPTtS S := by
+    linarith [D.ridgeMin_le_Phi S hlam]
+  have h2 := D.lemB4_curvature S hlam
+  have h3 : l2norm (D.sqrtSS S *ᵥ (D.thetaORSS S (D.alphaS S * γ) - D.oracleS S)) ≤
+      2 * κ * R ^ 3 * opNorm (D.hetOp S γ) := by
+    refine (D.lemB3_ridge_path_distance S hγ).trans ?_
+    calc _ ≤ D.alphaS S * (opNorm (D.hetOp S γ) * l2norm (D.sqrtSS S *ᵥ D.oracleS S)) :=
+          mul_le_mul_of_nonneg_left (l2norm_mulVec_le _ _) hα0
+      _ ≤ (2 * κ * R ^ 2) * (opNorm (D.hetOp S γ) * R) := by gcongr
+      _ = _ := by ring
+  have h4 : l2norm (D.sqrtSS S *ᵥ (D.thetaORSS S (D.alphaS S * γ) - D.oracleS S)) ^ 2 ≤
+      (2 * κ * R ^ 3 * opNorm (D.hetOp S γ)) ^ 2 :=
+    pow_le_pow_left₀ (l2norm_nonneg _) h3 2
+  calc D.ridgeMin S - D.OPTtS S ≤ D.LH S * (2 * κ * R ^ 3 * opNorm (D.hetOp S γ)) ^ 2 :=
+        h1.trans (h2.trans (mul_le_mul_of_nonneg_left h4 hLH))
+    _ = D.CH S * opNorm (D.hetOp S γ) ^ 2 := by rw [CH_def]; ring
+
+/-- Passing a family of bounds `X ≤ C g(γ)²` (`γ ≥ 0`) to the infimum of `g ≥ 0` over `[0, ∞)`. -/
+private theorem le_mul_sInf_sq {X C : ℝ} {g : ℝ → ℝ} (hC : 0 ≤ C) (hg : ∀ γ, 0 ≤ g γ)
+    (key : ∀ γ, 0 ≤ γ → X ≤ C * g γ ^ 2) : X ≤ C * sInf (g '' Set.Ici 0) ^ 2 := by
+  rcases le_or_gt X 0 with hX | hX
+  · exact hX.trans (mul_nonneg hC (sq_nonneg _))
+  rcases hC.eq_or_lt with h0 | hCpos
+  · have := key 0 le_rfl
+    rw [← h0] at this ⊢
+    simpa using this
+  have hs : Real.sqrt (X / C) ≤ sInf (g '' Set.Ici 0) := by
+    refine le_csInf ⟨_, 0, le_rfl, rfl⟩ ?_
+    rintro _ ⟨γ, hγ, rfl⟩
+    rw [Real.sqrt_le_left (hg γ), div_le_iff₀ hCpos, mul_comm]
+    exact key γ hγ
+  have := pow_le_pow_left₀ (Real.sqrt_nonneg _) hs 2
+  rw [Real.sq_sqrt (div_nonneg hX.le hC), div_le_iff₀ hCpos, mul_comm] at this
+  exact this
+
 /-- **Theorem B.1** (near-optimality of ridge on a fixed support):
 `0 ≤ min_{λ ≥ 0} {MSE_strat(θ^OR(S, λ)) − OPT~(S)} ≤ C_H(S) δ_H(S)²`. -/
 theorem thmB1_fixed_support (S : Finset ι) :
     0 ≤ D.ridgeMin S - D.OPTtS S ∧ D.ridgeMin S - D.OPTtS S ≤ D.CH S * D.deltaH S ^ 2 := by
-  refine ⟨sub_nonneg.mpr (D.OPTtS_le_ridgeMin S), ?_⟩
-  set X := D.ridgeMin S - D.OPTtS S
-  set κ := D.kappaW S
-  set R := D.normLS S
-  have hκ := D.kappaW_nonneg S
   have hLH : 0 ≤ D.LH S := by rw [LH_def]; positivity
   have hCH : 0 ≤ D.CH S := by rw [CH_def]; positivity
-  have hu := D.l2norm_sqrtSS_oracleS_le S
-  have hu0 := l2norm_nonneg (D.sqrtSS S *ᵥ D.oracleS S)
-  have hα0 := D.alphaS_nonneg S
-  have hR : 0 ≤ R := hu0.trans hu
-  have hα : D.alphaS S ≤ 2 * κ * R ^ 2 := by
-    have := (le_abs_self _).trans (D.abs_dotProduct_K_le S (D.oracleS S) (D.oracleS S))
-    rw [alphaS_def, qf_def]
-    calc 2 * (D.oracleS S ⬝ᵥ (bSS D.K S *ᵥ D.oracleS S)) ≤
-        2 * (κ * l2norm (D.sqrtSS S *ᵥ D.oracleS S) * l2norm (D.sqrtSS S *ᵥ D.oracleS S)) := by
-          linarith
-      _ ≤ 2 * (κ * R * R) := by gcongr
-      _ = 2 * κ * R ^ 2 := by ring
-  -- the bound for each `γ ≥ 0`
-  have key : ∀ γ, 0 ≤ γ → X ≤ D.CH S * opNorm (D.hetOp S γ) ^ 2 := by
-    intro γ hγ
-    have hg := opNorm_nonneg (D.hetOp S γ)
-    have hlam : 0 ≤ D.alphaS S * γ := mul_nonneg hα0 hγ
-    have h1 : X ≤ D.Phi S (D.alphaS S * γ) - D.OPTtS S := by
-      have := D.ridgeMin_le_Phi S hlam
-      simp only [X]; linarith
-    have h2 := D.lemB4_curvature S hlam
-    have h3 : l2norm (D.sqrtSS S *ᵥ (D.thetaORSS S (D.alphaS S * γ) - D.oracleS S)) ≤
-        2 * κ * R ^ 3 * opNorm (D.hetOp S γ) := by
-      refine (D.lemB3_ridge_path_distance S hγ).trans ?_
-      calc _ ≤ D.alphaS S * (opNorm (D.hetOp S γ) * l2norm (D.sqrtSS S *ᵥ D.oracleS S)) :=
-            mul_le_mul_of_nonneg_left (l2norm_mulVec_le _ _) hα0
-        _ ≤ (2 * κ * R ^ 2) * (opNorm (D.hetOp S γ) * R) := by gcongr
-        _ = _ := by ring
-    have h4 : l2norm (D.sqrtSS S *ᵥ (D.thetaORSS S (D.alphaS S * γ) - D.oracleS S)) ^ 2 ≤
-        (2 * κ * R ^ 3 * opNorm (D.hetOp S γ)) ^ 2 :=
-      pow_le_pow_left₀ (l2norm_nonneg _) h3 2
-    calc X ≤ D.LH S * (2 * κ * R ^ 3 * opNorm (D.hetOp S γ)) ^ 2 :=
-          h1.trans (h2.trans (mul_le_mul_of_nonneg_left h4 hLH))
-      _ = D.CH S * opNorm (D.hetOp S γ) ^ 2 := by rw [CH_def]; ring
-  -- pass to the infimum over `γ`
-  rcases le_or_gt X 0 with hX | hX
-  · exact hX.trans (mul_nonneg hCH (sq_nonneg _))
-  rcases hCH.eq_or_lt with h0 | hCpos
-  · have := key 0 le_rfl
-    rw [← h0] at this ⊢
-    simpa using this
-  have hs : Real.sqrt (X / D.CH S) ≤ D.deltaH S := by
-    rw [deltaH_def]
-    refine le_csInf ⟨_, 0, le_rfl, rfl⟩ ?_
-    rintro _ ⟨γ, hγ, rfl⟩
-    have h := key γ hγ
-    rw [Real.sqrt_le_left (opNorm_nonneg _), div_le_iff₀ hCpos, mul_comm]
-    exact h
-  have := pow_le_pow_left₀ (Real.sqrt_nonneg _) hs 2
-  rw [Real.sq_sqrt (div_nonneg hX.le hCH), div_le_iff₀ hCpos, mul_comm] at this
-  exact this
+  refine ⟨sub_nonneg.mpr (D.OPTtS_le_ridgeMin S), ?_⟩
+  rw [deltaH_def]
+  exact le_mul_sInf_sq hCH (fun γ => opNorm_nonneg (D.hetOp S γ))
+    fun γ hγ => D.ridgeMin_sub_OPTtS_le S hγ
 
 end StratData
 

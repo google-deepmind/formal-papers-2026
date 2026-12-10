@@ -50,6 +50,23 @@ def opNorm (A : Matrix n n ℝ) : ℝ := ‖Matrix.toEuclideanCLM (𝕜 := ℝ) 
 
 theorem opNorm_def (A : Matrix n n ℝ) : opNorm A = ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ := (rfl)
 
+omit [DecidableEq n] in
+/-- `‖v‖₂² = v ⬝ v`. -/
+theorem l2norm_sq (v : n → ℝ) : l2norm v ^ 2 = v ⬝ᵥ v := by
+  rw [l2norm_def, EuclideanSpace.norm_eq, Real.sq_sqrt (by positivity)]
+  simp [dotProduct, sq]
+
+omit [DecidableEq n] in
+/-- `0 ≤ ‖v‖₂`. -/
+theorem l2norm_nonneg (v : n → ℝ) : 0 ≤ l2norm v := by
+  rw [l2norm_def]
+  exact norm_nonneg _
+
+/-- `0 ≤ ‖A‖_op`. -/
+theorem opNorm_nonneg (A : Matrix n n ℝ) : 0 ≤ opNorm A := by
+  rw [opNorm_def]
+  exact norm_nonneg _
+
 end Norms
 
 namespace StratData

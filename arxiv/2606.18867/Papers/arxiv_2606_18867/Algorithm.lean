@@ -10,8 +10,8 @@ module
 
 public import Papers.arxiv_2606_18867.Oracle
 public import Mathlib.Data.EReal.Operations
-public import Mathlib.Data.Set.Finite.Lemmas
-public import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Logic.Relation
 
@@ -81,6 +81,13 @@ omit [DecidableEq ι] in
 theorem mem_Wpoly {s : ℝ} {w : ι → ℝ} :
     w ∈ Wpoly s ↔ (∀ i, 0 ≤ w i ∧ w i ≤ 1) ∧ ∑ i, w i ≤ s := (Iff.rfl)
 
+omit [DecidableEq ι] in
+/-- Weights in `𝒲_s` are nonnegative. -/
+theorem nonneg_of_mem_Wpoly {s : ℝ} {w : ι → ℝ} (hw : w ∈ Wpoly s) (i : ι) : 0 ≤ w i := by
+  obtain ⟨hbox, -⟩ := mem_Wpoly.mp hw
+  obtain ⟨h0, -⟩ := hbox i
+  exact h0
+
 /-- `Φ*_{λ,s} = min_{|S| ≤ s} Φ(S, λ)`. -/
 def PhiStar (lam : ℝ) (s : ℕ) : ℝ := sInf ((fun S => D.Phi S lam) '' {S | S.card ≤ s})
 
@@ -130,7 +137,7 @@ omit [DecidableEq ι] in
 /-- For `w ≥ 0`, the weights on `S(w)` are strictly positive. -/
 theorem pos_of_mem_wSupp {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) {i : ι} (hi : i ∈ wSupp w) :
     0 < w i :=
-  lt_of_le_of_ne (hw i) (Ne.symm (mem_wSupp.1 hi))
+  lt_of_le_of_ne (hw i) (Ne.symm (mem_wSupp.mp hi))
 
 omit [DecidableEq ι] in
 /-- Feasibility for the perspective penalty means `supp θ ⊆ S(w)`. -/
@@ -145,7 +152,7 @@ theorem weightedRidge_mem_Theta (lam : ℝ) (w : ι → ℝ) :
 
 /-- `θ_λ(w)` is feasible for the perspective penalty. -/
 theorem weightedRidge_wFeasible (lam : ℝ) (w : ι → ℝ) : wFeasible w (D.weightedRidge lam w) :=
-  wFeasible_iff_mem_Theta.2 (D.weightedRidge_mem_Theta lam w)
+  wFeasible_iff_mem_Theta.mpr (D.weightedRidge_mem_Theta lam w)
 
 /-- For `w ≥ 0` and `λ ≥ 0`, `λ W_SS⁻¹ ⪰ 0`. -/
 theorem wDiag_posSemidef {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) {lam : ℝ} (hlam : 0 ≤ lam) :
@@ -189,7 +196,7 @@ theorem wPenalty_eq_qf (w θ : ι → ℝ) :
   rw [hR, add_zero]
   simp only [dotProduct, mulVec_diagonal, vS_apply]
   refine Finset.sum_congr rfl fun i _ => ?_
-  have : w i ≠ 0 := mem_wSupp.1 i.2
+  have : w i ≠ 0 := mem_wSupp.mp i.2
   simp only [this, ↓reduceIte, div_eq_mul_inv]
   ring
 
@@ -241,13 +248,12 @@ theorem weightedRidge_isMinOn {lam : ℝ} (hlam : 0 ≤ lam) {w : ι → ℝ} (h
       ∀ θ, wFeasible w θ → D.wObj lam w θ ≤ D.wObj lam w (D.weightedRidge lam w) →
         θ = D.weightedRidge lam w := by
   have hpd := D.wMat_posDef hlam hw
-  refine ⟨D.weightedRidge_wFeasible lam w, fun θ hθ => ?_, fun θ hθ hle => ?_⟩
-  · have hθ' := wFeasible_iff_mem_Theta.1 hθ
-    change D.wObj lam w (D.weightedRidge lam w) ≤ D.wObj lam w θ
+  refine ⟨D.weightedRidge_wFeasible lam w, isMinOn_iff.mpr fun θ hθ => ?_, fun θ hθ hle => ?_⟩
+  · have hθ' := wFeasible_iff_mem_Theta.mp hθ
     rw [← extend_vS_of_mem_Theta hθ', D.wObj_extend hlam hw]
     linarith [qf_nonneg hpd.posSemidef
       (vS (wSupp w) θ - vS (wSupp w) (D.weightedRidge lam w))]
-  · have hθ' := wFeasible_iff_mem_Theta.1 hθ
+  · have hθ' := wFeasible_iff_mem_Theta.mp hθ
     rw [← extend_vS_of_mem_Theta hθ', D.wObj_extend hlam hw] at hle
     have h0 := qf_nonneg hpd.posSemidef
       (vS (wSupp w) θ - vS (wSupp w) (D.weightedRidge lam w))
@@ -289,7 +295,7 @@ theorem EReal_sum_eq_top {κ : Type*} (s : Finset κ) (f : κ → EReal) (hb : �
   classical
   rw [← Finset.add_sum_erase s f hj, ht]
   refine EReal.top_add_of_ne_bot ?_
-  refine Finset.sum_induction f (· ≠ ⊥) (fun a b ha hb => EReal.add_ne_bot_iff.2 ⟨ha, hb⟩)
+  refine Finset.sum_induction f (· ≠ ⊥) (fun a b ha hb => EReal.add_ne_bot_iff.mpr ⟨ha, hb⟩)
     (by simp) fun i hi => hb i (Finset.mem_of_mem_erase hi)
 
 /-- The real encoding of (10) is exact: for `λ > 0` the `EReal`-valued objective equals the real
@@ -324,18 +330,17 @@ theorem eq10_weightedRidge_isMinOn_EReal {lam : ℝ} (hlam : 0 < lam) {w : ι �
   obtain ⟨hf, hmin, huniq⟩ := D.weightedRidge_isMinOn hlam.le hw
   have h0 : D.wObjE lam w (D.weightedRidge lam w) =
       (D.wObj lam w (D.weightedRidge lam w) : EReal) := (D.wObjE_eq hlam _ _).1 hf
-  refine ⟨fun θ _ => ?_, fun θ hle => ?_⟩
-  · change D.wObjE lam w (D.weightedRidge lam w) ≤ D.wObjE lam w θ
-    rw [h0]
+  refine ⟨isMinOn_iff.mpr fun θ _ => ?_, fun θ hle => ?_⟩
+  · rw [h0]
     by_cases hθ : wFeasible w θ
     · rw [(D.wObjE_eq hlam _ _).1 hθ]
-      exact EReal.coe_le_coe_iff.2 (hmin hθ)
+      exact EReal.coe_le_coe_iff.mpr (hmin hθ)
     · rw [(D.wObjE_eq hlam _ _).2 hθ]
       exact le_top
   · rw [h0] at hle
     by_cases hθ : wFeasible w θ
     · rw [(D.wObjE_eq hlam _ _).1 hθ] at hle
-      exact huniq θ hθ (EReal.coe_le_coe_iff.1 hle)
+      exact huniq θ hθ (EReal.coe_le_coe_iff.mp hle)
     · rw [(D.wObjE_eq hlam _ _).2 hθ] at hle
       exact absurd hle (by simp)
 
@@ -347,7 +352,7 @@ theorem mulVec_apply_of_mem_Theta {S : Finset ι} {θ : ι → ℝ} (hθ : θ �
   have h := congrFun (mulVec_vS D.Sig S θ) ⟨i, hi⟩
   have hR : vR S θ = 0 := funext fun j => by
     rw [vR_apply, Pi.zero_apply]
-    exact mem_Theta.1 hθ j j.2
+    exact mem_Theta.mp hθ j j.2
   rw [hR, mulVec_zero, add_zero, vS_apply] at h
   exact h
 
@@ -363,7 +368,7 @@ theorem lemD2_weighted_closed_form {lam : ℝ} (hlam : 0 ≤ lam) {w : ι → �
     D.weightedRidge lam w =
       (D.Sig + lam • diagonal (fun i => (w i)⁻¹))⁻¹ *ᵥ (D.Sig *ᵥ D.thetaStar) := by
   have hw0 : ∀ i, 0 ≤ w i := fun i => (hw i).le
-  have hmem : ∀ i, i ∈ wSupp w := fun i => mem_wSupp.2 (hw i).ne'
+  have hmem : ∀ i, i ∈ wSupp w := fun i => mem_wSupp.mpr (hw i).ne'
   have hpd : (D.Sig + lam • diagonal (fun i => (w i)⁻¹)).PosDef :=
     D.Sig_posDef.add_posSemidef ((PosSemidef.diagonal fun i => inv_nonneg.2 (hw0 i)).smul hlam)
   have hu := hpd.isUnit.map Matrix.detMonoidHom
@@ -371,7 +376,7 @@ theorem lemD2_weighted_closed_form {lam : ℝ} (hlam : 0 ≤ lam) {w : ι → �
   have hN : (D.Sig + lam • diagonal (fun i => (w i)⁻¹)) *ᵥ θ' = D.Sig *ᵥ D.thetaStar := by
     simp only [θ']
     rw [mulVec_mulVec, mul_nonsing_inv _ hu, one_mulVec]
-  have hθ : θ' ∈ Theta (wSupp w) := mem_Theta.2 fun i hi => absurd (hmem i) hi
+  have hθ : θ' ∈ Theta (wSupp w) := mem_Theta.mpr fun i hi => absurd (hmem i) hi
   symm
   refine D.eq_weightedRidge_of_normal hlam hw0 hθ (funext fun i => ?_)
   have h := congrFun hN i
@@ -389,19 +394,27 @@ theorem wSupp_eq_of_binary {w : ι → ℝ} (hw : ∀ i, w i = 0 ∨ w i = 1) :
   rw [mem_wSupp, Finset.mem_filter]
   rcases hw i with h | h <;> simp [h]
 
-/-- **Proposition 1** (binary weights recover exact support-restricted ridge): for
-`w ∈ {0,1}ᵈ`, `θ_λ(w) = θ^OR(S(w), λ)` and `MSE_strat(θ_λ(w), 0) = Φ(S(w), λ)`. -/
-theorem prop1_binary_equivalence {w : ι → ℝ} (hw : ∀ i, w i = 0 ∨ w i = 1) (lam : ℝ) :
+/-- For binary `w` the weighted ridge matrix is the support-restricted ridge matrix, so
+`θ_λ(w) = θ^OR(S(w), λ)` as an identity of the defining formulas (no condition on `λ`). -/
+private theorem binary_equivalence {w : ι → ℝ} (hw : ∀ i, w i = 0 ∨ w i = 1) (lam : ℝ) :
     D.weightedRidge lam w = D.thetaORS (wSupp w) lam ∧
       D.mse0 (D.weightedRidge lam w) = D.Phi (wSupp w) lam := by
   have hd : (fun i : wSupp w => (w i)⁻¹) = fun _ => 1 := by
     funext i
     rcases hw i with h | h
-    · exact absurd h (mem_wSupp.1 i.2)
+    · exact absurd h (mem_wSupp.mp i.2)
     · simp [h]
   have h1 : D.weightedRidge lam w = D.thetaORS (wSupp w) lam := by
     rw [weightedRidge_def, thetaORS_def, thetaORSS_def, hd, diagonal_one]
   exact ⟨h1, by rw [h1, Phi_def]⟩
+
+/-- **Proposition 1** (binary weights recover exact support-restricted ridge): for `λ > 0` and
+`w ∈ {0,1}ᵈ`, `θ_λ(w) = θ^OR(S(w), λ)` and `MSE_strat(θ_λ(w), 0) = Φ(S(w), λ)`. -/
+theorem prop1_binary_equivalence {w : ι → ℝ} (hw : ∀ i, w i = 0 ∨ w i = 1) {lam : ℝ}
+    (_hlam : 0 < lam) :
+    D.weightedRidge lam w = D.thetaORS (wSupp w) lam ∧
+      D.mse0 (D.weightedRidge lam w) = D.Phi (wSupp w) lam :=
+  D.binary_equivalence hw lam
 
 omit [DecidableEq ι] in
 /-- For binary `w`, `|S(w)| = 𝟏ᵀ w`. -/
@@ -440,7 +453,7 @@ theorem sum_wInd (S : Finset ι) : ∑ i, wInd S i = S.card := by
 
 /-- `𝟏_S ∈ 𝒲_s` when `|S| ≤ s`. -/
 theorem wInd_mem_Wpoly {S : Finset ι} {s : ℕ} (hS : S.card ≤ s) : wInd S ∈ Wpoly (s : ℝ) := by
-  refine mem_Wpoly.2 ⟨fun i => ?_, ?_⟩
+  refine mem_Wpoly.mpr ⟨fun i => ?_, ?_⟩
   · by_cases h : i ∈ S <;> simp [wInd_def, h]
   · rw [sum_wInd]
     exact_mod_cast hS
@@ -448,11 +461,11 @@ theorem wInd_mem_Wpoly {S : Finset ι} {s : ℕ} (hS : S.card ≤ s) : wInd S �
 /-- `MSE_strat(θ_λ(𝟏_S), 0) = Φ(S, λ)` (Proposition 1 for indicators). -/
 theorem mse0_weightedRidge_wInd (lam : ℝ) (S : Finset ι) :
     D.mse0 (D.weightedRidge lam (wInd S)) = D.Phi S lam := by
-  rw [(D.prop1_binary_equivalence (wInd_binary S) lam).2, wSupp_wInd]
+  rw [(D.binary_equivalence (wInd_binary S) lam).2, wSupp_wInd]
 
-/-- **Proposition 1** (reformulation): `Φ*_{λ,s} = min_{w ∈ {0,1}ᵈ, 𝟏ᵀw ≤ s}
+/-- **Proposition 1** (reformulation): for `λ > 0`, `Φ*_{λ,s} = min_{w ∈ {0,1}ᵈ, 𝟏ᵀw ≤ s}
 MSE_strat(θ_λ(w), 0)` (the two value sets coincide). -/
-theorem prop1_PhiStar_eq_binary (lam : ℝ) (s : ℕ) :
+theorem prop1_PhiStar_eq_binary {lam : ℝ} (_hlam : 0 < lam) (s : ℕ) :
     D.PhiStar lam s = sInf ((fun w => D.mse0 (D.weightedRidge lam w)) ''
       {w | (∀ i, w i = 0 ∨ w i = 1) ∧ ∑ i, w i ≤ s}) := by
   rw [PhiStar_def]
@@ -465,7 +478,7 @@ theorem prop1_PhiStar_eq_binary (lam : ℝ) (s : ℕ) :
     exact_mod_cast hS
   · rintro ⟨w, ⟨hb, hsum⟩, rfl⟩
     exact ⟨wSupp w, (card_wSupp_le_iff_of_binary hb s).2 hsum,
-      (D.prop1_binary_equivalence hb lam).2.symm⟩
+      (D.binary_equivalence hb lam).2.symm⟩
 
 /-- `Φ*_{λ,s}` is attained: the minimum over the finitely many supports with `|S| ≤ s`. -/
 theorem exists_Phi_eq_PhiStar (lam : ℝ) (s : ℕ) :
@@ -504,29 +517,30 @@ theorem Lwt_le (lam : ℝ) {s : ℕ} {w : ι → ℝ} (hw : w ∈ Wpoly (s : ℝ
 
 /-! ### Proposition D.1 and Corollary D.1 -/
 
-/-- **Proposition D.1** (weighted relaxation lower bound): `L^wt_{λ,s} ≤ Φ*_{λ,s}`. (The paper
-assumes `λ > 0`; the inequality holds for every `λ`.) -/
-theorem propD1_relaxation_lb (lam : ℝ) (s : ℕ) : D.Lwt lam s ≤ D.PhiStar lam s := by
+/-- **Proposition D.1** (weighted relaxation lower bound): for every `λ > 0` and support budget
+`s`, `L^wt_{λ,s} ≤ Φ*_{λ,s}`. -/
+theorem propD1_relaxation_lb {lam : ℝ} (_hlam : 0 < lam) (s : ℕ) :
+    D.Lwt lam s ≤ D.PhiStar lam s := by
   obtain ⟨S, hS, hPhi, _⟩ := D.exists_Phi_eq_PhiStar lam s
   rw [← hPhi, ← D.mse0_weightedRidge_wInd lam S]
   exact D.Lwt_le lam (wInd_mem_Wpoly hS)
 
-/-- **Corollary D.1** (a posteriori certificate, general form): for any lower bound
+/-- **Corollary D.1** (a posteriori certificate, general form): for `λ > 0`, any lower bound
 `L ≤ Φ*_{λ,s}` and any support `Ŝ` with `|Ŝ| ≤ s`,
 `0 ≤ Φ(Ŝ, λ) − Φ*_{λ,s} ≤ Φ(Ŝ, λ) − L`. -/
-theorem corD1_certificate_of_le (lam : ℝ) {s : ℕ} {L : ℝ} (hL : L ≤ D.PhiStar lam s)
+theorem corD1_certificate_of_le {lam : ℝ} (_hlam : 0 < lam) {s : ℕ} {L : ℝ}
+    (hL : L ≤ D.PhiStar lam s)
     {S : Finset ι} (hS : S.card ≤ s) :
     0 ≤ D.Phi S lam - D.PhiStar lam s ∧
       D.Phi S lam - D.PhiStar lam s ≤ D.Phi S lam - L :=
   ⟨sub_nonneg.2 (D.PhiStar_le_Phi lam hS), by linarith⟩
 
-/-- **Corollary D.1** (a posteriori certificate at fixed `λ`): for any support `Ŝ` with
-`|Ŝ| ≤ s`, `0 ≤ Φ(Ŝ, λ) − Φ*_{λ,s} ≤ Φ(Ŝ, λ) − L^wt_{λ,s}`. (The paper assumes `λ > 0`;
-the bounds hold for every `λ`.) -/
-theorem corD1_certificate (lam : ℝ) {s : ℕ} {S : Finset ι} (hS : S.card ≤ s) :
+/-- **Corollary D.1** (a posteriori certificate at fixed `λ > 0`): for any support `Ŝ` with
+`|Ŝ| ≤ s`, `0 ≤ Φ(Ŝ, λ) − Φ*_{λ,s} ≤ Φ(Ŝ, λ) − L^wt_{λ,s}`. -/
+theorem corD1_certificate {lam : ℝ} (hlam : 0 < lam) {s : ℕ} {S : Finset ι} (hS : S.card ≤ s) :
     0 ≤ D.Phi S lam - D.PhiStar lam s ∧
       D.Phi S lam - D.PhiStar lam s ≤ D.Phi S lam - D.Lwt lam s :=
-  D.corD1_certificate_of_le lam (D.propD1_relaxation_lb lam s) hS
+  D.corD1_certificate_of_le hlam (D.propD1_relaxation_lb hlam s) hS
 
 /-! ### Local support refinement (Proposition D.2) -/
 
@@ -564,7 +578,8 @@ theorem RefineStep_def (lam : ℝ) (s : ℕ) (S T : Finset ι) :
 
 /-- **Proposition D.2** (i), termination: the refinement relation is well founded, i.e. there
 is no infinite sequence of accepted moves. -/
-theorem propD2_wellFounded (lam : ℝ) (s : ℕ) : WellFounded (flip (D.RefineStep lam s)) := by
+theorem propD2_wellFounded {lam : ℝ} (_hlam : 0 ≤ lam) (s : ℕ) :
+    WellFounded (flip (D.RefineStep lam s)) := by
   let f : Finset ι → ℕ := fun S => (Finset.univ.filter fun U => D.Phi U lam < D.Phi S lam).card
   have key : ∀ T S, D.RefineStep lam s S T → f T < f S := by
     intro T S h
@@ -578,26 +593,28 @@ theorem propD2_wellFounded (lam : ℝ) (s : ℕ) : WellFounded (flip (D.RefineSt
   exact Subrelation.wf (fun {T S} h => key T S h) (InvImage.wf f wellFounded_lt)
 
 /-- **Proposition D.2** (i), termination: every sequence of accepted moves is finite. -/
-theorem propD2_no_infinite_chain (lam : ℝ) (s : ℕ) :
+theorem propD2_no_infinite_chain {lam : ℝ} (hlam : 0 ≤ lam) (s : ℕ) :
     ¬ ∃ f : ℕ → Finset ι, ∀ n, D.RefineStep lam s (f n) (f (n + 1)) := by
   rintro ⟨f, hf⟩
-  have := D.propD2_wellFounded lam s
+  have := D.propD2_wellFounded hlam s
   obtain ⟨n, hn⟩ := WellFounded.not_rel_apply_succ (r := flip (D.RefineStep lam s)) f
   exact hn (hf n)
 
 /-- **Proposition D.2** (ii), monotonicity and budget: along any finite run of accepted moves
 `S₀ → ⋯ → Ŝ`, `Φ(Ŝ, λ) ≤ Φ(S₀, λ)`, and `|Ŝ| ≤ s` whenever `|S₀| ≤ s`. -/
-theorem propD2_monotone (lam : ℝ) (s : ℕ) {S₀ S : Finset ι}
+theorem propD2_monotone {lam : ℝ} (_hlam : 0 ≤ lam) (s : ℕ) {S₀ S : Finset ι}
     (h : Relation.ReflTransGen (D.RefineStep lam s) S₀ S) :
     D.Phi S lam ≤ D.Phi S₀ lam ∧ (S₀.card ≤ s → S.card ≤ s) := by
   induction h with
   | refl => exact ⟨le_rfl, id⟩
   | tail _ hst ih =>
-    exact ⟨hst.2.1.le.trans ih.1, fun h0 => card_le_of_mem_nbhd hst.1 (ih.2 h0)⟩
+    obtain ⟨hmem, hlt, -⟩ := hst
+    obtain ⟨ihΦ, ihcard⟩ := ih
+    exact ⟨hlt.le.trans ihΦ, fun h0 => card_le_of_mem_nbhd hmem (ihcard h0)⟩
 
 /-- **Proposition D.2** (iii), local optimality: if no accepted move is possible from `Ŝ`, then
 `Φ(Ŝ, λ) ≤ Φ(T, λ)` for every `T ∈ 𝒩_s(Ŝ)`. -/
-theorem propD2_local_opt (lam : ℝ) (s : ℕ) {S : Finset ι}
+theorem propD2_local_opt {lam : ℝ} (_hlam : 0 ≤ lam) (s : ℕ) {S : Finset ι}
     (hterm : ¬ ∃ T, D.RefineStep lam s S T) : ∀ T ∈ nbhd s S, D.Phi S lam ≤ D.Phi T lam := by
   intro T hT
   by_contra hlt
@@ -608,13 +625,13 @@ theorem propD2_local_opt (lam : ℝ) (s : ℕ) {S : Finset ι}
   refine hterm ⟨U, hU, hUS, fun V hV => ?_⟩
   rcases hV with hV | hV
   · exact hmin V hV
-  · rw [Set.mem_singleton_iff.1 hV]
+  · rw [Set.mem_singleton_iff.mp hV]
     exact hUS.le
 
 /-- From every support, the refinement loop reaches a terminal support (no accepted move). -/
-theorem propD2_exists_terminal (lam : ℝ) (s : ℕ) (S₀ : Finset ι) :
+theorem propD2_exists_terminal {lam : ℝ} (hlam : 0 ≤ lam) (s : ℕ) (S₀ : Finset ι) :
     ∃ S, Relation.ReflTransGen (D.RefineStep lam s) S₀ S ∧ ¬ ∃ T, D.RefineStep lam s S T := by
-  induction S₀ using (D.propD2_wellFounded lam s).induction with
+  induction S₀ using (D.propD2_wellFounded hlam s).induction with
   | _ S ih =>
     by_cases h : ∃ T, D.RefineStep lam s S T
     · obtain ⟨T, hT⟩ := h
@@ -625,14 +642,14 @@ theorem propD2_exists_terminal (lam : ℝ) (s : ℕ) (S₀ : Finset ι) :
 /-- **Proposition D.2** (termination and monotonicity of local refinement): starting from any
 `S⁽⁰⁾` with `|S⁽⁰⁾| ≤ s`, the add/drop/swap refinement terminates after finitely many accepted
 moves (`propD2_wellFounded`) at an output `Ŝ` with `|Ŝ| ≤ s`, `Φ(Ŝ, λ) ≤ Φ(S⁽⁰⁾, λ)`, and
-`Φ(Ŝ, λ) ≤ Φ(T, λ)` for every `T ∈ 𝒩_s(Ŝ)`. (The paper fixes `λ ≥ 0`; no condition on `λ` is
-needed.) -/
-theorem propD2_local_refinement (lam : ℝ) (s : ℕ) {S₀ : Finset ι} (hS₀ : S₀.card ≤ s) :
+`Φ(Ŝ, λ) ≤ Φ(T, λ)` for every `T ∈ 𝒩_s(Ŝ)`, for any fixed `λ ≥ 0`. -/
+theorem propD2_local_refinement {lam : ℝ} (hlam : 0 ≤ lam) (s : ℕ) {S₀ : Finset ι}
+    (hS₀ : S₀.card ≤ s) :
     ∃ S, Relation.ReflTransGen (D.RefineStep lam s) S₀ S ∧ (¬ ∃ T, D.RefineStep lam s S T) ∧
       S.card ≤ s ∧ D.Phi S lam ≤ D.Phi S₀ lam ∧ ∀ T ∈ nbhd s S, D.Phi S lam ≤ D.Phi T lam := by
-  obtain ⟨S, hrun, hterm⟩ := D.propD2_exists_terminal lam s S₀
-  have hm := D.propD2_monotone lam s hrun
-  exact ⟨S, hrun, hterm, hm.2 hS₀, hm.1, D.propD2_local_opt lam s hterm⟩
+  obtain ⟨S, hrun, hterm⟩ := D.propD2_exists_terminal hlam s S₀
+  have hm := D.propD2_monotone hlam s hrun
+  exact ⟨S, hrun, hterm, hm.2 hS₀, hm.1, D.propD2_local_opt hlam s hterm⟩
 
 /-! ### Proposition D.6: exact bilinear formulation -/
 
@@ -659,13 +676,13 @@ theorem propD6_feasible_iff {lam : ℝ} (hlam : 0 < lam) {w : ι → ℝ} (hw : 
   · rintro ⟨hr, hb⟩
     refine ⟨?_, hr⟩
     have hθ : θ ∈ Theta (wSupp w) := by
-      refine mem_Theta.2 fun i hi => ?_
+      refine mem_Theta.mpr fun i hi => ?_
       have hw0 : w i = 0 := by simpa [mem_wSupp] using hi
       have := hb i
       rw [hw0, zero_mul] at this
       exact (mul_eq_zero.1 this).resolve_left hlam.ne'
     refine D.eq_weightedRidge_of_normal hlam.le hw hθ (funext fun i => ?_)
-    have hwi : w i ≠ 0 := mem_wSupp.1 i.2
+    have hwi : w i ≠ 0 := mem_wSupp.mp i.2
     have hri := congrFun hr i
     rw [mulVec_sub, Pi.sub_apply] at hri
     rw [wMat_mulVec_apply, ← D.mulVec_apply_of_mem_Theta hθ i.2, SigSy_def, vS_apply, vS_apply]
@@ -677,11 +694,11 @@ theorem propD6_feasible_iff {lam : ℝ} (hlam : 0 < lam) {w : ι → ℝ} (hw : 
   · rintro ⟨rfl, hr⟩
     refine ⟨hr, fun i => ?_⟩
     by_cases hi : i ∈ wSupp w
-    · have hwi : w i ≠ 0 := mem_wSupp.1 hi
+    · have hwi : w i ≠ 0 := mem_wSupp.mp hi
       rw [hr, D.Sig_mulVec_sub_weightedRidge_apply hlam.le hw hi]
       field_simp
     · have hw0 : w i = 0 := by simpa [mem_wSupp] using hi
-      rw [mem_Theta.1 (D.weightedRidge_mem_Theta lam w) i hi, hw0]
+      rw [mem_Theta.mp (D.weightedRidge_mem_Theta lam w) i hi, hw0]
       ring
 
 /-- **Proposition D.6** (exact bilinear formulation (26)): for `λ > 0`, the objective values
@@ -694,11 +711,11 @@ theorem propD6_bilinear_equiv {lam : ℝ} (hlam : 0 < lam) (s : ℝ) :
   ext v
   constructor
   · rintro ⟨θ, r, w, hw, hr, hb, rfl⟩
-    have hw0 : ∀ i, 0 ≤ w i := fun i => ((mem_Wpoly.1 hw).1 i).1
+    have hw0 : ∀ i, 0 ≤ w i := nonneg_of_mem_Wpoly hw
     obtain ⟨rfl, -⟩ := (D.propD6_feasible_iff hlam hw0 θ r).1 ⟨hr, hb⟩
     exact ⟨w, hw, rfl⟩
   · rintro ⟨w, hw, rfl⟩
-    have hw0 : ∀ i, 0 ≤ w i := fun i => ((mem_Wpoly.1 hw).1 i).1
+    have hw0 : ∀ i, 0 ≤ w i := nonneg_of_mem_Wpoly hw
     obtain ⟨hr, hb⟩ := (D.propD6_feasible_iff hlam hw0 (D.weightedRidge lam w)
       (D.Sig *ᵥ (D.thetaStar - D.weightedRidge lam w))).2 ⟨rfl, rfl⟩
     exact ⟨_, _, w, hw, hr, hb, rfl⟩
@@ -773,30 +790,29 @@ theorem weightedRidge_zero (lam : ℝ) : D.weightedRidge lam 0 = 0 := by
 omit [DecidableEq ι] in
 /-- `0 ∈ 𝒲_s` for `s ≥ 0`. -/
 theorem zero_mem_Wpoly {s : ℝ} (hs : 0 ≤ s) : (0 : ι → ℝ) ∈ Wpoly s :=
-  mem_Wpoly.2 ⟨fun _ => ⟨le_rfl, zero_le_one⟩, by simpa using hs⟩
+  mem_Wpoly.mpr ⟨fun _ => ⟨le_rfl, zero_le_one⟩, by simpa using hs⟩
 
 /-- Every weighted ridge fit has prediction error at most `B₀ = θ*ᵀ Σ θ*` (`θ = 0` is feasible
 for (10)). -/
 theorem weightedRidge_pred_le {lam : ℝ} (hlam : 0 ≤ lam) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     qf D.Sig (D.weightedRidge lam w - D.thetaStar) ≤ qf D.Sig D.thetaStar := by
-  have h := (D.weightedRidge_isMinOn hlam hw).2.1
+  obtain ⟨-, hmin, -⟩ := D.weightedRidge_isMinOn hlam hw
+  have h := isMinOn_iff.mp hmin 0
     (show (0 : ι → ℝ) ∈ {θ | wFeasible w θ} from fun _ _ => rfl)
-  change D.wObj lam w (D.weightedRidge lam w) ≤ D.wObj lam w 0 at h
   rw [wObj_def, wObj_def, zero_sub, qf_neg] at h
   have hp0 : wPenalty w 0 = 0 := by simp [wPenalty_def]
   rw [hp0] at h
   nlinarith [wPenalty_nonneg hw (D.weightedRidge lam w)]
 
-/-- Appendix D.6: since `w = 0` is feasible and gives `θ = 0`, any minimiser `w̄` of the weighted
-relaxation over `𝒲_s` has prediction error `(θ − θ*)ᵀ Σ (θ − θ*) ≤ B₀`, hence
+/-- Appendix D.6 (`λ > 0`): since `w = 0` is feasible and gives `θ = 0`, any minimiser `w̄` of the
+weighted relaxation over `𝒲_s` has prediction error `(θ − θ*)ᵀ Σ (θ − θ*) ≤ B₀`, hence
 `|rᵢ| ≤ Rᵢ = √(Σᵢᵢ B₀)` for `θ = θ_λ(w̄)`, `r = Σ(θ* − θ)`. -/
-theorem pred_le_of_isMinOn {lam s : ℝ} (hs : 0 ≤ s) {w : ι → ℝ}
+theorem pred_le_of_isMinOn {lam s : ℝ} (_hlam : 0 < lam) (hs : 0 ≤ s) {w : ι → ℝ}
     (hmin : IsMinOn (fun w => D.mse0 (D.weightedRidge lam w)) (Wpoly s) w) :
     qf D.Sig (D.weightedRidge lam w - D.thetaStar) ≤ qf D.Sig D.thetaStar ∧
       ∀ i, |(D.Sig *ᵥ (D.thetaStar - D.weightedRidge lam w)) i| ≤
         Real.sqrt (D.Sig i i * qf D.Sig D.thetaStar) := by
-  have h := hmin (zero_mem_Wpoly hs)
-  change D.mse0 (D.weightedRidge lam w) ≤ D.mse0 (D.weightedRidge lam 0) at h
+  have h := isMinOn_iff.mp hmin 0 (zero_mem_Wpoly hs)
   rw [D.weightedRidge_zero, mse0_def, mse0_def, zero_sub, qf_neg, qf_zero_right] at h
   have hB : qf D.Sig (D.weightedRidge lam w - D.thetaStar) ≤ qf D.Sig D.thetaStar := by
     nlinarith [sq_nonneg (qf D.K (D.weightedRidge lam w))]

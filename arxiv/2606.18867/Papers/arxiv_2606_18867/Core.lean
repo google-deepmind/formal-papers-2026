@@ -74,6 +74,10 @@ theorem qf_smul (A : Matrix n n ℝ) (c : ℝ) (x : n → ℝ) : qf A (c • x) 
 theorem qf_neg (A : Matrix n n ℝ) (x : n → ℝ) : qf A (-x) = qf A x := by
   simp [qf, mulVec_neg]
 
+/-- `xᵀ (A − B) x = xᵀ A x − xᵀ B x`. -/
+theorem qf_matrix_sub (A B : Matrix n n ℝ) (x : n → ℝ) : qf (A - B) x = qf A x - qf B x := by
+  simp only [qf_def, sub_mulVec, dotProduct_sub]
+
 /-- Polarisation for a symmetric matrix. -/
 theorem qf_add {A : Matrix n n ℝ} (hA : A.IsSymm) (x y : n → ℝ) :
     qf A (x + y) = qf A x + 2 * (x ⬝ᵥ (A *ᵥ y)) + qf A y := by
@@ -174,6 +178,17 @@ theorem bSS_posSemidef {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (S : Finset ι
 theorem bSS_isSymm {A : Matrix ι ι ℝ} (hA : A.IsSymm) (S : Finset ι) : (bSS A S).IsSymm := by
   ext i j
   simp [bSS, ← hA.apply i j]
+
+/-- The `S`-block of a diagonal matrix is diagonal. -/
+theorem bSS_diagonal [DecidableEq ι] (S : Finset ι) (d : ι → ℝ) :
+    bSS (diagonal d) S = diagonal fun i : S => d i := by
+  ext i j
+  rw [bSS_apply]
+  by_cases h : i = j
+  · subst h
+    rw [diagonal_apply_eq, diagonal_apply_eq]
+  · have h' : (i : ι) ≠ j := fun e => h (Subtype.ext e)
+    rw [diagonal_apply_ne _ h, diagonal_apply_ne _ h']
 
 theorem bRR_isSymm {A : Matrix ι ι ℝ} (hA : A.IsSymm) (S : Finset ι) : (bRR A S).IsSymm := by
   ext i j

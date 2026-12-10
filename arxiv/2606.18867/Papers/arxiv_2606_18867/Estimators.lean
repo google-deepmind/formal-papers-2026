@@ -149,9 +149,10 @@ theorem ridgeObj_extend (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) (η : S �
 theorem lemA5_thetaORS_isMinOn (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) :
     IsMinOn (fun p : (ι → ℝ) × ℝ => D.ridgeObj lam p.1 p.2) (Theta S ×ˢ Set.univ)
       (D.thetaORS S lam, 0) := by
+  rw [isMinOn_iff]
   rintro ⟨θ, b⟩ hp
   have hθ : θ ∈ Theta S := hp.1
-  change D.ridgeObj lam (D.thetaORS S lam) 0 ≤ D.ridgeObj lam θ b
+  dsimp only
   rw [← extend_vS_of_mem_Theta hθ, D.ridgeObj_extend S hlam]
   have := qf_nonneg (D.bSS_Sig_add_posDef S hlam).posSemidef (vS S θ - D.thetaORSS S lam)
   nlinarith [sq_nonneg b]

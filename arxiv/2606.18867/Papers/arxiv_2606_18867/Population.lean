@@ -30,13 +30,13 @@ namespace Population
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Population ι)
 
-/-- **Theorem 1** (lower bound, Eq. 8), population form: for every support `S` and `λ`,
+/-- **Theorem 1** (lower bound, Eq. 8), population form: for every support `S` and `λ ≥ 0`,
 `MSE_strat(θ^OR(S, λ), 0) − OPT ≥ OPT~ − OPT`. -/
 theorem thm1_lower_bound_population {H : Matrix ι ι ℝ} (hH : H.PosDef) (S : Finset ι)
-    (lam : ℝ) :
+    {lam : ℝ} (hlam : 0 ≤ lam) :
     M.mseStrat H ((M.toData H hH).thetaORS S lam) 0 - M.OPT H ≥ M.OPTt H - M.OPT H := by
   rw [M.lemA4_mseStrat_eq hH, M.OPT_eq_core hH, M.OPTt_eq_core hH]
-  exact (M.toData H hH).thm1_lower_bound S lam
+  exact (M.toData H hH).thm1_lower_bound S hlam
 
 /-- **Theorem 2** (upper bound, Eq. 9), population form: for every support `S` some
 `λ ≥ 0` achieves

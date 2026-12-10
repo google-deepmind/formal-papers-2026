@@ -29,7 +29,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (D : StratData ι)
 /-- **Theorem 1** (lower bound on excess strategic MSE), Eq. (8): for every support `S` and
 `λ ≥ 0`, `MSE_strat(θ^OR(S, λ), b^OR(S, λ)) − OPT ≥ OPT~ − OPT`, where `b^OR(S, λ) = 0`
 (Lemma A.5). -/
-theorem thm1_lower_bound (S : Finset ι) (lam : ℝ) :
+theorem thm1_lower_bound (S : Finset ι) {lam : ℝ} (_hlam : 0 ≤ lam) :
     D.mse (D.thetaORS S lam) 0 - D.OPT ≥ D.OPTt - D.OPT := by
   have := D.OPTt_le (D.thetaORS S lam)
   rw [mse0_def] at this
@@ -41,9 +41,10 @@ theorem thm1_lower_bound (S : Finset ι) (lam : ℝ) :
 achievable by support-restricted ridge. -/
 theorem thm1_lower_bound_iInf :
     D.OPTt - D.OPT ≤
-      ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.2}, (D.mse (D.thetaORS p.1.1 p.1.2) 0 - D.OPT) :=
-  haveI : Nonempty {p : Finset ι × ℝ // 0 ≤ p.2} := ⟨⟨(∅, 0), le_rfl⟩⟩
-  le_ciInf fun p => D.thm1_lower_bound p.1.1 p.1.2
+      ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.snd},
+        (D.mse (D.thetaORS p.val.fst p.val.snd) 0 - D.OPT) :=
+  haveI : Nonempty {p : Finset ι × ℝ // 0 ≤ p.snd} := ⟨⟨(∅, 0), le_rfl⟩⟩
+  le_ciInf fun p => D.thm1_lower_bound p.val.fst p.property
 
 /-- **Proposition B.1** (irreducible error bounds): `0 ≤ OPT~ − OPT ≤ (θ*ᵀ H⁻¹ θ*)²`. -/
 theorem propB1_irreducible_bounds :

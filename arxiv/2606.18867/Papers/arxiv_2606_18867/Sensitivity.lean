@@ -10,7 +10,7 @@ module
 
 public import Papers.arxiv_2606_18867.Whitening
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Algebra.QuadraticDiscriminant
 
 /-!
 # Error sensitivity (Sections 7.2 and 7.3)
@@ -36,7 +36,7 @@ namespace Papers.arxiv_2606_18867
 
 open Matrix MeasureTheory
 
-/-! ### Norm facts (local helpers, in the namespace `Sensitivity` to avoid name clashes) -/
+/-! ### Norm facts (local helpers, in the namespace `Sensitivity`) -/
 
 namespace Sensitivity
 
@@ -45,29 +45,12 @@ section NormFacts
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 open scoped RealInnerProductSpace in
-omit [DecidableEq n] in
-/-- `‖v‖₂² = vᵀ v`. -/
-theorem l2norm_sq (v : n → ℝ) : l2norm v ^ 2 = v ⬝ᵥ v := by
-  rw [l2norm_def, ← real_inner_self_eq_norm_sq, EuclideanSpace.inner_toLp_toLp]
-  simp
-
-omit [DecidableEq n] in
-/-- `0 ≤ ‖v‖₂`. -/
-theorem l2norm_nonneg (v : n → ℝ) : 0 ≤ l2norm v := by
-  rw [l2norm_def]
-  exact norm_nonneg _
-
-/-- `0 ≤ ‖A‖_op`. -/
-theorem opNorm_nonneg (A : Matrix n n ℝ) : 0 ≤ opNorm A := by
-  rw [opNorm_def]
-  exact norm_nonneg _
-
-open scoped RealInnerProductSpace in
 /-- `|vᵀ A v| ≤ ‖A‖_op ‖v‖₂²`. -/
 theorem abs_qf_le_opNorm (A : Matrix n n ℝ) (x : n → ℝ) :
     |qf A x| ≤ opNorm A * l2norm x ^ 2 := by
   have h := Matrix.inner_toEuclideanCLM A (WithLp.toLp 2 x) (WithLp.toLp 2 x)
   rw [qf_def]
+  -- `ofLp (toLp x) = x` definitionally; expose the `EuclideanSpace` form used by `h`
   change |(WithLp.toLp 2 x : EuclideanSpace ℝ n).ofLp ⬝ᵥ A *ᵥ (WithLp.toLp 2 x).ofLp| ≤ _
   rw [← h, opNorm_def, l2norm_def]
   calc _ ≤ ‖(WithLp.toLp 2 x : EuclideanSpace ℝ n)‖ *
@@ -77,11 +60,6 @@ theorem abs_qf_le_opNorm (A : Matrix n n ℝ) (x : n → ℝ) :
         mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
     _ = _ := by ring
 
-omit [DecidableEq n] in
-/-- `xᵀ(A − B)x = xᵀAx − xᵀBx`. -/
-theorem qf_sub_left (A B : Matrix n n ℝ) (x : n → ℝ) : qf (A - B) x = qf A x - qf B x := by
-  simp only [qf_def, sub_mulVec, dotProduct_sub]
-
 /-- The core estimate of Proposition 4 for arbitrary square matrices:
 `|(xᵀA'x)² − (xᵀAx)²| ≤ 2 M δ ‖x‖₂⁴`. -/
 theorem abs_qf_sq_sub_le {A A' : Matrix n n ℝ} {δ M : ℝ} (hδ : opNorm (A' - A) ≤ δ)
@@ -89,7 +67,7 @@ theorem abs_qf_sq_sub_le {A A' : Matrix n n ℝ} {δ M : ℝ} (hδ : opNorm (A' 
     |qf A' x ^ 2 - qf A x ^ 2| ≤ 2 * M * δ * l2norm x ^ 4 := by
   have hx := sq_nonneg (l2norm x)
   have h1 : |qf A' x - qf A x| ≤ δ * l2norm x ^ 2 := by
-    rw [← qf_sub_left]
+    rw [← qf_matrix_sub]
     exact (abs_qf_le_opNorm _ x).trans (mul_le_mul_of_nonneg_right hδ hx)
   have h2 : |qf A' x + qf A x| ≤ 2 * M * l2norm x ^ 2 := by
     have a := (abs_qf_le_opNorm A x).trans (mul_le_mul_of_nonneg_right hA hx)
@@ -188,7 +166,7 @@ omit [MeasurableSpace Ω] in
 theorem res_xdep_eq (X : Ω → ι → ℝ) (Y : Ω → ℝ) (KX : Ω → Matrix ι ι ℝ) (K : Matrix ι ι ℝ)
     (θ : ι → ℝ) (b : ℝ) (ω : Ω) :
     θ ⬝ᵥ X ω + b + qf (KX ω) θ - Y ω = resK X Y K θ b ω + dirPert KX K θ ω := by
-  rw [resK_def, dirPert_def, qf_sub_left]
+  rw [resK_def, dirPert_def, qf_matrix_sub]
   ring
 
 /-- Expansion `E[(f + t g)²] = E f² + 2 t E[f g] + t² E g²` for `f, g ∈ L²`. -/
@@ -279,9 +257,10 @@ theorem prop3_mse_sensitivity (_hK : K.PosDef)
   exact (sqrt_bounds_of_cs (integral_nonneg fun _ => sq_nonneg _)
     (integral_nonneg fun _ => sq_nonneg _) (integral_mul_sq_le he hD)).2
 
-/-- **Proposition 3**, operator-norm case: if `‖K(X) − K‖_op ≤ δ` almost surely, then
-`ν_θ ≤ δ ‖θ‖₂²`. -/
-theorem prop3_nu_le [DecidableEq ι] [IsProbabilityMeasure P] {δ : ℝ}
+/-- **Proposition 3**, operator-norm case: if `θᵀ(K(X) − K)θ ∈ L²` (so that `ν_θ` is a genuine
+integral) and `‖K(X) − K‖_op ≤ δ` almost surely, then `ν_θ ≤ δ ‖θ‖₂²`. -/
+theorem prop3_nu_le [DecidableEq ι] [IsProbabilityMeasure P]
+    (hD : MemLp (dirPert KX K θ) 2 P) {δ : ℝ}
     (hδ : ∀ᵐ ω ∂P, opNorm (KX ω - K) ≤ δ) :
     nuTheta P KX K θ ≤ δ * l2norm θ ^ 2 := by
   have hδ0 : 0 ≤ δ := by
@@ -296,8 +275,7 @@ theorem prop3_nu_le [DecidableEq ι] [IsProbabilityMeasure P] {δ : ℝ}
       (abs_qf_le_opNorm _ θ).trans (mul_le_mul_of_nonneg_right hω (sq_nonneg _))
     exact sq_le_sq' (abs_le.mp h1).1 (abs_le.mp h1).2
   calc ∫ ω, dirPert KX K θ ω ^ 2 ∂P ≤ ∫ _ω, (δ * l2norm θ ^ 2) ^ 2 ∂P :=
-        integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => sq_nonneg _)
-          (integrable_const _) hle
+        integral_mono_ae hD.integrable_sq (integrable_const _) hle
     _ = (δ * l2norm θ ^ 2) ^ 2 := by simp
 
 /-- **Proposition 3**, final display: if `‖K(X) − K‖_op ≤ δ` almost surely, then
@@ -308,7 +286,7 @@ theorem prop3_opNorm_sensitivity [DecidableEq ι] [IsProbabilityMeasure P] (hK :
     |mseXdep P X Y KX θ b - mseRef P X Y K θ b| ≤
       2 * δ * l2norm θ ^ 2 * √(mseRef P X Y K θ b) + δ ^ 2 * l2norm θ ^ 4 := by
   have h1 := prop3_mse_sensitivity P X Y KX K θ b hK he hD
-  have h2 := prop3_nu_le P KX K θ hδ
+  have h2 := prop3_nu_le P KX K θ hD hδ
   have hn : 0 ≤ nuTheta P KX K θ := Real.sqrt_nonneg _
   have hs := Real.sqrt_nonneg (mseRef P X Y K θ b)
   calc _ ≤ _ := h1

@@ -58,16 +58,6 @@ theorem inv_diagonal_mulVec_apply {n : Type*} [Fintype n] [DecidableEq n] {e : n
     exact inv_mul_cancel₀ (he j)
   rw [h, mulVec_diagonal]
 
-/-- A principal block of a diagonal matrix is diagonal. -/
-theorem bSS_diag {ι : Type*} [DecidableEq ι] (d : ι → ℝ) (S : Finset ι) :
-    bSS (diagonal d) S = diagonal fun i : S => d i := by
-  ext i j
-  rw [bSS_apply]
-  by_cases h : i = j
-  · subst h; simp
-  · have h' : (i : ι) ≠ j := fun e => h (Subtype.ext e)
-    simp [diagonal_apply_ne _ h, diagonal_apply_ne _ h']
-
 /-! ### Scalar facts for the reparametrisation and for convexity -/
 
 /-- Scalar form of (22): `w ∈ [0, 1]` gives `r ∈ [0, v/(v + λ)]`. -/
@@ -121,7 +111,7 @@ theorem frac_one_sub_convex {x y a b : ℝ} (hx : x < 1) (hy : y < 1) (ha : 0 �
     (a * x + b * y) / (1 - (a * x + b * y)) ≤ a * (x / (1 - x)) + b * (y / (1 - y)) := by
   have hP : 0 < 1 - x := by linarith
   have hQ : 0 < 1 - y := by linarith
-  have key := (convexOn_zpow (𝕜 := ℝ) (-1)).2 (Set.mem_Ioi.2 hP) (Set.mem_Ioi.2 hQ) ha hb hab
+  have key := (convexOn_zpow (𝕜 := ℝ) (-1)).2 (Set.mem_Ioi.mpr hP) (Set.mem_Ioi.mpr hQ) ha hb hab
   simp only [smul_eq_mul, _root_.zpow_neg_one] at key
   have e : 1 - (a * x + b * y) = a * (1 - x) + b * (1 - y) := by
     linear_combination -hab
@@ -156,13 +146,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] (D : StratData ι)
 theorem diag_pos_of_Sig {v : ι → ℝ} (hSig : D.Sig = diagonal v) (i : ι) : 0 < v i := by
   have h := D.Sig_posDef
   rw [hSig] at h
-  exact posDef_diagonal_iff.1 h i
+  exact posDef_diagonal_iff.mp h i
 
 /-- Under `K = diag(ω)`, the inverse costs are positive (`K ≻ 0`). -/
 theorem diag_pos_of_K {ω : ι → ℝ} (hK : D.K = diagonal ω) (i : ι) : 0 < ω i := by
   have h := D.K_posDef
   rw [hK] at h
-  exact posDef_diagonal_iff.1 h i
+  exact posDef_diagonal_iff.mp h i
 
 /-- Under `Σ = diag(v)`, `(Σ_Sy)_i = v_i θ*_i`. -/
 theorem SigSy_diag {v : ι → ℝ} (hSig : D.Sig = diagonal v) (S : Finset ι) (i : S) :
@@ -171,30 +161,30 @@ theorem SigSy_diag {v : ι → ℝ} (hSig : D.Sig = diagonal v) (S : Finset ι) 
 
 /-! ### Eq. (21): decoupling of the weighted ridge -/
 
-/-- **Eq. (21)** (Appendix D.4). Under `Σ = diag(v)`, for `λ ≥ 0` and `w ≥ 0` (in particular
-for `λ > 0` and `w ∈ 𝒲_s`), `θ_{λ,i}(w) = v_i w_i/(v_i w_i + λ) · θ*_i` for every `i`, both for
+/-- **Eq. (21)** (Appendix D.4). Under `Σ = diag(v)`, for `λ > 0` and `w ≥ 0` (in particular
+for `w ∈ 𝒲_s`), `θ_{λ,i}(w) = v_i w_i/(v_i w_i + λ) · θ*_i` for every `i`, both for
 `w_i > 0` and for `w_i = 0`. -/
-theorem diag_weightedRidge {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ} (hlam : 0 ≤ lam)
+theorem diag_weightedRidge {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ} (hlam : 0 < lam)
     {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (i : ι) :
     D.weightedRidge lam w i = v i * w i / (v i * w i + lam) * D.thetaStar i := by
   rw [weightedRidge_def]
   by_cases hi : w i = 0
-  · rw [extend_apply_not_mem _ _ (fun h => (mem_wSupp.1 h) hi), hi]
+  · rw [extend_apply_not_mem _ _ (fun h => (mem_wSupp.mp h) hi), hi]
     simp
-  · have hm : i ∈ wSupp w := mem_wSupp.2 hi
+  · have hm : i ∈ wSupp w := mem_wSupp.mpr hi
     have hmat : bSS D.Sig (wSupp w) + lam • diagonal (fun j : wSupp w => (w j)⁻¹) =
         diagonal fun j : wSupp w => v j + lam * (w j)⁻¹ := by
-      rw [hSig, bSS_diag, ← diagonal_smul, diagonal_add]
+      rw [hSig, bSS_diagonal, ← diagonal_smul, diagonal_add]
       rfl
     have hne : ∀ j : wSupp w, v j + lam * (w j)⁻¹ ≠ 0 := by
       intro j
-      have hwj : 0 < w j := lt_of_le_of_ne (hw j) (Ne.symm (mem_wSupp.1 j.2))
+      have hwj : 0 < w j := lt_of_le_of_ne (hw j) (Ne.symm (mem_wSupp.mp j.2))
       have := D.diag_pos_of_Sig hSig j
       positivity
     rw [extend_apply_mem _ _ hm, hmat, inv_diagonal_mulVec_apply hne, SigSy_diag D hSig]
     have hv := D.diag_pos_of_Sig hSig i
     have hwi : 0 < w i := lt_of_le_of_ne (hw i) (Ne.symm hi)
-    change (v i + lam * (w i)⁻¹)⁻¹ * (v i * D.thetaStar i) = _
+    dsimp only
     have : v i + lam * (w i)⁻¹ = (v i * w i + lam) / w i := by
       field_simp
     rw [this, inv_div]
@@ -229,7 +219,7 @@ theorem mem_rFeas {lam s : ℝ} {v r : ι → ℝ} :
 
 /-- With `θ_λ(w) = θ* ⊙ r`, Eq. (21) in vector form. -/
 theorem diag_weightedRidge_eq {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ}
-    (hlam : 0 ≤ lam) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
+    (hlam : 0 < lam) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     D.weightedRidge lam w = D.thetaStar * rOfW lam v w := by
   funext i
   rw [D.diag_weightedRidge hSig hlam hw, Pi.mul_apply, rOfW_def, mul_comm]
@@ -273,7 +263,7 @@ omit [DecidableEq ι] in
 theorem wOfR_mapsTo {lam s : ℝ} {v : ι → ℝ} (hlam : 0 < lam) (hv : ∀ i, 0 < v i) :
     Set.MapsTo (wOfR lam v) (rFeas lam s v) (Wpoly s) := by
   intro r hr
-  refine mem_Wpoly.2 ⟨fun i => w_mem_of_r hlam (hv i) (hr.1 i).1 (hr.1 i).2, ?_⟩
+  refine mem_Wpoly.mpr ⟨fun i => w_mem_of_r hlam (hv i) (hr.1 i).1 (hr.1 i).2, ?_⟩
   exact hr.2
 
 /-- **Proposition D.3** (feasible sets, Eqs. (22)–(24)): for `λ > 0` the change of variables
@@ -283,7 +273,7 @@ theorem propD3_bijOn {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam s : ℝ} 
       Set.InvOn (wOfR lam v) (rOfW lam v) (Wpoly s) (rFeas lam s v) := by
   have hv := D.diag_pos_of_Sig hSig
   have hinv : Set.InvOn (wOfR lam v) (rOfW lam v) (Wpoly s) (rFeas lam s v) :=
-    ⟨fun w hw => wOfR_rOfW hlam hv fun i => ((mem_Wpoly.1 hw).1 i).1,
+    ⟨fun w hw => wOfR_rOfW hlam hv (nonneg_of_mem_Wpoly hw),
       fun r hr => rOfW_wOfR hlam hv hr.1⟩
   exact ⟨hinv.bijOn (rOfW_mapsTo hlam hv) (wOfR_mapsTo hlam hv), hinv⟩
 
@@ -303,9 +293,9 @@ theorem Fdiag_def (v r : ι → ℝ) :
     D.Fdiag v r =
       ∑ i, v i * D.thetaStar i ^ 2 * (1 - r i) ^ 2 + (qf D.K (D.thetaStar * r)) ^ 2 := (rfl)
 
-/-- **Proposition D.3** (value): under `Σ = diag(v)`, for `λ ≥ 0` and `w ≥ 0` (in particular
+/-- **Proposition D.3** (value): under `Σ = diag(v)`, for `λ > 0` and `w ≥ 0` (in particular
 for `w ∈ 𝒲_s`), `MSE_strat(θ_λ(w)) = σ² + F(r)` with `r = rOfW w`. -/
-theorem propD3_value_eq {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ} (hlam : 0 ≤ lam)
+theorem propD3_value_eq {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ} (hlam : 0 < lam)
     {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     D.mse0 (D.weightedRidge lam w) = D.sigmaSq + D.Fdiag v (rOfW lam v w) := by
   rw [mse0_def, D.diag_weightedRidge_eq hSig hlam hw, Fdiag_def, hSig, qf_diagonal]
@@ -353,7 +343,7 @@ theorem propD3_Lwt_eq {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam : ℝ} (
   have hfun : Set.EqOn (fun w => D.mse0 (D.weightedRidge lam w))
       ((fun x => D.sigmaSq + x) ∘ D.Fdiag v ∘ rOfW lam v) (Wpoly s) := by
     intro w hw
-    exact D.propD3_value_eq hSig hlam.le fun i => ((mem_Wpoly.1 hw).1 i).1
+    exact D.propD3_value_eq hSig hlam (nonneg_of_mem_Wpoly hw)
   rw [Lwt_def, hfun.image_eq, Set.image_comp, Set.image_comp, D.propD3_feasible_iff hSig hlam]
   apply sInf_const_add_image
   · refine ⟨D.Fdiag v 0, 0, ⟨fun i => ⟨le_rfl, by have := hv i; positivity⟩, ?_⟩, rfl⟩
@@ -369,13 +359,13 @@ theorem propD3_isMinOn_iff {v : ι → ℝ} (hSig : D.Sig = diagonal v) {lam s :
   have hv := D.diag_pos_of_Sig hSig
   have hval : ∀ u ∈ Wpoly s, D.mse0 (D.weightedRidge lam u) =
       D.sigmaSq + D.Fdiag v (rOfW lam v u) :=
-    fun u hu => D.propD3_value_eq hSig hlam.le fun i => ((mem_Wpoly.1 hu).1 i).1
+    fun u hu => D.propD3_value_eq hSig hlam (nonneg_of_mem_Wpoly hu)
   constructor
   · intro h r hr
     have hu := wOfR_mapsTo hlam hv hr
     have := h hu
     simp only [Set.mem_ofPred_eq, hval _ hu, hval _ hw, rOfW_wOfR hlam hv hr.1] at this
-    change _ ≤ _
+    simp only [Set.mem_ofPred_eq]
     linarith
   · intro h u hu
     have := h (rOfW_mapsTo hlam hv hu)
@@ -508,14 +498,14 @@ theorem diag_thetaORS {v : ι → ℝ} (hSig : D.Sig = diagonal v) (S : Finset �
   by_cases hi : i ∈ S
   · rw [extend_apply_mem _ _ hi, ite_eq_left_of_eq_true _ _ (eq_true hi), thetaORSS_def]
     have hmat : bSS D.Sig S + lam • (1 : Matrix S S ℝ) = diagonal fun j : S => v j + lam := by
-      rw [hSig, bSS_diag, ← diagonal_one, ← diagonal_smul, diagonal_add]
+      rw [hSig, bSS_diagonal, ← diagonal_one, ← diagonal_smul, diagonal_add]
       congr 1
       funext j
       simp
     have hne : ∀ j : S, v j + lam ≠ 0 := fun j => by
       have := D.diag_pos_of_Sig hSig j; positivity
     rw [hmat, inv_diagonal_mulVec_apply hne, SigSy_diag D hSig]
-    change (v i + lam)⁻¹ * (v i * D.thetaStar i) = _
+    dsimp only
     ring
   · rw [extend_apply_not_mem _ _ hi, ite_eq_right_of_eq_false _ _ (eq_false hi)]
 
@@ -574,9 +564,14 @@ theorem propD4_argmin_eq {v ω : ι → ℝ} (hSig : D.Sig = diagonal v) (hK : D
   ext S
   simp only [Set.mem_ofPred_eq, D.propD4_argmin_iff hSig hK hlam s S]
 
-/-- **Proposition D.5** (submodularity of the diagonal gain): under `K = H⁻¹ = diag(ω)`
-(so `c_i(λ) ≥ 0`), `G_λ` is submodular for every `λ` (in particular every `λ ≥ 0`). -/
-theorem propD5_submodular {v ω : ι → ℝ} (hK : D.K = diagonal ω) (lam : ℝ) :
+/-- **Proposition D.5** (submodularity of the diagonal gain): under the diagonal setup
+`Σ = diag(v)`, `K = H⁻¹ = diag(ω)` and `λ ≥ 0`, `G_λ` is submodular.
+
+The proof only uses `c_i(λ) ≥ 0`, which follows from `K = diag(ω)` alone; the hypotheses
+`Σ = diag(v)` and `λ ≥ 0` (which keep `v_i + λ > 0`, so that `b_i(λ)` and `c_i(λ)` involve no
+division by zero) are kept to match the paper. -/
+theorem propD5_submodular {v ω : ι → ℝ} (_hSig : D.Sig = diagonal v) (hK : D.K = diagonal ω)
+    {lam : ℝ} (_hlam : 0 ≤ lam) :
     IsSubmodularSetFn (D.Gdiag v ω lam) := by
   have hc : ∀ i, 0 ≤ D.cDiag v ω lam i := fun i => by
     have := D.diag_pos_of_K hK i
@@ -599,19 +594,19 @@ def exDiag : StratData (Fin 2) where
   K := diagonal ![1, 1]
   thetaStar := ![1, 1]
   sigmaSq := 1
-  Sig_posDef := posDef_diagonal_iff.2 fun i => by fin_cases i <;> simp
-  K_posDef := posDef_diagonal_iff.2 fun i => by fin_cases i <;> simp
+  Sig_posDef := posDef_diagonal_iff.mpr fun i => by fin_cases i <;> simp
+  K_posDef := posDef_diagonal_iff.mpr fun i => by fin_cases i <;> simp
 
 /-- Proposition D.4 applies to `exDiag`: `Φ_1(∅) = 1 + 1 + 2 = 4`. -/
 example : exDiag.Phi ∅ 1 = 4 := by
   rw [(exDiag.propD4_set_function (v := ![1, 2]) (ω := ![1, 1]) rfl rfl zero_le_one ∅).2]
-  change (1 : ℝ) + ∑ i : Fin 2, ![(1 : ℝ), 2] i * ![(1 : ℝ), 1] i ^ 2 = 4
+  dsimp only [exDiag]
   rw [Fin.sum_univ_two]
   norm_num
 
 /-- Proposition D.5 applies to `exDiag`. -/
 example : IsSubmodularSetFn (exDiag.Gdiag ![1, 2] ![1, 1] 1) :=
-  exDiag.propD5_submodular rfl 1
+  exDiag.propD5_submodular rfl rfl zero_le_one
 
 /-- Proposition D.3 applies to `exDiag`: the feasible sets correspond and (25) is convex. -/
 example : StratData.rOfW 1 ![1, 2] '' StratData.Wpoly 1 = StratData.rFeas 1 1 ![1, 2] ∧

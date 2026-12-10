@@ -148,12 +148,18 @@ The formalization has two layers:
   formalized both as an `EReal` objective (`wObjE`) and as a real objective on the feasible set
   (`wObj`), with `wObjE_eq` showing they agree. `min` over supports or weights is `sInf` plus
   attainment where the paper uses it.
-- **Generalizations.** Several results hold under weaker hypotheses than stated in the paper,
-  and are proved as such: Eq. (10), Lemma D.2 and Eq. (21) for `λ ≥ 0`; Propositions D.1, D.2 and
-  Corollary D.1 for all `λ`; Proposition D.5 whenever `H⁻¹` is diagonal (any `Σ`); the intercept
-  correction of Proposition 2 for any cost set; Eqs. (12)–(13) of Proposition 3 for any measure
-  (not only probability measures). Hypotheses the paper imposes but the proofs do not
-  use (e.g. `K ≻ 0` in Proposition 3) are kept for fidelity.
+- **Generalizations and guards.** A few results are proved under weaker hypotheses than stated in
+  the paper, where the weaker statement is still meaningful: Eq. (10) and Lemma D.2 for `λ ≥ 0`
+  (at `λ = 0` the weighted ridge matrix is still positive definite), and Eqs. (12)–(13) of
+  Proposition 3 for any measure (not only probability measures). Otherwise every statement
+  carries the paper's hypotheses, including those that rule out Lean's totalized junk values
+  (`0/0 = 0`, `A⁻¹ = 0` for singular `A`, `∫ f = 0` for non-integrable `f`, `sSup ∅ = 0`):
+  `λ ≥ 0` in Theorem 1 and Proposition D.2; `λ > 0` in Proposition 1, Proposition D.1,
+  Corollary D.1, Eq. (21) and Proposition D.3; `Σ = diag(v)` and `λ ≥ 0` in Proposition D.5; a
+  nonempty compact set of positive definite costs in the intercept correction of Proposition 2;
+  and `θᵀ(K(X) − K)θ ∈ L²` in the operator-norm bound of Proposition 3. Hypotheses the paper
+  imposes but a proof does not use (e.g. `K ≻ 0` in Proposition 3, `λ > 0` in Proposition 1) are
+  kept for fidelity and named with a leading underscore.
 - **Proposition 3** is stated on a general probability space with `X`, `Y` and `K(X)` arbitrary
   random variables; `MSE_K < ∞` and `ν_θ < ∞` are encoded as `MemLp … 2`.
 - **Proposition 4** is stated via `StratData.withK` (the data with `H⁻¹` replaced by `K'`);

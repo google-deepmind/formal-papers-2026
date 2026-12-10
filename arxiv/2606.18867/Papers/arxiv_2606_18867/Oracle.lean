@@ -11,7 +11,7 @@ module
 public import Papers.arxiv_2606_18867.Estimators
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.MetricSpace.ProperSpace
 
 /-!
 # The zero-intercept oracles (Lemma A.1, Lemma B.2, Proposition B.3)
@@ -135,7 +135,6 @@ theorem exists_min_obj {A : Matrix n n ℝ} (hA : A.PosDef) (K : Matrix n n ℝ)
   obtain ⟨η, -, hmin⟩ := (isCompact_closedBall t r).exists_isMinOn
     ⟨t, Metric.mem_closedBall_self (by linarith)⟩ hcont.continuousOn
   refine ⟨η, fun ζ => ?_⟩
-  change f η ≤ f ζ
   by_cases hζ : ζ ∈ Metric.closedBall t r
   · exact isMinOn_iff.mp hmin ζ hζ
   · have h1 : f η ≤ f t := isMinOn_iff.mp hmin t (Metric.mem_closedBall_self (by linarith))
@@ -349,8 +348,9 @@ theorem extend_thetaLSS_univ : extend Finset.univ (D.thetaLSS Finset.univ) = D.t
 theorem lemA1_isMinOn :
     IsMinOn (fun p : (ι → ℝ) × ℝ => D.mse p.1 p.2) Set.univ
       (D.thetaStar, -qf D.K D.thetaStar) := by
+  rw [isMinOn_iff]
   rintro ⟨θ, b⟩ -
-  change D.mse D.thetaStar (-qf D.K D.thetaStar) ≤ D.mse θ b
+  dsimp only
   have : D.mse D.thetaStar (-qf D.K D.thetaStar) = D.sigmaSq := by
     rw [mse_def, sub_self, qf_zero_right]
     ring
@@ -416,8 +416,8 @@ theorem vS_univ_eq_zero_iff (v : ι → ℝ) : vS Finset.univ v = 0 ↔ v = 0 :=
 
 /-- **Proposition B.3**: `θ^{OPT~}` minimises `MSE_strat(·, 0)` over `ℝᵈ` … -/
 theorem propB3_isMinOn : IsMinOn D.mse0 Set.univ D.thetaOPTt := by
+  rw [isMinOn_iff]
   intro θ _
-  change D.mse0 D.thetaOPTt ≤ D.mse0 θ
   rw [mse0_eq_gammaObj_univ, mse0_eq_gammaObj_univ, thetaOPTt_def, vS_extend]
   have := D.gammaObj_oracleS_le Finset.univ (vS Finset.univ θ)
   linarith

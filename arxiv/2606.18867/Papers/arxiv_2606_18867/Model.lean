@@ -253,10 +253,10 @@ theorem lemA2_projection_decomposition :
 
 /-- `θ*` minimises the projection objective (1). -/
 theorem thetaStar_isMinOn : IsMinOn M.projRisk Set.univ M.thetaStar := by
+  rw [isMinOn_iff]
   intro θ _
-  change M.projRisk M.thetaStar ≤ M.projRisk θ
-  rw [M.lemA2_projection_decomposition.2.2, M.lemA2_projection_decomposition.2.2, sub_self,
-    qf_zero_right]
+  obtain ⟨-, -, hdec⟩ := M.lemA2_projection_decomposition
+  rw [hdec, hdec, sub_self, qf_zero_right]
   have := qf_nonneg M.Sig_posDef.posSemidef (θ - M.thetaStar)
   linarith
 
@@ -264,8 +264,8 @@ theorem thetaStar_isMinOn : IsMinOn M.projRisk Set.univ M.thetaStar := by
 theorem thetaStar_unique {θ : ι → ℝ} (h : IsMinOn M.projRisk Set.univ θ) :
     θ = M.thetaStar := by
   have h1 : M.projRisk θ ≤ M.projRisk M.thetaStar := h (Set.mem_univ _)
-  rw [M.lemA2_projection_decomposition.2.2, M.lemA2_projection_decomposition.2.2, sub_self,
-    qf_zero_right] at h1
+  obtain ⟨-, -, hdec⟩ := M.lemA2_projection_decomposition
+  rw [hdec, hdec, sub_self, qf_zero_right] at h1
   have h2 := qf_nonneg M.Sig_posDef.posSemidef (θ - M.thetaStar)
   have h3 : qf M.Sig (θ - M.thetaStar) = 0 := by linarith
   rwa [qf_eq_zero_iff M.Sig_posDef, sub_eq_zero] at h3
@@ -432,8 +432,9 @@ theorem OPTtS_eq_core {H : Matrix ι ι ℝ} (hH : H.PosDef) (S : Finset ι) :
 theorem lemA1_isMinOn {H : Matrix ι ι ℝ} (hH : H.PosDef) :
     IsMinOn (fun p : (ι → ℝ) × ℝ => M.mseStrat H p.1 p.2) Set.univ
       (M.thetaStar, -qf H⁻¹ M.thetaStar) := by
+  rw [isMinOn_iff]
   intro p _
-  change M.mseStrat H M.thetaStar (-qf H⁻¹ M.thetaStar) ≤ M.mseStrat H p.1 p.2
+  dsimp only
   rw [M.lemA4_mseStrat_eq hH, M.lemA4_mseStrat_eq hH]
   refine le_of_eq_of_le ?_ ((M.toData H hH).sigmaSq_le_mse p.1 p.2)
   rw [StratData.mse_def]
@@ -535,7 +536,8 @@ def examplePopulation : Population (Fin 1) where
         integral_add_measure (integrable_dirac (by simp [examplePoint]))
         (integrable_dirac (by simp [examplePoint])), integral_dirac, integral_dirac]
       fin_cases i; fin_cases j
-      simp [examplePoint]
+      simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, examplePoint, Fin.zero_eta, Fin.isValue,
+          mul_one, Prod.neg_mk, Pi.neg_apply, mul_neg, neg_neg, smul_eq_mul, one_apply_eq]
       norm_num
     rw [this]
     exact PosDef.one

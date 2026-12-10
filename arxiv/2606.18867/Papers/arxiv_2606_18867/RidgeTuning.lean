@@ -9,8 +9,10 @@ Authors: Jivat Neet Kaur, Pratik Patil, Divya Shanmugam, Emma Pierson, Michael I
 module
 
 public import Papers.arxiv_2606_18867.Oracle
-public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Analysis.Calculus.Deriv.Slope
+import Papers.arxiv_2606_18867.RidgePath
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -55,14 +57,6 @@ private theorem resolvent_isUnit (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) 
     IsUnit (bSS D.Sig S + lam • (1 : Matrix S S ℝ)).det :=
   (D.bSS_Sig_add_posDef S hlam).isUnit.map Matrix.detMonoidHom
 
-private theorem continuousAt_resolvent' (S : Finset ι) {lam : ℝ} (hlam : 0 ≤ lam) :
-    ContinuousAt (fun μ : ℝ => (bSS D.Sig S + μ • (1 : Matrix S S ℝ))⁻¹) lam := by
-  have h1 : ContinuousAt Ring.inverse (bSS D.Sig S + lam • (1 : Matrix S S ℝ)).det := by
-    rw [Ring.inverse_eq_inv']
-    exact continuousAt_inv₀ (D.resolvent_isUnit S hlam).ne_zero
-  have h2 : Continuous (fun μ : ℝ => bSS D.Sig S + μ • (1 : Matrix S S ℝ)) := by fun_prop
-  exact ContinuousAt.comp (g := Inv.inv) (continuousAt_matrix_inv _ h1) h2.continuousAt
-
 /-- The resolvent identity. -/
 private theorem resolvent_sub (S : Finset ι) {lam μ : ℝ} (hlam : 0 ≤ lam) (hμ : 0 ≤ μ) :
     (bSS D.Sig S + μ • (1 : Matrix S S ℝ))⁻¹ - (bSS D.Sig S + lam • (1 : Matrix S S ℝ))⁻¹ =
@@ -87,7 +81,7 @@ private theorem hasDerivAt_resolvent_entry (S : Finset ι) {lam : ℝ} (hlam : 0
   rw [hasDerivAt_iff_tendsto_slope]
   have hc : ContinuousAt (fun μ : ℝ => -((bSS D.Sig S + μ • (1 : Matrix S S ℝ))⁻¹ *
       (bSS D.Sig S + lam • (1 : Matrix S S ℝ))⁻¹) i j) lam := by
-    have h := D.continuousAt_resolvent' S hlam.le
+    have h := D.continuousAt_resolvent S hlam.le
     have hcont : Continuous (fun M : Matrix S S ℝ =>
         -(M * (bSS D.Sig S + lam • (1 : Matrix S S ℝ))⁻¹) i j) := by
       exact ((continuous_id.matrix_mul continuous_const).matrix_elem i j).neg
@@ -109,7 +103,7 @@ private theorem contDiffOn_resolvent_entry (S : Finset ι) (n : ℕ) (i j : S) :
   | zero =>
     refine contDiffOn_zero.2 fun μ hμ => ?_
     exact (((continuous_apply j).comp (continuous_apply i)).continuousAt.comp
-      (D.continuousAt_resolvent' S (le_of_lt hμ))).continuousWithinAt
+      (D.continuousAt_resolvent S (le_of_lt hμ))).continuousWithinAt
   | succ n ih =>
     rw [Nat.cast_succ, contDiffOn_succ_iff_deriv_of_isOpen isOpen_Ioi]
     refine ⟨fun μ hμ => (D.hasDerivAt_resolvent_entry S hμ i j).differentiableAt
@@ -211,6 +205,9 @@ private theorem hasDerivAt_Gpath (S : Finset ι) {lam : ℝ} (hlam : 0 < lam) :
   simp only [neg_dotProduct, dotProduct_neg, dotProduct_smul, smul_eq_mul]
   rw [dotProduct_comm]
   ring
+
+/-- Mean value form on an unordered interval: `f b − f a = f'(ξ) (b − a)` for some
+`ξ ∈ [a, b]` (either order). -/
 private theorem exists_mem_uIcc_sub_eq_mul {f f' : ℝ → ℝ} {a b : ℝ}
     (hf : ∀ x ∈ uIcc a b, HasDerivAt f (f' x) x) :
     ∃ ξ ∈ uIcc a b, f b - f a = f' ξ * (b - a) := by
@@ -229,6 +226,19 @@ private theorem exists_mem_uIcc_sub_eq_mul {f f' : ℝ → ℝ} {a b : ℝ}
     refine ⟨ξ, Icc_subset_uIcc' (Ioo_subset_Icc_self hξ), ?_⟩
     rw [h, ← neg_sub a b, mul_neg, div_mul_cancel₀ _ (sub_ne_zero.2 hba.ne')]
     ring
+
+/-- The algebraic slope identity behind `hasDerivAt_implicit`: if `λ*` satisfies the first-order
+condition `g'(λ*(s)) + s² q'(λ*(s)) = 0` at `s = τ` and `s = x`, and the mean value theorem for
+`μ ↦ g'(μ) + x² q'(μ)` between `λ*(τ)` and `λ*(x)` gives the slope `c ≠ 0`, then
+`(λ*(x) − λ*(τ))/(x − τ) = −(x + τ) q'(λ*(τ))/c`. -/
+private theorem slope_eq_of_foc {lamStar g' q' : ℝ → ℝ} {τ x c : ℝ} (hxτ : x ≠ τ) (hc : c ≠ 0)
+    (hfx : g' (lamStar x) + x ^ 2 * q' (lamStar x) = 0)
+    (hfτ : g' (lamStar τ) + τ ^ 2 * q' (lamStar τ) = 0)
+    (hmvt : (g' (lamStar x) + x ^ 2 * q' (lamStar x)) -
+        (g' (lamStar τ) + x ^ 2 * q' (lamStar τ)) = c * (lamStar x - lamStar τ)) :
+    slope lamStar τ x = -((x + τ) * q' (lamStar τ)) / c := by
+  rw [slope_def_field, div_eq_div_iff (sub_ne_zero.2 hxτ) hc]
+  linear_combination -hmvt + hfx - hfτ
 
 private theorem hasDerivAt_implicit {g q : ℝ → ℝ} (hg : ContDiffOn ℝ 2 g (Ioi 0))
     (hq : ContDiffOn ℝ 2 q (Ioi 0)) {I : Set ℝ} (hI : IsOpen I) {lamStar : ℝ → ℝ}
@@ -263,15 +273,16 @@ private theorem hasDerivAt_implicit {g q : ℝ → ℝ} (hg : ContDiffOn ℝ 2 g
   set H : ℝ × ℝ → ℝ := fun p => -((p.1 + τ) * deriv q l) / F₂ p
   have hH : ContinuousAt H (τ, l) :=
     ((continuousAt_fst.add continuousAt_const).mul continuousAt_const).neg.div hF₂ hsoc.ne'
+  -- the claimed derivative is `H (τ, l)` by definition of `H` (a `set` abbreviation)
   change HasDerivAt lamStar (H (τ, l)) τ
   rw [hasDerivAt_iff_tendsto_slope, Metric.tendsto_nhdsWithin_nhds]
   intro ε hε
   have hev : ∀ᶠ p in 𝓝 (τ, l), 0 < F₂ p ∧ dist (H p) (H (τ, l)) < ε :=
     (hF₂.eventually (lt_mem_nhds hsoc)).and (hH.eventually (Metric.ball_mem_nhds _ hε))
-  obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.eventually_nhds_iff.1 hev
+  obtain ⟨δ₁, hδ₁, h₁⟩ := Metric.eventually_nhds_iff.mp hev
   obtain ⟨δ₂, hδ₂, h₂⟩ :=
-    Metric.continuousAt_iff.1 (hcont.continuousAt (hI.mem_nhds hτ)) δ₁ hδ₁
-  obtain ⟨δ₃, hδ₃, h₃⟩ := Metric.isOpen_iff.1 hI τ hτ
+    Metric.continuousAt_iff.mp (hcont.continuousAt (hI.mem_nhds hτ)) δ₁ hδ₁
+  obtain ⟨δ₃, hδ₃, h₃⟩ := Metric.isOpen_iff.mp hI τ hτ
   refine ⟨min δ₁ (min δ₂ δ₃), lt_min hδ₁ (lt_min hδ₂ hδ₃), fun x hx hxd => ?_⟩
   have hxτ : x ≠ τ := hx
   have hxI : x ∈ I := h₃ (lt_of_lt_of_le hxd ((min_le_right _ _).trans (min_le_right _ _)))
@@ -294,17 +305,8 @@ private theorem hasDerivAt_implicit {g q : ℝ → ℝ} (hg : ContDiffOn ℝ 2 g
     rw [Real.dist_eq, Real.dist_eq]
     exact abs_sub_left_of_mem_uIcc hξ
   obtain ⟨hpos₂, hdist⟩ := h₁ hξl
-  have hslope : slope lamStar τ x = H (x, ξ) := by
-    rw [slope_def_field]
-    change (b - l) / (x - τ) = -((x + τ) * deriv q l) / F₂ (x, ξ)
-    have hxτ' : x - τ ≠ 0 := sub_ne_zero.2 hxτ
-    change 0 < deriv (deriv g) ξ + x ^ 2 * deriv (deriv q) ξ at hpos₂
-    simp only [F₂]
-    rw [div_eq_div_iff hxτ' hpos₂.ne']
-    have : (deriv (deriv g) ξ + x ^ 2 * deriv (deriv q) ξ) * (b - l) =
-        -((x - τ) * (x + τ) * deriv q l) := by
-      rw [← hmvt]; linear_combination hfb - hfl
-    linear_combination this
+  have hslope : slope lamStar τ x = H (x, ξ) :=
+    slope_eq_of_foc (g' := deriv g) (q' := deriv q) hxτ hpos₂.ne' hfb hfl hmvt
   rw [hslope]
   exact hdist
 
@@ -315,6 +317,60 @@ theorem Phi_eq_Gpath_add_Qpath (S : Finset ι) (lam : ℝ) :
   rw [Phi_def, thetaORS_def, mse0_extend, gammaObj_def, Gpath_def, Qpath_def]
   ring
 
+/-- The bracket `f(μ)` in the proof of Proposition B.6, with `Φ(S, μ) − Φ(S, 0) = μ f(μ)`
+(`ridgeBracket_spec`). -/
+private def ridgeBracket (S : Finset ι) (μ : ℝ) : ℝ :=
+  μ * (((bSS D.Sig S)⁻¹ *ᵥ D.thetaORSS S μ) ⬝ᵥ D.thetaORSS S μ) -
+    (qf (bSS D.K S) (D.thetaORSS S μ) + qf (bSS D.K S) (D.thetaLSS S)) *
+      (2 * (D.thetaORSS S μ ⬝ᵥ (bSS D.K S *ᵥ ((bSS D.Sig S)⁻¹ *ᵥ D.thetaORSS S μ))) +
+        μ * qf (bSS D.K S) ((bSS D.Sig S)⁻¹ *ᵥ D.thetaORSS S μ))
+
+/-- `Φ(S, μ) − Φ(S, 0) = μ f(μ)` along the ridge path. -/
+private theorem ridgeBracket_spec (S : Finset ι) {μ : ℝ} (hμ : 0 ≤ μ) :
+    D.Phi S μ - D.Phi S 0 = μ * D.ridgeBracket S μ := by
+  have hθ0 : D.thetaORSS S 0 = D.thetaLSS S :=
+    (D.eq_thetaORSS_of_normal S le_rfl (by simp)).symm
+  set A := bSS D.Sig S
+  set K := bSS D.K S
+  set t := D.thetaLSS S
+  have hAu := D.bSS_Sig_det_isUnit S
+  set θ := D.thetaORSS S μ
+  set w := A⁻¹ *ᵥ θ
+  have hdiff : θ - t = -(μ • w) := by
+    have h1 := congrArg (fun v => A⁻¹ *ᵥ v) (D.thetaORSS_sub_thetaLSS S hμ)
+    rw [mulVec_mulVec, nonsing_inv_mul _ hAu, one_mulVec, mulVec_neg, mulVec_smul] at h1
+    exact h1
+  have ht' : t = θ + μ • w := by
+    rw [eq_comm, ← sub_eq_zero, show θ + μ • w - t = (θ - t) + μ • w by abel, hdiff,
+      neg_add_cancel]
+  have hAw : A *ᵥ w = θ := by
+    simp only [w]; rw [mulVec_mulVec, mul_nonsing_inv _ hAu, one_mulVec]
+  have hG : qf A (θ - t) = μ ^ 2 * (w ⬝ᵥ θ) := by
+    rw [hdiff, qf_neg, qf_smul, qf_def, hAw]
+  have hq : qf K t = qf K θ + 2 * μ * (θ ⬝ᵥ (K *ᵥ w)) + μ ^ 2 * qf K w := by
+    conv_lhs => rw [ht']
+    exact qf_add_smul (bSS_isSymm D.K_isSymm S) θ w μ
+  rw [D.Phi_eq_Gpath_add_Qpath, D.Phi_eq_Gpath_add_Qpath, Gpath_def, Gpath_def, Qpath_def,
+    Qpath_def, hθ0, sub_self, qf_zero_right]
+  -- fold the unfolded path functions back into the `set` names `A`, `K`, `t`, `θ`
+  change D.sigmaSq + D.Lpred S + qf A (θ - t) + (qf K θ) ^ 2 -
+    (D.sigmaSq + D.Lpred S + 0 + (qf K t) ^ 2) = μ * D.ridgeBracket S μ
+  rw [hG, ridgeBracket]
+  -- fold `A⁻¹ *ᵥ θ` into `w`
+  change _ = μ * (μ * (w ⬝ᵥ θ) - (qf K θ + qf K t) * (2 * (θ ⬝ᵥ (K *ᵥ w)) + μ * qf K w))
+  linear_combination (-(qf K θ + qf K t)) * hq
+
+/-- The bracket `f` is continuous at `0`. -/
+private theorem continuousAt_ridgeBracket (S : Finset ι) : ContinuousAt (D.ridgeBracket S) 0 := by
+  have hΨ : Continuous (fun p : ℝ × (S → ℝ) => p.1 * (((bSS D.Sig S)⁻¹ *ᵥ p.2) ⬝ᵥ p.2) -
+      (qf (bSS D.K S) p.2 + qf (bSS D.K S) (D.thetaLSS S)) *
+        (2 * (p.2 ⬝ᵥ (bSS D.K S *ᵥ ((bSS D.Sig S)⁻¹ *ᵥ p.2))) +
+          p.1 * qf (bSS D.K S) ((bSS D.Sig S)⁻¹ *ᵥ p.2))) := by
+    simp only [qf_def]
+    fun_prop
+  exact hΨ.continuousAt.comp (f := fun μ => (μ, D.thetaORSS S μ))
+    (continuousAt_id.prodMk (D.continuousAt_thetaORSS S le_rfl))
+
 /-- **Proposition B.6** (infinitesimal ridge improves strategic MSE). If
 `θ^LS_Sᵀ H⁻¹_SS Σ_SS⁻¹ θ^LS_S > 0`, then there is `λ₀ > 0` such that
 `MSE_strat(θ^OR(S, λ)) < MSE_strat(θ^OR(S, 0))` for all `λ ∈ (0, λ₀)`. -/
@@ -323,67 +379,23 @@ theorem propB6_infinitesimal_ridge (S : Finset ι)
     ∃ lam0 : ℝ, 0 < lam0 ∧ ∀ lam ∈ Set.Ioo 0 lam0, D.Phi S lam < D.Phi S 0 := by
   have hθ0 : D.thetaORSS S 0 = D.thetaLSS S :=
     (D.eq_thetaORSS_of_normal S le_rfl (by simp)).symm
-  set A := bSS D.Sig S
-  set K := bSS D.K S
-  set t := D.thetaLSS S
-  have hAu := D.bSS_Sig_det_isUnit S
-  have ht : t ≠ 0 := by
+  have ht : D.thetaLSS S ≠ 0 := by
     rintro ht; rw [ht, mulVec_zero, mulVec_zero, dotProduct_zero] at h; exact lt_irrefl _ h
-  have hq0 : 0 < qf K t := qf_pos (bSS_posDef D.K_posDef S) ht
-  -- the bracket `f(λ)` with `Φ(λ) − Φ(0) = λ f(λ)`
-  set f : ℝ → ℝ := fun μ => μ * ((A⁻¹ *ᵥ D.thetaORSS S μ) ⬝ᵥ D.thetaORSS S μ) -
-    (qf K (D.thetaORSS S μ) + qf K t) *
-      (2 * (D.thetaORSS S μ ⬝ᵥ (K *ᵥ (A⁻¹ *ᵥ D.thetaORSS S μ))) +
-        μ * qf K (A⁻¹ *ᵥ D.thetaORSS S μ)) with hf
-  have hfΦ : ∀ μ, 0 ≤ μ → D.Phi S μ - D.Phi S 0 = μ * f μ := by
-    intro μ hμ
-    set θ := D.thetaORSS S μ
-    set w := A⁻¹ *ᵥ θ
-    have hdiff : θ - t = -(μ • w) := by
-      have h1 := congrArg (fun v => A⁻¹ *ᵥ v) (D.thetaORSS_sub_thetaLSS S hμ)
-      rw [mulVec_mulVec, nonsing_inv_mul _ hAu, one_mulVec, mulVec_neg, mulVec_smul] at h1
-      exact h1
-    have ht' : t = θ + μ • w := by
-      rw [eq_comm, ← sub_eq_zero, show θ + μ • w - t = (θ - t) + μ • w by abel, hdiff,
-        neg_add_cancel]
-    have hAw : A *ᵥ w = θ := by
-      simp only [w]; rw [mulVec_mulVec, mul_nonsing_inv _ hAu, one_mulVec]
-    have hG : qf A (θ - t) = μ ^ 2 * (w ⬝ᵥ θ) := by
-      rw [hdiff, qf_neg, qf_smul, qf_def, hAw]
-    have hq : qf K t = qf K θ + 2 * μ * (θ ⬝ᵥ (K *ᵥ w)) + μ ^ 2 * qf K w := by
-      conv_lhs => rw [ht']
-      exact qf_add_smul (bSS_isSymm D.K_isSymm S) θ w μ
-    rw [D.Phi_eq_Gpath_add_Qpath, D.Phi_eq_Gpath_add_Qpath, Gpath_def, Gpath_def, Qpath_def,
-      Qpath_def, hθ0, sub_self, qf_zero_right]
-    change D.sigmaSq + D.Lpred S + qf A (θ - t) + (qf K θ) ^ 2 -
-      (D.sigmaSq + D.Lpred S + 0 + (qf K t) ^ 2) = μ * f μ
-    rw [hG, hf]
-    change _ = μ * (μ * (w ⬝ᵥ θ) - (qf K θ + qf K t) * (2 * (θ ⬝ᵥ (K *ᵥ w)) + μ * qf K w))
-    linear_combination (-(qf K θ + qf K t)) * hq
-  -- continuity of `f` at `0` and its negative value there
-  have hθc : ContinuousAt (D.thetaORSS S) 0 := by
-    have : D.thetaORSS S = fun μ => (bSS D.Sig S + μ • (1 : Matrix S S ℝ))⁻¹ *ᵥ D.SigSy S := by
-      funext μ; rw [thetaORSS_def]
+  have hq0 : 0 < qf (bSS D.K S) (D.thetaLSS S) := qf_pos (bSS_posDef D.K_posDef S) ht
+  -- `f(0) = −4 (θ^LSᵀ K θ^LS) (θ^LSᵀ K Σ_SS⁻¹ θ^LS) < 0`
+  have hf0 : D.ridgeBracket S 0 < 0 := by
+    have : D.ridgeBracket S 0 = -(4 * qf (bSS D.K S) (D.thetaLSS S) *
+        (D.thetaLSS S ⬝ᵥ (bSS D.K S *ᵥ ((bSS D.Sig S)⁻¹ *ᵥ D.thetaLSS S)))) := by
+      rw [ridgeBracket, hθ0]; ring
     rw [this]
-    exact (Continuous.matrix_mulVec continuous_id continuous_const).continuousAt.comp
-      (D.continuousAt_resolvent' S le_rfl)
-  have hfc : ContinuousAt f 0 := by
-    have hΨ : Continuous (fun p : ℝ × (S → ℝ) => p.1 * ((A⁻¹ *ᵥ p.2) ⬝ᵥ p.2) -
-        (qf K p.2 + qf K t) * (2 * (p.2 ⬝ᵥ (K *ᵥ (A⁻¹ *ᵥ p.2))) + p.1 * qf K (A⁻¹ *ᵥ p.2))) := by
-      simp only [qf_def]
-      fun_prop
-    exact hΨ.continuousAt.comp (f := fun μ => (μ, D.thetaORSS S μ))
-      (continuousAt_id.prodMk hθc)
-  have hf0 : f 0 < 0 := by
-    have : f 0 = -(4 * qf K t * (t ⬝ᵥ (K *ᵥ (A⁻¹ *ᵥ t)))) := by
-      simp only [hf, hθ0]; ring
-    rw [this]
-    have : 0 < qf K t * (t ⬝ᵥ (K *ᵥ (A⁻¹ *ᵥ t))) := mul_pos hq0 h
+    have := mul_pos hq0 h
     linarith
-  obtain ⟨ε, hε, hεf⟩ := Metric.eventually_nhds_iff.1 (hfc.eventually (gt_mem_nhds hf0))
+  obtain ⟨ε, hε, hεf⟩ := Metric.eventually_nhds_iff.mp
+    ((D.continuousAt_ridgeBracket S).eventually (gt_mem_nhds hf0))
   refine ⟨ε, hε, fun μ hμ => ?_⟩
-  have hμf : f μ < 0 := hεf (by rw [Real.dist_eq, sub_zero, abs_of_pos hμ.1]; exact hμ.2)
-  have := hfΦ μ hμ.1.le
+  have hμf : D.ridgeBracket S μ < 0 :=
+    hεf (by rw [Real.dist_eq, sub_zero, abs_of_pos hμ.1]; exact hμ.2)
+  have := D.ridgeBracket_spec S hμ.1.le
   nlinarith [hμ.1]
 
 private theorem differentiableAt_Gpath (S : Finset ι) {μ : ℝ} (hμ : 0 < μ) :
@@ -408,8 +420,8 @@ private theorem deriv_deriv_Rpath (S : Finset ι) (τ : ℝ) {μ : ℝ} (hμ : 0
       deriv (deriv (D.Gpath S)) μ + τ ^ 2 * deriv (deriv (D.Qpath S)) μ := by
   have heq : deriv (D.Rpath S τ) =ᶠ[𝓝 μ]
       fun ν => deriv (D.Gpath S) ν + τ ^ 2 * deriv (D.Qpath S) ν :=
-    Filter.eventually_of_mem (isOpen_Ioi.mem_nhds (Set.mem_Ioi.2 hμ)) fun ν hν =>
-      D.deriv_Rpath S τ (Set.mem_Ioi.1 hν)
+    Filter.eventually_of_mem (isOpen_Ioi.mem_nhds (Set.mem_Ioi.mpr hμ)) fun ν hν =>
+      D.deriv_Rpath S τ (Set.mem_Ioi.mp hν)
   have hG : DifferentiableAt ℝ (deriv (D.Gpath S)) μ :=
     (((D.contDiffOn_Gpath S).deriv_of_isOpen isOpen_Ioi (m := 1) (by norm_num)).differentiableOn
       one_ne_zero μ hμ).differentiableAt (isOpen_Ioi.mem_nhds hμ)

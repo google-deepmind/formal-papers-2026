@@ -10,7 +10,7 @@ module
 
 public import Papers.arxiv_2606_18867.Oracle
 public import Mathlib.Topology.Instances.Matrix
-public import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.Compact
 public import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
@@ -59,10 +59,6 @@ theorem qHi_def (Ks : Set (Matrix ι ι ℝ)) (θ : ι → ℝ) :
 theorem continuous_qf_matrix (θ : ι → ℝ) : Continuous fun K : Matrix ι ι ℝ => qf K θ := by
   simp only [qf_def, dotProduct, mulVec]
   fun_prop
-
-/-- `θᵀ (A − B) θ = θᵀ A θ − θᵀ B θ`. -/
-theorem qf_matrix_sub (A B : Matrix ι ι ℝ) (x : ι → ℝ) : qf (A - B) x = qf A x - qf B x := by
-  simp only [qf_def, sub_mulVec, dotProduct_sub]
 
 /-- Convexity of `q ↦ (b + q)²`: on `[lo, hi]` it is maximised at an endpoint. -/
 theorem sq_le_max_of_mem_Icc {lo hi q : ℝ} (b : ℝ) (h1 : lo ≤ q) (h2 : q ≤ hi) :
@@ -115,11 +111,11 @@ theorem mseK_OPT_eq (K : Matrix ι ι ℝ) :
     sInf (Set.range fun p : (ι → ℝ) × ℝ => D.mseK K p.1 p.2) = D.sigmaSq := by
   apply IsLeast.csInf_eq
   refine ⟨⟨(D.thetaStar, -qf K D.thetaStar), ?_⟩, ?_⟩
-  · change D.mseK K D.thetaStar (-qf K D.thetaStar) = D.sigmaSq
+  · dsimp only
     rw [mseK_def, sub_self, qf_zero_right]
     ring
   · rintro _ ⟨⟨θ, b⟩, rfl⟩
-    change D.sigmaSq ≤ D.mseK K θ b
+    dsimp only
     have := qf_nonneg D.Sig_posDef.posSemidef (θ - D.thetaStar)
     rw [mseK_def]
     nlinarith [sq_nonneg (b + qf K θ)]
@@ -154,15 +150,17 @@ theorem prop2_worst_case {Ks : Set (Matrix ι ι ℝ)} (hne : Ks.Nonempty) (hc :
     · exact ⟨Ku, hKu, by beta_reduce; rw [hval, hhi, max_eq_right h]⟩
     · exact ⟨Kl, hKl, by beta_reduce; rw [hval, hlo, max_eq_left h]⟩
   · rintro _ ⟨K, hK, rfl⟩
-    change D.mseK K θ b - D.sigmaSq ≤ _
+    dsimp only
     rw [hval]
     have := sq_le_max_of_mem_Icc b (hall K hK).1 (hall K hK).2
     linarith
 
-/-- **Proposition 2** (intercept correction): for `θ = θ*` and `b = −θ*ᵀK̂θ*`,
-`sup_{K ∈ 𝒦} {MSE_K(θ, b) − OPT} = sup_{K ∈ 𝒦} (θ*ᵀ(K − K̂)θ*)²`. (This identity holds for
-every set `𝒦`.) -/
-theorem prop2_intercept_correction (Ks : Set (Matrix ι ι ℝ)) (Khat : Matrix ι ι ℝ) :
+/-- **Proposition 2** (intercept correction): under the hypotheses of Proposition 2 (`𝒦` a
+nonempty compact set of symmetric positive definite inverse-cost matrices), for `θ = θ*` and
+`b = −θ*ᵀK̂θ*`, `sup_{K ∈ 𝒦} {MSE_K(θ, b) − OPT} = sup_{K ∈ 𝒦} (θ*ᵀ(K − K̂)θ*)²`.
+(The proof is a pointwise identity of the two families and does not use these hypotheses.) -/
+theorem prop2_intercept_correction {Ks : Set (Matrix ι ι ℝ)} (_hne : Ks.Nonempty)
+    (_hc : IsCompact Ks) (_hpd : ∀ K ∈ Ks, K.PosDef) (Khat : Matrix ι ι ℝ) :
     D.worstExcess Ks D.thetaStar (-qf Khat D.thetaStar) =
       sSup ((fun K => (qf (K - Khat) D.thetaStar) ^ 2) '' Ks) := by
   rw [worstExcess_def]
@@ -221,7 +219,8 @@ end StratData
 
 theorem qf_fin_one (A : Matrix (Fin 1) (Fin 1) ℝ) (v : Fin 1 → ℝ) :
     qf A v = A 0 0 * v 0 ^ 2 := by
-  simp [qf_def, dotProduct, mulVec]
+  simp only [qf_def, dotProduct, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, mulVec,
+      Finset.sum_singleton]
   ring
 
 theorem qf_fin_two (A : Matrix (Fin 2) (Fin 2) ℝ) (v : Fin 2 → ℝ) :
@@ -294,7 +293,8 @@ theorem example3_plugin (s : ℝ) :
       (-qf (ex3Data s).K (ex3Data s).thetaStar) - (ex3Data s).sigmaSq = (k - 3 / 2) ^ 2 := by
     intro k
     simp only [StratData.mseK_def, sub_self, qf_zero_right, qf_fin_one, ex3Data]
-    simp
+    simp only [Fin.isValue, diagonal_apply_eq, cons_val_fin_one, one_pow, mul_one, zero_add,
+        add_sub_cancel_right]
     ring
   refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, by beta_reduce; rw [hv]; norm_num⟩, ?_⟩
   rintro _ ⟨k, hk, rfl⟩
@@ -307,7 +307,9 @@ theorem example3_thetaOR (s : ℝ) : (ex3Data s).thetaOR 1 = fun _ => 1 / 2 := b
   apply StratData.thetaOR_eq_of_normal _ zero_le_one
   funext i
   fin_cases i
-  simp [ex3Data, mulVec, dotProduct]
+  simp only [mulVec, dotProduct, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, ex3Data,
+      one_smul, Fin.zero_eta, Matrix.add_apply, one_div, Finset.sum_singleton, one_apply_eq,
+      mul_one]
   norm_num
 
 /-- **Example 3**, ordinary ridge with `λ = 1` and `b = 0`: worst-case excess strategic MSE
@@ -321,7 +323,8 @@ theorem example3_ridge (s : ℝ) :
       1 / 4 + (k / 4) ^ 2 := by
     intro k
     simp only [StratData.mseK_def, qf_fin_one, ex3Data]
-    simp
+    simp only [one_apply_eq, one_div, Fin.isValue, Pi.sub_apply, one_mul, diagonal_apply_eq,
+        cons_val_fin_one, inv_pow, zero_add, add_sub_cancel_right]
     ring
   refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, by beta_reduce; rw [hv]; norm_num⟩, ?_⟩
   rintro _ ⟨k, hk, rfl⟩
@@ -374,7 +377,8 @@ theorem ex4_excess (s k : ℝ) (θ : Fin 2 → ℝ) (b : ℝ) :
       (θ 0 - 1) ^ 2 + 2 * (49 / 50) * (θ 0 - 1) * θ 1 + θ 1 ^ 2 +
         (b + k * θ 0 ^ 2 + θ 1 ^ 2 / 2) ^ 2 := by
   simp only [StratData.mseK_def, qf_fin_two, ex4Data, ex4Sig, ex4K]
-  simp
+  simp only [Fin.isValue, Pi.sub_apply, cons_val_zero, of_apply, cons_val', cons_val_fin_one,
+      one_mul, cons_val_one, sub_zero, one_div, zero_mul, add_zero, zero_add, add_sub_cancel_right]
   ring
 
 /-- **Example 4**, plug-in intercept correction with slope `θ*`: worst case `1`. -/
@@ -389,7 +393,9 @@ theorem example4_plugin (s : ℝ) :
       (-qf (ex4Data s).K (ex4Data s).thetaStar) - (ex4Data s).sigmaSq = (k - 3 / 2) ^ 2 := by
     intro k
     rw [ex4_excess, hb]
-    simp [ex4Data]
+    simp only [ex4Data, Fin.isValue, cons_val_zero, sub_self, ne_eq, OfNat.ofNat_ne_zero,
+        not_false_eq_true, zero_pow, mul_zero, cons_val_one, cons_val_fin_one, add_zero, one_pow,
+        mul_one, zero_div, zero_add]
     ring
   refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, by beta_reduce; rw [hv]; norm_num⟩, ?_⟩
   rintro _ ⟨k, hk, rfl⟩
@@ -405,7 +411,17 @@ theorem example4_thetaOR (s : ℝ) :
   have h : (ex4Data s).thetaOR 1 = ![2599 / 7599, 2450 / 7599] := by
     apply StratData.thetaOR_eq_of_normal _ zero_le_one
     funext i
-    fin_cases i <;> simp [ex4Data, ex4Sig, mulVec, dotProduct, Fin.sum_univ_two] <;> norm_num
+    fin_cases i
+    · simp only [mulVec, dotProduct, ex4Data, ex4Sig, one_smul, Fin.zero_eta, Fin.isValue,
+        Matrix.add_apply, of_apply, cons_val', cons_val_fin_one, cons_val_zero, Nat.succ_eq_add_one,
+        Nat.reduceAdd, Fin.sum_univ_two, one_apply_eq, cons_val_one, ne_eq, zero_ne_one,
+        not_false_eq_true, one_apply_ne, add_zero, mul_one, mul_zero]
+      norm_num
+    · simp only [mulVec, dotProduct, ex4Data, ex4Sig, one_smul, Fin.mk_one, Fin.isValue,
+        Matrix.add_apply, of_apply, cons_val', cons_val_fin_one, cons_val_one, Nat.succ_eq_add_one,
+        Nat.reduceAdd, Fin.sum_univ_two, cons_val_zero, ne_eq, one_ne_zero, not_false_eq_true,
+        one_apply_ne, add_zero, one_apply_eq, mul_one, mul_zero]
+      norm_num
   exact ⟨by rw [StratData.corA1_thetaORS_univ _ zero_le_one, h], h⟩
 
 /-- The exact worst-case excess risk of `θ^OR([2], 1)` in Example 4 (attained at `k = 5/2`). -/
@@ -425,15 +441,18 @@ theorem example4_ridge (s : ℝ) :
     refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, ?_⟩, ?_⟩
     · beta_reduce
       rw [ex4_excess]
-      simp [ex4RidgeWorst]
+      simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, cons_val_one,
+          cons_val_fin_one, zero_add, ex4RidgeWorst]
       norm_num
     · rintro _ ⟨k, hk, rfl⟩
       beta_reduce
       rw [ex4_excess]
-      simp [ex4RidgeWorst]
+      simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, cons_val_one,
+          cons_val_fin_one, zero_add, ex4RidgeWorst]
       nlinarith [hk.1, hk.2]
   · rw [ex4_excess]
-    simp [ex4RidgeWorst]
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, cons_val_one,
+        cons_val_fin_one, zero_add, ex4RidgeWorst]
     norm_num
   · rw [ex4RidgeWorst, abs_lt]
     constructor <;> norm_num
@@ -484,12 +503,16 @@ theorem example4_selected_ridge (s : ℝ) :
   refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, ?_⟩, ?_⟩
   · beta_reduce
     rw [ex4_excess]
-    simp
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, zero_sub, even_two,
+        Even.neg_pow, one_pow, mul_neg, mul_one, cons_val_one, cons_val_fin_one, neg_mul, ne_eq,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero, zero_add, one_div]
     norm_num
   · rintro _ ⟨k, hk, rfl⟩
     beta_reduce
     rw [ex4_excess]
-    simp
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, zero_sub, even_two,
+        Even.neg_pow, one_pow, mul_neg, mul_one, cons_val_one, cons_val_fin_one, neg_mul, ne_eq,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero, zero_add, one_div]
     norm_num
 
 /-- **Example 4**, support-restricted least squares `θ^LS({2}) = (0, 49/50)`: worst-case excess
@@ -505,12 +528,16 @@ theorem example4_selected_ls (s : ℝ) :
   refine ⟨⟨5 / 2, ⟨by norm_num, le_rfl⟩, ?_⟩, ?_⟩
   · beta_reduce
     rw [ex4_excess]
-    simp
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, zero_sub, even_two,
+        Even.neg_pow, one_pow, mul_neg, mul_one, cons_val_one, cons_val_fin_one, neg_mul, ne_eq,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero, zero_add, one_div]
     norm_num
   · rintro _ ⟨k, hk, rfl⟩
     beta_reduce
     rw [ex4_excess]
-    simp
+    simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, cons_val_zero, zero_sub, even_two,
+        Even.neg_pow, one_pow, mul_neg, mul_one, cons_val_one, cons_val_fin_one, neg_mul, ne_eq,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, add_zero, zero_add, one_div]
     norm_num
 
 /-- **Example 4**, comparison: selected ridge `θ^OR({2}, 1/4)` (`≈ 0.172`) beats full-support

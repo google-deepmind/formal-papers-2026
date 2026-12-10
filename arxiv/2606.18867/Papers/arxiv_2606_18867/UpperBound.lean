@@ -67,18 +67,6 @@ section Blocks
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 omit [Fintype ι] in
-/-- The `S`-block of a diagonal matrix is diagonal. -/
-theorem bSS_diagonal (S : Finset ι) (d : ι → ℝ) :
-    bSS (diagonal d) S = diagonal fun i : S => d i := by
-  ext i j
-  rw [bSS_apply]
-  by_cases h : i = j
-  · subst h
-    rw [diagonal_apply_eq, diagonal_apply_eq]
-  · have h' : (i : ι) ≠ j := fun e => h (Subtype.ext e)
-    rw [diagonal_apply_ne _ h, diagonal_apply_ne _ h']
-
-omit [Fintype ι] in
 /-- The `S`-block of `c I` is `c I`. -/
 theorem bSS_smul_one (S : Finset ι) (c : ℝ) : bSS (c • (1 : Matrix ι ι ℝ)) S = c • 1 := by
   rw [smul_one_eq_diagonal, smul_one_eq_diagonal, bSS_diagonal]
@@ -120,7 +108,8 @@ theorem epsilon_optimality {ε : ℝ}
 
 /-- The value `MSE_strat(θ^OR(T, λ))` is bounded below (by `OPT~`) over all `(T, λ)`. -/
 theorem bddBelow_range_Phi :
-    BddBelow (Set.range fun p : {p : Finset ι × ℝ // 0 ≤ p.2} => D.Phi p.1.1 p.1.2) := by
+    BddBelow (Set.range fun p : {p : Finset ι × ℝ // 0 ≤ p.snd} =>
+      D.Phi p.val.fst p.val.snd) := by
   refine ⟨D.OPTt, ?_⟩
   rintro _ ⟨p, rfl⟩
   dsimp only
@@ -132,7 +121,7 @@ theorem bddBelow_range_Phi :
 theorem epsilon_optimality_iInf {ε : ℝ}
     (h : ∃ S : Finset ι,
       D.Lpred S - (D.Gamma Finset.univ - D.Gamma S) + D.CH S * D.deltaH S ^ 2 ≤ ε) :
-    ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.2}, D.Phi p.1.1 p.1.2 ≤ D.OPTt + ε := by
+    ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.snd}, D.Phi p.val.fst p.val.snd ≤ D.OPTt + ε := by
   obtain ⟨T, lam, hlam, hT⟩ := D.epsilon_optimality h
   exact (ciInf_le D.bddBelow_range_Phi ⟨(T, lam), hlam⟩).trans hT
 
@@ -243,7 +232,7 @@ theorem deltaH_eq_zero_of_scalar (hSig : D.Sig = 1) {T : Finset ι} {c : ℝ} (h
   refine le_antisymm (csInf_le ⟨0, ?_⟩ ⟨c, hc, ?_⟩) (le_csInf ⟨_, ⟨0, le_rfl, rfl⟩⟩ ?_)
   · rintro _ ⟨γ, -, rfl⟩
     exact opNorm_nonneg _
-  · change opNorm (D.hetOp T c) = 0
+  · dsimp only
     rw [D.hetOp_of_Sig_eq_one hSig, hK, sub_self, opNorm_zero]
   · rintro _ ⟨γ, -, rfl⟩
     exact opNorm_nonneg _
@@ -267,7 +256,7 @@ theorem bSS_K_two_level_of_subset {Sm : Finset ι} {κ μ : ℝ}
   funext i
   rcases hT with hT | hT
   · simp [hT i.2, hT]
-  · have hi : (i : ι) ∉ Sm := Finset.mem_compl.1 (hT i.2)
+  · have hi : (i : ι) ∉ Sm := Finset.mem_compl.mp (hT i.2)
     have hT' : ¬ T ⊆ Sm := fun h => hi (h i.2)
     simp [hi, hT']
 
@@ -289,10 +278,10 @@ theorem propB5_two_level (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκμ : 
   rw [deltaH_def]
   have hbdd : BddBelow ((fun γ => opNorm (D.hetOp T γ)) '' Set.Ici 0) :=
     ⟨0, by rintro _ ⟨γ, -, rfl⟩; exact opNorm_nonneg _⟩
-  refine le_antisymm ((csInf_le hbdd ⟨(κ + μ) / 2, Set.mem_Ici.2 (by linarith), rfl⟩).trans ?_)
+  refine le_antisymm ((csInf_le hbdd ⟨(κ + μ) / 2, Set.mem_Ici.mpr (by linarith), rfl⟩).trans ?_)
     (le_csInf ⟨_, ⟨0, le_rfl, rfl⟩⟩ ?_)
   · -- at `γ = (κ + μ)/2` both entries have modulus `(κ − μ)/2`
-    change opNorm (D.hetOp T ((κ + μ) / 2)) ≤ (κ - μ) / 2
+    dsimp only
     rw [hetOp_two_level hSig hK]
     refine opNorm_diagonal_le (by linarith) fun k => ?_
     by_cases hk : (k : ι) ∈ Sm
@@ -302,7 +291,7 @@ theorem propB5_two_level (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκμ : 
       constructor <;> linarith
   · -- for every `γ`, `‖H⁻¹_TT − γ I‖_op ≥ max(|κ − γ|, |μ − γ|) ≥ (κ − μ)/2`
     rintro _ ⟨γ, -, rfl⟩
-    change (κ - μ) / 2 ≤ opNorm (D.hetOp T γ)
+    dsimp only
     rw [hetOp_two_level hSig hK]
     have h1 := abs_le_opNorm_diagonal (fun k : T => (if (k : ι) ∈ Sm then κ else μ) - γ)
       ⟨i, hiT⟩
@@ -323,7 +312,8 @@ theorem corB2_two_level (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκμ : �
       D.Lpred T - (D.Gamma Finset.univ - D.Gamma T) ≤ ε) :
     ∃ (S : Finset ι) (lam : ℝ), 0 ≤ lam ∧ D.Phi S lam ≤ D.OPTt + ε := by
   obtain ⟨T, hT, hε⟩ := h
-  have hmin := (D.propB5_two_level Sm hμ hκμ hSig hK T).2.2 hT
+  obtain ⟨-, -, hzero⟩ := D.propB5_two_level Sm hμ hκμ hSig hK T
+  have hmin := hzero hT
   obtain ⟨lam, hlam, hPhi⟩ := D.exists_ridgeMin_attained T
   refine ⟨T, lam, hlam, ?_⟩
   have := D.propB2_support_restriction T
@@ -335,7 +325,7 @@ theorem corB2_two_level_iInf (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκ�
     (hSig : D.Sig = 1) (hK : D.K = diagonal fun i => if i ∈ Sm then κ else μ) {ε : ℝ}
     (h : ∃ T : Finset ι, (T ⊆ Sm ∨ T ⊆ Smᶜ) ∧
       D.Lpred T - (D.Gamma Finset.univ - D.Gamma T) ≤ ε) :
-    ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.2}, D.Phi p.1.1 p.1.2 ≤ D.OPTt + ε := by
+    ⨅ p : {p : Finset ι × ℝ // 0 ≤ p.snd}, D.Phi p.val.fst p.val.snd ≤ D.OPTt + ε := by
   obtain ⟨S, lam, hlam, hS⟩ := D.corB2_two_level Sm hμ hκμ hSig hK h
   exact (ciInf_le D.bddBelow_range_Phi ⟨(S, lam), hlam⟩).trans hS
 
@@ -365,7 +355,7 @@ def twoLevelData (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκμ : μ < κ)
   thetaStar := θ
   sigmaSq := s2
   Sig_posDef := PosDef.one
-  K_posDef := posDef_diagonal_iff.2 fun i => by split_ifs <;> linarith
+  K_posDef := posDef_diagonal_iff.mpr fun i => by split_ifs <;> linarith
 
 /-- In the two-level model, `Σ = I`. -/
 theorem twoLevelData_Sig (Sm : Finset ι) {κ μ : ℝ} (hμ : 0 < μ) (hκμ : μ < κ) (θ : ι → ℝ)
@@ -385,8 +375,10 @@ example :
   intro D
   have hB := fun T => D.propB5_two_level {0} one_pos one_lt_two (twoLevelData_Sig ..)
     (twoLevelData_K ..) T
-  refine ⟨?_, (hB {0}).1 (Or.inl le_rfl), (hB {0}).2.2 (Or.inl le_rfl)⟩
-  rw [(hB Finset.univ).2.1 ⟨⟨0, by simp, by simp⟩, ⟨1, by simp, by simp⟩⟩]
+  obtain ⟨hδ0, -, hgap0⟩ := hB {0}
+  obtain ⟨-, hmixed, -⟩ := hB Finset.univ
+  refine ⟨?_, hδ0 (Or.inl le_rfl), hgap0 (Or.inl le_rfl)⟩
+  rw [hmixed ⟨⟨0, by simp, by simp⟩, ⟨1, by simp, by simp⟩⟩]
   norm_num
 
 end Papers.arxiv_2606_18867
