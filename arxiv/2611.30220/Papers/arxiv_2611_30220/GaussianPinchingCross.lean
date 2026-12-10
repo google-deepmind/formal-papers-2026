@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 public import Papers.arxiv_2611_30220.OrthogonalPinching
-import all Papers.arxiv_2611_30220.GaussianSignSpectral
 public import Papers.arxiv_2611_30220.GaussianSignSpectral
 
 /-! Reflection invariance of a Gaussian quadratic form weighted by its pinching. -/

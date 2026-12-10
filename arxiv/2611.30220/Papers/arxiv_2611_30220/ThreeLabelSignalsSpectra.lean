@@ -5,10 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.ThreeLabelSignals
-import all Papers.arxiv_2611_30220.ThreeLabelSignals
-import all Papers.arxiv_2611_30220.BinaryPureStatistic
-
-import all Papers.arxiv_2611_30220.EnsembleContinuity
+import Papers.arxiv_2611_30220.BinaryPureStatistic
+import Papers.arxiv_2611_30220.EnsembleContinuity
 
 /-! The two spectra, conditional subentropy, and quadratic statistic in Section 6.2. -/
 public section

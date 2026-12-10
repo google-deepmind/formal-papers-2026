@@ -7,7 +7,6 @@ module
 public import Papers.arxiv_2611_30220.RobustContinuity
 public import Papers.arxiv_2611_30220.UniformAncillaCorollary
 public import Papers.arxiv_2611_30220.SharpGuessingBound
-import all Papers.arxiv_2611_30220.SharpGuessingBound
 
 /-! Certificates for noisy evaluations of ordinary and ancilla-calibrated subentropy. -/
 

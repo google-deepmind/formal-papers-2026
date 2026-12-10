@@ -28,7 +28,8 @@ variable {D J : Type*} [Fintype D] [DecidableEq D] [Fintype J]
 /-- Squared Hilbert–Schmidt norm, with the real part of the complex trace. -/
 @[expose] def hsSquared (A : Matrix D D ℂ) : ℝ := (A.conjTranspose * A).trace.re
 
-private theorem hs_spectrum {A : Matrix D D ℂ} (H : A.IsHermitian) :
+/-- The squared Hilbert–Schmidt norm is the sum of the squared eigenvalues. -/
+theorem hs_spectrum {A : Matrix D D ℂ} (H : A.IsHermitian) :
     hsSquared A = energy H.eigenvalues := by
   let p := H.eigenvalues
   let U := H.eigenvectorUnitary

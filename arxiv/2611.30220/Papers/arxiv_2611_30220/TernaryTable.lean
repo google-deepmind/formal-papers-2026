@@ -27,8 +27,9 @@ private def usable (k : ℕ) (b : ℚ) : Prop :=
 private instance (k : ℕ) (b : ℚ) : Decidable (usable k b) := by unfold usable; infer_instance
 
 private theorem interval_of (n k : ℕ) (b : ℚ) (h : usable k b) :
-    (lo n k b : ℝ) ≤ phi 1 (2 * (b : ℝ)) ∧ phi 1 (2 * (b : ℝ)) ≤ (hi n k b : ℝ) :=
-  ternary_interval n k h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2
+    (lo n k b : ℝ) ≤ phi 1 (2 * (b : ℝ)) ∧ phi 1 (2 * (b : ℝ)) ≤ (hi n k b : ℝ) := by
+  obtain ⟨hb, hsmall, hlarge, hscale, hweight⟩ := h
+  exact ternary_interval n k hb hsmall hlarge hscale hweight
 
 private def rowTest (r e q l : ℚ) (a b : ℕ) : Prop :=
   let u := l+1/100000
@@ -130,7 +131,8 @@ theorem cyclic_table_interior (i : Fin 4) :
 
 /-- The endpoint r=0 has a non-rational linear bound. Its displayed five-place floor is exact. -/
 theorem cyclic_table_zero_floor : 26527 / 100000 ≤ tableQ 0 ∧ tableQ 0 < 26528 / 100000 := by
-  rw [cyclic_table_endpoints.2.2.1]
+  obtain ⟨_, _, hqZero, _⟩ := cyclic_table_endpoints
+  rw [hqZero]
   have h := rational_log_bounds 24 (y:=3) (by norm_num)
   have hl : (26527/100000:ℚ) ≤ logLower 24 3 -5/6 := by decide +kernel
   have hu : logUpper 24 3-5/6 < (26528/100000:ℚ) := by decide +kernel

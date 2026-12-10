@@ -22,7 +22,7 @@ theorem log_ratio_bounds {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : a ≤
   have hbp : 0 < b := by
     apply lt_of_le_of_ne hb
     rintro rfl
-    simp at hc
+    simp only [mul_zero] at hc
     linarith
   have ht := div_pos hap hbp
   have htc := (div_le_iff₀ hbp).2 hc

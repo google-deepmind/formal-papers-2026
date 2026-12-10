@@ -59,24 +59,33 @@ theorem gap_formula {t : ℝ} (ht : 0 < t) :
   unfold d0 d1 d2
   apply div_neg_of_neg_of_pos <;> first | positivity | exact neg_lt_zero.mpr (by positivity)
 
-private def diff (a b s : ℝ) := 1 / (s + a) - 1 / (s + b)
-private def sqInv (a s : ℝ) := 1 / (s + a) ^ 2
+/-- The difference of two shifted reciprocals. -/
+@[expose] def diff (a b s : ℝ) := 1 / (s + a) - 1 / (s + b)
+/-- The square of a shifted reciprocal. -/
+@[expose] def sqInv (a s : ℝ) := 1 / (s + a) ^ 2
 
-private def Evaluates (f : ℝ → ℝ) (v : ℝ) :=
+/-- A function is integrable on the positive half-line and its integral has the specified
+value. -/
+@[expose] def Evaluates (f : ℝ → ℝ) (v : ℝ) :=
   IntegrableOn f (Ioi 0) ∧ (∫ s in Ioi (0 : ℝ), f s) = v
 
-private theorem eval_add {f g : ℝ → ℝ} {a b : ℝ} (hf : Evaluates f a) (hg : Evaluates g b) :
+/-- Integral evaluations on the positive half-line are additive. -/
+theorem eval_add {f g : ℝ → ℝ} {a b : ℝ} (hf : Evaluates f a) (hg : Evaluates g b) :
     Evaluates (fun s ↦ f s + g s) (a + b) :=
   ⟨hf.1.add hg.1, (integral_add hf.1 hg.1).trans (congrArg₂ (· + ·) hf.2 hg.2)⟩
 
-private theorem eval_scale {f : ℝ → ℝ} {a : ℝ} (c : ℝ) (hf : Evaluates f a) :
+/-- Multiplication by a constant scales the integral by the same constant. -/
+theorem eval_scale {f : ℝ → ℝ} {a : ℝ} (c : ℝ) (hf : Evaluates f a) :
     Evaluates (fun s ↦ c * f s) (c * a) :=
   ⟨hf.1.const_mul c, (integral_const_mul c f).trans (congrArg (c * ·) hf.2)⟩
 
-private theorem eval_diff (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
+/-- The integral of the difference of two ordered shifted reciprocals is a logarithmic
+difference. -/
+theorem eval_diff (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
     Evaluates (diff a b) (Real.log b - Real.log a) := ordered_reciprocal_difference a b ha hab
 
-private theorem eval_sq (a : ℝ) (ha : 0 < a) : Evaluates (sqInv a) (1 / a) := by
+/-- The integral of the squared shifted reciprocal is the reciprocal of the shift. -/
+theorem eval_sq (a : ℝ) (ha : 0 < a) : Evaluates (sqInv a) (1 / a) := by
   change IntegrableOn (fun s : ℝ ↦ 1/(s+a)^2) (Ioi 0) ∧
     (∫ s in Ioi (0 : ℝ), 1/(s+a)^2) = 1/a
   simpa using inverse_power a ha 0

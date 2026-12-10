@@ -5,8 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.ExponentialSignMoments
-import all Papers.arxiv_2611_30220.ExponentialSignMoments
-public import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
 /-! First derivatives of the Gaussian spectral functional in exponential coordinates. -/
 public section
@@ -20,17 +21,21 @@ variable {D : Type*} [Fintype D] [DecidableEq D]
 
 /-- The vector obtained by adding `t` to coordinate `i` of `w`. -/
 @[expose] def addCoordinate (w : D → ℝ) (i : D) (t : ℝ) (j : D) := w j + if j=i then t else 0
-private def energy (w z : D → ℝ) := ∑ j, w j*z j
-private abbrev expLaw (D : Type*) [Fintype D] := Measure.pi (fun _ : D ↦ expMeasure 1)
+/-- The weighted sum of the exponential coordinates. -/
+@[expose] def energy (w z : D → ℝ) := ∑ j, w j*z j
+/-- The product distribution of independent unit exponential variables. -/
+abbrev expLaw (D : Type*) [Fintype D] := Measure.pi (fun _ : D ↦ expMeasure 1)
 
 /-- F(w)=E[(w·Z) log(w·Z)] in the independent exponential coordinates of Section 2. -/
-def spectralGaussianF (w : D → ℝ) : ℝ :=
+@[expose] def spectralGaussianF (w : D → ℝ) : ℝ :=
   ∫ z : D → ℝ, (∑ j, w j*z j) * log (∑ j, w j*z j) ∂Measure.pi (fun _ ↦ expMeasure 1)
 
-private def slope (w : D → ℝ) (i : D) : ℝ :=
+/-- The integral giving the coordinate slope of the Gaussian spectral functional. -/
+@[expose] def slope (w : D → ℝ) (i : D) : ℝ :=
   ∫ z : D → ℝ, z i*(log (energy w z)+1) ∂expLaw D
 
-private theorem shift_energy (w z : D → ℝ) (i : D) (h : ℝ) :
+/-- Perturbing one weight changes the weighted sum by that coordinate times the perturbation. -/
+theorem shift_energy (w z : D → ℝ) (i : D) (h : ℝ) :
     energy (addCoordinate w i h) z = energy w z + h * z i := by
   simp [energy,addCoordinate,add_mul,Finset.sum_add_distrib,ite_mul]
 
@@ -40,7 +45,8 @@ private theorem energy_pos {w z : D → ℝ} (hw : ∀ j, 0 < w j) (hz : ∀ j, 
       (Finset.single_le_sum (fun j _ ↦ (mul_pos (hw j) (hz j)).le) (Finset.mem_univ i))
 
 omit [DecidableEq D] in
-private theorem unit_coord_integrable (i : D) : Integrable (fun z : D → ℝ ↦ z i) (expLaw D) :=
+/-- Each coordinate is integrable under the product of unit exponential laws. -/
+theorem unit_coord_integrable (i : D) : Integrable (fun z : D → ℝ ↦ z i) (expLaw D) :=
   integrable_comp_eval (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x)
     (Integrable.of_integral_ne_zero (exp_moments.1.trans_ne one_ne_zero))
 
@@ -48,7 +54,8 @@ omit [DecidableEq D] in
 private theorem const_scale (a : ℝ) (w z : D → ℝ) :
     energy (fun j ↦ a * w j) z = a * energy w z := by simp [energy,Finset.mul_sum,mul_assoc]
 
-private theorem gaussian_coordinate_derivative (w : D → ℝ) (hw : ∀ j, 0 < w j) (i : D) :
+/-- The coordinate derivative of the Gaussian spectral functional equals its integral slope. -/
+theorem gaussian_coordinate_derivative (w : D → ℝ) (hw : ∀ j, 0 < w j) (i : D) :
     HasDerivAt (fun h ↦ spectralGaussianF (addCoordinate w i h)) (slope w i) 0 := by
   let T := energy w
   let F := fun h (z : D → ℝ) ↦ (T z+h*z i)*log (T z+h*z i)

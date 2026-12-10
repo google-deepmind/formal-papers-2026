@@ -47,6 +47,7 @@ private theorem reciprocal_difference (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
       simp
     rw [heq]
     refine ⟨hi.neg, ?_⟩
+    -- Reversing the two resolvents negates the integrand on the positive half-line.
     change (∫ t in Ioi (0 : ℝ), -(1 / (t + b) - 1 / (t + a))) = _
     rw [integral_neg, hv]
     ring
@@ -74,18 +75,13 @@ theorem entropy_jensen_resolvent {ι : Type*} [Fintype ι]
       (∫ t in Ioi (0 : ℝ), a / (t + a) - ∑ i, p i * (x i / (t + x i))) =
         ∑ i, p i * (x i * Real.log (x i)) - a * Real.log a := by
   classical
-  dsimp only
-  let a : ℝ := ∑ i, p i * x i
-  change IntegrableOn (fun t : ℝ ↦ a / (t + a) - ∑ i, p i * (x i / (t + x i))) (Ioi 0) ∧
-    (∫ t in Ioi (0 : ℝ), a / (t + a) - ∑ i, p i * (x i / (t + x i))) =
-      ∑ i, p i * (x i * Real.log (x i)) - a * Real.log a
+  intro a
   have ha : 0 ≤ a := Finset.sum_nonneg fun i _ ↦ mul_nonneg (hp i) (hx i)
   rcases ha.eq_or_lt with ha | ha
   · have hterms : ∀ i, p i * x i = 0 := by
       intro i
-      have hh := Finset.single_le_sum (s := Finset.univ) (fun j _ ↦ mul_nonneg (hp j) (hx j))
-        (Finset.mem_univ i)
-      change p i * x i ≤ a at hh
+      have hh : p i * x i ≤ a := Finset.single_le_sum (s := Finset.univ)
+        (fun j _ ↦ mul_nonneg (hp j) (hx j)) (Finset.mem_univ i)
       rw [← ha] at hh
       exact le_antisymm hh (mul_nonneg (hp i) (hx i))
     have hfun : (fun t : ℝ ↦ a / (t + a) - ∑ i, p i * (x i / (t + x i))) = 0 := by
@@ -93,7 +89,6 @@ theorem entropy_jensen_resolvent {ι : Type*} [Fintype ι]
       simp only [← ha, zero_div, Pi.zero_apply, zero_sub]
       rw [Finset.sum_eq_zero (fun i _ ↦ by rw [← mul_div_assoc, hterms i, zero_div])]
       simp
-    change IntegrableOn (fun t : ℝ ↦ a / (t + a) - ∑ i, p i * (x i / (t + x i))) (Ioi 0) ∧ _
     rw [hfun]
     constructor
     · exact integrable_zero _ _ _
@@ -112,7 +107,6 @@ theorem entropy_jensen_resolvent {ι : Type*} [Fintype ι]
       · apply Finset.sum_congr rfl
         intro i _
         ring
-    change IntegrableOn (fun t : ℝ ↦ a / (t + a) - ∑ i, p i * (x i / (t + x i))) (Ioi 0) ∧ _
     rw [heq]
     refine ⟨integrable_finsetSum Finset.univ (fun i _ ↦ hi i), ?_⟩
     rw [integral_finsetSum Finset.univ (fun i _ ↦ hi i)]
@@ -137,9 +131,10 @@ private theorem exponential_integral (r : ℝ) (hr : 0 < r) :
 private def laplaceGap {ι : Type*} [Fintype ι] (p x : ι → ℝ) (s : ℝ) : ℝ :=
   ∑ i, p i * Real.exp (-s * x i) - Real.exp (-s * ∑ i, p i * x i)
 
-private theorem laplaceGap_nonneg {ι : Type*} [Fintype ι]
+/-- Convexity of the exponential makes its finite weighted Jensen gap nonnegative. -/
+theorem exponential_jensen_gap_nonneg {ι : Type*} [Fintype ι]
     (p x : ι → ℝ) (hp : ∀ i, 0 ≤ p i) (hs : ∑ i, p i = 1) (s : ℝ) :
-    0 ≤ laplaceGap p x s := by
+    0 ≤ ∑ i, p i * Real.exp (-s * x i) - Real.exp (-s * ∑ i, p i * x i) := by
   classical
   have h := convexOn_exp.map_sum_le (t := Finset.univ) (w := p)
     (p := fun i ↦ -s * x i) (fun i _ ↦ hp i) hs (fun i _ ↦ Set.mem_univ _)
@@ -180,7 +175,7 @@ private theorem resolvent_laplace {ι : Type*} [Fintype ι]
       (fun s : ℝ ↦ (t*p i) * Real.exp (-((t+x i)*s))) (Ioi 0) :=
     fun i ↦ ((exponential_integral (t+x i) (by linarith [hx i])).1).const_mul _
   have hi0 := ((exponential_integral (t+a) (by linarith)).1).const_mul t
-  dsimp only
+  -- Use the weighted mean a in both the Laplace transform and the resolvent.
   change IntegrableOn (fun s : ℝ ↦ t * Real.exp (-(t*s)) * laplaceGap p x s) (Ioi 0) ∧
     (∫ s in Ioi (0 : ℝ), t * Real.exp (-(t*s)) * laplaceGap p x s) =
       a / (t+a) - ∑ i, p i * (x i / (t+x i))
@@ -219,12 +214,13 @@ theorem entropy_jensen_laplace {ι : Type*} [Fintype ι]
   let ν : Measure ℝ := volume.restrict (Ioi 0)
   let f : ℝ × ℝ → ℝ := fun u ↦ u.1 * Real.exp (-(u.1*u.2)) * laplaceGap p x u.2
   have hg := entropy_jensen_resolvent p x hp hx
+  -- Use the Laplace gap and Lebesgue measure restricted to positive parameters.
   change Integrable
       (fun s : ℝ ↦ laplaceGap p x s / s^2) ν ∧
     (∫ s, laplaceGap p x s / s^2 ∂ν) =
       ∑ i, p i * (x i * Real.log (x i)) - a * Real.log a
   have hnonneg (t s : ℝ) (ht : 0 < t) : 0 ≤ f (t,s) :=
-    mul_nonneg (mul_nonneg ht.le (Real.exp_pos _).le) (laplaceGap_nonneg p x hp hs s)
+    mul_nonneg (mul_nonneg ht.le (Real.exp_pos _).le) (exponential_jensen_gap_nonneg p x hp hs s)
   have hprod : Integrable f (ν.prod ν) := by
     refine (integrable_prod_iff (by dsimp [f, laplaceGap]; fun_prop)).2 ⟨?_, ?_⟩
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
@@ -251,7 +247,7 @@ theorem entropy_jensen_laplace {ι : Type*} [Fintype ι]
       rw [mul_comm s t]
       ring
     rw [heq, integral_const_mul]
-    change laplaceGap p x s * (∫ t in Ioi (0 : ℝ), t * Real.exp (-(s*t))) = _
+    dsimp only [ν]
     rw [hgamma]
     ring
   have hcongr : (fun s ↦ ∫ t, f (t,s) ∂ν) =ᵐ[ν]

@@ -39,6 +39,7 @@ theorem quadratic_projector (v z : D → ℂ) :
     ring
   have hstar : v ⬝ᵥ star z = star (amplitude v z) := by
     simp [amplitude, dotProduct, star_sum, mul_comm]
+  -- In Euclidean coordinates the form is the real part of the dot product divided by two.
   change ((projector v *ᵥ z) ⬝ᵥ star z).re / 2 = _
   rw [hact, smul_dotProduct, smul_eq_mul, hstar, Complex.star_def, Complex.mul_conj]
   rfl
@@ -63,10 +64,22 @@ theorem exists_separating_sign (v : X × B → ℂ) (i j : X × B)
   have hd : amplitude v d = 0 := by
     simp [d, amplitude, dotProduct_sub, dotProduct_single, hvi, hvj]
   have hds : amplitude (signed s v) d ≠ 0 := by
-    simp [d, amplitude, dotProduct_sub, dotProduct_single, signed, s, blockSign, hij.symm,
+    norm_num [d, amplitude, dotProduct_sub, dotProduct_single, signed, s, blockSign, hij.symm,
       hvi, hvj]
-    norm_num
   exact ⟨s, d, hd, hds⟩
+
+omit [DecidableEq D] in
+private theorem amplitude_add_right (w z d : D → ℂ) :
+    amplitude w (z + d) = amplitude w z + amplitude w d := dotProduct_add _ _ _
+
+omit [DecidableEq D] in
+private theorem amplitude_sub_smul_right (w z v : D → ℂ) (c : ℂ) :
+    amplitude w (z - c • v) = amplitude w z - c * amplitude w v := by
+  simp only [amplitude, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+
+omit [DecidableEq D] in
+private theorem amplitude_smul_right (w v : D → ℂ) (c : ℂ) :
+    amplitude w (c • v) = c * amplitude w v := dotProduct_smul _ _ _
 
 omit [DecidableEq X] [DecidableEq B] in
 theorem projector_eq_of_cross_block (v u : X × B → ℂ)
@@ -79,24 +92,17 @@ theorem projector_eq_of_cross_block (v u : X × B → ℂ)
   have hud := hker d s hd hds
   have hle (z : X × B → ℂ) (hz : amplitude v z = 0) : amplitude u z = 0 := by
     by_cases hsz : amplitude (signed s v) z = 0
-    · have hsum := hker (z + d) s (by
-          rw [amplitude, dotProduct_add]
-          change amplitude v z + amplitude v d = 0
-          rw [hz, hd, add_zero])
-        (by simp only [amplitude, dotProduct_add] at hsz hds ⊢; rwa [hsz, zero_add])
-      change _ ⬝ᵥ (z + d) = 0 at hsum
-      rw [dotProduct_add] at hsum
-      change amplitude u z + amplitude u d = 0 at hsum
-      rwa [hud, add_zero] at hsum
+    · have hsum := hker (z + d) s
+        (by rw [amplitude_add_right, hz, hd, add_zero])
+        (by simpa only [amplitude_add_right, hsz, zero_add] using hds)
+      simpa only [amplitude_add_right, hud, add_zero] using hsum
     · exact hker z s hz hsz
   let c := amplitude u v
   have heval (z : X × B → ℂ) : amplitude u z = amplitude v z * c := by
     have hk : amplitude v (z - amplitude v z • v) = 0 := by
-      rw [amplitude, dotProduct_sub, dotProduct_smul]
-      change amplitude v z - amplitude v z * amplitude v v = 0
-      rw [hv, mul_one, sub_self]
+      rw [amplitude_sub_smul_right, hv, mul_one, sub_self]
     have hu' := hle _ hk
-    rw [amplitude, dotProduct_sub, dotProduct_smul] at hu'
+    rw [amplitude_sub_smul_right] at hu'
     exact sub_eq_zero.mp hu'
   have coeff (k : X × B) : star (u k) = star (v k) * c := by
     simpa [amplitude, dotProduct_single] using heval (Pi.single k 1)
@@ -106,14 +112,12 @@ theorem projector_eq_of_cross_block (v u : X × B → ℂ)
     have huu := heval u
     have huv : amplitude v u = star c := by
       have he : u = star c • v := funext coeff'
-      rw [he, amplitude, dotProduct_smul]
-      change star c * amplitude v v = star c
-      rw [hv, mul_one]
+      rw [he, amplitude_smul_right, hv, mul_one]
     rw [hu, huv] at huu
     exact huu.symm
   apply Matrix.ext
   intro k l
-  change u k * star (u l) = v k * star (v l)
+  simp only [projector, Matrix.vecMulVec_apply, Pi.star_apply]
   rw [coeff' k, coeff l]
   calc
     _ = (star c * c) * (v k * star (v l)) := by ring
@@ -125,10 +129,12 @@ theorem projector_rank_one (v : D → ℂ) (hv : amplitude v v = 1) :
   let V : Matrix D Unit ℂ := fun i _ ↦ v i
   have hleft : V.conjTranspose * V = 1 := by
     ext i j
+    -- The single entry of V†V is the squared norm of its column.
     change amplitude v v = (1 : Matrix Unit Unit ℂ) i j
     simpa using hv
   have hright : V * V.conjTranspose = projector v := by
     ext i j
+    -- Matrix multiplication sums over the single column of V.
     change (∑ _k : Unit, v i * star (v j)) = _
     simp [projector, vecMulVec]
   rw [← hright, Matrix.rank_self_mul_conjTranspose, ← Matrix.rank_conjTranspose_mul_self V,
@@ -154,7 +160,7 @@ theorem projector_eq_iff_collinear {D : Type*} [Fintype D] (u v : D → ℂ)
       rw [hu, hv, mul_one] at h
       exact h.symm
     ext i j
-    change (c * v i) * star (c * v j) = v i * star (v j)
+    simp only [projector, Matrix.vecMulVec_apply, Pi.star_apply, Pi.smul_apply, smul_eq_mul]
     rw [star_mul, show c * v i * (star (v j) * star c) =
       (star c * c) * (v i * star (v j)) by ring, hc, one_mul]
 

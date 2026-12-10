@@ -195,9 +195,10 @@ theorem sign_orbit_gap_convex (z : EuclideanSpace ℂ (X × B)) :
     have hM := (hA.smul hc).add (hC.smul hd)
     change signOrbitEntropyGap (c • A + d • C) z ≤
       c * signOrbitEntropyGap A z + d * signOrbitEntropyGap C z
-    rw [(sign_orbit_entropy_laws _ hM z).2.2.1,
-      (sign_orbit_entropy_laws _ hA z).2.2.1,
-      (sign_orbit_entropy_laws _ hC z).2.2.1]
+    obtain ⟨_, _, hgapMix, _⟩ := sign_orbit_entropy_laws _ hM z
+    obtain ⟨_, _, hgapA, _⟩ := sign_orbit_entropy_laws _ hA z
+    obtain ⟨_, _, hgapC, _⟩ := sign_orbit_entropy_laws _ hC z
+    rw [hgapMix, hgapA, hgapC]
     have heq : (fun s : X → Bool ↦ gaussianQuadratic
         (signUnitary (B := B) s * (c • A + d • C) *
           (signUnitary (B := B) s).conjTranspose) z) =
@@ -209,7 +210,8 @@ theorem sign_orbit_gap_convex (z : EuclideanSpace ℂ (X × B)) :
       simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
         quadratic_add, quadratic_real_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     rw [heq]
-    exact entropyJensenGap_laws.2.2.2
+    obtain ⟨_, _, hconvex⟩ := entropyJensenGap_laws (S := X → Bool)
+    exact hconvex.2
       (fun s ↦ quadratic_nonnegative (hA.mul_mul_conjTranspose_same _) z)
       (fun s ↦ quadratic_nonnegative (hC.mul_mul_conjTranspose_same _) z) hc hd hcd
 
@@ -314,8 +316,9 @@ theorem actual_pinching_gap_laws (i₀ : X × B) :
       smul_eq_mul] using hh
   · intro A hA htr
     rw [(pinch_gap_integral A hA htr i₀).2]
-    exact integral_nonneg_of_ae (Filter.Eventually.of_forall fun z ↦
-      (sign_orbit_entropy_laws A hA z).2.2.2)
+    apply integral_nonneg_of_ae (Filter.Eventually.of_forall fun z ↦ ?_)
+    obtain ⟨_, _, _, hgapNonneg⟩ := sign_orbit_entropy_laws A hA z
+    exact hgapNonneg
 
 
 end Papers.arxiv_2611_30220.Pinching

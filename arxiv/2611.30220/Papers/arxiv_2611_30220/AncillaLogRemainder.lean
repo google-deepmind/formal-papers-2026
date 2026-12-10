@@ -23,7 +23,8 @@ private theorem nonneg_from_zero {f d : ℝ → ℝ} (h0 : f 0 = 0)
     (fun x hx ↦ hpos x (interior_subset hx))
   simpa only [h0] using hm (le_refl 0 : (0 : ℝ) ∈ Ici 0) hu hu
 
-private theorem log_quadratic_error {u : ℝ} (hu : 0 ≤ u) :
+/-- The quadratic Taylor remainder of the logarithm lies between zero and the cubic bound. -/
+theorem log_quadratic_error {u : ℝ} (hu : 0 ≤ u) :
     0 ≤ Real.log (1+u) - u + u^2/2 ∧ Real.log (1+u) - u + u^2/2 ≤ u^3/3 := by
   let R := fun x : ℝ ↦ Real.log (1+x) - x + x^2/2
   have hR (x : ℝ) (hx : 0 ≤ x) : HasDerivAt R (x^2/(1+x)) x := by

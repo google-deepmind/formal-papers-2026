@@ -30,7 +30,8 @@ private theorem priors_probability {e : ℝ} (he : e ∈ Ioo 0 (1 / 2)) :
     priors e ∈ probabilitySimplex (Fin 2) := by
   constructor
   · intro x
-    fin_cases x <;> simp [priors] <;> linarith [he.1, he.2]
+    fin_cases x <;> simp only [priors, Fin.zero_eta, Fin.isValue, cons_val_zero, sub_nonneg,
+      Fin.mk_one, cons_val_one, cons_val_fin_one] <;> linarith [he.1, he.2]
   · simp [priors, Fin.sum_univ_two]
 
 private theorem common_error {e : ℝ} (he : e ∈ Ioo 0 (1 / 2)) {σ : Matrix (Fin 2) (Fin 2) ℂ}
@@ -62,7 +63,8 @@ theorem deficit_bounds {e : ℝ} (he : e ∈ Ioo 0 (1 / 2)) : 0 < deficit e ∧ 
       (positive_equality_iff 0 (by decide) p hp ρ hρ (herr ▸ he.1)).mp heq
     exact mixed_ne_projector hv (hall 0)
   rw [herr] at h hne
-  exact ⟨sub_pos.mpr (lt_of_le_of_ne h.2.1 hne), (sub_le_self _ h.1).trans h.2.2.1⟩
+  obtain ⟨hqNonneg, hqLePhi, hphiLeError, _⟩ := h
+  exact ⟨sub_pos.mpr (lt_of_le_of_ne hqLePhi hne), (sub_le_self _ hqNonneg).trans hphiLeError⟩
 
 theorem deficit_tendsto_zero : Tendsto deficit (𝓝[>] 0) (𝓝 0) := by
   have near : ∀ᶠ e : ℝ in 𝓝[>] 0, e ∈ Ioo 0 (1 / 2) := Ioo_mem_nhdsGT_of_mem ⟨le_rfl, by norm_num⟩

@@ -6,8 +6,6 @@ module
 
 public import Papers.arxiv_2611_30220.QuantumSSACounterexample
 public import Papers.arxiv_2611_30220.EqualPriorSubentropy
-import all Papers.arxiv_2611_30220.EqualPriorSubentropy
-import all Papers.arxiv_2611_30220.QuantumSSACounterexample
 
 /-! The individual subentropies and repeated-node evaluation in the proof of Proposition 23. -/
 public section
@@ -87,11 +85,13 @@ theorem witness_marginal_values :
     apply setIntegral_congr_fun measurableSet_Ioi
     intro s _
     change _ - (((1 + (s⁻¹ : ℝ) • state).det).re)⁻¹ = _ - (((1 + s⁻¹ • stateB).det).re)⁻¹
-    rw [(witness_determinants _).1, (witness_determinants _).2.1]
+    obtain ⟨hdetState, hdetB, _⟩ := witness_determinants s⁻¹
+    rw [hdetState, hdetB]
   let p : Bit → ℝ := ![1 - (1/10), 1/10]
   have hdet (t : ℝ) :
       (1 + t • diagonal (fun i ↦ (p i : ℂ))).det = (1 + t • stateBC).det := by
-    rw [det_diag, (witness_determinants t).2.2.2]
+    obtain ⟨_, _, _, hdetBC⟩ := witness_determinants t
+    rw [det_diag, hdetBC]
     apply congrArg Complex.ofReal
     norm_num [p, Fin.prod_univ_two, d2]
     ring

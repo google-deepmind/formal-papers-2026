@@ -115,7 +115,8 @@ theorem record_continuous : Continuous (fun E : Ensemble X B ↦ jointState (blo
   · exact continuous_const
 
 omit [DecidableEq B] in
-private theorem record_density (E : Ensemble X B) :
+/-- The joint state of a finite ensemble is positive semidefinite and has unit trace. -/
+theorem record_density (E : Ensemble X B) :
     let A := blocks E
     (jointState A).PosSemidef ∧ (jointState A).trace = 1 := by
   intro A

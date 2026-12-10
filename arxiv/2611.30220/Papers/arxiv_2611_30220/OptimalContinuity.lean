@@ -57,7 +57,8 @@ theorem quantum_zero_radius (R S : Matrix D D ℂ) :
     exact ⟨((distance_zero_iff R R).2 rfl).le, by simp⟩
 
 omit [DecidableEq D] in
-private theorem unit_trace_unique (hd : Fintype.card D ≤ 1) {R S : Matrix D D ℂ}
+/-- In dimension at most one any two matrices of unit trace coincide. -/
+theorem unit_trace_unique (hd : Fintype.card D ≤ 1) {R S : Matrix D D ℂ}
     (hr : R.trace = 1) (hs : S.trace = 1) : R = S := by
   have : Subsingleton D := Fintype.card_le_one_iff_subsingleton.mp hd
   have entry (P : Matrix D D ℂ) (ht : P.trace = 1) (i : D) : P i i = 1 := by

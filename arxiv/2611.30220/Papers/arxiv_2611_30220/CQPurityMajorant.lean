@@ -6,7 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.PurityMajorant
 public import Papers.arxiv_2611_30220.SpatialSignBlockDiagonal
-import all Papers.arxiv_2611_30220.MatrixStrongConcavity
+import Papers.arxiv_2611_30220.MatrixStrongConcavity
 
 /-! Appendix C's explicit majorant for the joint and average matrices of a CQ state. -/
 public section

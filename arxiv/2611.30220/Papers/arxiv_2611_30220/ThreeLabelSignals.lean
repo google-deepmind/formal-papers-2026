@@ -7,7 +7,6 @@ module
 public import Papers.arxiv_2611_30220.EqualPriorSubentropy
 public import Papers.arxiv_2611_30220.QuadraticStatistic
 public import Papers.arxiv_2611_30220.EnsembleContinuity
-import all Papers.arxiv_2611_30220.EnsembleContinuity
 
 /-! The normalized signals and their weighted Gram matrix in the three-label perturbation. -/
 public section
@@ -55,7 +54,8 @@ theorem signal_normalized {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) (x : Fin 
 /-- The weighted Gram matrix of the three normalized vectors. -/
 @[expose] def gram (ε : ℝ) : Matrix (Fin 3) (Fin 3) ℂ := !![2/3,0,0;0,1/6,(ε:ℂ);0,(ε:ℂ),1/6]
 
-private theorem amplitude_matrix {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) (x y : Fin 3) :
+/-- The signal amplitudes form the stated three-by-three Gram matrix. -/
+theorem amplitude_matrix {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) (x y : Fin 3) :
     amplitude (signal ε x) (signal ε y) = (!![1, 0, 0;0, 1, (6 * ε : ℝ);0, (6 * ε : ℝ), 1] :
       Matrix (Fin 3) (Fin 3) ℂ) x y := by
   by_cases h : x=y
@@ -135,7 +135,9 @@ private theorem record_matrix {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) :
   by_cases h : x=y
   · subst y
     change (if x=x then (prior x:ℂ)*(signal ε x i*star (signal ε x j)) else 0) = _
-    simp [Matrix.mul_apply,Matrix.conjTranspose_apply,inclusion,apply_ite,ite_mul]
+    simp only [↓reduceIte, RCLike.star_def, Matrix.mul_apply, inclusion, ite_mul, zero_mul,
+      Finset.sum_ite_eq, Finset.mem_univ, conjTranspose_apply, apply_ite, star_zero, mul_zero,
+      diagonal_apply_eq]
     ring
   · simp [h,Matrix.mul_apply,Matrix.conjTranspose_apply,inclusion,apply_ite,ite_mul]
 

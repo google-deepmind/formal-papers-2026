@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.ClassicalStrictConcavity
-public import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -53,7 +53,10 @@ private theorem curveKernel_deriv_zero (m : ℕ) {t : ℝ} (ht : 0 < t) :
   convert hd using 1
   all_goals first
     | rfl
-    | simp [k, ht.ne']
+    | simp only [one_div, Pi.add_apply, Pi.sub_apply, id_eq, sub_zero, zero_mul, zero_sub,
+      zero_add, mul_neg, mul_one, sub_neg_eq_add, Nat.cast_add, Nat.cast_one, Pi.pow_apply,
+      Pi.div_apply, zero_div, add_zero, ne_eq, ht.ne', not_false_eq_true, div_self, one_pow,
+      add_tsub_cancel_right, neg_add_rev, k]
       field_simp [ht.ne', ht1, show 1 + t ≠ 0 by linarith, show (m : ℝ) + 1 ≠ 0 by positivity]
       ring
 

@@ -6,7 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.CyclicSignals
 
-import all Papers.arxiv_2611_30220.MixedQubitDistance
+import Papers.arxiv_2611_30220.MixedQubitDistance
 
 /-! Attainment and the matching dual bound for the Fourier measurement of Appendix E. -/
 public section

@@ -52,7 +52,9 @@ private theorem joint_matrix (lam : Three → ℝ) (hp : ∀ j, 0 ≤ lam j) (hs
   by_cases h : x=y
   · subst y
     change (if x=x then ((1/3 : ℝ) : ℂ) * (signal lam x i * star (signal lam x j)) else 0) = _
-    simp [Matrix.mul_apply, Matrix.conjTranspose_apply, inclusion, apply_ite, ite_mul]
+    simp only [↓reduceIte, one_div, Complex.ofReal_inv, Complex.ofReal_ofNat, RCLike.star_def,
+      Matrix.mul_apply, inclusion, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+      conjTranspose_apply, apply_ite, star_zero, mul_zero, diagonal_apply_eq]
     ring
   · simp [h, Matrix.mul_apply, Matrix.conjTranspose_apply, inclusion, apply_ite, ite_mul]
 

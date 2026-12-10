@@ -28,7 +28,8 @@ private abbrev spectralConj (U : Matrix.unitaryGroup D ℂ) :
     |>.toContinuousLinearEquiv
 
 omit [DecidableEq D] in
-private theorem circPreserving (e : V D ≃ₗᵢ[ℂ] V D) :
+/-- Complex linear isometries preserve the circular Gaussian measure. -/
+theorem circPreserving (e : V D ≃ₗᵢ[ℂ] V D) :
     MeasurePreserving e (circularGaussian D) (circularGaussian D) := by
   refine ⟨e.continuous.measurable, ?_⟩
   let er : V D ≃ₗᵢ[ℝ] V D :=
@@ -36,7 +37,7 @@ private theorem circPreserving (e : V D ≃ₗᵢ[ℂ] V D) :
   have hn : Measurable (normalizeGaussian (D := D)) := by unfold normalizeGaussian; fun_prop
   have hcomm : e ∘ normalizeGaussian = normalizeGaussian ∘ e := by
     funext z
-    change e (((√2)⁻¹ : ℝ) • z) = ((√2)⁻¹ : ℝ) • e z
+    dsimp only [Function.comp_apply, normalizeGaussian]
     exact er.map_smul _ _
   rw [circularGaussian, Measure.map_map e.continuous.measurable hn, hcomm,
     ← Measure.map_map hn e.continuous.measurable]
@@ -49,6 +50,7 @@ private def flipCoord (i : D) : V D ≃ₗᵢ[ℂ] V D :=
 
 private theorem flip_apply (i j : D) (z : V D) :
     flipCoord i z j = if j = i then -z j else z j := by
+  -- Coordinate reflection acts by negation at i and by the identity everywhere else.
   change (if j = i then (LinearIsometryEquiv.neg ℂ : ℂ ≃ₗᵢ[ℂ] ℂ)
     else LinearIsometryEquiv.refl ℂ ℂ) (z j) = _
   split_ifs <;> rfl
@@ -61,17 +63,19 @@ private theorem basis_action {M : Matrix D D ℂ} (h : M.IsHermitian) (z : V D) 
     Matrix.IsHermitian.eigenvectorUnitary_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
-private theorem base_quad {M : Matrix D D ℂ} (h : M.IsHermitian) (z : V D) :
+/-- The eigenbasis expresses a Hermitian quadratic form as the diagonal energy of its
+coordinates. -/
+theorem base_quad {M : Matrix D D ℂ} (h : M.IsHermitian) (z : V D) :
     quadraticForm M (h.eigenvectorBasis.repr.symm z) = diagonalEnergy h.eigenvalues z := by
   have hh := (spectral_transport h).1 z
   unfold gaussianQuadratic at hh
-  change (inner ℂ _ _).re = _
-  unfold diagonalEnergy
+  unfold quadraticForm diagonalEnergy
   linarith
 
 private theorem outer_transport {U : Matrix.unitaryGroup D ℂ} {y z : V D}
     (hy : ⇑y = (U : Matrix D D ℂ) *ᵥ (fun i ↦ z i)) :
     gaussianOuter y = spectralConj U (gaussianOuter z) := by
+  -- In coordinates, unitary conjugation of an outer product multiplies on both sides.
   change vecMulVec (fun i ↦ y i) (star (fun i ↦ y i)) =
     (U : Matrix D D ℂ) * gaussianOuter z * (U : Matrix D D ℂ).conjTranspose
   rw [hy, Matrix.star_mulVec, gaussianOuter, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul]
@@ -88,6 +92,7 @@ omit [DecidableEq D] in
 private theorem weight_entry (w a : D → ℝ) (f : ℝ → ℝ) (g : V D) (i j : D) :
     weightedOuter w a f g i j =
       (f (diagonalEnergy w g) * a i * a j : ℝ) * (g i * star (g j) : ℂ) := by
+  -- Write the weighted outer product entry using the two rescaled complex coordinates.
   change ((f (diagonalEnergy w g) : ℂ) * (((a i : ℂ) * g i) * star ((a j : ℂ) * g j))) = _
   simp only [star_mul, Complex.star_def, Complex.conj_ofReal, Complex.ofReal_mul]
   ring
@@ -116,15 +121,17 @@ private theorem weighted_integral (w a : D → ℝ) (f : ℝ → ℝ)
       diagonal (fun i ↦ ((∫ z, f (diagonalEnergy w z) * (a i)^2 * Complex.normSq (z i)
         ∂circularGaussian D : ℝ) : ℂ)) := by
   ext i j
+  -- Entry evaluation is a continuous linear map, so it commutes with the integral.
   change matEval i j _ = _
   rw [← (matEval i j).integral_comp_comm hi]
+  -- Evaluating the matrix-valued integrand gives the scalar integral in each entry.
   change (∫ z, weightedOuter w a f z i j ∂circularGaussian D) = _
   by_cases he : i = j
   · subst j
     rw [diagonal_apply_eq, ← integral_complex_ofReal]
     apply integral_congr_ae
     refine .of_forall fun z ↦ ?_
-    change weightedOuter w a f z i i = _
+    dsimp only
     rw [weight_entry]
     simp only [sq, mul_assoc]
     simp only [Complex.ofReal_mul, Complex.normSq_eq_conj_mul_self, Complex.star_def]
@@ -143,10 +150,10 @@ private theorem spectral_moment {M : Matrix D D ℂ} (h : M.IsHermitian)
   let e := h.eigenvectorBasis.repr.symm
   have he := circPreserving e
   have hcomp := (he.integrable_comp_emb e.toHomeomorph.measurableEmbedding).2 hi
-  change Integrable (fun z ↦ F (h.eigenvectorBasis.repr.symm z)) _ at hcomp
+  dsimp only [Function.comp_def, e] at hcomp
   simp_rw [hF] at hcomp
   rw [← he.integral_comp e.toHomeomorph.measurableEmbedding F]
-  change (∫ z, F (h.eigenvectorBasis.repr.symm z) ∂_) = _
+  dsimp only [Function.comp_def, e]
   simp_rw [hF]
   rw [ContinuousLinearEquiv.integral_comp_comm,
     weighted_integral _ _ _ ((spectralConj h.eigenvectorUnitary).integrable_comp_iff.mp hcomp)]
@@ -172,7 +179,7 @@ private theorem diag_resolvent {M : Matrix D D ℂ} (hM : M.PosSemidef) {t : ℝ
   let N := U (d (fun i ↦ w i / (1+t*w i)))
   have hid : N * (1 + t • M) = M := by
     rw [hshift, hbase]
-    change U _ * U _ = U _
+    dsimp only [N]
     rw [← map_mul]
     apply congrArg U
     simp only [d, diagonal_mul_diagonal, ← Complex.ofReal_mul]
@@ -180,6 +187,7 @@ private theorem diag_resolvent {M : Matrix D D ℂ} (hM : M.PosSemidef) {t : ℝ
     funext i
     have hn : 0 ≤ w i := hM.eigenvalues_nonneg _
     rw [div_mul_cancel₀ _ (by positivity)]
+  -- The diagonal candidate N solves the resolvent equation and the shifted matrix is invertible.
   change M * (1 + t • M)⁻¹ = N
   calc _ = (N * (1+t • M)) * (1+t • M)⁻¹ := congrArg (· * _) hid.symm
        _ = N := by rw [mul_assoc, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp
@@ -199,6 +207,7 @@ theorem spatialSign_spectral {M : Matrix D D ℂ} (hM : M.PosSemidef) :
   have hid : (fun t ↦ U (F t)) =ᵐ[volume.restrict (Ioi (0 : ℝ))] signKernel M := by
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     rw [signKernel, diag_resolvent hM ht.le, reciprocalDet_spectral hM.isHermitian]
+    -- Express both sides in the same eigenbasis before moving the scalar through conjugation.
     change U _ = _ • U _
     rw [← U.map_smul]
     apply congrArg U
@@ -213,14 +222,17 @@ theorem spatialSign_spectral {M : Matrix D D ℂ} (hM : M.PosSemidef) :
   rw [← integral_congr_ae hid, ContinuousLinearEquiv.integral_comp_comm]
   apply congrArg U
   ext i j
+  -- Entry evaluation is a continuous linear map, so it commutes with the integral.
   change matEval i j _ = _
   rw [← (matEval i j).integral_comp_comm hi]
   by_cases he : i = j
   · subst j
+    -- On the diagonal the entry is the complex embedding of the real scalar integrand.
     change (∫ t in Ioi (0 : ℝ), F t i i) = _
     simp only [F, diagonal_apply_eq]
     exact integral_complex_ofReal (f := fun t ↦ f t i)
-  · change (∫ t in Ioi (0 : ℝ), F t i j) = _
+  · -- Every off-diagonal entry of F vanishes pointwise.
+    change (∫ t in Ioi (0 : ℝ), F t i j) = _
     simp only [F, diagonal_apply_ne _ he, integral_zero]
 
 /-- Spectral transport preserves almost sure properties of the quadratic form. -/
@@ -274,8 +286,10 @@ private theorem sqrt_action {M : Matrix D D ℂ} (hM : M.PosSemidef) (g : V D) :
     simp only [s, Real.sqrt, RCLike.ofReal_eq_complex_ofReal]
     rfl
   have hunit : U.conjTranspose * U = 1 := Unitary.coe_star_mul_self h.eigenvectorUnitary
+  -- Coordinate evaluation turns the Euclidean linear operator into matrix-vector multiplication.
   change CFC.sqrt M *ᵥ ⇑(h.eigenvectorBasis.repr.symm g) = U *ᵥ _
   rw [basis_action, hs]
+  -- Use the same matrix U for the change of basis and its inverse to cancel U†U.
   change (U * diagonal s * U.conjTranspose) *ᵥ (U *ᵥ ⇑g) = U *ᵥ _
   rw [mulVec_mulVec, Matrix.mul_assoc (U * _) U.conjTranspose, hunit, Matrix.mul_one,
     ← mulVec_mulVec]
@@ -302,6 +316,7 @@ theorem gaussianSign_spectral {M : Matrix D D ℂ} (hM : M.PosSemidef)
   apply congrArg Complex.ofReal
   apply integral_congr_ae
   refine .of_forall fun g ↦ ?_
+  -- The diagonal weight is the squared square root of a nonnegative eigenvalue.
   change _ * (√(h.eigenvalues i))^2 * _ = h.eigenvalues i * Complex.normSq (g i) /
     diagonalEnergy h.eigenvalues g
   rw [sq_sqrt (hM.eigenvalues_nonneg i), div_eq_mul_inv]

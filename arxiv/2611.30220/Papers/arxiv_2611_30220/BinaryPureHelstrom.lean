@@ -77,7 +77,8 @@ theorem binary_pure_quadratic_exact {p : ℝ} (hp : p ∈ Icc 0 1) (v w : D → 
     have h0 := (projector_density v hv).2
     have h1 := (projector_density w hw).2
     change (p • projector v - (1-p) • projector w).trace.re = _
-    simp [Matrix.trace_sub, Matrix.trace_smul, h0, h1, Complex.real_smul]
+    simp only [trace_sub, trace_smul, h0, Complex.real_smul, mul_one, h1, Complex.ofReal_sub,
+      Complex.ofReal_one, Complex.sub_re, Complex.ofReal_re, Complex.one_re]
     ring
   have hl := spectral_second_moment hH
   change 2 * ((A 0-A 1)*(A 0-A 1)).trace.re ≤ t^2 + (A 0-A 1).trace.re^2 at hl

@@ -26,11 +26,17 @@ private theorem gram_charpoly (z : ℂ) :
   have hz : z * star z = (‖z‖:ℂ)^2 := by
     rw [Complex.star_def,Complex.mul_conj,Complex.normSq_eq_norm_sq,Complex.ofReal_pow]
   have ht : G.trace = L.trace := by
-    simp [G,L,Matrix.trace,Fin.sum_univ_two]
+    simp only [trace, smul_of, one_div, RCLike.star_def, smul_cons, smul_eq_mul, mul_one,
+      smul_empty, diag_apply, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two,
+      Fin.isValue, cons_val_zero, cons_val_one, Complex.ofReal_div, Complex.ofReal_add,
+      Complex.ofReal_one, Complex.ofReal_ofNat, Complex.ofReal_sub, diagonal_apply_eq, G, L]
     ring
   have hd : G.det = L.det := by
     change z * (starRingEnd ℂ) z = (‖z‖:ℂ)^2 at hz
-    simp [G,L,Matrix.det_fin_two]
+    simp only [smul_of, one_div, RCLike.star_def, smul_cons, smul_eq_mul, mul_one, smul_empty,
+      det_fin_two, Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+      cons_val_one, Complex.ofReal_div, Complex.ofReal_add, Complex.ofReal_one,
+      Complex.ofReal_ofNat, Complex.ofReal_sub, det_diagonal, Fin.prod_univ_two, G, L]
     linear_combination - (1/4 : ℂ) * hz
   change G.charpoly = L.charpoly
   rw [Matrix.charpoly_fin_two,Matrix.charpoly_fin_two,ht,hd]

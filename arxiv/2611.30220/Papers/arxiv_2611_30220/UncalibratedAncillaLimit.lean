@@ -45,10 +45,11 @@ theorem uncalibrated_ancilla_inverse_tendsto (m : ℕ) (hn : Fintype.card X = m 
     Tendsto q atTop (𝓝 0) ∧ ∃ h : ∀ k, q k ∈ curveRange m,
       Tendsto (fun k ↦ phiInverse m (q k) (h k)) atTop (𝓝 0) := by
   intro q
-  have hs := uniform_ancilla_corollary m hn _ E.1.property _ (fun i ↦ (E.2 i).property)
+  obtain ⟨_, _, hscaled, _⟩ :=
+    uniform_ancilla_corollary m hn _ E.1.property _ (fun i ↦ (E.2 i).property)
   have hsmall : Tendsto (fun k : ℕ ↦ 1 / ((k + 1 : ℕ) : ℝ)) atTop (𝓝 0) := by
     simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  have h := hs.2.2.1.mul hsmall
+  have h := hscaled.mul hsmall
   rw [mul_zero] at h
   have hq : Tendsto q atTop (𝓝 0) := h.congr fun k ↦ by
     change ((k + 1 : ℕ) : ℝ) * q k * (1 / ((k + 1 : ℕ) : ℝ)) = q k

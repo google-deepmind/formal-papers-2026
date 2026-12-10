@@ -45,7 +45,7 @@ private theorem table_ensemble (p q : X → ℝ) (hp : p ∈ probabilitySimplex 
     · have hle := Finset.single_le_sum (s := Finset.univ) (fun k _ ↦ hJ i k) (Finset.mem_univ j)
       rw [hr, hz] at hle
       simp [hz, le_antisymm hle (hJ i j)]
-    · simp [b, hz]
+    · simp only [hz, ↓reduceIte, b]
       field_simp
   let ρ i := diagonal (fun j ↦ (b i j : ℂ))
   let A := signalBlocks p ρ

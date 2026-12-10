@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.ErrorCurveMonotonicity
-public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # The inverse on the attainable range

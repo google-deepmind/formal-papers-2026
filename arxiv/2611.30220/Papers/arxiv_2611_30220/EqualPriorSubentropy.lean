@@ -19,12 +19,14 @@ open Measurement Representations
 open Papers.arxiv_2611_30220.Pinching
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
-private theorem diagonal_hermitian (a b : ℝ) : (diagonal ![(a : ℂ), (b : ℂ)]).IsHermitian := by
+/-- A two-dimensional diagonal matrix with real diagonal entries is Hermitian. -/
+theorem diagonal_hermitian (a b : ℝ) : (diagonal ![(a : ℂ), (b : ℂ)]).IsHermitian := by
   apply Matrix.isHermitian_diagonal_of_self_adjoint
   ext i
   fin_cases i <;> simp
 
-private theorem pair_subentropy (u : ℝ) :
+/-- The subentropy of the binary diagonal state is the classical error curve. -/
+theorem pair_subentropy (u : ℝ) :
     matrixSubentropy (diagonal ![((1 - u : ℝ) : ℂ), (u : ℂ)]) = phi 0 u := by
   have h : ![((1-u:ℝ):ℂ),(u:ℂ)] = fun i => ((![1-u,u] i : ℝ) : ℂ) := by
     funext i; fin_cases i <;> rfl
@@ -35,7 +37,8 @@ private theorem pair_subentropy (u : ℝ) :
   rw [kernel_diagonal _ t ht.ne',kernel_diagonal _ t ht.ne']
   simp [extremalVector,Fin.prod_univ_two,Fintype.prod_option]
 
-private theorem phi_half : phi 0 (1 / 2) = Real.log 2 - 1 / 2 := by
+/-- At the uniform binary prior the error curve equals the logarithm of two minus one half. -/
+theorem phi_half : phi 0 (1 / 2) = Real.log 2 - 1 / 2 := by
   have h := phi_uniform_endpoint 0
   norm_num [uniformError,harmonic_succ,harmonic_zero] at h
   linarith
@@ -121,7 +124,8 @@ theorem binary_curve_log {u : ℝ} (hu : u ∈ Ioo 0 (1 / 2)) :
     phi 0 u = -((1 - u) ^ 2 * Real.log (1 - u) - u ^ 2 * Real.log u) / (1 - 2 * u) := by
   let p : Fin 2 → ℝ := ![1-u,u]
   have hp (i : Fin 2) : 0 < p i := by
-    fin_cases i <;> simp [p] <;> linarith [hu.1,hu.2]
+    fin_cases i <;> simp only [Fin.zero_eta, Fin.isValue, cons_val_zero, sub_pos, p, Fin.mk_one,
+      cons_val_one, cons_val_fin_one] <;> linarith [hu.1,hu.2]
   have hs : ∑ i, p i = 1 := by simp [p,Fin.sum_univ_two]
   have hi : Function.Injective p := by
     intro i j h

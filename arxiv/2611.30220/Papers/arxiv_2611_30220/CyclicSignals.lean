@@ -64,7 +64,7 @@ theorem wave_projector_sum (a : Three → ℝ) :
   rw [← Finset.mul_sum, phase_orthogonality]
   by_cases h : i=j
   · subst j
-    simp
+    simp only [↓reduceIte, diagonal_apply_eq]
     ring
   · simp [h]
 

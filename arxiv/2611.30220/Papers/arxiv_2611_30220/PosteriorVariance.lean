@@ -69,7 +69,7 @@ theorem posterior_deviation_at_label (m : ℕ) (hn : Fintype.card X = m + 2)
     · apply Finset.sum_congr rfl
       intro x hx
       simp only [Pi.sub_apply, target, ite_eq_right (Finset.mem_erase.mp hx).1, k]
-    · simp [target, err]
+    · simp only [Pi.sub_apply, target, ↓reduceIte, err]
       ring
   have hfactor : k * shift ^ 2 + (err - e) ^ 2 = (k + 1) / k * (err - e) ^ 2 := by
     dsimp [shift]

@@ -10,8 +10,8 @@ public import Papers.arxiv_2611_30220.FixedMarginalContinuity
 public import Papers.arxiv_2611_30220.CompactPosteriorStability
 public import Papers.arxiv_2611_30220.AncillaContinuity
 public import Papers.arxiv_2611_30220.ErrorCurveInverse
-import all Papers.arxiv_2611_30220.EnsembleContinuity
-import all Papers.arxiv_2611_30220.OptimalContinuity
+import Papers.arxiv_2611_30220.EnsembleContinuity
+import Papers.arxiv_2611_30220.OptimalContinuity
 
 /-! The state-error budget for numerical inversion in Section 6.4. -/
 

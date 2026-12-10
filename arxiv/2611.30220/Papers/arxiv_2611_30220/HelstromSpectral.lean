@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-import all Papers.arxiv_2611_30220.MixedQubitDistance
+import Papers.arxiv_2611_30220.MixedQubitDistance
 public import Papers.arxiv_2611_30220.QuadraticDiscrimination
 
 /-! The positive spectral projector of a finite Hermitian matrix maximizes
@@ -17,7 +17,8 @@ open scoped BigOperators MatrixOrder ComplexOrder
 namespace Papers.arxiv_2611_30220.Helstrom
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
-private def spectralMatrix (U : unitary (Matrix D D ℂ)) (f : D → ℝ) : Matrix D D ℂ :=
+/-- The Hermitian matrix with the given eigenvalues and unitary eigenbasis. -/
+@[expose] def spectralMatrix (U : unitary (Matrix D D ℂ)) (f : D → ℝ) : Matrix D D ℂ :=
   Unitary.conjStarAlgAut ℂ _ U (diagonal (fun i => (f i : ℂ)))
 
 private theorem spectral_mul (U : unitary (Matrix D D ℂ)) (f g : D → ℝ) :
@@ -39,7 +40,9 @@ private theorem spectral_pos (U : unitary (Matrix D D ℂ)) (f : D → ℝ) (hf 
     Matrix.PosSemidef.diagonal (fun i => by simpa [Complex.le_def] using hf i)
   exact hd.mul_mul_conjTranspose_same (U : Matrix D D ℂ)
 
-private theorem spectral_trace (U : unitary (Matrix D D ℂ)) (f : D → ℝ) :
+/-- The real trace of a matrix given by its spectral decomposition is the sum of its
+eigenvalues. -/
+theorem spectral_trace (U : unitary (Matrix D D ℂ)) (f : D → ℝ) :
     (spectralMatrix U f).trace.re = ∑ i, f i := by
   change (((U : Matrix D D ℂ) * diagonal (fun i => (f i : ℂ))) *
     (U : Matrix D D ℂ).conjTranspose).trace.re = _
@@ -101,7 +104,7 @@ theorem spectral_test {H : Matrix D D ℂ} (hH : H.IsHermitian) :
     intro i _
     change 2*(k i*w i)-w i=|w i|
     by_cases hi : 0 ≤ w i
-    · rw [abs_of_nonneg hi]; simp [k,hi]; ring
+    · rw [abs_of_nonneg hi]; simp only [hi, ↓reduceIte, one_mul, k]; ring
     · rw [abs_of_neg (lt_of_not_ge hi)]; simp [k,hi]
   · intro F hF hC
     have h₁ : 0 ≤ (F*B).trace.re := MixedQubit.trace_pair_nonneg hF hb

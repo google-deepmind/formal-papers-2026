@@ -7,8 +7,6 @@ module
 public import Papers.arxiv_2611_30220.BlockDeterminant
 public import Papers.arxiv_2611_30220.AncillaLogRemainder
 public import Papers.arxiv_2611_30220.AncillaKernelBound
-import all Papers.arxiv_2611_30220.AncillaLogRemainder
-import all Papers.arxiv_2611_30220.AncillaKernelBound
 
 /-! The purity-dependent integrable majorant used in Appendix C. -/
 public section

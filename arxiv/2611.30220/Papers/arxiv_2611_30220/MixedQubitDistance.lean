@@ -29,7 +29,8 @@ open scoped Classical in
 @[expose] def traceDistance {D : Type*} [Fintype D] (A B : Matrix D D ℂ) : ℝ :=
   (CFC.abs (A - B)).trace.re / 2
 
-private theorem trace_pair_nonneg {D : Type*} [Fintype D] {E A : Matrix D D ℂ}
+/-- The trace of the product of two positive semidefinite matrices has nonnegative real part. -/
+theorem trace_pair_nonneg {D : Type*} [Fintype D] {E A : Matrix D D ℂ}
     (hE : E.PosSemidef) (hA : A.PosSemidef) : 0 ≤ (E * A).trace.re := by
   rw [← root_contract A hA, ← Matrix.mul_assoc,
     Matrix.trace_mul_comm _ (signalRoot A).conjTranspose, ← Matrix.mul_assoc]

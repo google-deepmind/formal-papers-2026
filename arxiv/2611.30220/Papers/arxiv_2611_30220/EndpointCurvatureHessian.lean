@@ -5,11 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.EndpointCurvatureMoments
-import all Papers.arxiv_2611_30220.EndpointCurvatureGradient
 public import Papers.arxiv_2611_30220.GaussianGradientDefs
 public import Papers.arxiv_2611_30220.EndpointCurvatureGradient
-import all Papers.arxiv_2611_30220.ExponentialSignMoments
-import all Papers.arxiv_2611_30220.GaussianSpatialSign
+import Papers.arxiv_2611_30220.ExponentialSignMoments
+import Papers.arxiv_2611_30220.GaussianSpatialSign
 
 /-! The mixed partial derivatives of the Gaussian spectral functional at the uniform state. -/
 public section

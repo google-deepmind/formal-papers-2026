@@ -6,8 +6,6 @@ module
 
 public import Papers.arxiv_2611_30220.EqualPriorSubentropy
 public import Papers.arxiv_2611_30220.BipartiteConditionalContinuity
-import all Papers.arxiv_2611_30220.EqualPriorSubentropy
-import all Papers.arxiv_2611_30220.BipartiteConditionalContinuity
 
 /-! The two-qubit example immediately following Corollary 16. The first column
 is the unnormalized vector 2|00⟩+|11⟩, and the second is |10⟩. -/

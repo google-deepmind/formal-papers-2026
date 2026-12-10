@@ -6,7 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.CQContinuityTheorem
 public import Papers.arxiv_2611_30220.SharpGuessingBound
-import all Papers.arxiv_2611_30220.MixedQubitDistance
+import Papers.arxiv_2611_30220.MixedQubitDistance
 
 /-! Restricting a finite CQ ensemble to its positive-prior labels, Section 3.3. -/
 

@@ -6,8 +6,8 @@ module
 
 public import Papers.arxiv_2611_30220.OptimalContinuity
 public import Papers.arxiv_2611_30220.BinaryPureHelstrom
-import all Papers.arxiv_2611_30220.HelstromSpectral
-import all Papers.arxiv_2611_30220.MixedQubitDistance
+import Papers.arxiv_2611_30220.HelstromSpectral
+import Papers.arxiv_2611_30220.MixedQubitDistance
 
 /-! The separate joint and marginal bounds at the beginning of Section 4.2. -/
 public section

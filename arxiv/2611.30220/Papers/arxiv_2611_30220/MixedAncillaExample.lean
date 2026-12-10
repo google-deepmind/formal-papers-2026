@@ -7,7 +7,7 @@ module
 public import Papers.arxiv_2611_30220.UniformProductSpectrum
 public import Papers.arxiv_2611_30220.UniformAncillaCorollary
 public import Papers.arxiv_2611_30220.UniformErrorEndpoint
-import all Papers.arxiv_2611_30220.MixedQubitDistance
+import Papers.arxiv_2611_30220.MixedQubitDistance
 
 /-! The fair binary example with an independent maximally mixed ancilla, Section 6.3. -/
 
@@ -21,7 +21,8 @@ open scoped BigOperators MatrixOrder ComplexOrder Kronecker
 /-- Both labels have prior probability one half. -/
 @[expose] def fairBinaryPrior (_ : Fin 2) : ℝ := 1 / 2
 
-private theorem fair_mem : fairBinaryPrior ∈ probabilitySimplex (Fin 2) := by
+/-- The uniform binary prior belongs to the probability simplex. -/
+theorem fair_mem : fairBinaryPrior ∈ probabilitySimplex (Fin 2) := by
   constructor
   · intro i; norm_num [fairBinaryPrior]
   · norm_num [fairBinaryPrior, Fin.sum_univ_two]

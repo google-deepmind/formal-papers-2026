@@ -133,6 +133,60 @@ private theorem integrable_exp_nonpos {Ω : Type*} [MeasurableSpace Ω]
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact Real.exp_le_one_iff.mpr (hneg z)
 
+private abbrev pairGaussian (ι : Type*) [Fintype ι] :=
+  Measure.pi (fun _ : ι × Fin 2 ↦ gaussianReal 0 1)
+
+private def pairEnergy {ι : Type*} [Fintype ι] (p : ι → ℝ) (z : (ι × Fin 2) → ℝ) :=
+  ∑ i, p i * pairSquare z i
+
+private def expGapKernel {ι : Type*} [Fintype ι] (p : ι → ℝ) (u : ℝ × ((ι × Fin 2) → ℝ)) :=
+  (∑ i, p i * Real.exp (-u.1 * pairSquare u.2 i) - Real.exp (-u.1 * pairEnergy p u.2)) / u.1^2
+
+private theorem expGapKernel_nonneg {ι : Type*} [Fintype ι] (p : ι → ℝ)
+    (hp : ∀ i, 0 ≤ p i) (hs : ∑ i, p i = 1) (s : ℝ) (z : (ι × Fin 2) → ℝ) :
+    0 ≤ expGapKernel p (s, z) :=
+  div_nonneg (exponential_jensen_gap_nonneg p (pairSquare z) hp hs s) (sq_nonneg s)
+
+private theorem coordinate_exp_integrable {ι : Type*} [Fintype ι] (i : ι) (s : ℝ) (hs' : 0 ≤ s) :
+    Integrable (fun z ↦ Real.exp (-s * pairSquare z i)) (pairGaussian ι) := by
+  apply integrable_exp_nonpos (pairGaussian ι) _ (by dsimp [pairSquare]; fun_prop)
+  intro z
+  exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs') (pairSquare_nonneg z i)
+
+private theorem pairEnergy_exp_integrable {ι : Type*} [Fintype ι] (p : ι → ℝ)
+    (hp : ∀ i, 0 ≤ p i) (s : ℝ) (hs' : 0 ≤ s) :
+    Integrable (fun z ↦ Real.exp (-s * pairEnergy p z)) (pairGaussian ι) := by
+  apply integrable_exp_nonpos (pairGaussian ι) _ (by dsimp [pairEnergy, pairSquare]; fun_prop)
+  intro z
+  apply mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs')
+  exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hp i) (pairSquare_nonneg z i)
+
+private theorem expGapKernel_slice_integrable {ι : Type*} [Fintype ι] (p : ι → ℝ)
+    (hp : ∀ i, 0 ≤ p i) (s : ℝ) (hs' : 0 ≤ s) :
+    Integrable (fun z ↦ expGapKernel p (s, z)) (pairGaussian ι) :=
+  ((integrable_finsetSum Finset.univ
+    (fun i _ ↦ (coordinate_exp_integrable i s hs').const_mul (p i))).sub
+    (pairEnergy_exp_integrable p hp s hs')).div_const (s ^ 2)
+
+private theorem expGapKernel_mean {ι : Type*} [Fintype ι] (p : ι → ℝ)
+    (hp : ∀ i, 0 ≤ p i) (hs : ∑ i, p i = 1) (s : ℝ) (hs' : 0 ≤ s) :
+    (∫ z, expGapKernel p (s, z) ∂pairGaussian ι) =
+      ((1+s)⁻¹ - ∏ i, (1+s*p i)⁻¹) / s^2 := by
+  classical
+  dsimp only [expGapKernel]
+  rw [integral_div, integral_sub
+    (integrable_finsetSum Finset.univ
+      (fun i _ ↦ (coordinate_exp_integrable i s hs').const_mul (p i)))
+    (pairEnergy_exp_integrable p hp s hs'),
+    integral_finsetSum Finset.univ (fun i _ ↦ (coordinate_exp_integrable i s hs').const_mul (p i))]
+  have heq : ∀ i, (∫ z : (ι × Fin 2) → ℝ,
+      p i * Real.exp (-s * pairSquare z i) ∂pairGaussian ι) = p i * (1+s)⁻¹ := by
+    intro i
+    rw [integral_const_mul, coordinate_gaussian_laplace i s hs']
+  simp_rw [heq]
+  unfold pairEnergy
+  rw [weighted_gaussian_laplace p hp s hs', ← Finset.sum_mul, hs, one_mul]
+
 /-- Diagonal subentropy equals the expected finite entropy Jensen gap of
 independent squared Gaussian coordinate pairs. The gap itself is integrable;
 no exchange of two nonintegrable entropy terms is used. -/
@@ -145,74 +199,34 @@ theorem diagonal_subentropy_gaussian_gap {ι : Type*} [Fintype ι] [DecidableEq 
       matrixSubentropy (diagonal (fun i ↦ (p i : ℂ))) =
         ∫ z, (Real.negMulLog (a z) - ∑ i, p i * Real.negMulLog (X z i)) ∂γ := by
   classical
-  let γ := Measure.pi (fun _ : ι × Fin 2 ↦ gaussianReal 0 1)
+  let γ := pairGaussian ι
   let ν : Measure ℝ := volume.restrict (Ioi 0)
-  let a : ((ι × Fin 2) → ℝ) → ℝ := fun z ↦ ∑ i, p i * pairSquare z i
-  let G := fun z ↦ Real.negMulLog (a z) - ∑ i, p i * Real.negMulLog (pairSquare z i)
-  let f : ℝ × ((ι × Fin 2) → ℝ) → ℝ := fun u ↦
-    (∑ i, p i * Real.exp (-u.1 * pairSquare u.2 i) - Real.exp (-u.1 * a u.2)) / u.1^2
+  let G := fun z ↦ Real.negMulLog (pairEnergy p z) - ∑ i, p i * Real.negMulLog (pairSquare z i)
+  let f := expGapKernel p
+  -- Identify the Gaussian measure and the entropy gap in the statement with their named forms.
   change Integrable G γ ∧ matrixSubentropy (diagonal (fun i ↦ (p i : ℂ))) = ∫ z, G z ∂γ
-  have hnonneg (s : ℝ) (z : (ι × Fin 2) → ℝ) : 0 ≤ f (s,z) := by
-    apply div_nonneg _ (sq_nonneg s)
-    have h := convexOn_exp.map_sum_le (t := Finset.univ) (w := p)
-      (p := fun i ↦ -s * pairSquare z i) (fun i _ ↦ hp i) hs
-      (fun i _ ↦ Set.mem_univ _)
-    simp only [smul_eq_mul] at h
-    have heq : ∑ i, p i * (-s * pairSquare z i) = -s * a z := by
-      dsimp [a]
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
-    rw [heq] at h
-    exact sub_nonneg.mpr h
-  have hcoord (i : ι) (s : ℝ) (hs' : 0 ≤ s) :
-      Integrable (fun z : (ι × Fin 2) → ℝ ↦ Real.exp (-s * pairSquare z i)) γ := by
-    apply integrable_exp_nonpos γ _ (by dsimp [pairSquare]; fun_prop)
-    intro z
-    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs') (pairSquare_nonneg z i)
-  have hweighted (s : ℝ) (hs' : 0 ≤ s) :
-      Integrable (fun z : (ι × Fin 2) → ℝ ↦ Real.exp (-s * a z)) γ := by
-    apply integrable_exp_nonpos γ _ (by dsimp [a, pairSquare]; fun_prop)
-    intro z
-    apply mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hs')
-    exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hp i) (pairSquare_nonneg z i)
-  have hinner (s : ℝ) (hs' : 0 ≤ s) : Integrable (fun z ↦ f (s,z)) γ := by
-    exact ((integrable_finsetSum Finset.univ
-      (fun i _ ↦ (hcoord i s hs').const_mul (p i))).sub (hweighted s hs')).div_const (s^2)
-  have hmean (s : ℝ) (hs' : 0 ≤ s) :
-      (∫ z, f (s,z) ∂γ) = ((1+s)⁻¹ - ∏ i, (1+s*p i)⁻¹) / s^2 := by
-    dsimp only [f]
-    rw [integral_div, integral_sub
-      (integrable_finsetSum Finset.univ (fun i _ ↦ (hcoord i s hs').const_mul (p i)))
-      (hweighted s hs'),
-      integral_finsetSum Finset.univ (fun i _ ↦ (hcoord i s hs').const_mul (p i))]
-    have heq : ∀ i, (∫ z : (ι × Fin 2) → ℝ,
-        p i * Real.exp (-s * pairSquare z i) ∂γ) = p i * (1+s)⁻¹ := by
-      intro i
-      rw [integral_const_mul, coordinate_gaussian_laplace i s hs']
-    simp_rw [heq]
-    rw [weighted_gaussian_laplace p hp s hs', ← Finset.sum_mul, hs, one_mul]
   have hk := reciprocal_kernel_integral p hp hs
   have hprod : Integrable f (ν.prod γ) := by
-    have hf : Measurable f := by dsimp [f, a, pairSquare]; fun_prop
+    have hf : Measurable f := by
+      unfold f expGapKernel pairEnergy pairSquare
+      fun_prop
     refine (integrable_prod_iff hf.aestronglyMeasurable).2 ⟨?_, ?_⟩
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs'
-      exact hinner s hs'.le
+      exact expGapKernel_slice_integrable p hp s hs'.le
     · refine hk.1.congr ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs'
       have heq : (∫ z, ‖f (s,z)‖ ∂γ) = ∫ z, f (s,z) ∂γ := by
         apply integral_congr_ae
-        exact Filter.Eventually.of_forall fun z ↦ Real.norm_of_nonneg (hnonneg s z)
-      rw [heq, hmean s hs'.le]
+        exact Filter.Eventually.of_forall fun z ↦
+          Real.norm_of_nonneg (expGapKernel_nonneg p hp hs s z)
+      rw [heq, expGapKernel_mean p hp hs s hs'.le]
   have hcongr : (fun z ↦ ∫ s, f (s,z) ∂ν) =ᵐ[γ] G := by
     apply Filter.Eventually.of_forall
     intro z
     have h := (entropy_jensen_laplace p (pairSquare z) hp hs (pairSquare_nonneg z)).2
-    change (∫ s in Ioi (0 : ℝ),
-      (∑ i, p i * Real.exp (-s*pairSquare z i) - Real.exp (-s*a z)) / s^2) = G z
+    dsimp only [ν, f, expGapKernel, pairEnergy]
     rw [h]
-    dsimp only [G, Real.negMulLog]
+    dsimp only [G, pairEnergy, Real.negMulLog]
     simp_rw [neg_mul, mul_neg, Finset.sum_neg_distrib]
     ring
   refine ⟨hprod.integral_prod_right.congr hcongr, ?_⟩
@@ -223,7 +237,7 @@ theorem diagonal_subentropy_gaussian_gap {ι : Type*} [Fintype ι] [DecidableEq 
     _ = ∫ s, ∫ z, f (s,z) ∂γ ∂ν := by
       apply integral_congr_ae
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs'
-      exact (hmean s hs'.le).symm
+      exact (expGapKernel_mean p hp hs s hs'.le).symm
     _ = _ := integral_integral_swap hprod
 
 private theorem abs_entropy_bound (u : ℝ) (hu : 0 ≤ u) :
@@ -265,6 +279,7 @@ private theorem integrable_gaussian_pair_entropy {ι : Type*} [Fintype ι] (i : 
   apply Filter.Eventually.of_forall
   intro z
   rw [Real.norm_eq_abs]
+  -- Evaluate the fourth-moment bound at the two real coordinates of this Gaussian pair.
   change |Real.negMulLog (((z (i,0))^2 + (z (i,1))^2)/2)| ≤
     1 + ((z (i,0))^4 + (z (i,1))^4)
   have hu : 0 ≤ ((z (i,0))^2 + (z (i,1))^2) / 2 := by positivity

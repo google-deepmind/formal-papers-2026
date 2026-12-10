@@ -90,9 +90,10 @@ theorem binary_pure_calibrated_inverse_helstrom {p : ℝ} (hp : p ∈ Icc 0 1) (
       (Helstrom.binaryPrior p) ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩
       (Helstrom.purePair v w) (Helstrom.purePair_density v w hv hw)) atTop
       (𝓝 (1 - guessingProbability (Helstrom.binaryBlocks p v w))) := by
-  have h := (uniform_ancilla_corollary 0 (by decide : Fintype.card (Fin 2) = 0 + 2)
-    (Helstrom.binaryPrior p) ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩
-    (Helstrom.purePair v w) (Helstrom.purePair_density v w hv hw)).2.2.2
-  exact (Helstrom.binary_pure_quadratic_exact hp v w hv hw).2.1 ▸ h
+  obtain ⟨_, _, _, hinverse⟩ :=
+    uniform_ancilla_corollary 0 (by decide : Fintype.card (Fin 2) = 0 + 2)
+      (Helstrom.binaryPrior p) ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩
+      (Helstrom.purePair v w) (Helstrom.purePair_density v w hv hw)
+  exact (Helstrom.binary_pure_quadratic_exact hp v w hv hw).2.1 ▸ hinverse
 
 end Papers.arxiv_2611_30220.AncillaLimit

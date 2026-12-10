@@ -6,9 +6,8 @@ module
 
 public import Papers.arxiv_2611_30220.LogEnclosure
 public import Papers.arxiv_2611_30220.SubentropyIntegral
-import all Papers.arxiv_2611_30220.CounterexampleIntegral
+import Papers.arxiv_2611_30220.CounterexampleIntegral
 
-import all Papers.arxiv_2611_30220.SubentropyIntegral
 
 /-! The exact integral in the three-label comparison in Section 6.2. -/
 public section

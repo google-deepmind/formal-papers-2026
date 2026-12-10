@@ -117,10 +117,12 @@ theorem classical_ssa_kernel_eq_iff [Nonempty A] [Nonempty C]
     · exact fun h i j k ↦ h j k i
     · exact fun h j k i ↦ h i j k
 
-private def densityKernel {D : Type*} [Fintype D] [DecidableEq D] (w : D → ℝ) :=
+/-- The determinant subentropy kernel of a diagonal matrix of weights. -/
+@[expose] def densityKernel {D : Type*} [Fintype D] [DecidableEq D] (w : D → ℝ) :=
   subentropyKernel (diagonal (fun i ↦ (w i : ℂ)))
 
-private theorem kernel_identity {D : Type*} [Fintype D] [DecidableEq D] (p : D → ℝ)
+/-- The diagonal subentropy kernel equals the difference of the scalar and product kernels. -/
+theorem kernel_identity {D : Type*} [Fintype D] [DecidableEq D] (p : D → ℝ)
     {s : ℝ} (hs : 0 < s) : densityKernel p s = 1 / (1 + s⁻¹) - kernel s⁻¹ p := by
   have ratio (x : ℝ) : s / (s + x) = (1 + x * s⁻¹)⁻¹ := by
     rw [show 1 + x * s⁻¹ = (s + x) / s by field_simp]
@@ -128,7 +130,8 @@ private theorem kernel_identity {D : Type*} [Fintype D] [DecidableEq D] (p : D �
   rw [densityKernel, kernel_diagonal p s hs.ne', add_comm (1 : ℝ) s, ratio 1, one_mul]
   simp only [kernel, factor, ratio, one_div]
 
-private theorem kernel_integrable {D : Type*} [Fintype D] [DecidableEq D] {p : D → ℝ}
+/-- The diagonal subentropy kernel is integrable for weights in the probability simplex. -/
+theorem kernel_integrable {D : Type*} [Fintype D] [DecidableEq D] {p : D → ℝ}
     (hp : p ∈ probabilitySimplex D) : IntegrableOn (densityKernel p) (Ioi 0) :=
   integrable_subentropy_kernel (diagonal_density hp).1 (diagonal_density hp).2
 

@@ -6,7 +6,6 @@ module
 
 public import Papers.arxiv_2611_30220.FixedMarginalTable
 public import Papers.arxiv_2611_30220.PerturbationCoefficient
-import all Papers.arxiv_2611_30220.FixedMarginalTable
 
 /-! The determinant representation and quartic remainder for the three-label perturbation. -/
 public section
@@ -33,8 +32,11 @@ theorem spectrum_probability {e : ℝ} (he : |e| ≤
   obtain ⟨lo,hi⟩ := abs_le.mp he
   constructor
   · intro i
-    fin_cases i <;> simp [spectrum] <;> linarith
-  · simp [spectrum,Fin.sum_univ_succ]
+    fin_cases i <;> simp only [spectrum, one_div, Fin.zero_eta, Fin.isValue, cons_val_zero,
+      Fin.mk_one, cons_val_one, Fin.reduceFinMk, cons_val, sub_nonneg] <;> linarith
+  · simp only [spectrum, one_div, Fin.sum_univ_succ, Fin.isValue, cons_val_zero, cons_val_succ,
+    Finset.univ_unique, Fin.default_eq_zero, cons_val_fin_one, Finset.sum_sub_distrib,
+    Finset.sum_const, Finset.card_singleton, one_smul, add_add_sub_cancel]
     ring
 
 /-- The exact spectral difference as an integral, through the degenerate endpoint. -/

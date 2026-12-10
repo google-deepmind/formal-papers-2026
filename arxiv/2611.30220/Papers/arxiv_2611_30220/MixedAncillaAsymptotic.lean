@@ -7,7 +7,6 @@ module
 public import Papers.arxiv_2611_30220.MixedAncillaExample
 public import Papers.arxiv_2611_30220.HarmonicAncillaRate
 public import Papers.arxiv_2611_30220.UncalibratedAncillaLimit
-import all Papers.arxiv_2611_30220.MixedAncillaExample
 
 /-! Decay of the conditional subentropy and ordinary error bound for indistinguishable labels. -/
 public section

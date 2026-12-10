@@ -6,7 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.ClassicalContinuity
 public import Papers.arxiv_2611_30220.SubentropyRepresentations
-import all Papers.arxiv_2611_30220.QuantumSSACounterexample
+import Papers.arxiv_2611_30220.QuantumSSACounterexample
 
 /-! Moving mass from one label to another along a single eigenvector of a fixed marginal. -/
 public section
@@ -92,7 +92,8 @@ private theorem splitProduct (a b : X) (hab : a ≠ b) (w : D → ℝ) (i : D) (
   · rw [row]
     simp [f, splitTable, hab.symm]
 
-private theorem diagonal_integrand (p : D → ℝ) (t : ℝ) :
+/-- For a diagonal matrix the determinant integrand reduces to a product over its weights. -/
+theorem diagonal_integrand (p : D → ℝ) (t : ℝ) :
     determinantIntegrand (diagonal fun j ↦ (p j : ℂ)) t =
     (1/(1+t) - ∏ j, (1+t*p j)⁻¹) / t^2 := by
   simp only [determinantIntegrand, det_diag, Complex.ofReal_re, one_div, Finset.prod_inv_distrib]

@@ -100,8 +100,9 @@ theorem orbit_gap_eq_of_gain_eq (i₀ : X × B) (w : I → ℝ) (hw : ∀ i, 0 �
     congrFun (Measure.eq_of_ae_eq hae (hfC.sub (orbit_continuous _)) continuous_const) z
   have hfg : g z = f z := (sub_eq_zero.mp hpoint).symm
   have hstate (M : Matrix (X × B) (X × B) ℂ) (hM : M.PosSemidef) :
-      signOrbitEntropyGap M z = entropyJensenGap (orbit M z) :=
-    (sign_orbit_entropy_laws M hM z).2.2.1
+      signOrbitEntropyGap M z = entropyJensenGap (orbit M z) := by
+    obtain ⟨_, _, hgap, _⟩ := sign_orbit_entropy_laws M hM z
+    exact hgap
   change signOrbitEntropyGap T z = ∑ i, w i * signOrbitEntropyGap (A i) z at hfg
   rw [hstate T hT] at hfg
   simp_rw [fun i ↦ hstate (A i) (hA i)] at hfg
@@ -113,10 +114,13 @@ theorem orbit_gap_zero_of_gain_zero (i₀ : X × B) (A : Matrix (X × B) (X × B
     (hA : A.PosSemidef) (ht : A.trace = 1) (hz : gain A = 0) (z : EuclideanSpace ℂ (X × B)) :
     entropyJensenGap (orbit A z) = 0 := by
   obtain ⟨hi, he⟩ := pinch_gap_integral A hA ht i₀
-  have hae := (integral_eq_zero_iff_of_nonneg
-    (fun u ↦ (sign_orbit_entropy_laws A hA u).2.2.2) hi).mp (he.symm.trans hz)
+  have hnonneg u : 0 ≤ signOrbitEntropyGap A u := by
+    obtain ⟨_, _, _, hgapNonneg⟩ := sign_orbit_entropy_laws A hA u
+    exact hgapNonneg
+  have hae := (integral_eq_zero_iff_of_nonneg hnonneg hi).mp (he.symm.trans hz)
   let : (stdGaussian (EuclideanSpace ℂ (X × B))).IsOpenPosMeasure := gaussian_full_support
-  exact (sign_orbit_entropy_laws A hA z).2.2.1.symm.trans
+  obtain ⟨_, _, hgap, _⟩ := sign_orbit_entropy_laws A hA z
+  exact hgap.symm.trans
     (congrFun (Measure.eq_of_ae_eq hae (orbit_continuous A) continuous_const) z)
 
 end Papers.arxiv_2611_30220.Pinching

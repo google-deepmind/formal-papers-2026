@@ -67,7 +67,9 @@ theorem cyclic_table_values {r : ℝ} (hr : r ∈ Icc 0 (1 / 3)) :
         Real.sqrt r + (if j = 0 then Real.sqrt (1 - 2*r) - Real.sqrt r else 0) := by
       by_cases h : j = 0 <;> simp [tableWeights, h]
     simp_rw [hw]
-    simp [Finset.sum_add_distrib, ZMod.card, tableError]
+    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, ZMod.card,
+      nsmul_eq_mul, Nat.cast_ofNat, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, tableError,
+      sub_right_inj, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, div_left_inj₀]
     ring
 
 /-- At r=0 the inverse is 2/3 and the optimal error is 2/3. At r=1/3 both are zero. -/

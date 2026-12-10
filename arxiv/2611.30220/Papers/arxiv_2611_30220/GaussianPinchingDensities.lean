@@ -6,7 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.GaussianPinchingDomination
 public import Papers.arxiv_2611_30220.SubentropyRepresentations
-import all Papers.arxiv_2611_30220.GaussianSignSpectral
+import Papers.arxiv_2611_30220.GaussianSignSpectral
 
 /-! Normalization and logarithmic integrability of the Gaussian densities of a
 state and its pinching. All conclusions allow singular density matrices. -/

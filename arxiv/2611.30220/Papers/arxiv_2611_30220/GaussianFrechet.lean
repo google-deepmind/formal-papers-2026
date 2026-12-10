@@ -45,83 +45,116 @@ private theorem pairing_outer_bound (g : V D) : ‖gradientPairingCLM (gaussianO
   rw [pairing_outer, Real.norm_eq_abs, mul_comm]
   exact quadratic_bound H g
 
+private theorem quadratic_bounds_in_ball {M : Matrix D D ℂ} {a : ℝ}
+    (hlow : ∀ g : V D, a * ‖g‖ ^ 2 ≤ quadraticForm M g)
+    {N : Matrix D D ℂ} (hN : N ∈ Metric.ball M (a / 2)) (g : V D) :
+    (a / 2) * ‖g‖ ^ 2 ≤ quadraticForm N g ∧
+      quadraticForm N g ≤ (‖M‖ + a / 2) * ‖g‖ ^ 2 := by
+  let r := a / 2
+  let b := ‖M‖ + r
+  have hd : ‖N-M‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hN
+  have hq : quadraticForm (N-M) g = quadraticForm N g - quadraticForm M g := by
+    simp only [← pairing_outer, map_sub]
+  have hpq := quadratic_bound (N-M) g
+  rw [hq] at hpq
+  have hdiff := (abs_le.mp hpq).1
+  have hN' : ‖N‖ ≤ b := by
+    dsimp [b]
+    have := norm_add_le (N-M) M
+    rw [sub_add_cancel] at this
+    linarith
+  constructor
+  · dsimp only [r] at hd
+    nlinarith only [hlow g, hdiff, mul_le_mul_of_nonneg_right hd.le (sq_nonneg ‖g‖)]
+  · exact (le_abs_self _).trans ((quadratic_bound N g).trans
+      (mul_le_mul_of_nonneg_right hN' (sq_nonneg _)))
+
+private def entropyIntegrand (N : Matrix D D ℂ) (g : V D) : ℝ :=
+  quadraticForm N g * Real.log (quadraticForm N g)
+
+private def entropyIntegrandSlope (N : Matrix D D ℂ) (g : V D) : Matrix D D ℂ →L[ℝ] ℝ :=
+  (1 + Real.log (quadraticForm N g)) • gradientPairingCLM (gaussianOuter g)
+
+private theorem quadraticForm_measurable (N : Matrix D D ℂ) :
+    Measurable (fun g : V D ↦ quadraticForm N g) := by
+  unfold quadraticForm
+  fun_prop
+
+private theorem entropyIntegrand_measurable (N : Matrix D D ℂ) : Measurable (entropyIntegrand N) :=
+  (quadraticForm_measurable N).mul (Real.measurable_log.comp (quadraticForm_measurable N))
+
+private theorem entropyIntegrandSlope_measurable (M : Matrix D D ℂ) :
+    AEStronglyMeasurable (entropyIntegrandSlope M) (circularGaussian D) := by
+  have ho : Continuous (gaussianOuter (D := D)) := by
+    unfold gaussianOuter Matrix.vecMulVec
+    fun_prop
+  exact ((measurable_const.add (Real.measurable_log.comp (quadraticForm_measurable M))).smul
+    ((pairingAsMap (D := D)).continuous.comp ho).measurable).aestronglyMeasurable
+
+private theorem entropyIntegrand_integrable (M : Matrix D D ℂ) {b : ℝ}
+    (hbound : ∀ g : V D, 0 ≤ quadraticForm M g ∧ quadraticForm M g ≤ b * ‖g‖ ^ 2) :
+    Integrable (entropyIntegrand M) (circularGaussian D) := by
+  have := circular_probability (D := D)
+  apply ((integrable_const (1 : ℝ)).add ((circular_pow 4 (D := D) (by decide)).const_mul
+    (b ^ 2))).mono' (entropyIntegrand_measurable M).aestronglyMeasurable
+  filter_upwards with g
+  obtain ⟨hq, hu⟩ := hbound g
+  -- Evaluate the quartic majorant pointwise and use the real absolute value for the integrand.
+  change |quadraticForm M g * Real.log (quadraticForm M g)| ≤ 1 + b ^ 2 * ‖g‖ ^ 4
+  rw [abs_mul, abs_of_nonneg hq]
+  nlinarith only [weighted_log_bound hq, pow_le_pow_left₀ hq hu 2]
+
+private theorem entropyIntegrandSlope_bound {r b : ℝ} (hr : 0 < r) (N : Matrix D D ℂ) (g : V D)
+    (hl : r * ‖g‖ ^ 2 ≤ quadraticForm N g) (hu : quadraticForm N g ≤ b * ‖g‖ ^ 2) :
+    ‖entropyIntegrandSlope N g‖ ≤ envelope r b g := by
+  rw [entropyIntegrandSlope, norm_smul, Real.norm_eq_abs]
+  exact (mul_le_mul_of_nonneg_left (pairing_outer_bound g) (abs_nonneg _)).trans
+    (slope_bound hr g hl hu)
+
+private theorem entropyIntegrand_hasFDerivAt (N : Matrix D D ℂ) (g : V D)
+    (hpos : g ≠ 0 → 0 < quadraticForm N g) :
+    HasFDerivAt (fun U ↦ entropyIntegrand U g) (entropyIntegrandSlope N g) N := by
+  by_cases hg : g = 0
+  · subst g
+    have ho : gaussianOuter (0 : V D) = 0 := by ext; simp [gaussianOuter, Matrix.vecMulVec]
+    have hz : gradientPairingCLM (0 : Matrix D D ℂ) = 0 := by ext; simp
+    simpa [entropyIntegrand, entropyIntegrandSlope, quadraticForm, ho, hz] using
+      (hasFDerivAt_const (c := (0 : ℝ)) N)
+  · have hquad : HasFDerivAt (fun U ↦ quadraticForm U g)
+        (gradientPairingCLM (gaussianOuter g)) N := by
+      simpa only [← pairing_outer] using
+        (gradientPairingCLM (gaussianOuter g)).hasFDerivAt (x := N)
+    simpa [entropyIntegrand, entropyIntegrandSlope, Function.comp_def, add_comm] using
+      (Real.hasDerivAt_mul_log (hpos hg).ne').comp_hasFDerivAt N hquad
+
 /-- At a positive definite matrix, the Gaussian functional is Fréchet differentiable
 on the full real space of complex matrices. Its derivative pairs a perturbation with
 the Gaussian slope by taking the real part of the trace. -/
 theorem gaussianF_hasFDerivAt {M : Matrix D D ℂ} (hp : M.PosDef) :
     HasFDerivAt gaussianF (gradientPairingCLM (gaussianSlope M)) M := by
   obtain ⟨a, ha, hlow⟩ := quadratic_lower hp
-  let r := a/2
-  have hr : 0 < r := by dsimp [r]; positivity
-  let b := ‖M‖+r
-  have hball (N : Matrix D D ℂ) (hN : N ∈ Metric.ball M r) (g : V D) :
-      r * ‖g‖^2 ≤ quadraticForm N g ∧ quadraticForm N g ≤ b * ‖g‖^2 := by
-    have hd : ‖N-M‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hN
-    have hq : quadraticForm (N-M) g = quadraticForm N g - quadraticForm M g := by
-      simp only [← pairing_outer, map_sub]
-    have hpq := quadratic_bound (N-M) g
-    rw [hq] at hpq
-    have hdiff := (abs_le.mp hpq).1
-    have hN' : ‖N‖ ≤ b := by
-      dsimp [b]
-      have := norm_add_le (N-M) M
-      rw [sub_add_cancel] at this
-      linarith
-    constructor
-    · dsimp [r] at hd ⊢
-      nlinarith only [hlow g, hdiff, mul_le_mul_of_nonneg_right hd.le (sq_nonneg ‖g‖)]
-    · exact (le_abs_self _).trans ((quadratic_bound N g).trans
-        (mul_le_mul_of_nonneg_right hN' (sq_nonneg _)))
-  let f (N : Matrix D D ℂ) (g : V D) := quadraticForm N g * Real.log (quadraticForm N g)
-  let z (N : Matrix D D ℂ) (g : V D) := (1+Real.log (quadraticForm N g)) •
-    gradientPairingCLM (gaussianOuter g)
-  have hm (N : Matrix D D ℂ) : Measurable (fun g : V D ↦ quadraticForm N g) := by
-    unfold quadraticForm; fun_prop
-  have hfm (N : Matrix D D ℂ) : Measurable (f N) :=
-    (hm N).mul (Real.measurable_log.comp (hm N))
-  have hmeas : AEStronglyMeasurable (z M) (circularGaussian D) := by
-    have ho : Continuous (gaussianOuter (D := D)) := by
-      unfold gaussianOuter Matrix.vecMulVec; fun_prop
-    exact ((measurable_const.add (Real.measurable_log.comp (hm M))).smul
-      ((pairingAsMap (D := D)).continuous.comp ho).measurable).aestronglyMeasurable
-  have hprob := circular_probability (D := D)
-  have hf : Integrable (f M) (circularGaussian D) := by
-    apply ((integrable_const (1:ℝ)).add ((circular_pow 4 (D := D) (by decide)).const_mul
-      (b^2))).mono' (hfm M).aestronglyMeasurable
-    filter_upwards with g
-    obtain ⟨hl,hu⟩ := hball M (Metric.mem_ball_self hr) g
-    have hq : 0 ≤ quadraticForm M g := (mul_nonneg hr.le (sq_nonneg _)).trans hl
-    change |quadraticForm M g * Real.log (quadraticForm M g)| ≤ 1 + b^2 * ‖g‖^4
-    rw [abs_mul, abs_of_nonneg hq]
-    nlinarith only [weighted_log_bound hq, pow_le_pow_left₀ hq hu 2]
+  let r := a / 2
+  let b := ‖M‖ + r
+  have hr : 0 < r := half_pos ha
+  have hball := fun {N} (hN : N ∈ Metric.ball M r) (g : V D) ↦ quadratic_bounds_in_ball hlow hN g
+  have hf : Integrable (entropyIntegrand M) (circularGaussian D) := by
+    apply entropyIntegrand_integrable M (b := b)
+    intro g
+    obtain ⟨hl, hu⟩ := hball (Metric.mem_ball_self hr) g
+    exact ⟨(mul_nonneg hr.le (sq_nonneg _)).trans hl, hu⟩
   have hmain := hasFDerivAt_integral_of_dominated_of_fderiv_le
-    (μ := circularGaussian D) (F := f) (F' := z) (bound := envelope r b)
-    (Metric.ball_mem_nhds M hr) (.of_forall fun N ↦ (hfm N).aestronglyMeasurable) hf hmeas
-    (by
+    (μ := circularGaussian D) (F := entropyIntegrand) (F' := entropyIntegrandSlope)
+    (bound := envelope r b) (Metric.ball_mem_nhds M hr)
+    (.of_forall fun N ↦ (entropyIntegrand_measurable N).aestronglyMeasurable) hf
+    (entropyIntegrandSlope_measurable M) (by
       filter_upwards with g
       intro N hN
-      obtain ⟨hl,hu⟩ := hball N hN g
-      dsimp only [z]
-      rw [norm_smul, Real.norm_eq_abs]
-      exact (mul_le_mul_of_nonneg_left (pairing_outer_bound g) (abs_nonneg _)).trans
-        (slope_bound hr g hl hu))
+      exact entropyIntegrandSlope_bound hr N g (hball hN g).1 (hball hN g).2)
     (envelope_integrable r b) (by
       filter_upwards with g
       intro N hN
-      by_cases hg : g = 0
-      · subst g
-        have ho : gaussianOuter (0 : V D) = 0 := by ext; simp [gaussianOuter, Matrix.vecMulVec]
-        have hz : gradientPairingCLM (0 : Matrix D D ℂ) = 0 := by ext; simp
-        simpa [f, z, quadraticForm, ho, hz] using
-          (hasFDerivAt_const (c := (0 : ℝ)) N)
-      · have hq : quadraticForm N g ≠ 0 := (lt_of_lt_of_le
-          (mul_pos hr (sq_pos_of_pos (norm_pos_iff.mpr hg))) (hball N hN g).1).ne'
-        have hquad : HasFDerivAt (fun U ↦ quadraticForm U g)
-            (gradientPairingCLM (gaussianOuter g)) N := by
-          simpa only [← pairing_outer] using
-            (gradientPairingCLM (gaussianOuter g)).hasFDerivAt (x := N)
-        simpa [f, z, Function.comp_def, add_comm] using
-          (Real.hasDerivAt_mul_log hq).comp_hasFDerivAt N hquad)
+      exact entropyIntegrand_hasFDerivAt N g fun hg ↦
+        lt_of_lt_of_le (mul_pos hr (sq_pos_of_pos (norm_pos_iff.mpr hg))) (hball hN g).1)
   have hlin : (∫ g, pairingAsMap ((1+Real.log (quadraticForm M g)) • gaussianOuter g)
       ∂circularGaussian D) = gradientPairingCLM (gaussianSlope M) :=
     ContinuousLinearMap.integral_comp_comm (𝕜 := ℝ) (Fₗ := Matrix D D ℂ →L[ℝ] ℝ)

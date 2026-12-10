@@ -6,7 +6,10 @@ module
 
 public import Papers.arxiv_2611_30220.BlockDeterminant
 public import Papers.arxiv_2611_30220.MatrixResolvent
-public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-! Absolute convergence and the operator order in the block gradient of conditional
 subentropy. We use the determinant integral for the spatial sign covariance matrix. -/

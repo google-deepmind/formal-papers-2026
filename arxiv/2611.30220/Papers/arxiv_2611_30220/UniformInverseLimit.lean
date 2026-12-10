@@ -17,7 +17,8 @@ open scoped BigOperators Topology
 namespace Papers.arxiv_2611_30220.AncillaLimit
 open Ancilla ClassicalCurve ConditionalContinuity Quadratic
 
-private theorem radius_eq (m : ℕ) : radius m = uniformError m := by
+/-- The radius of the calibrated inverse equals the uniform error. -/
+theorem radius_eq (m : ℕ) : radius m = uniformError m := by
   unfold radius uniformError
   push_cast
   field_simp

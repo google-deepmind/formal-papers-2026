@@ -29,7 +29,7 @@ theorem fidelity_ge_trace_overlap (ρ σ : Matrix D D ℂ) (hρ : ρ.PosSemidef)
   have haa : A*A = ρ := CFC.sqrt_mul_sqrt_self _ hρ.nonneg
   have hbb : B*B = σ := CFC.sqrt_mul_sqrt_self _ hσ.nonneg
   have h2 : (T*T).trace = (ρ * σ).trace := by
-    change (CFC.abs (A*B)*CFC.abs (A*B)).trace = _
+    dsimp only [T]
     rw [CFC.abs_mul_abs, star_mul, ha,hb]
     calc
       ((B*A)*(A*B)).trace = (B*((A*A)*B)).trace := by simp only [Matrix.mul_assoc]
@@ -41,8 +41,9 @@ theorem fidelity_ge_trace_overlap (ρ σ : Matrix D D ℂ) (hρ : ρ.PosSemidef)
     simpa only [abs_of_nonneg (hT.eigenvalues_nonneg _)] using htr
   have h := spectral_second_moment hT.isHermitian
   rw [hab,h2] at h
-  change _ ≤ T.trace.re^2
-  linarith
+  calc
+    (ρ * σ).trace.re ≤ T.trace.re ^ 2 := by linarith only [h]
+    _ = squaredFidelity ρ σ := rfl
 
 omit [DecidableEq D] in
 private theorem projector_sq (v : D → ℂ) (hv : amplitude v v = 1) :
@@ -59,7 +60,7 @@ private theorem sandwich (v w : D → ℂ) :
   unfold projector
   rw [vecMulVec_mul_vecMulVec,vecMulVec_smul,Matrix.smul_mul,
     vecMulVec_mul_vecMulVec,vecMulVec_smul,smul_smul]
-  change (amplitude w v * amplitude v w) • _ = _
+  unfold amplitude at hcoef
   rw [hcoef]
   ext i j
   exact Complex.real_smul.symm
@@ -79,13 +80,10 @@ theorem fidelity_pure (v w : D → ℂ) (hv : amplitude v v = 1) (hw : amplitude
     calc
       _ = (projector w*projector v)*projector w := (sandwich v w).symm
       _ = (projector w*projector v)*(projector v*projector w) := by
-        let W := projector w
-        let V := projector v
-        change W*V*W = (W*V)*(V*W)
         calc
-          _ = W*(V*V)*W := by rw [show V*V=V from projector_sq v hv]
+          _ = projector w * (projector v * projector v) * projector w := by rw [projector_sq v hv]
           _ = _ := by simp only [Matrix.mul_assoc]
-  change (CFC.abs (CFC.sqrt (projector v)*CFC.sqrt (projector w))).trace.re^2 = _
+  simp only [squaredFidelity, signalRoot]
   rw [root v hv,root w hw,hab,Matrix.trace_smul,
     show (projector w).trace = 1 from by
       simpa only [projector, Matrix.trace_vecMulVec, dotProduct_comm w, amplitude] using hw]
@@ -105,8 +103,8 @@ theorem statistic_le_montanaro {X : Type*} [Fintype X] [LinearOrder X] (p : X �
   rw [statistic_eq_unordered, montanaro]
   refine Finset.sum_le_sum (fun i _ ↦ Finset.sum_le_sum (fun j _ ↦ ?_))
   split_ifs <;> try rfl
-  change (((p i • ρ i)*(p j • ρ j)).trace).re ≤ _
-  rw [Matrix.smul_mul,Matrix.mul_smul,Matrix.trace_smul,Matrix.trace_smul]
+  simp only [overlap, signalBlocks]
+  rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul]
   simp only [Complex.smul_re, smul_eq_mul, ← mul_assoc]
   exact mul_le_mul_of_nonneg_left (fidelity_ge_trace_overlap _ _ (hρ i) (hρ j))
     (mul_nonneg (hp i) (hp j))

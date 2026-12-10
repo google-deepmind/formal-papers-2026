@@ -37,7 +37,8 @@ variable {X B : Type*} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
     (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧ conditionalQ (signalBlocks w σ) = q ∧
     1 - guessingProbability (signalBlocks w σ) = r}
 
-private theorem inverse_le_error (m : ℕ) {q e : ℝ} (hq : q ∈ curveRange m)
+/-- An upper bound by the error curve yields the corresponding lower bound on error. -/
+theorem inverse_le_error (m : ℕ) {q e : ℝ} (hq : q ∈ curveRange m)
     (he : e ∈ Icc 0 (uniformError m)) (hb : q ≤ phi m e) : phiInverse m q hq ≤ e := by
   by_contra! h
   have hlt := phi_strictMono m he (phiInverse_mem m q hq) h
@@ -78,8 +79,8 @@ theorem optimal_linear_coefficient [Nonempty B] (m : ℕ) (hn : Fintype.card X =
     rw [he, hq] at h
     exact h.not_gt ((lt_div_iff₀ her.1).mp hlt)
   · intro hc w σ hw hσ
-    have h := optimal_discrimination_bound m hn w hw σ hσ
-    exact (h.2.1.trans h.2.2.1).trans (le_mul_of_one_le_left
+    obtain ⟨_, hqLePhi, hphiLeError, _⟩ := optimal_discrimination_bound m hn w hw σ hσ
+    exact (hqLePhi.trans hphiLeError).trans (le_mul_of_one_le_left
       (optimal_error_range m hn w hw σ hσ).1 hc)
 
 /-- The clauses of Theorem 1 and the optimal inverse bound following it, for `n = m + 2`. -/

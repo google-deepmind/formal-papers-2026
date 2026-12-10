@@ -23,18 +23,22 @@ private def direction (m : ℕ) : Option (Fin (m+1)) → ℝ
   | some _ => -(1/(m+1 : ℝ))
 
 private theorem direction_sum (m : ℕ) : ∑ i, direction m i = 0 := by
-  simp [Fintype.sum_option,direction,nsmul_eq_mul]
+  simp only [direction, one_div, Fintype.sum_option, Finset.sum_neg_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
   field_simp
   norm_num
 
 private theorem direction_energy (m : ℕ) : ∑ i, (direction m i)^2 = (m+2 : ℝ)/(m+1 : ℝ) := by
-  simp [Fintype.sum_option,direction,nsmul_eq_mul]
+  simp only [direction, one_div, Fintype.sum_option, one_pow, even_two, Even.neg_pow, inv_pow,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_add,
+    Nat.cast_one]
   field_simp
   ring
 
 private theorem extremal_tangent (m : ℕ) (h : ℝ) (i : Option (Fin (m + 1))) :
     extremalVector m (uniformError m-h) i = 1/(m+2 : ℝ)+h*direction m i := by
-  cases i <;> simp [extremalVector,uniformError,direction] <;> field_simp <;> ring
+  cases i <;> simp only [extremalVector, uniformError, Nat.cast_add, Nat.cast_ofNat, one_div,
+    direction, mul_one, Nat.cast_one, mul_neg] <;> field_simp <;> ring
 
 private theorem extremal_center (m : ℕ) (i : Option (Fin (m + 1))) :
     extremalVector m (uniformError m) i = 1/(m+2 : ℝ) := by
@@ -45,13 +49,14 @@ theorem phi_endpoint_expansion (m : ℕ) :
     (fun h : ℝ ↦ phi m (uniformError m)-phi m (uniformError m-h)-
       ((m+2 : ℝ)^2/(2*((m+2 : ℝ)^2-1)))*h^2) =O[𝓝 0] (fun h ↦ h^3) := by
   have hnorm : ∑ _ : Option (Fin (m+1)), (1/(m+2 : ℝ)) = 1 := by
-    simp [nsmul_eq_mul]; field_simp; ring
+    simp only [one_div, Finset.sum_const, Finset.card_univ, Fintype.card_option, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_add, Nat.cast_one]; field_simp; ring
   have hh := uniform_tangent_expansion (direction m) (direction_sum m) _ (by positivity) hnorm
   rw [direction_energy] at hh
   have hc : (m+2 : ℝ)/(m+1 : ℝ)/2 /
       (1/(m+2 : ℝ)*(Fintype.card (Option (Fin (m + 1)))+1 : ℕ)) =
       (m+2 : ℝ)^2/(2*((m+2 : ℝ)^2-1)) := by
-    simp
+    simp only [one_div, Fintype.card_option, Fintype.card_fin, Nat.cast_add, Nat.cast_one]
     field_simp [show (m+2 : ℝ)^2-1 ≠ 0 by nlinarith [Nat.cast_nonneg (α:=ℝ) m]]
     ring
   rw [hc] at hh
@@ -72,7 +77,10 @@ theorem uniform_calibratedPhi_endpoint_expansion (C : Type*) [Fintype C] [Decida
   let D := C × Option (Fin (m+1))
   let c := 1/(m+2 : ℝ)*(1/k)
   let v := fun z : D ↦ direction m z.2*(1/k)
-  have hd : (Fintype.card D : ℝ) = k*(m+2 : ℝ) := by simp [D,k]; ring
+  have hd : (Fintype.card D : ℝ) = k*(m+2 : ℝ) := by
+    simp only [Fintype.card_prod, Fintype.card_option, Fintype.card_fin, Nat.cast_mul,
+      Nat.cast_add, Nat.cast_one, mul_eq_mul_left_iff, Nat.cast_eq_zero, Fintype.card_ne_zero,
+      or_false, D, k]; ring
   have hv : ∑ z, v z = 0 := by
     dsimp only [D,v]
     rw [Fintype.sum_prod_type]

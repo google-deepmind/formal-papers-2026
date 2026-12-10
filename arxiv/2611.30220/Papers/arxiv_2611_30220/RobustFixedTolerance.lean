@@ -42,8 +42,9 @@ theorem fixed_tolerance_exact (l : ℕ) (hn : Fintype.card X = l + 2) (E : Ensem
     simpa only [Nat.cast_add,Nat.cast_one] using
       tendsto_atTop_add_const_right atTop (1:ℝ) (tendsto_natCast_atTop_atTop (R := ℝ))
   · refine ⟨fun k ↦ (hq k) ▸ hr k, ?_⟩
-    have h := (uniform_ancilla_corollary l hn _ E.1.property _ (fun x ↦ (E.2 x).property)).2.2.2
-    apply h.congr'
+    obtain ⟨_, _, _, hinverse⟩ :=
+      uniform_ancilla_corollary l hn _ E.1.property _ (fun x ↦ (E.2 x).property)
+    apply hinverse.congr'
     apply Eventually.of_forall
     intro k
     dsimp only [ensembleCalibratedInverse]

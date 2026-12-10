@@ -7,7 +7,7 @@ module
 public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Asymptotics.Defs
-import all Papers.arxiv_2611_30220.AncillaLogRemainder
+import Papers.arxiv_2611_30220.AncillaLogRemainder
 
 /-! The finite remainder for the binary maximally mixed example in Section 6.3. -/
 public section

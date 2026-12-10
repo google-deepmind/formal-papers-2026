@@ -8,7 +8,6 @@ public import Papers.arxiv_2611_30220.CommutingGuessing
 public import Papers.arxiv_2611_30220.QuadraticStatistic
 public import Papers.arxiv_2611_30220.NonzeroSpectrum
 public import Papers.arxiv_2611_30220.EnsembleContinuity
-import all Papers.arxiv_2611_30220.EnsembleContinuity
 
 /-! The two commuting three-label ensembles of Section 6.1. -/
 public section

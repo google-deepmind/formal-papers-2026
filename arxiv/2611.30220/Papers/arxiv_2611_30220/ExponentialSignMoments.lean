@@ -31,21 +31,24 @@ private theorem ae_nonneg_exp : ∀ᵐ x ∂expMeasure 1, 0 ≤ x := by
     exact ENNReal.measurable_ofReal.comp (measurable_gammaPDFReal 1 1))).mpr
   exact .of_forall fun x hx ↦ le_of_not_gt (fun h ↦ hx (gammaPDF_of_neg h))
 
-private theorem pi_positive {D : Type*} [Fintype D] :
+/-- Independent exponential coordinates are almost surely nonnegative. -/
+theorem pi_positive {D : Type*} [Fintype D] :
     ∀ᵐ z ∂Measure.pi (fun _ : D ↦ expMeasure 1), ∀ j, 0 ≤ z j := by
   rw [ae_all_iff]
   intro j
   exact (measurePreserving_eval (fun _ : D ↦ expMeasure 1) j).quasiMeasurePreserving.ae
     ae_nonneg_exp
 
-private theorem exp_radial_factor (a : ℝ) (ha : 0 ≤ a) :
+/-- The Laplace transform of the unit exponential law is the shifted reciprocal. -/
+theorem exp_radial_factor (a : ℝ) (ha : 0 ≤ a) :
     (∫ z, exp (-(a*z)) ∂expMeasure 1) = (1+a)⁻¹ := by
   rw [unit_exponential_integral]
   simp_rw [← exp_add, show ∀ z : ℝ, -z + -(a*z) = (-(1+a))*z by intro z; ring]
   rw [integral_exp_mul_Ioi (by linarith : -(1+a) < 0)]
   simp only [mul_zero, exp_zero, neg_div_neg_eq, one_div]
 
-private theorem exp_radial_first_moment (a : ℝ) (ha : 0 ≤ a) :
+/-- The first moment weighted by the Laplace kernel is the squared shifted reciprocal. -/
+theorem exp_radial_first_moment (a : ℝ) (ha : 0 ≤ a) :
     (∫ z, z * exp (-(a*z)) ∂expMeasure 1) = (1+a)⁻¹ * (1+a)⁻¹ := by
   rw [unit_exponential_integral]
   have hh := integral_rpow_mul_exp_neg_mul_Ioi (by norm_num : (0:ℝ)<2)
@@ -135,7 +138,8 @@ theorem exp_coord_pos {D : Type*} [Fintype D] :
   rw [ae_all_iff]
   exact fun j ↦ (measurePreserving_eval (fun _ : D ↦ expMeasure 1) j).quasiMeasurePreserving.ae hp
 
-private theorem exp_moments :
+/-- The unit exponential law has mean one and finite quadratic and logarithmic moments. -/
+theorem exp_moments :
     (∫ x, x ∂expMeasure 1) = 1 ∧ Integrable (fun x : ℝ ↦ x^2) (expMeasure 1) ∧
       Integrable Real.log (expMeasure 1) ∧ Integrable (fun x ↦ x*log x) (expMeasure 1) := by
   refine ⟨by simpa using exp_radial_first_moment 0 le_rfl, ?_, ?_, ?_⟩
@@ -161,15 +165,16 @@ theorem exponential_log_integrable {D : Type*} [Fintype D] (w : D → ℝ) (hw :
     let T (z : D → ℝ) := ∑ j, w j*z j
     Integrable (fun z ↦ log (T z)) μ ∧ Integrable (fun z ↦ z i*log (T z)) μ := by
   intro μ T
+  obtain ⟨hmean, hsqInt, hlogInt, hxlogInt⟩ := exp_moments
   have he (j : D) : Integrable (fun z : D → ℝ ↦ z j) μ :=
     integrable_comp_eval (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x)
-      (Integrable.of_integral_ne_zero (exp_moments.1.trans_ne one_ne_zero))
+      (Integrable.of_integral_ne_zero (hmean.trans_ne one_ne_zero))
   have hs (j : D) : Integrable (fun z : D → ℝ ↦ z j^2) μ := integrable_comp_eval
-    (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x^2) exp_moments.2.1
+    (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x^2) hsqInt
   have hl : Integrable (fun z : D → ℝ ↦ log (z i)) μ := integrable_comp_eval
-    (μ := fun _ : D ↦ expMeasure 1) (f := Real.log) exp_moments.2.2.1
+    (μ := fun _ : D ↦ expMeasure 1) (f := Real.log) hlogInt
   have hzl : Integrable (fun z : D → ℝ ↦ z i*log (z i)) μ := integrable_comp_eval
-    (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x*log x) exp_moments.2.2.2
+    (μ := fun _ : D ↦ expMeasure 1) (f := fun x : ℝ ↦ x*log x) hxlogInt
   have hT : Integrable T μ := integrable_finsetSum _ (fun j _ ↦ (he j).const_mul (w j))
   have hprod (j : D) : Integrable (fun z : D → ℝ ↦ z i*z j) μ := by
     apply ((hs i).add (hs j)).mono' (by fun_prop)

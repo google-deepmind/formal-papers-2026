@@ -7,7 +7,7 @@ module
 public import Papers.arxiv_2611_30220.EndpointCurvatureFactors
 public import Papers.arxiv_2611_30220.UniformProductSpectrum
 
-import all Papers.arxiv_2611_30220.UniformErrorEndpoint
+import Papers.arxiv_2611_30220.UniformErrorEndpoint
 
 /-! Integrating the uniform determinant expansion along a zero-sum direction. -/
 public section
@@ -39,7 +39,8 @@ private theorem kernel_difference (v : I → ℝ) {c t : ℝ} (hc : 0 < c) (ht :
     ring
   simp_rw [hsplit]
   rw [Finset.prod_mul_distrib, Finset.prod_inv_distrib]
-  simp [ratio]
+  simp only [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, ratio,
+    sub_sub_sub_cancel_left]
   ring
 
 /-- The quadratic coefficient of classical subentropy at a uniform spectrum on a finite

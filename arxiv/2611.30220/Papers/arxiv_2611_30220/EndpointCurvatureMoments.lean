@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.ExponentialSignMoments
-import all Papers.arxiv_2611_30220.ExponentialSignMoments
+import Mathlib.MeasureTheory.Integral.Pi
 
 /-! The normalized exponential second moments in the uniform Gaussian Hessian. -/
 public section
@@ -53,9 +53,12 @@ private theorem tilted_two_coords (i j : D) {t : ℝ} (ht : 0 ≤ t) :
   simp only [Finset.prod_mul_distrib]
   by_cases hij : i=j
   · subst j
-    simp [pow_add,← show b = (1+t)⁻¹ from rfl]; ring
+    simp only [and_self, Finset.prod_ite_eq', Finset.mem_univ, ↓reduceIte, Finset.prod_const,
+      Finset.card_univ, ← show b = (1 + t)⁻¹ from rfl, pow_add]; ring
   · have hc (k : D) : ¬(k=i ∧ k=j) := fun h ↦ hij (h.1.symm.trans h.2)
-    simp [hij,hc,pow_add,← show b = (1+t)⁻¹ from rfl]; ring
+    simp only [hc, ↓reduceIte, Finset.prod_const_one, Finset.prod_ite_eq', Finset.mem_univ,
+      one_mul, Finset.prod_const, Finset.card_univ, hij, ← show b = (1 + t)⁻¹ from rfl, pow_add];
+    ring
 
 private def mass (z : D → ℝ) := ∑ j, z j
 private abbrev law (D : Type*) [Fintype D] := Measure.pi (fun _ : D ↦ expMeasure 1)
@@ -154,6 +157,7 @@ theorem uniform_exponential_hessian_moment (i j : D) :
   simp_rw [show ∀ z : D → ℝ, z i*z j/((∑ k, z k)/(Fintype.card D : ℝ)) =
       (Fintype.card D : ℝ)*(z i*z j/mass z) by intro z; dsimp [mass]; rw [div_div_eq_mul_div]; ring]
   rw [integral_const_mul,moment_laplace,hv]
-  by_cases hh : i=j <;> simp [hh] <;> ring
+  by_cases hh : i=j <;>
+    simp only [hh, ↓reduceIte, one_div, one_mul, add_zero, mul_one] <;> ring
 
 end Papers.arxiv_2611_30220.EndpointCurvature

@@ -32,7 +32,8 @@ private theorem det_mixture {D : Type*} [Fintype D] [DecidableEq D]
   simpa only [mixture, smul_smul, Matrix.mul_smul, Matrix.smul_mul] using
     Matrix.det_one_add_mul_comm ((t * (1 / 10 : ℝ)) • V) V.conjTranspose
 
-private theorem det_diag {D : Type*} [Fintype D] [DecidableEq D] (w : D → ℝ) (t : ℝ) :
+/-- The determinant of the shifted diagonal matrix is the product of its diagonal entries. -/
+theorem det_diag {D : Type*} [Fintype D] [DecidableEq D] (w : D → ℝ) (t : ℝ) :
     (1 + t • diagonal (fun i ↦ (w i : ℂ))).det = ↑(∏ i, (1 + t * w i)) := by
   have h : (1 : Matrix D D ℂ) + t • diagonal (fun i ↦ (w i : ℂ)) =
       diagonal (fun i ↦ ((1+t*w i : ℝ) : ℂ)) := by
@@ -64,7 +65,8 @@ theorem witness_determinants (t : ℝ) :
     ring
   · rw [hab, det_diag]
     apply congrArg Complex.ofReal
-    simp [Fintype.prod_prod_type, Fin.prod_univ_two, abWeight, d1]
+    simp only [abWeight, one_div, mul_ite, Fintype.prod_prod_type, Fin.prod_univ_two, Fin.isValue,
+      ↓reduceIte, zero_ne_one, one_ne_zero, d1]
     ring
   · rw [hbc, det_mixture, hY, Matrix.det_fin_two]
     let c := t * (1 / 10 : ℝ)

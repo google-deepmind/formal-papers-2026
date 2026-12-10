@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 public import Papers.arxiv_2611_30220.ClassicalErrorCurve
-import all Papers.arxiv_2611_30220.CounterexampleIntegral
+import Papers.arxiv_2611_30220.CounterexampleIntegral
 
 /-! The repeated-coordinate logarithm formula for the ternary curve used in Table A1. -/
 public section
@@ -48,7 +48,10 @@ theorem ternary_curve_log {b : ℝ} (hb : 0 < b) (hb' : b < 1 / 3) :
     rw [← show s/(1+s) - s/(s+a)*(s/(s+b)*(s/(s+b))) = f s from repeat_kernel hb hb' hs]
     have hsa : 0 < s + (1 - 2 * b) := by linarith [show 0 < s from hs]
     have hsb : 0 < s + b := add_pos hs hb
-    simp [Fintype.prod_option, extremalVector, pow_two, a]; field_simp [hsa.ne', hsb.ne']
+    simp only [Nat.reduceAdd, extremalVector, Nat.cast_ofNat, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, mul_div_cancel_left₀, Finset.prod_div_distrib, Finset.prod_const,
+      Finset.card_univ, Fintype.card_option, Fintype.card_fin, Fintype.prod_option, pow_two,
+      sub_right_inj, a]; field_simp [hsa.ne', hsb.ne']
   rw [he,show (∫ s in Ioi (0:ℝ), f s) = _ from h.2,Real.log_one]
   dsimp only
   change _ = -A*Real.log a + (A-1)*Real.log b + b^2/(a-b)

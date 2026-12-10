@@ -58,7 +58,10 @@ theorem average_factorization (v w : D → ℂ) :
   rw [Fin.sum_univ_two]
   ext i j
   change (1/2 : ℝ) • (v i * star (v j)) + (1-1/2 : ℝ) • (w i * star (w j)) = _
-  simp [Matrix.mul_apply, Fin.sum_univ_two, columns, Matrix.conjTranspose_apply, Complex.real_smul]
+  simp only [one_div, RCLike.star_def, Complex.real_smul, Complex.ofReal_inv,
+    Complex.ofReal_ofNat, Complex.ofReal_sub, Complex.ofReal_one, Matrix.mul_apply,
+    Matrix.smul_apply, columns, smul_eq_mul, conjTranspose_apply, Fin.sum_univ_two, Fin.isValue,
+    cons_val_zero, cons_val_one, cons_val_fin_one]
   ring
 
 omit [DecidableEq D] [Fintype D] in

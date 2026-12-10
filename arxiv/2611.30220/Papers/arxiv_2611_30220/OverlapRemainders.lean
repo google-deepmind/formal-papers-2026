@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 public import Papers.arxiv_2611_30220.OverlapCurves
 
-import all Papers.arxiv_2611_30220.UniformErrorEndpoint
+import Papers.arxiv_2611_30220.UniformErrorEndpoint
 
 /-! Quartic remainder estimates from the binary determinant kernel and
 the defining quadratic identity of the Helstrom error. -/
@@ -17,15 +17,18 @@ namespace Papers.arxiv_2611_30220.SmallOverlap
 open Papers.arxiv_2611_30220.ClassicalCurve
 open Papers.arxiv_2611_30220.Representations
 
-private def kernel (u t : ℝ) :=
+/-- The subentropy kernel of a binary spectrum with weights `1 - u` and `u`. -/
+@[expose] def kernel (u t : ℝ) :=
   subentropyKernel (diagonal (fun i => (extremalVector 0 u i : ℂ))) t
 
-private theorem kernel_formula (u : ℝ) {t : ℝ} (ht : 0 < t) :
+/-- The binary subentropy kernel has an explicit rational form. -/
+theorem kernel_formula (u : ℝ) {t : ℝ} (ht : 0 < t) :
     kernel u t = t / (1 + t) - (t / (t + (1 - u))) * (t / (t + u)) := by
   rw [kernel, kernel_diagonal _ t ht.ne', Fintype.prod_option, Fin.prod_univ_one]
   simp [extremalVector]
 
-private theorem kernel_integrable {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+/-- The binary subentropy kernel is integrable for every admissible weight. -/
+theorem kernel_integrable {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
     IntegrableOn (kernel u) (Ioi 0) := by
   have h := diagonal_density (extremal_probability 0 hu)
   exact integrable_subentropy_kernel h.1 h.2

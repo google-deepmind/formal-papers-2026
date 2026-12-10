@@ -13,7 +13,8 @@ noncomputable section
 open scoped BigOperators
 namespace Papers.arxiv_2611_30220.AncillaLimit
 
-private theorem sum_le_product {I : Type*} (s : Finset I) (v : I → ℝ) (hv : ∀ i, 0 ≤ v i) :
+/-- The product of one plus each nonnegative term bounds one plus their sum. -/
+theorem sum_le_product {I : Type*} (s : Finset I) (v : I → ℝ) (hv : ∀ i, 0 ≤ v i) :
     1 + ∑ i ∈ s, v i ≤ ∏ i ∈ s, (1 + v i) := by
   classical
   induction s using Finset.induction_on with

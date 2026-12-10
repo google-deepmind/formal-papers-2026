@@ -38,12 +38,14 @@ theorem common_pure_of_gram (p : X → ℝ) (hp : ∀ x, 0 ≤ p x) (ρ : X → 
   let u (b : B) := U b ()
   have hV : V.conjTranspose * V = 1 := by
     ext i j
-    change amplitude v v = (1 : Matrix Unit Unit ℂ) i j
-    simpa using hv
+    calc
+      (V.conjTranspose * V) i j = amplitude v v := rfl
+      _ = (1 : Matrix Unit Unit ℂ) i j := by simpa using hv
   have hVV : V * V.conjTranspose = projector v := by
     ext i j
-    change (∑ _k : Unit, v i * star (v j)) = _
-    simp [projector, vecMulVec]
+    calc
+      (V * V.conjTranspose) i j = ∑ _ : Unit, v i * star (v j) := rfl
+      _ = (projector v) i j := by simp [projector, vecMulVec]
   have hMV : M.conjTranspose * M = V * V.conjTranspose := hG.trans hVV.symm
   have hU : U.conjTranspose * U = 1 := by
     calc
@@ -126,7 +128,8 @@ theorem conditional_identical (p : X → ℝ) (hs : ∑ x, p x = 1) (u : B → �
       Matrix.vecMulVec_apply, Pi.star_apply]
     by_cases h : x = y
     · subst y
-      simp
+      simp only [↓reduceIte, RCLike.star_def, ite_mul, zero_mul, Finset.sum_ite_eq,
+        Finset.mem_univ]
       ring
     · simp [h, eq_comm]
   have hpure : matrixSubentropy (projector u) = 0 := matrixSubentropy_pure _ hu
@@ -142,27 +145,24 @@ theorem identical_saturates (p : X → ℝ) (hp : ∀ x, 0 ≤ p x) (hs : ∑ x,
   let A x := p x • projector u
   have hA x : (A x).PosSemidef := (Matrix.posSemidef_vecMulVec_self_star _).smul (hp x)
   have hsum : ∑ x, A x = projector u := by
-    change ∑ x, p x • projector u = _
-    rw [← Finset.sum_smul, hs, one_smul]
+    simp only [A, ← Finset.sum_smul, hs, one_smul]
   have hout y : outcome A (F y) = (F y * projector u).trace.re := by rw [outcome, hsum]
   have hq y : 0 ≤ outcome A (F y) := by
     rw [← mass_effect A hA]
     exact mass_nonneg _ ((hF.1 y).conjTranspose_mul_mul_same _)
   have hpost y (hy : 0 < outcome A (F y)) : posterior A (F y) = p := by
     funext x
-    rw [posterior, hout]
-    change ((F y * (p x • projector u)).trace).re / _ = _
-    rw [Matrix.mul_smul, Matrix.trace_smul, Complex.smul_re, smul_eq_mul,
-      mul_div_cancel_right₀ _ ((hout y) ▸ hy.ne')]
+    have hweight : (F y * A x).trace.re = p x * (F y * projector u).trace.re := by
+      simp only [A, Matrix.mul_smul, Matrix.trace_smul, Complex.smul_re, smul_eq_mul]
+    rw [posterior, hout, hweight, mul_div_cancel_right₀ _ ((hout y) ▸ hy.ne')]
   have ht : (projector u).trace = 1 := by
     simpa only [projector, Matrix.trace_vecMulVec, amplitude, dotProduct_comm] using hu
   have htotal : ∑ y, outcome A (F y) = 1 := by
     simp only [hout, ← Complex.re_sum, ← Matrix.trace_sum, ← Matrix.sum_mul, hF.2,
       Matrix.one_mul, ht, Complex.one_re]
-  rw [conditional_identical p hs u hu]
-  change _ = ∑ y ∈ Finset.univ.filter (fun y ↦ 0 < outcome A (F y)),
-    outcome A (F y) * classicalSubentropy (posterior A (F y))
-  rw [Finset.sum_filter]
+  suffices h : classicalSubentropy p = posteriorAverage A F from
+    (conditional_identical p hs u hu).trans h
+  rw [posteriorAverage, Finset.sum_filter]
   calc
     _ = (∑ y, outcome A (F y)) * classicalSubentropy p := by rw [htotal, one_mul]
     _ = _ := by

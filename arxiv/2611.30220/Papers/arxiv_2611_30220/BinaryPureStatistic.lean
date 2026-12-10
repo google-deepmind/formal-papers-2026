@@ -52,7 +52,7 @@ theorem projector_overlap (v w : D → ℂ) :
 
 omit [DecidableEq D] in
 /-- Weighted projector traces are prior products times squared overlaps. -/
-private theorem scaled_overlap (a b : ℝ) (v w : D → ℂ) :
+theorem scaled_overlap (a b : ℝ) (v w : D → ℂ) :
     ((a • projector v)*(b • projector w)).trace.re = a*b*‖amplitude v w‖^2 := by
   rw [Matrix.smul_mul,Matrix.mul_smul,Matrix.trace_smul,Matrix.trace_smul]
   simp only [Complex.smul_re,smul_eq_mul,projector_overlap]

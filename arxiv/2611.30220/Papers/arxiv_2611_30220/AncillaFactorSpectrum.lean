@@ -7,7 +7,7 @@ module
 public import Papers.arxiv_2611_30220.AncillaReplicatedFactor
 public import Papers.arxiv_2611_30220.UniformDensity
 public import Papers.arxiv_2611_30220.SubentropyIntegral
-import all Papers.arxiv_2611_30220.MatrixStrongConcavity
+import Papers.arxiv_2611_30220.MatrixStrongConcavity
 
 /-! Spectral formulas for the ancillary determinant factor and the original purity. -/
 public section

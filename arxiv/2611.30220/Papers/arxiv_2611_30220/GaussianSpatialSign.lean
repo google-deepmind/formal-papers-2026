@@ -21,7 +21,9 @@ open Papers.arxiv_2611_30220.Representations
 variable {D : Type*} [Fintype D] [DecidableEq D]
 
 omit [DecidableEq D] in
-private theorem radii_test (f : (D → ℝ) → ℝ) (hf : Measurable f) :
+/-- Squared complex Gaussian radii integrate measurable test functions against independent
+exponentials. -/
+theorem radii_test (f : (D → ℝ) → ℝ) (hf : Measurable f) :
     (∫ g, f (fun i ↦ Complex.normSq (g i)) ∂circularGaussian D) =
       ∫ z, f z ∂Measure.pi (fun _ ↦ expMeasure 1) := by
   rw [← circular_radii_map D, integral_map (by fun_prop) hf.aestronglyMeasurable]

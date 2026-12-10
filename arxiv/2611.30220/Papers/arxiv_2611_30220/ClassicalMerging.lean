@@ -78,6 +78,17 @@ private theorem collapse_old {t : ℝ} (ht : 0 ≤ t) (s : Finset I) (p : I → 
   collapse_rows (kernel_pos ht (hp i)).le (refinement ht Finset.univ _ (hp i))
     (refinement ht s _ (row_nonneg hp)) ih
 
+private theorem insert_row_formulas [DecidableEq I] (t : ℝ) (p : I → J → ℝ)
+    (i : I) (s : Finset I) (hi : i ∉ s) :
+    rows t (insert i s) p = factor t (rowMass p i) * rows t s p ∧
+    cols t (insert i s) p = kernel t (fun j ↦ p i j + colMass s p j) ∧
+    cells t (insert i s) p = kernel t (p i) * cells t s p ∧
+    mass (insert i s) p = rowMass p i + mass s p := by
+  have hcol : colMass (insert i s) p = fun j ↦ p i j + colMass s p j := by
+    funext j
+    simp [colMass, hi]
+  simp [rows, cols, cells, mass, hcol, hi]
+
 theorem table_subadditivity {t : ℝ} (ht : 0 ≤ t) (s : Finset I) (p : I → J → ℝ)
     (hp : ∀ i j, 0 ≤ p i j) :
     rows t s p + cols t s p ≤ cells t s p + factor t (mass s p) := by
@@ -86,16 +97,12 @@ theorem table_subadditivity {t : ℝ} (ht : 0 ≤ t) (s : Finset I) (p : I → J
   | empty => simp [rows, cols, cells, mass, colMass, kernel]
   | @insert i s hi ih =>
     have hc := collapse_old ht s p hp i ih
-    have hs := binary_splitting ht Finset.univ (p i) (colMass s p) (hp i) (col_nonneg hp s)
-    rw [sum_colMass] at hs
-    change kernel t (fun j ↦ p i j + colMass s p j) - kernel t (p i) * cols t s p ≤
-      factor t (rowMass p i + mass s p) - factor t (rowMass p i) * factor t (mass s p) at hs
-    change (∏ k ∈ insert i s, factor t (rowMass p k)) + kernel t (colMass (insert i s) p) ≤
-      (∏ k ∈ insert i s, kernel t (p k)) + factor t (∑ k ∈ insert i s, rowMass p k)
-    rw [Finset.prod_insert hi, Finset.prod_insert hi, Finset.sum_insert hi,
-      show colMass (insert i s) p = fun j ↦ p i j + colMass s p j by funext j; simp [colMass, hi]]
-    change factor t (rowMass p i) * rows t s p + _ ≤
-      kernel t (p i) * cells t s p + factor t (rowMass p i + mass s p)
+    have hs : kernel t (fun j ↦ p i j + colMass s p j) - kernel t (p i) * cols t s p ≤
+        factor t (rowMass p i + mass s p) - factor t (rowMass p i) * factor t (mass s p) := by
+      simpa only [cols, kernel, rowMass, sum_colMass] using
+        binary_splitting ht Finset.univ (p i) (colMass s p) (hp i) (col_nonneg hp s)
+    obtain ⟨hrows, hcols, hcells, hmass⟩ := insert_row_formulas t p i s hi
+    rw [hrows, hcols, hcells, hmass]
     linarith only [hs, hc]
 
 /-- Merging all rows in s to one, with the rows in r left separate:
@@ -137,19 +144,13 @@ theorem table_subadditivity_strict {t : ℝ} (ht : 0 < t) (s : Finset I) (p : I 
     simp [colMass, hir]
   rw [hcolsum] at hbj hbk
   have hc := collapse_old ht.le r p hp i (table_subadditivity ht.le r p hp)
-  have hs := binary_splitting_strict ht Finset.univ (p i) (colMass r p) (hp i) (col_nonneg hp r)
-    hai ((sum_colMass r p).symm ▸ hr) hj hk hkj hbj hbk
-  rw [sum_colMass] at hs
-  change kernel t (fun j ↦ p i j + colMass r p j) - kernel t (p i) * cols t r p <
-    factor t (rowMass p i + mass r p) - factor t (rowMass p i) * factor t (mass r p) at hs
-  change (∏ k ∈ s, factor t (rowMass p k)) + kernel t (colMass s p) <
-    (∏ k ∈ s, kernel t (p k)) + factor t (∑ k ∈ s, rowMass p k)
-  rw [hcolsum]
-  conv_lhs => lhs; rw [he, Finset.prod_insert hir]
-  conv_rhs => lhs; rw [he, Finset.prod_insert hir]
-  conv_rhs => rhs; arg 2; rw [he, Finset.sum_insert hir]
-  change factor t (rowMass p i) * rows t r p + _ <
-    kernel t (p i) * cells t r p + factor t (rowMass p i + mass r p)
+  have hs : kernel t (fun j ↦ p i j + colMass r p j) - kernel t (p i) * cols t r p <
+      factor t (rowMass p i + mass r p) - factor t (rowMass p i) * factor t (mass r p) := by
+    simpa only [cols, kernel, rowMass, sum_colMass] using
+      binary_splitting_strict ht Finset.univ (p i) (colMass r p) (hp i) (col_nonneg hp r)
+        hai ((sum_colMass r p).symm ▸ hr) hj hk hkj hbj hbk
+  obtain ⟨hrows, hcols, hcells, hmass⟩ := insert_row_formulas t p i r hir
+  rw [he, hrows, hcols, hcells, hmass]
   linarith only [hc, hs]
 
 variable [Fintype I]
@@ -219,13 +220,13 @@ theorem table_deficit_pos_iff {t : ℝ} (ht : 0 < t) (p : I → J → ℝ)
       have bounds := bounds_for_table ht.le p hp
       constructor
       · by_contra hn
-        have he := (refinement_eq_iff ht Finset.univ (rowMass p) (row_nonneg hp)).2 hn
-        change rows t Finset.univ p = factor t (mass Finset.univ p) at he
+        have he : rows t Finset.univ p = factor t (mass Finset.univ p) :=
+          (refinement_eq_iff ht Finset.univ (rowMass p) (row_nonneg hp)).2 hn
         linarith only [hpos, he, bounds.ay]
       · by_contra hn
-        have he := (refinement_eq_iff ht Finset.univ _ (col_nonneg hp Finset.univ)).2 hn
-        rw [sum_colMass] at he
-        change cols t Finset.univ p = factor t (mass Finset.univ p) at he
+        have he : cols t Finset.univ p = factor t (mass Finset.univ p) := by
+          simpa only [cols, kernel, sum_colMass] using
+            (refinement_eq_iff ht Finset.univ _ (col_nonneg hp Finset.univ)).2 hn
         linarith only [hpos, he, bounds.ax]
     · rintro ⟨hr, hc⟩
       linarith only [table_subadditivity_strict ht Finset.univ p hp hr hc]
@@ -371,10 +372,10 @@ theorem merge_rows_deficit [DecidableEq G] (f : I → G) (p : I → J → ℝ)
     simp [cell_eq]
   have hcols : (∏ g, cols t Finset.univ (w g)) = cells t Finset.univ q := rfl
   have hg (g) : mass Finset.univ (w g) = rowMass q g := (sum_colMass _ _).symm
-  rw [hrows, hcols, hcells] at H
-  simp only [hg] at H
-  change rows t Finset.univ p + cells t Finset.univ q ≤
-    cells t Finset.univ p + rows t Finset.univ q at H
+  have hproducts : rows t Finset.univ p + cells t Finset.univ q ≤
+      cells t Finset.univ p + rows t Finset.univ q := by
+    have hmerged : (∏ g, factor t (rowMass q g)) = rows t Finset.univ q := rfl
+    simpa only [hrows, hcols, hcells, hg, hmerged] using H
   have hcol : colMass Finset.univ q = colMass Finset.univ p := by
     funext j
     simp only [colMass, q, mergeRows]
@@ -382,10 +383,13 @@ theorem merge_rows_deficit [DecidableEq G] (f : I → G) (p : I → J → ℝ)
     simp
   have hmass : mass Finset.univ q = mass Finset.univ p := by
     rw [← sum_colMass, hcol, sum_colMass]
-  change tableDeficit t q ≤ tableDeficit t p
-  unfold tableDeficit cols
-  rw [hmass, hcol]
-  linarith only [H]
+  have hdifference : tableDeficit t p - tableDeficit t q =
+      (cells t Finset.univ p + rows t Finset.univ q) -
+        (rows t Finset.univ p + cells t Finset.univ q) := by
+    unfold tableDeficit cols
+    rw [hmass, hcol]
+    ring
+  exact sub_nonneg.mp (hdifference.symm ▸ sub_nonneg.mpr hproducts)
 
 private theorem deficit_transpose (t : ℝ) (p : I → J → ℝ) :
     tableDeficit t (fun j i ↦ p i j) = tableDeficit t p := by

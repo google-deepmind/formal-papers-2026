@@ -7,7 +7,7 @@ module
 public import Papers.arxiv_2611_30220.ClassicalContinuity
 public import Papers.arxiv_2611_30220.DensityDeterminant
 public import Papers.arxiv_2611_30220.QuantumModulus
-import all Papers.arxiv_2611_30220.AncillaKernelBound
+import Papers.arxiv_2611_30220.AncillaKernelBound
 import Mathlib.Analysis.MeanInequalities
 
 /-! Section 4.1. Sharp continuity of each determinant kernel in the
@@ -129,9 +129,7 @@ private theorem factor_ratio (m : ℕ) (hn : Fintype.card X = m + 2)
         (by have := hb i; positivity)
     · intro i _
       have hi : s i ≤ 1-v := hsSum ▸ Finset.single_le_sum (fun k _ ↦ hs k) (mem_univ i)
-      have hsmall : 1+t*s i ≤ C := by
-        change 1+t*s i ≤ 1+t*(1-v)
-        linarith only [mul_le_mul_of_nonneg_left hi ht]
+      have hsmall : 1+t*s i ≤ C := add_le_add le_rfl (mul_le_mul_of_nonneg_left hi ht)
       have he : q i = s i + b i := by dsimp [b]; ring
       rw [he, mul_add, mul_one, ← mul_div_assoc]
       have hpart : (1+t*s i)*(t*b i)/C ≤ t*b i :=
@@ -145,13 +143,12 @@ private theorem factor_ratio (m : ℕ) (hn : Fintype.card X = m + 2)
   have hv : 0 ≤ v := haSum ▸ Finset.sum_nonneg (fun i _ ↦ ha i)
   let U := (1+t*v/(m+1 : ℕ))^(m+1)
   have hu : 0 ≤ U := by dsimp [U]; positivity
-  change productFactor t p * (1+t) ≤ productFactor t q * (C*U)
   calc
-    _ ≤ (productFactor t s * U) * (1+t) :=
+    productFactor t p * (1+t) ≤ (productFactor t s * U) * (1+t) :=
       mul_le_mul_of_nonneg_right hUpper (by positivity)
     _ = (productFactor t s * (1+t)) * U := by ring
     _ ≤ (productFactor t q * C) * U := mul_le_mul_of_nonneg_right hr hu
-    _ = _ := mul_assoc ..
+    _ = productFactor t q * (C*U) := mul_assoc ..
 
 private theorem envelope_peak (m : ℕ) {t v δ : ℝ} (ht : 0 ≤ t) (hv : 0 ≤ v) (hδ : v ≤ δ) :
     envelope m t v ≤ envelope m t (min δ (uniformError m)) := by
@@ -165,6 +162,7 @@ private theorem envelope_peak (m : ℕ) {t v δ : ℝ} (ht : 0 ≤ t) (hv : 0 �
     apply (ha.mul hb).congr_deriv
     simp only [id_eq, zero_sub, mul_neg, mul_one, neg_mul, Nat.add_sub_cancel]
     have hdim : ((m + 2 : ℕ) : ℝ) = k+1 := by dsimp [k]; push_cast; ring
+    -- Factoring the derivative isolates the sign of the distance to the uniform error.
     change -(t * (1+t*x/k)^(m+1)) + (1+t*(1-x)) * (k * (1+t*x/k)^m * (t/k)) =
       (1+t*x/k)^m * t^2 * ((k+1)/k) * (uniformError m - x)
     rw [uniformError, hdim, pow_succ]
@@ -216,10 +214,9 @@ private theorem kernel_one_sided (m : ℕ) (hn : Fintype.card X = m + 2)
     rw [mul_comm (1+t)]
     exact (factor_ratio m hn ht.le p q hp hq).trans
       (mul_le_mul_of_nonneg_left (envelope_peak m ht.le hv hδ) hr.le)
-  change (1/(1+t) - 1/P) - (1/(1+t) - 1/R) ≤ 1/(1+t) - 1/productFactor t (extremalVector m u)
-  rw [extremal_factor]
+  simp only [spectralKernel, extremal_factor]
   calc
-    _ = (1-R/P)/R := by field_simp; ring
+    (1/(1+t) - 1/P) - (1/(1+t) - 1/R) = (1-R/P)/R := by field_simp; ring
     _ ≤ (1-(1+t)/E)/R := div_le_div_of_nonneg_right (sub_le_sub_left hrat 1) hr.le
     _ ≤ (1-(1+t)/E)/(1+t) := div_le_div_of_nonneg_left
       (sub_nonneg.mpr ((div_le_one hE).mpr he)) h1 hR
@@ -323,8 +320,7 @@ private theorem state_kernel_spectrum [DecidableEq X] (ρ : Matrix X X ℂ) (hρ
   let e : Fin (Fintype.card X) ≃ X := Fintype.equivOfCardEq (Fintype.card_fin _)
   have hid : hA.eigenvalues ∘ e = hρ.isHermitian.eigenvalues₀ := by
     funext i
-    change hA.eigenvalues₀ (e.symm (e i)) = hA.eigenvalues₀ i
-    rw [e.symm_apply_apply]
+    exact congrArg hA.eigenvalues₀ (e.symm_apply_apply i)
   rw [← hid, kernel_reindex, stateKernel, reciprocalDet_spectral hA]
   simp only [spectralKernel, productFactor, ClassicalSSA.kernel, ClassicalSSA.factor,
     one_div, Finset.prod_inv_distrib, mul_comm t]
@@ -338,8 +334,7 @@ private theorem state_kernel_diagonal [DecidableEq X] (p : X → ℝ)
     by_cases h : i = j
     · subst j; simp [Complex.real_smul]
     · simp [h]
-  change 1/(1+t) - ((1+t • diagonal (fun i ↦ (p i : ℂ))).det.re)⁻¹ = _
-  rw [he, Matrix.det_diagonal, ← Complex.ofReal_prod, Complex.ofReal_re]
+  rw [stateKernel, reciprocalDet, he, Matrix.det_diagonal, ← Complex.ofReal_prod, Complex.ofReal_re]
   simp only [spectralKernel, productFactor, one_div]
 
 /-- The same diagonal density matrices attain the sharp determinant-kernel bound

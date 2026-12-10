@@ -5,11 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.BinaryCrossoverConvex
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import all Papers.arxiv_2611_30220.BinaryCrossoverConvex
-import all Papers.arxiv_2611_30220.CounterexampleIntegral
-
-import all Papers.arxiv_2611_30220.SubentropyIntegral
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Papers.arxiv_2611_30220.CounterexampleIntegral
+import Papers.arxiv_2611_30220.SubentropyIntegral
 
 /-! The power series for binary conditional subentropy in the squared overlap. -/
 public section

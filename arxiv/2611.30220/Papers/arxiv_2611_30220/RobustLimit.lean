@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.RobustInverse
-import all Papers.arxiv_2611_30220.UniformInverseLimit
+import Papers.arxiv_2611_30220.UniformInverseLimit
 
 /-! Stability of calibrated inversion as the ancillary dimension increases. -/
 public section
@@ -69,7 +69,8 @@ theorem calibrated_certificate_tendsto (m : ℕ) (hn : Fintype.card X = m + 2)
   rw [radius_eq] at hu
   apply uniform_inverse_at_curve_tendsto m q hm hu
   rw [he]
-  exact scaled_clipped_tendsto K C q η δ hK hb
-    (uniform_ancilla_corollary m hn _ E.1.property _ (fun i ↦ (E.2 i).property)).2.2.1 hη hδ
+  obtain ⟨_, _, hscaled, _⟩ :=
+    uniform_ancilla_corollary m hn _ E.1.property _ (fun i ↦ (E.2 i).property)
+  exact scaled_clipped_tendsto K C q η δ hK hb hscaled hη hδ
 
 end Papers.arxiv_2611_30220.Robust

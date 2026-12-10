@@ -374,19 +374,23 @@ theorem four_cell_eq_of_cross_zero (a b c d t : ℝ)
   rcases (cross_zero_iff_marginal_zero a b c d ha hb hc hd).mp he with h | h | h | h
   · have ha0 : a = 0 := by linarith
     have hb0 : b = 0 := by linarith
-    simp [rowKernel, columnKernel, cellKernel, totalKernel, ha0, hb0, add_comm]
+    rw [ha0, hb0]
+    unfold rowKernel columnKernel cellKernel totalKernel
     ring
   · have hc0 : c = 0 := by linarith
     have hd0 : d = 0 := by linarith
-    simp [rowKernel, columnKernel, cellKernel, totalKernel, hc0, hd0, add_comm]
+    rw [hc0, hd0]
+    unfold rowKernel columnKernel cellKernel totalKernel
     ring
   · have ha0 : a = 0 := by linarith
     have hc0 : c = 0 := by linarith
-    simp [rowKernel, columnKernel, cellKernel, totalKernel, ha0, hc0]
+    rw [ha0, hc0]
+    unfold rowKernel columnKernel cellKernel totalKernel
     ring
   · have hb0 : b = 0 := by linarith
     have hd0 : d = 0 := by linarith
-    simp [rowKernel, columnKernel, cellKernel, totalKernel, hb0, hd0]
+    rw [hb0, hd0]
+    unfold rowKernel columnKernel cellKernel totalKernel
     ring
 
 /-- Positive cross mass gives a strict inequality at every positive parameter. -/

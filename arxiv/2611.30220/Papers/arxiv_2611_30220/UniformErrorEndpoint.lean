@@ -26,7 +26,8 @@ open scoped BigOperators ComplexOrder MatrixOrder
 open Filter
 open scoped Topology
 
-private def ratio (a t : ℝ) : ℝ := t / (t + a)
+/-- The ratio of the integration variable to its translate by a fixed shift. -/
+@[expose] def ratio (a t : ℝ) : ℝ := t / (t + a)
 
 private theorem ratio_limit (a : ℝ) : Tendsto (ratio a) atTop (𝓝 1) := by
   have hshift : Tendsto (fun t : ℝ ↦ t + a) atTop atTop := by
@@ -44,7 +45,8 @@ private theorem ratio_limit (a : ℝ) : Tendsto (ratio a) atTop (𝓝 1) := by
   field_simp
   ring
 
-private theorem integral_ratio_power (a : ℝ) (ha : 0 < a) (n : ℕ) :
+/-- The integral of the powered ratio against the squared shifted reciprocal has a closed form. -/
+theorem integral_ratio_power (a : ℝ) (ha : 0 < a) (n : ℕ) :
     IntegrableOn (fun t ↦ (ratio a t)^n / (t + a)^2) (Ioi 0) ∧
       (∫ t in Ioi (0 : ℝ), (ratio a t)^n / (t + a)^2) =
         1 / (a * (n + 1 : ℕ)) := by

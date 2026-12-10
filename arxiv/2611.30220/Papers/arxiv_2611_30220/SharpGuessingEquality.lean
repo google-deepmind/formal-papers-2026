@@ -53,7 +53,8 @@ theorem positive_equality_iff (m : ℕ) (hn : Fintype.card X = m + 2) (p : X →
     obtain ⟨hA, ht⟩ := blocks_density p hp ρ hρ
     obtain ⟨hb, hpost⟩ := optimal_povm_guessing_bound m hn A hA ht M hM hopt
     have hpos : 0 < conditionalQ A := h.symm ▸ phi_pos m he hr.2
-    obtain ⟨u, hu, hcommon⟩ := ((proposition_six.{_, _, _, 0} p hp ρ hρ M hM).2.2.1 hpos).mp
+    obtain ⟨_, _, hpositiveEquality, _⟩ := proposition_six.{_, _, _, 0} p hp ρ hρ M hM
+    obtain ⟨u, hu, hcommon⟩ := (hpositiveEquality hpos).mp
       (le_antisymm hb.2 (hpost.trans_eq h.symm))
     have hblocks : A = signalBlocks p (fun _ ↦ projector u) := by
       funext x

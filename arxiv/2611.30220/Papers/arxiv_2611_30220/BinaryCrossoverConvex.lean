@@ -7,8 +7,8 @@ module
 public import Papers.arxiv_2611_30220.Subadditivity
 
 public import Papers.arxiv_2611_30220.SmallOverlap
-public import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
-import all Papers.arxiv_2611_30220.OverlapRemainders
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import Papers.arxiv_2611_30220.OverlapRemainders
 
 /-! Strict convexity of the conditional subentropy in the squared overlap of two pure signals. -/
 public section
@@ -19,7 +19,8 @@ namespace Papers.arxiv_2611_30220.BinaryCrossover
 open Papers.arxiv_2611_30220.SmallOverlap
 open Papers.arxiv_2611_30220.ClassicalCurve
 
-private def integrand (u t : ℝ) := kernel (1/2) t - kernel ((1-Real.sqrt u)/2) t
+/-- The difference of the uniform and overlap-dependent binary subentropy kernels. -/
+@[expose] def integrand (u t : ℝ) := kernel (1/2) t - kernel ((1-Real.sqrt u)/2) t
 
 private theorem gap_integrable {u : ℝ} (hu : u ∈ Icc 0 1) :
     IntegrableOn (integrand u) (Ioi 0) := by
@@ -28,20 +29,23 @@ private theorem gap_integrable {u : ℝ} (hu : u ∈ Icc 0 1) :
   exact (kernel_integrable (u := 1/2) (by constructor <;> norm_num)).sub
     (kernel_integrable (u := (1-Real.sqrt u)/2) (by constructor <;> linarith [Real.sqrt_nonneg u]))
 
-private theorem gap_integral {u : ℝ} (hu : u ∈ Icc 0 1) :
+/-- Integrating the kernel difference gives conditional subentropy at the prescribed overlap. -/
+theorem gap_integral {u : ℝ} (hu : u ∈ Icc 0 1) :
     (∫ t in Ioi (0 : ℝ), integrand u t) = conditionalCurve (Real.sqrt u) := by
   have h := Real.sqrt_le_sqrt hu.2
   rw [Real.sqrt_one] at h
   exact integral_sub (kernel_integrable (u := 1/2) (by constructor <;> norm_num))
     (kernel_integrable (u := (1-Real.sqrt u)/2) (by constructor <;> linarith [Real.sqrt_nonneg u]))
 
-private def denominator (t u : ℝ) := (t+1/2)^2-u/4
+/-- The quadratic denominator of the binary kernel at squared overlap `u`. -/
+@[expose] def denominator (t u : ℝ) := (t+1/2)^2-u/4
 
 private theorem denominator_pos {t u : ℝ} (ht : 0 < t) (hu : u ≤ 1) : 0 < denominator t u := by
   unfold denominator
   nlinarith [sq_nonneg t]
 
-private theorem gap_formula {t u : ℝ} (ht : 0 < t) (hu : 0 ≤ u) :
+/-- The difference of the binary kernels can be written as a difference of reciprocals. -/
+theorem gap_formula {t u : ℝ} (ht : 0 < t) (hu : 0 ≤ u) :
     integrand u t = t ^ 2 * ((denominator t u)⁻¹ - ((t + 1 / 2) ^ 2)⁻¹) := by
   unfold integrand
   rw [kernel_formula _ ht, kernel_formula _ ht, div_mul_div_comm, div_mul_div_comm]

@@ -3,7 +3,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.FieldSimp
