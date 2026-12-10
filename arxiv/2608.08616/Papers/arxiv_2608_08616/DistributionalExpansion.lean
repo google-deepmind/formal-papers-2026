@@ -22,15 +22,18 @@ import Mathlib.Tactic.Ring
 /-!
 # Section 6.1: Distributional 2-Tree Expansion and Parity Balance
 
-This module formalizes Section 6.1 (Lemma 15), the parity-balance identity (Eq. 38),
-and the tree-assignment pair measures `nuEven` and `nuOdd` of
-Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
+This module formalizes **Lemma 6.1** (`lem:distributional-2-tree-expansion`, Eq. 36), the
+Section 6.1 parity-balance identity (Eq. 38), and the Section 6.2 tree-assignment pair measures
+`nuEven` and `nuOdd` of Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
 "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3`):
 
-- `treeWeight` ($w_T$), `treeCondMeasure` ($\nu_T$), and `treeWeight_mul_treeCondMeasure`.
-- `distributional_twoTree_expansion` (**Lemma 15**, `lem:distributional-2-tree-expansion`, Eq. 36).
+- `treeWeight` ($w_T$), `treeCondMeasure` ($\nu_T$), and `treeWeight_mul_treeCondMeasure`
+  (using the enumeration and telescoping structure of **Lemma 5.1**).
+- `distributional_twoTree_expansion` (**Lemma 6.1**, `lem:distributional-2-tree-expansion`,
+  Eq. 36, derived from the pointwise $2$-tree identity of **Lemma 3.5** and applied under
+  **Condition 1.1** in Section 6.1).
 - `parity_balance_identity` (**Eq. 38**) and `sum_odd_sub_even_treeWeight`.
-- Unnormalized pair measures `nuEven` and `nuOdd`.
+- Unnormalized pair measures `nuEven` and `nuOdd` (Section 6.2, **Lemma 6.4**).
 -/
 
 public section
@@ -40,14 +43,7 @@ open scoped BigOperators ENNReal Nat
 
 namespace Papers.arxiv_2608_08616
 
-private lemma mem_twoTrees_iff {V : Type*} {Q : V → Type*} {C : Type*}
-    [DecidableEq V] (Φ : CSPFormula V Q C) (𝒞 : Finset C)
-    (c₀ : C) (T : Finset C) :
-    T ∈ Φ.twoTrees 𝒞 c₀ ↔
-      T ⊆ 𝒞 ∧ c₀ ∈ T ∧ IsTwoTree (Φ.depGraph 𝒞) T := by
-  simp [CSPFormula.twoTrees]
-
-/-! ### 1. Distributional 2-Tree Expansion (Lemma 15) and Parity Balance (Eq. 38) -/
+/-! ### 1. Distributional 2-Tree Expansion (Lemma 6.1) and Parity Balance (Eq. 38) -/
 
 section DistributionalExpansion
 
@@ -56,7 +52,7 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
   [∀ v, Nonempty (Q v)] [DecidableEq C] [LinearOrder C]
 
 /-- Tree weight `w_T = ℙ[ℰ_T] * ∏_{i=1}^{ι^T} (1 - r_{𝒟_i^T, d_i^T})⁻¹`
-(Section 6.2). -/
+(Section 6.1, using the enumeration of **Lemma 5.1**). -/
 @[expose] noncomputable def treeWeight (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) : ℝ :=
   uniformProb (treeEvent Φ 𝒞 c₀ T) *
@@ -64,8 +60,8 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
       (1 - Φ.marginalViolProb (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1))
         ((nbrTwoList Φ 𝒞 c₀ T)[i.1]'i.2))⁻¹
 
-/-- Tree-conditioned law `ν_T = μ_{𝒟_0^T}(· | ℰ_T)`
-(`0` when `ℰ_T ∩ Ω_{𝒟_0^T}` is empty). -/
+/-- Tree-conditioned law `ν_T = μ_{𝒟_0^T}(· | ℰ_T)` (Section 6.1; `0` when
+`ℰ_T ∩ Ω_{𝒟_0^T}` is empty). -/
 @[expose] noncomputable def treeCondMeasure (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) (X : Assignment V Q) : ℝ :=
   if X ∈ treeEvent Φ 𝒞 c₀ T ∩ Φ.solSet (nbrTwoBase Φ 𝒞 T) then
@@ -74,7 +70,7 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 
 omit [∀ v, Nonempty (Q v)] in
 /-- Exact cut identity for events:
-`allViolSet T ∩ solSet (free(T)) = treeEvent T ∩ solSet (𝒟_0^T)`. -/
+`allViolSet T ∩ solSet (free(T)) = treeEvent T ∩ solSet (𝒟_0^T)` (via Eq. 23). -/
 lemma allViolSet_inter_free_eq_treeEvent_inter_base (Φ : CSPFormula V Q C) {𝒞 T : Finset C}
     {c₀ : C} (hT : T ∈ Φ.twoTrees 𝒞 c₀) :
     Φ.allViolSet T ∩ Φ.solSet (freeConstraints Φ 𝒞 c₀ T) =
@@ -86,12 +82,12 @@ lemma allViolSet_inter_free_eq_treeEvent_inter_base (Φ : CSPFormula V Q C) {�
     exact (Finset.union_sdiff_of_subset (Finset.filter_subset _ _)).symm
   have hsol : Φ.solSet (freeConstraints Φ 𝒞 c₀ T) =
       Φ.solSet (freeOne Φ 𝒞 c₀ T) ∩ Φ.solSet (nbrTwoBase Φ 𝒞 T) := by
-    rw [hfree_eq]; ext σ; simp [CSPFormula.mem_solSet_iff, or_imp, forall_and]
+    rw [hfree_eq]
+    exact Φ.solSet_union _ _
   rw [hsol, treeEvent, Finset.inter_assoc]
 
-/-- Exact formula for `w_T ν_T(X)` (`main.tex:2135-2149` and `2853-2857`):
-`w_T ν_T(X) = 1 / Z(𝒞 \ {c₀})` if `X ∈ allViolSet T ∩ solSet (free(T))`,
-and `0` otherwise. -/
+/-- Exact pointwise formula for `w_T ν_T(X)` (proof of **Lemma 6.1** and Section 6.4):
+`w_T ν_T(X) = 1 / Z(𝒞 \ {c₀})` if `X ∈ allViolSet T ∩ solSet (free(T))`, and `0` otherwise. -/
 theorem treeWeight_mul_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) (hpos : ∀ 𝒟 ⊆ 𝒞, 0 < Φ.partitionFun 𝒟)
     (X : Assignment V Q) :
@@ -99,9 +95,7 @@ theorem treeWeight_mul_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset 
       if X ∈ Φ.allViolSet T ∩ Φ.solSet (freeConstraints Φ 𝒞 c₀ T) then
         (Φ.partitionFun (𝒞.erase c₀) : ℝ)⁻¹
       else 0 := by
-  have hT' := (mem_twoTrees_iff Φ 𝒞 c₀ T).mp hT
-  have hEvEq := allViolSet_inter_free_eq_treeEvent_inter_base Φ hT
-  rw [hEvEq]
+  rw [allViolSet_inter_free_eq_treeEvent_inter_base Φ hT]
   by_cases hX : X ∈ treeEvent Φ 𝒞 c₀ T ∩ Φ.solSet (nbrTwoBase Φ 𝒞 T)
   · simp only [treeCondMeasure, hX, ↓reduceIte]
     have hcard_pos : 0 < (treeEvent Φ 𝒞 c₀ T ∩ Φ.solSet (nbrTwoBase Φ 𝒞 T)).card :=
@@ -113,23 +107,7 @@ theorem treeWeight_mul_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset 
       exact_mod_cast Fintype.card_pos (α := Assignment V Q)
     have hindep := uniformProb_treeEvent_inter_nbrTwoBase Φ hT
     unfold uniformProb at hindep
-    have htele :
-        (Φ.partitionFun (nbrTwoBase Φ 𝒞 T) : ℝ) / (Φ.partitionFun (𝒞.erase c₀) : ℝ) =
-        ∏ i : Fin (nbrTwoList Φ 𝒞 c₀ T).length,
-          (1 - Φ.marginalViolProb (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1))
-            ((nbrTwoList Φ 𝒞 c₀ T)[i.1]'i.2))⁻¹ := by
-      have hnodup : (nbrTwoList Φ 𝒞 c₀ T).Nodup := Finset.sort_nodup _ _
-      have hdisj : ∀ c ∈ nbrTwoList Φ 𝒞 c₀ T, c ∉ nbrTwoBase Φ 𝒞 T :=
-        fun c hc hmem =>
-          (Finset.mem_sdiff.mp hmem).2 (Finset.mem_erase.mp ((Finset.mem_sort (· ≤ ·)).mp hc)).2
-      have hpos' : ∀ i ≤ (nbrTwoList Φ 𝒞 c₀ T).length,
-          0 < Φ.partitionFun
-            (nbrTwoBase Φ 𝒞 T ∪ ((nbrTwoList Φ 𝒞 c₀ T).take i).toFinset) :=
-        fun i _ => hpos _ ((nbrTwoPrefix_subset Φ hT'.2.1 hT'.1 i).trans (Finset.erase_subset _ _))
-      have ht := telescoping_partitionFun_ratio Φ
-        (nbrTwoBase Φ 𝒞 T) (nbrTwoList Φ 𝒞 c₀ T) hnodup hdisj hpos'
-      rwa [nbrTwoBase_union_nbrTwoList Φ hT'.2.1 hT'.1] at ht
-    rw [treeWeight, ← htele]
+    rw [treeWeight, ← telescoping_nbrTwoBase_ratio Φ hT hpos]
     unfold uniformProb CSPFormula.partitionFun
     have hZerase_ne : ((Φ.solSet (𝒞.erase c₀)).card : ℝ) ≠ 0 := by
       exact_mod_cast ne_of_gt (hpos _ (Finset.erase_subset _ _))
@@ -142,7 +120,7 @@ theorem treeWeight_mul_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset 
       linarith
     field_simp [ne_of_gt hQpos, hZerase_ne, hcard_ne]
     linarith
-  · simp [treeCondMeasure, hX]
+  · simp only [treeCondMeasure, hX, ↓reduceIte, mul_zero]
 
 /-- `treeCondMeasure Φ 𝒞 c₀ T` sums to `1` when `w_T > 0` (and `0` when `w_T = 0`). -/
 lemma sum_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
@@ -180,9 +158,70 @@ lemma sum_treeCondMeasure (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
       nlinarith
     simp [treeWeight, hE0]
 
-/-- **Lemma 15 (`lem:distributional-2-tree-expansion`, Eq. 36)**:
+omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [LinearOrder C] in
+private lemma violates_and_mem_solSet_erase_iff (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
+    (hc₀ : c₀ ∈ 𝒞) (X : Assignment V Q) :
+    (Φ.violates c₀ X = true ∧ X ∈ Φ.solSet (𝒞.erase c₀)) ↔
+      𝒞.filter (fun c => Φ.violates c X = true) = {c₀} := by
+  constructor
+  · rintro ⟨hv, hsat⟩
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_singleton]
+    constructor
+    · rintro ⟨hc, hvc⟩
+      by_contra hne
+      have hs := (CSPFormula.mem_solSet_iff Φ (𝒞.erase c₀) X).mp hsat c
+        (Finset.mem_erase.mpr ⟨hne, hc⟩)
+      simp [CSPFormula.violates, hs] at hvc
+    · rintro rfl
+      exact ⟨hc₀, hv⟩
+  · intro heq
+    have hc0v : c₀ ∈ 𝒞.filter (fun c => Φ.violates c X = true) := by
+      rw [heq]
+      exact Finset.mem_singleton_self c₀
+    refine ⟨(Finset.mem_filter.mp hc0v).2, (CSPFormula.mem_solSet_iff Φ _ X).mpr ?_⟩
+    intro c hc
+    rw [Finset.mem_erase] at hc
+    cases hs : Φ.satisfies c X with
+    | true => rfl
+    | false =>
+      have hcv : c ∈ 𝒞.filter (fun c => Φ.violates c X = true) :=
+        Finset.mem_filter.mpr ⟨hc.2, by simp [CSPFormula.violates, hs]⟩
+      rw [heq, Finset.mem_singleton] at hcv
+      exact absurd hcv hc.1
+
+omit [∀ v, Nonempty (Q v)] in
+private lemma subset_and_disjoint_free_iff_mem_allViol_inter_sol (Φ : CSPFormula V Q C)
+    {𝒞 T : Finset C} {c₀ : C} (hT : T ∈ Φ.twoTrees 𝒞 c₀) (X : Assignment V Q) :
+    (T ⊆ 𝒞.filter (fun c => Φ.violates c X = true) ∧
+      Disjoint (𝒞.filter (fun c => Φ.violates c X = true)) (freeConstraints Φ 𝒞 c₀ T)) ↔
+      X ∈ Φ.allViolSet T ∩ Φ.solSet (freeConstraints Φ 𝒞 c₀ T) := by
+  rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT with ⟨hT_sub, _, _⟩
+  simp only [Finset.mem_inter, CSPFormula.mem_allViolSet_iff, CSPFormula.mem_solSet_iff]
+  constructor
+  · rintro ⟨hsub, hdisj⟩
+    refine ⟨fun c hc => by simpa [CSPFormula.violates] using (Finset.mem_filter.mp (hsub hc)).2,
+      fun c hc => ?_⟩
+    have hnot := Finset.disjoint_right.mp hdisj hc
+    cases hs : Φ.satisfies c X with
+    | true => rfl
+    | false =>
+      exact absurd
+        (Finset.mem_filter.mpr
+          ⟨Finset.sdiff_subset hc, by simp [CSPFormula.violates, hs]⟩) hnot
+  · rintro ⟨hviol, hsat⟩
+    refine ⟨fun c hc =>
+      Finset.mem_filter.mpr ⟨hT_sub hc, by simp [CSPFormula.violates, hviol c hc]⟩, ?_⟩
+    rw [Finset.disjoint_right]
+    intro c hc hmem
+    have hs := hsat c hc
+    have hv := (Finset.mem_filter.mp hmem).2
+    simp [CSPFormula.violates, hs] at hv
+
+/-- **Lemma 6.1 (`lem:distributional-2-tree-expansion`, Eq. 36)**:
 pointwise distributional $2$-tree expansion of the $c_0$-violation measure
-`μ_{𝒞 \ {c₀}} 1[¬c₀]`. -/
+`μ_{𝒞 \ {c₀}} 1[¬c₀]` (derived from the pointwise $2$-tree identity of **Lemma 3.5** and the
+telescoping factors of **Lemma 5.1**; applied under **Condition 1.1** in Section 6.1). -/
 theorem distributional_twoTree_expansion (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒞) (hpos : ∀ 𝒟 ⊆ 𝒞, 0 < Φ.partitionFun 𝒟)
     (X : Assignment V Q) :
@@ -197,34 +236,10 @@ theorem distributional_twoTree_expansion (Φ : CSPFormula V Q C) {𝒞 : Finset 
       (if Φ.violates c₀ X = true then Φ.solMeasure (𝒞.erase c₀) X else 0) =
       (if violOf = {c₀} then (1 : ℝ) else 0) *
         (Φ.partitionFun (𝒞.erase c₀) : ℝ)⁻¹ := by
-    have hiff :
-        (Φ.violates c₀ X = true ∧ X ∈ Φ.solSet (𝒞.erase c₀)) ↔ violOf = {c₀} := by
-      constructor
-      · rintro ⟨hv, hsat⟩
-        ext c
-        simp only [violOf, Finset.mem_filter, Finset.mem_singleton]
-        constructor
-        · rintro ⟨hc, hvc⟩
-          by_contra hne
-          have hs := (CSPFormula.mem_solSet_iff Φ (𝒞.erase c₀) X).mp hsat c
-            (Finset.mem_erase.mpr ⟨hne, hc⟩)
-          simp [CSPFormula.violates, hs] at hvc
-        · rintro rfl; exact ⟨hc₀, hv⟩
-      · intro heq
-        have hc0v : c₀ ∈ violOf := by rw [heq]; exact Finset.mem_singleton_self c₀
-        refine ⟨(Finset.mem_filter.mp hc0v).2, (CSPFormula.mem_solSet_iff Φ _ X).mpr ?_⟩
-        intro c hc
-        rw [Finset.mem_erase] at hc
-        cases hs : Φ.satisfies c X with
-        | true => rfl
-        | false =>
-          have hcv : c ∈ violOf :=
-            Finset.mem_filter.mpr ⟨hc.2, by simp [CSPFormula.violates, hs]⟩
-          rw [heq, Finset.mem_singleton] at hcv
-          exact absurd hcv hc.1
+    have hiff := violates_and_mem_solSet_erase_iff Φ hc₀ X
     unfold CSPFormula.solMeasure
     by_cases h1 : Φ.violates c₀ X = true ∧ X ∈ Φ.solSet (𝒞.erase c₀)
-    · simp only [h1.1, h1.2, hiff.mp h1, ↓reduceIte, one_mul, one_div]
+    · simp only [violOf, h1.1, h1.2, hiff.mp h1, ↓reduceIte, one_mul, one_div]
     · have hnot : violOf ≠ {c₀} := fun heq => h1 (hiff.mpr heq)
       simp only [hnot, ↓reduceIte, zero_mul]
       by_cases hv : Φ.violates c₀ X = true
@@ -234,36 +249,13 @@ theorem distributional_twoTree_expansion (Φ : CSPFormula V Q C) {𝒞 : Finset 
   rw [hLHS, ← hpt, Finset.sum_mul]
   refine Finset.sum_congr rfl fun T hT => ?_
   rw [treeWeight_mul_treeCondMeasure Φ hT hpos X]
-  have hT' := (mem_twoTrees_iff Φ 𝒞 c₀ T).mp hT
-  have hiff : (T ⊆ violOf ∧ Disjoint violOf (freeConstraints Φ 𝒞 c₀ T)) ↔
-      X ∈ Φ.allViolSet T ∩ Φ.solSet (freeConstraints Φ 𝒞 c₀ T) := by
-    simp only [Finset.mem_inter, CSPFormula.mem_allViolSet_iff, CSPFormula.mem_solSet_iff, violOf]
-    constructor
-    · rintro ⟨hsub, hdisj⟩
-      refine ⟨fun c hc => by simpa [CSPFormula.violates] using (Finset.mem_filter.mp (hsub hc)).2,
-        fun c hc => ?_⟩
-      have hnot := Finset.disjoint_right.mp hdisj hc
-      cases hs : Φ.satisfies c X with
-      | true => rfl
-      | false =>
-        exact absurd
-          (Finset.mem_filter.mpr
-            ⟨Finset.sdiff_subset hc, by simp [CSPFormula.violates, hs]⟩) hnot
-    · rintro ⟨hviol, hsat⟩
-      refine ⟨fun c hc =>
-        Finset.mem_filter.mpr ⟨hT'.1 hc, by simp [CSPFormula.violates, hviol c hc]⟩, ?_⟩
-      rw [Finset.disjoint_right]
-      intro c hc hmem
-      have hs := hsat c hc
-      have hv := (Finset.mem_filter.mp hmem).2
-      simp [CSPFormula.violates, hs] at hv
-  dsimp only [violOf] at hiff
+  have hiff := subset_and_disjoint_free_iff_mem_allViol_inter_sol Φ hT X
   by_cases h : X ∈ Φ.allViolSet T ∩ Φ.solSet (freeConstraints Φ 𝒞 c₀ T)
   · simp only [h, hiff.mpr h, and_self, ↓reduceIte]
   · have hnot := mt hiff.mp h
     simp only [h, hnot, ↓reduceIte, zero_mul, mul_zero]
 
-/-- **Parity-balance identity (Eq. 38)**:
+/-- **Parity-balance identity (Section 6.1, Eq. 38, `eq:samp-even-odd-balance`)**:
 `μ_{𝒞 \ {c₀}} 1[¬c₀] + ∑_{even T} w_T ν_T = ∑_{odd T} w_T ν_T`. -/
 theorem parity_balance_identity (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒞) (hpos : ∀ 𝒟 ⊆ 𝒞, 0 < Φ.partitionFun 𝒟)
@@ -281,8 +273,8 @@ theorem parity_balance_identity (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ 
         treeWeight Φ 𝒞 c₀ T * treeCondMeasure Φ 𝒞 c₀ T X) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun T hT => ?_
-    have hT' := (mem_twoTrees_iff Φ 𝒞 c₀ T).mp (Finset.mem_filter.mp hT).1
-    have hposT : 1 ≤ T.card := Finset.card_pos.mpr ⟨c₀, hT'.2.1⟩
+    rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp (Finset.mem_filter.mp hT).1 with ⟨_, hc₀T, _⟩
+    have hposT : 1 ≤ T.card := Finset.card_pos.mpr ⟨c₀, hc₀T⟩
     have hev : Even T.card := (Finset.mem_filter.mp hT).2
     have hodd : Odd (T.card - 1) := by
       rcases hev with ⟨m, hm⟩
@@ -304,7 +296,7 @@ theorem parity_balance_identity (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ 
     rw [hev.neg_one_pow, one_mul]
   rw [heven, hodd]; ring
 
-/-- Scalar parity-balance identity (`main.tex:2447`):
+/-- Scalar parity-balance identity (Section 6.2, proof of **Lemma 6.2**):
 `∑_{odd T} w_T - ∑_{even T} w_T = r_{𝒞, c₀}`. -/
 theorem sum_odd_sub_even_treeWeight (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒞) (hpos : ∀ 𝒟 ⊆ 𝒞, 0 < Φ.partitionFun 𝒟) :
@@ -359,14 +351,14 @@ theorem sum_odd_sub_even_treeWeight (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c
   rw [h1, h2, h3] at hsum
   linarith
 
-/-- Unnormalized pair measure `ν_even(T, X)` from Section 6.2 (`main.tex:2377-2381`). -/
+/-- Unnormalized pair measure `ν_even(T, X)` from Section 6.2 (**Lemma 6.4**). -/
 @[expose] noncomputable def nuEven (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) (X : Assignment V Q) : ℝ :=
   (if T ∈ Φ.twoTrees 𝒞 c₀ ∧ Even T.card then
     treeWeight Φ 𝒞 c₀ T * treeCondMeasure Φ 𝒞 c₀ T X else 0) +
   (if T = {c₀} ∧ Φ.violates c₀ X = true then Φ.solMeasure (𝒞.erase c₀) X else 0)
 
-/-- Unnormalized pair measure `ν_odd(T, X)` from Section 6.2 (`main.tex:2382-2384`). -/
+/-- Unnormalized pair measure `ν_odd(T, X)` from Section 6.2 (**Lemma 6.4**). -/
 @[expose] noncomputable def nuOdd (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) (X : Assignment V Q) : ℝ :=
   if T ∈ Φ.twoTrees 𝒞 c₀ ∧ Odd T.card then

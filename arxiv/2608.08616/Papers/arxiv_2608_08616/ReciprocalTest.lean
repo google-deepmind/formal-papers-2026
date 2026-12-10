@@ -33,27 +33,31 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 6.3.2: Reciprocal Acceptance Test (Algorithm 6 and Lemma 19)
+# Section 6.3.2: Reciprocal Acceptance Test (Algorithm 6 and Lemma 6.5)
 
-This module formalizes Section 6.3.2 (`sec:samp-reciprocal-test`) of
+This module formalizes the analytical calculations for Section 6.3.2
+(`sec:samp-reciprocal-test`, Algorithm 6 and Lemma 6.5 `lem:samp-reciprocal-test`) of
 Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
 "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3`):
 
-1. **Local coin subroutine `coinPMF`**: given an independent bit oracle $\mathcal{O}$ with
-   $\Pr[\mathcal{O}() = 0] = B \in (0, 1]$, outputs `1` with probability
-   $u = \frac{2(1 - B)}{2 - B}$, `0` with probability $1 - u = \frac{B}{2 - B}$, and uses
-   $\frac{2}{2 - B}$ expected calls to $\mathcal{O}$.
-2. **Contracted $(+2, -1)$ random walk & generating function $G(z)$**: exact finite-step
+1. **Local coin subroutine `coinPMF`**: exact joint `PMF (Bool × ℕ)` of
+   `(outputBit, oracleCalls)` for the local `Coin()` procedure with
+   $\Pr[\mathcal{O}() = 0] = B \in (0, 1]$, proving output-`1` probability
+   $u = \frac{2(1 - B)}{2 - B}$, output-`0` probability $1 - u = \frac{B}{2 - B}$, and
+   expected calls $\frac{2}{2 - B}$ to $\mathcal{O}$.
+2. **Contracted $(+2, -1)$ walk & generating function $G(z)$**: exact finite-step
    first-passage probabilities `walkHitProb θ i k`, convolution identity, generating-function
    equation $G(z) = 1 - \theta + \theta z G(z)^3$, almost-sure termination $G(1) = 1$ for
-   $\theta < 1/3$, exact integrals
-   $\int_0^1 G(z)\,dz = 1 - \frac{\theta}{2(1 - \theta)}$ and
-   $\int_0^1 z G(z)^3\,dz = \frac{1 - 2\theta}{2(1 - \theta)}$, and harmonic/step-count bound
-   $M < 74 / 25$ for $\theta < 9 / 40$.
-3. **Algorithm 6 (`ReciprocalTest`) and Lemma 19 (`lem:samp-reciprocal-test`)**: exact output
-   probability $\Pr[\mathsf{ReciprocalTest}(\mathcal{O}) = 1] = \frac{1}{2B}$, expected oracle
-   calls $\le \frac{3}{B}$, and $O(1)$ expected computational overhead whenever
-   $B \ge e^{-3/10}$.
+   $\theta < 1/3$, exact integral $\int_0^1 G(z)\,dz = 1 - \frac{\theta}{2(1 - \theta)}$,
+   term-by-term series evaluations for $i = 1$ and $i = 3$, and the harmonic-sum bound
+   yielding $M < 74 / 25$ for $\theta < 9 / 40$.
+3. **Analytical formulas for Lemma 6.5 (`lem:samp-reciprocal-test`) and target Bernoulli
+   law `reciprocalTestPMF`**: evaluates the contracted-walk series `reciprocalTestProbZero`
+   and `reciprocalTestProbOne` to $1 / (2 B)$ and bounds the analytical expected-call series
+   `reciprocalTestExpectedCalls` by $3 / B$ for $B \in [e^{-3/10}, 1]$
+   (`reciprocalTest_correctness_and_calls`), and packages the target Bernoulli output law as
+   `reciprocalTestPMF`. No random-walk oracle simulation or step-overhead model is formalized
+   in this file.
 -/
 
 public section
@@ -128,7 +132,7 @@ lemma coinProbOne_lt_33_div_80 {B : ℝ} (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ 
   linarith
 
 /-- Exact joint `PMF (Bool × ℕ)` of `(outputBit, oracleCalls)` for local procedure `Coin()`. -/
-noncomputable def coinPMF (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) : PMF (Bool × ℕ) :=
+@[expose] noncomputable def coinPMF (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) : PMF (Bool × ℕ) :=
   let w : Bool × ℕ → ℝ≥0∞
     | (_, 0) => 0
     | (true, k + 1) => ENNReal.ofReal ((B / 2) ^ k * (1 - B))
@@ -166,6 +170,15 @@ noncomputable def coinPMF (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) : PMF (Bool ×
         hsum_real.tsum_eq, ENNReal.ofReal_one]
     rwa [htot] at hpair⟩
 
+lemma coinPMF_zero (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) (b : Bool) :
+    coinPMF B hB0 hB1 (b, 0) = 0 := rfl
+
+lemma coinPMF_true_succ (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) (k : ℕ) :
+    coinPMF B hB0 hB1 (true, k + 1) = ENNReal.ofReal ((B / 2) ^ k * (1 - B)) := rfl
+
+lemma coinPMF_false_succ (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) (k : ℕ) :
+    coinPMF B hB0 hB1 (false, k + 1) = ENNReal.ofReal ((B / 2) ^ k * (B / 2)) := rfl
+
 lemma coinPMF_prob_true (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) :
     ((coinPMF B hB0 hB1).map Prod.fst true).toReal = coinProbOne B := by
   have hB2_lt : B / 2 < 1 := by linarith
@@ -181,8 +194,7 @@ lemma coinPMF_prob_true (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) :
   rw [tsum_prod', tsum_bool]
   simp only [Bool.true_eq_false, ite_false, tsum_zero, ite_true, zero_add]
   rw [tsum_eq_zero_add' CompleteLattice.summable]
-  change (0 : ℝ≥0∞) + ∑' k : ℕ, ENNReal.ofReal ((B / 2) ^ k * (1 - B)) = _
-  rw [zero_add]
+  simp only [coinPMF_zero, coinPMF_true_succ, zero_add]
 
 lemma coinPMF_expected_calls (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) :
     ∑' p : Bool × ℕ, (coinPMF B hB0 hB1 p).toReal * (p.2 : ℝ) = coinExpectedCalls B := by
@@ -221,13 +233,11 @@ lemma coinPMF_expected_calls (B : ℝ) (hB0 : 0 < B) (hB1 : B ≤ 1) :
   have hst : ∀ k : ℕ,
       (coinPMF B hB0 hB1 (true, k + 1)).toReal * ((k + 1 : ℕ) : ℝ) =
         ((B / 2) ^ k * (1 - B)) * ((k + 1 : ℕ) : ℝ) := fun k => by
-    change (ENNReal.ofReal ((B / 2) ^ k * (1 - B))).toReal * ((k + 1 : ℕ) : ℝ) = _
-    rw [ENNReal.toReal_ofReal (by positivity)]
+    rw [coinPMF_true_succ, ENNReal.toReal_ofReal (by positivity)]
   have hsf : ∀ k : ℕ,
       (coinPMF B hB0 hB1 (false, k + 1)).toReal * ((k + 1 : ℕ) : ℝ) =
         ((B / 2) ^ k * (B / 2)) * ((k + 1 : ℕ) : ℝ) := fun k => by
-    change (ENNReal.ofReal ((B / 2) ^ k * (B / 2))).toReal * ((k + 1 : ℕ) : ℝ) = _
-    rw [ENNReal.toReal_ofReal (by positivity)]
+    rw [coinPMF_false_succ, ENNReal.toReal_ofReal (by positivity)]
   have hsumm_t : Summable (fun n : ℕ => (coinPMF B hB0 hB1 (true, n)).toReal * (n : ℝ)) := by
     rw [← summable_nat_add_iff 1]
     simpa only [hst] using hterm_t
@@ -404,6 +414,33 @@ lemma sum_walkHitProb_le_one {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (i N
         Finset.sum_comm
     _ ≤ 1 := sum_walkHitProbStep_le_one hθ0 hθ1 S i
 
+/-- Base case `s = 0` of the first-passage convolution identity for `walkHitProbStep`. -/
+private lemma walkHitProbStep_add_zero (θ : ℝ) (i j k : ℕ) :
+    walkHitProbStep θ 0 (i + j) k =
+      ∑ s₁ ∈ Finset.range 1, ∑ k₁ ∈ Finset.range (k + 1),
+        walkHitProbStep θ s₁ i k₁ * walkHitProbStep θ (0 - s₁) j (k - k₁) := by
+  simp only [Finset.range_one, Finset.sum_singleton, Nat.sub_zero]
+  cases i with
+  | zero =>
+    cases j with
+    | zero =>
+      cases k with
+      | zero => simp [walkHitProbStep]
+      | succ k' =>
+        symm
+        refine Finset.sum_eq_zero fun x _ => ?_
+        cases x <;> simp [walkHitProbStep]
+    | succ j' =>
+      rw [zero_add]
+      simp only [walkHitProbStep]
+      symm
+      exact Finset.sum_eq_zero fun x _ => by simp
+  | succ i' =>
+    rw [Nat.succ_add]
+    simp only [walkHitProbStep]
+    symm
+    exact Finset.sum_eq_zero fun x _ => by simp
+
 /-- First-passage convolution identity for `walkHitProbStep`. -/
 private lemma walkHitProbStep_add (θ : ℝ) :
     ∀ s i j k,
@@ -412,29 +449,7 @@ private lemma walkHitProbStep_add (θ : ℝ) :
           walkHitProbStep θ s₁ i k₁ * walkHitProbStep θ (s - s₁) j (k - k₁) := by
   intro s
   induction s with
-  | zero =>
-    intro i j k
-    simp only [zero_add, Finset.range_one, Finset.sum_singleton, Nat.sub_zero]
-    cases i with
-    | zero =>
-      cases j with
-      | zero =>
-        cases k with
-        | zero => simp [walkHitProbStep]
-        | succ k' =>
-          symm
-          refine Finset.sum_eq_zero fun x _ => ?_
-          cases x <;> simp [walkHitProbStep]
-      | succ j' =>
-        rw [zero_add]
-        simp only [walkHitProbStep]
-        symm
-        exact Finset.sum_eq_zero fun x _ => by simp
-    | succ i' =>
-      rw [Nat.succ_add]
-      simp only [walkHitProbStep]
-      symm
-      exact Finset.sum_eq_zero fun x _ => by simp
+  | zero => exact walkHitProbStep_add_zero θ
   | succ s ih =>
     intro i j k
     cases i with
@@ -450,8 +465,7 @@ private lemma walkHitProbStep_add (θ : ℝ) :
         Finset.sum_eq_zero fun r _ => by simp [walkHitProbStep]
       rw [hk_tail, zero_add]; simp [walkHitProbStep]
     | succ i' =>
-      rw [Nat.succ_add]
-      rw [Finset.sum_range_succ']
+      rw [Nat.succ_add, Finset.sum_range_succ']
       have h0 : ∑ k₁ ∈ Finset.range (k + 1),
           walkHitProbStep θ 0 (i' + 1) k₁ * walkHitProbStep θ (s + 1 - 0) j (k - k₁) = 0 :=
         Finset.sum_eq_zero fun k₁ _ => by simp [walkHitProbStep]
@@ -626,156 +640,153 @@ theorem walkGF_one {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ : θ < 1 / 3) : walkGF θ 1
   have h0 : 1 - g = 0 := (mul_eq_zero.mp hfac).resolve_right (ne_of_gt hpos)
   linarith
 
-/-- Continuity and monotonicity of `G(z)` on `[0, 1]`, plus exact integral
-`∫ z in 0..1, G(z) = 1 - θ / (2 (1 - θ))` via change of variables `w = G(z)`. -/
-theorem integral_walkGF {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3) :
-    ∫ z in (0 : ℝ)..1, walkGF θ z = 1 - θ / (2 * (1 - θ)) := by
+/-- Inverse map `w ↦ (w - (1 - θ)) / (θ w^3)` of the generating function `G(z)`. -/
+private noncomputable def walkGFInv (θ w : ℝ) : ℝ :=
+  (w - (1 - θ)) / (θ * w ^ 3)
+
+/-- Antiderivative of `w * (walkGFInv θ)'(w)` used to evaluate `∫_0^1 G(z) dz`. -/
+private noncomputable def walkGFAntideriv (θ w : ℝ) : ℝ :=
+  (2 / w - 3 * (1 - θ) / (2 * w ^ 2)) / θ
+
+private lemma hasDerivAt_walkGFInv {θ w : ℝ} (hθ0 : 0 < θ) (hw : 0 < w) :
+    HasDerivAt (walkGFInv θ) ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) w := by
+  have h1 : walkGFInv θ = fun x => (1 / θ) * (x ^ (-2 : ℤ) - (1 - θ) * x ^ (-3 : ℤ)) := by
+    funext x
+    by_cases hx : x = 0
+    · subst hx; simp [walkGFInv]
+    · simp only [walkGFInv, zpow_neg, zpow_ofNat]
+      field_simp [ne_of_gt hθ0, hx]
+  have hd1 : HasDerivAt (fun x : ℝ => x ^ (-2 : ℤ)) ((-2 : ℝ) * w ^ (-3 : ℤ)) w := by
+    simpa using hasDerivAt_zpow (-2 : ℤ) w (Or.inl (ne_of_gt hw))
+  have hd2 : HasDerivAt (fun x : ℝ => x ^ (-3 : ℤ)) ((-3 : ℝ) * w ^ (-4 : ℤ)) w := by
+    simpa using hasDerivAt_zpow (-3 : ℤ) w (Or.inl (ne_of_gt hw))
+  have hd := (hd1.sub (hd2.const_mul (1 - θ))).const_mul (1 / θ)
+  have heq_f : ∀ᶠ x in 𝓝 w,
+      walkGFInv θ x = (1 / θ) * (x ^ (-2 : ℤ) - (1 - θ) * x ^ (-3 : ℤ)) :=
+    Filter.Eventually.of_forall fun x => congrFun h1 x
+  refine (hd.congr_of_eventuallyEq heq_f).congr_deriv ?_
+  simp only [zpow_neg, zpow_ofNat]
+  field_simp [ne_of_gt hθ0, ne_of_gt hw]
+  ring
+
+private lemma hasDerivAt_walkGFAntideriv {θ w : ℝ} (hθ0 : 0 < θ) (hw : 0 < w) :
+    HasDerivAt (walkGFAntideriv θ) (w * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4))) w := by
+  have h1 : walkGFAntideriv θ =
+      fun x => (1 / θ) * (2 * x ^ (-1 : ℤ) - (3 * (1 - θ) / 2) * x ^ (-2 : ℤ)) := by
+    funext x
+    by_cases hx : x = 0
+    · subst hx; simp [walkGFAntideriv]
+    · simp only [walkGFAntideriv, zpow_neg, zpow_ofNat]
+      field_simp [ne_of_gt hθ0, hx]
+  have hd1 : HasDerivAt (fun x : ℝ => x ^ (-1 : ℤ)) ((-1 : ℝ) * w ^ (-2 : ℤ)) w := by
+    simpa using hasDerivAt_zpow (-1 : ℤ) w (Or.inl (ne_of_gt hw))
+  have hd2 : HasDerivAt (fun x : ℝ => x ^ (-2 : ℤ)) ((-2 : ℝ) * w ^ (-3 : ℤ)) w := by
+    simpa using hasDerivAt_zpow (-2 : ℤ) w (Or.inl (ne_of_gt hw))
+  have hd := ((hd1.const_mul 2).sub (hd2.const_mul (3 * (1 - θ) / 2))).const_mul (1 / θ)
+  have heq_f : ∀ᶠ x in 𝓝 w,
+      walkGFAntideriv θ x =
+        (1 / θ) * (2 * x ^ (-1 : ℤ) - (3 * (1 - θ) / 2) * x ^ (-2 : ℤ)) :=
+    Filter.Eventually.of_forall fun x => congrFun h1 x
+  refine (hd.congr_of_eventuallyEq heq_f).congr_deriv ?_
+  simp only [zpow_neg, zpow_ofNat]
+  field_simp [ne_of_gt hθ0, ne_of_gt hw]
+  ring
+
+private lemma walkGF_walkGFInv_eq {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3) :
+    StrictMonoOn (walkGFInv θ) (Set.Icc (1 - θ) 1) ∧
+    ∀ w ∈ Set.Icc (1 - θ) 1, walkGF θ (walkGFInv θ w) = w := by
   have hθ1 : θ ≤ 1 := by linarith
-  -- Define `zOf w = (w - (1 - θ)) / (θ * w^3)` and `F w = (2 / w - 3(1 - θ) / (2 w^2)) / θ`.
-  let zOf : ℝ → ℝ := fun w => (w - (1 - θ)) / (θ * w ^ 3)
-  let F : ℝ → ℝ := fun w => (2 / w - 3 * (1 - θ) / (2 * w ^ 2)) / θ
   have h1θ_pos : 0 < 1 - θ := by linarith
-  -- For `w ∈ [1 - θ, 1]`, `zOf w ∈ [0, 1]` and `zOf (G z) = z`.
   have hG_mem : ∀ z ∈ Set.Icc (0 : ℝ) 1, walkGF θ z ∈ Set.Icc (1 - θ) 1 := by
     intro z hz
-    have hnn := walkGF_nonneg (le_of_lt hθ0) hθ1 hz.1
-    have hle := walkGF_le_one (le_of_lt hθ0) hθ1 hz.1 hz.2
-    have heq := walkGF_eq (le_of_lt hθ0) hθ1 hz.1 hz.2
-    refine ⟨?_, hle⟩
-    have : 0 ≤ θ * z * (walkGF θ z) ^ 3 :=
-      mul_nonneg (mul_nonneg (le_of_lt hθ0) hz.1) (pow_nonneg hnn 3)
-    linarith
-  have hzOf_G : ∀ z ∈ Set.Icc (0 : ℝ) 1, zOf (walkGF θ z) = z := by
-    intro z hz
-    have heq := walkGF_eq (le_of_lt hθ0) hθ1 hz.1 hz.2
-    have hwpos : 0 < walkGF θ z := lt_of_lt_of_le h1θ_pos (hG_mem z hz).1
-    unfold zOf
-    rw [div_eq_iff (by positivity)]
-    linarith
-  -- Derivative of `zOf` and `F` for `w > 0`:
-  have hderiv_zOf : ∀ w : ℝ, 0 < w →
-      HasDerivAt zOf ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) w := by
-    intro w hw
-    have h1 : zOf = fun x => (1 / θ) * (x ^ (-2 : ℤ) - (1 - θ) * x ^ (-3 : ℤ)) := by
-      funext x
-      by_cases hx : x = 0
-      · subst hx; simp [zOf]
-      · simp only [zOf, zpow_neg, zpow_ofNat]
-        field_simp [ne_of_gt hθ0, hx]
-    have hd1 : HasDerivAt (fun x : ℝ => x ^ (-2 : ℤ)) ((-2 : ℝ) * w ^ (-3 : ℤ)) w := by
-      simpa using hasDerivAt_zpow (-2 : ℤ) w (Or.inl (ne_of_gt hw))
-    have hd2 : HasDerivAt (fun x : ℝ => x ^ (-3 : ℤ)) ((-3 : ℝ) * w ^ (-4 : ℤ)) w := by
-      simpa using hasDerivAt_zpow (-3 : ℤ) w (Or.inl (ne_of_gt hw))
-    have hd := (hd1.sub (hd2.const_mul (1 - θ))).const_mul (1 / θ)
-    have heq_f : ∀ᶠ x in 𝓝 w,
-        zOf x = (1 / θ) * (x ^ (-2 : ℤ) - (1 - θ) * x ^ (-3 : ℤ)) :=
-      Filter.Eventually.of_forall fun x => congrFun h1 x
-    refine (hd.congr_of_eventuallyEq heq_f).congr_deriv ?_
-    simp only [zpow_neg, zpow_ofNat]
-    field_simp [ne_of_gt hθ0, ne_of_gt hw]
-    ring
-  have hderiv_F : ∀ w : ℝ, 0 < w →
-      HasDerivAt F (w * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4))) w := by
-    intro w hw
-    have h1 : F =
-        fun x => (1 / θ) * (2 * x ^ (-1 : ℤ) - (3 * (1 - θ) / 2) * x ^ (-2 : ℤ)) := by
-      funext x
-      by_cases hx : x = 0
-      · subst hx; simp [F]
-      · simp only [F, zpow_neg, zpow_ofNat]
-        field_simp [ne_of_gt hθ0, hx]
-    have hd1 : HasDerivAt (fun x : ℝ => x ^ (-1 : ℤ)) ((-1 : ℝ) * w ^ (-2 : ℤ)) w := by
-      simpa using hasDerivAt_zpow (-1 : ℤ) w (Or.inl (ne_of_gt hw))
-    have hd2 : HasDerivAt (fun x : ℝ => x ^ (-2 : ℤ)) ((-2 : ℝ) * w ^ (-3 : ℤ)) w := by
-      simpa using hasDerivAt_zpow (-2 : ℤ) w (Or.inl (ne_of_gt hw))
-    have hd := ((hd1.const_mul 2).sub (hd2.const_mul (3 * (1 - θ) / 2))).const_mul (1 / θ)
-    have heq_f : ∀ᶠ x in 𝓝 w,
-        F x = (1 / θ) * (2 * x ^ (-1 : ℤ) - (3 * (1 - θ) / 2) * x ^ (-2 : ℤ)) :=
-      Filter.Eventually.of_forall fun x => congrFun h1 x
-    refine (hd.congr_of_eventuallyEq heq_f).congr_deriv ?_
-    simp only [zpow_neg, zpow_ofNat]
-    field_simp [ne_of_gt hθ0, ne_of_gt hw]
-    ring
-  -- `zOf` is strictly increasing on `[1 - θ, 1]` and maps `[1 - θ, 1]` onto `[0, 1]`,
-  -- so injectivity yields `G(zOf w) = w` for all `w ∈ [1 - θ, 1]`.
-  have hzOf_deriv_pos :
-      ∀ w ∈ Set.Icc (1 - θ) 1, 0 < (3 * (1 - θ) - 2 * w) / (θ * w ^ 4) := by
-    intro w hw
-    have hwpos : 0 < w := lt_of_lt_of_le h1θ_pos hw.1
-    have hnum : 0 < 3 * (1 - θ) - 2 * w := by linarith [hw.2]
-    positivity
-  have hzOf_strictMono : StrictMonoOn zOf (Set.Icc (1 - θ) 1) := by
+    have hnn := walkGF_nonneg hθ0.le hθ1 hz.1
+    have hle := walkGF_le_one hθ0.le hθ1 hz.1 hz.2
+    have heq := walkGF_eq hθ0.le hθ1 hz.1 hz.2
+    have hterm : 0 ≤ θ * z * (walkGF θ z) ^ 3 :=
+      mul_nonneg (mul_nonneg hθ0.le hz.1) (pow_nonneg hnn 3)
+    exact ⟨by linarith, hle⟩
+  have hmono : StrictMonoOn (walkGFInv θ) (Set.Icc (1 - θ) 1) := by
     refine strictMonoOn_of_deriv_pos (convex_Icc _ _) ?_ ?_
-    · refine fun w hw =>
-        (hderiv_zOf w (lt_of_lt_of_le h1θ_pos hw.1)).continuousAt.continuousWithinAt
+    · exact fun w hw =>
+        (hasDerivAt_walkGFInv hθ0 (lt_of_lt_of_le h1θ_pos hw.1)).continuousAt.continuousWithinAt
     · intro w hw
       rw [interior_Icc] at hw
       have hmem : w ∈ Set.Icc (1 - θ) 1 := Set.Ioo_subset_Icc_self hw
-      rw [(hderiv_zOf w (lt_of_lt_of_le h1θ_pos hmem.1)).deriv]
-      exact hzOf_deriv_pos w hmem
-  have hzOf_1θ : zOf (1 - θ) = 0 := by simp [zOf]
-  have hzOf_1 : zOf 1 = 1 := by simp [zOf, div_self (ne_of_gt hθ0)]
-  have hG_zOf : ∀ w ∈ Set.Icc (1 - θ) 1, walkGF θ (zOf w) = w := by
-    intro w hw
-    have hz_mem : zOf w ∈ Set.Icc (0 : ℝ) 1 := by
-      refine ⟨?_, ?_⟩
-      · rw [← hzOf_1θ]
-        exact hzOf_strictMono.monotoneOn ⟨le_rfl, by linarith⟩ hw hw.1
-      · rw [← hzOf_1]
-        exact hzOf_strictMono.monotoneOn hw ⟨by linarith, le_rfl⟩ hw.2
-    have hGw := hG_mem (zOf w) hz_mem
-    have heq := hzOf_G (zOf w) hz_mem
-    exact hzOf_strictMono.injOn hGw hw heq
-  -- Apply `intervalIntegral.integral_comp_mul_deriv'` on `[1 - θ, 1]` with `f = zOf` and `g = G`.
-  have hcont_zOf' : ContinuousOn (fun w => (3 * (1 - θ) - 2 * w) / (θ * w ^ 4))
+      have hwpos : 0 < w := lt_of_lt_of_le h1θ_pos hmem.1
+      rw [(hasDerivAt_walkGFInv hθ0 hwpos).deriv]
+      have hnum : 0 < 3 * (1 - θ) - 2 * w := by linarith [hmem.2]
+      positivity
+  have h0 : walkGFInv θ (1 - θ) = 0 := by simp [walkGFInv]
+  have h1 : walkGFInv θ 1 = 1 := by simp [walkGFInv, div_self (ne_of_gt hθ0)]
+  refine ⟨hmono, fun w hw => ?_⟩
+  have hz_mem : walkGFInv θ w ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨h0 ▸ hmono.monotoneOn ⟨le_rfl, by linarith⟩ hw hw.1,
+     h1 ▸ hmono.monotoneOn hw ⟨by linarith, le_rfl⟩ hw.2⟩
+  have hGw := hG_mem (walkGFInv θ w) hz_mem
+  have heq : walkGFInv θ (walkGF θ (walkGFInv θ w)) = walkGFInv θ w := by
+    set z := walkGFInv θ w
+    have hGeq := walkGF_eq hθ0.le hθ1 hz_mem.1 hz_mem.2
+    have hwpos : 0 < walkGF θ z := lt_of_lt_of_le h1θ_pos hGw.1
+    unfold walkGFInv
+    rw [div_eq_iff (by positivity)]
+    linarith
+  exact hmono.injOn hGw hw heq
+
+private lemma continuousOn_walkGF {θ : ℝ} (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
+    ContinuousOn (walkGF θ) (Set.Icc (0 : ℝ) 1) := by
+  have hunif : TendstoUniformlyOn
+      (fun N z => ∑ k ∈ Finset.range N, walkHitProb θ 1 k * z ^ k)
+      (walkGF θ) atTop (Set.Icc (0 : ℝ) 1) := by
+    refine tendstoUniformlyOn_tsum_nat (u := fun k => walkHitProb θ 1 k)
+      (by simpa using summable_walkHitProb_mul_pow hθ0 hθ1 zero_le_one le_rfl 1)
+      fun k z hz => ?_
+    rw [Real.norm_of_nonneg (mul_nonneg (walkHitProb_nonneg hθ0 hθ1 1 k) (pow_nonneg hz.1 k))]
+    simpa using mul_le_mul_of_nonneg_left (pow_le_one₀ hz.1 hz.2)
+      (walkHitProb_nonneg hθ0 hθ1 1 k)
+  exact hunif.continuousOn (Filter.Eventually.of_forall fun N =>
+    (by fun_prop : Continuous _).continuousOn).frequently
+
+/-- Exact integral `∫ z in 0..1, G(z) = 1 - θ / (2 (1 - θ))` via substitution `w = G(z)`. -/
+theorem integral_walkGF {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3) :
+    ∫ z in (0 : ℝ)..1, walkGF θ z = 1 - θ / (2 * (1 - θ)) := by
+  have h1θ_pos : 0 < 1 - θ := by linarith
+  have hle1 : 1 - θ ≤ 1 := by linarith
+  obtain ⟨hmono, hG_inv⟩ := walkGF_walkGFInv_eq hθ0 hθ
+  have h0 : walkGFInv θ (1 - θ) = 0 := by simp [walkGFInv]
+  have h1 : walkGFInv θ 1 = 1 := by simp [walkGFInv, div_self (ne_of_gt hθ0)]
+  have hcont_inv' : ContinuousOn (fun w => (3 * (1 - θ) - 2 * w) / (θ * w ^ 4))
       (Set.uIcc (1 - θ) 1) := by
-    rw [Set.uIcc_of_le (by linarith)]
+    rw [Set.uIcc_of_le hle1]
     refine ContinuousOn.div (by fun_prop) (by fun_prop) fun w hw => ?_
     have hwpos : 0 < w := lt_of_lt_of_le h1θ_pos hw.1
     positivity
-  have hcont_G : ContinuousOn (walkGF θ) (zOf '' Set.uIcc (1 - θ) 1) := by
-    -- `walkGF θ` is continuous on `[0, 1]` as a uniform limit of partial sums.
-    have hunif : TendstoUniformlyOn
-        (fun N z => ∑ k ∈ Finset.range N, walkHitProb θ 1 k * z ^ k)
-        (walkGF θ) atTop (Set.Icc (0 : ℝ) 1) := by
-      refine tendstoUniformlyOn_tsum_nat (u := fun k => walkHitProb θ 1 k)
-        (by simpa using summable_walkHitProb_mul_pow (le_of_lt hθ0) hθ1 zero_le_one le_rfl 1)
-        fun k z hz => ?_
-      rw [Real.norm_of_nonneg (mul_nonneg (walkHitProb_nonneg (le_of_lt hθ0) hθ1 1 k)
-        (pow_nonneg hz.1 k))]
-      simpa using mul_le_mul_of_nonneg_left (pow_le_one₀ hz.1 hz.2)
-        (walkHitProb_nonneg (le_of_lt hθ0) hθ1 1 k)
-    have hcont_Icc : ContinuousOn (walkGF θ) (Set.Icc (0 : ℝ) 1) :=
-      hunif.continuousOn (Filter.Eventually.of_forall fun N =>
-        (by fun_prop : Continuous _).continuousOn).frequently
-    refine hcont_Icc.mono ?_
+  have hcont_G : ContinuousOn (walkGF θ) (walkGFInv θ '' Set.uIcc (1 - θ) 1) := by
+    refine (continuousOn_walkGF hθ0.le (by linarith)).mono ?_
     rintro _ ⟨w, hw, rfl⟩
-    rw [Set.uIcc_of_le (by linarith)] at hw
-    refine ⟨?_, ?_⟩
-    · rw [← hzOf_1θ]; exact hzOf_strictMono.monotoneOn ⟨le_rfl, by linarith⟩ hw hw.1
-    · rw [← hzOf_1]; exact hzOf_strictMono.monotoneOn hw ⟨by linarith, le_rfl⟩ hw.2
-  have hle1 : 1 - θ ≤ 1 := by linarith
+    rw [Set.uIcc_of_le hle1] at hw
+    exact ⟨h0 ▸ hmono.monotoneOn ⟨le_rfl, hle1⟩ hw hw.1,
+      h1 ▸ hmono.monotoneOn hw ⟨hle1, le_rfl⟩ hw.2⟩
   have hsub_int := intervalIntegral.integral_comp_mul_deriv'
-    (f := zOf) (f' := fun w => (3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) (g := walkGF θ)
+    (f := walkGFInv θ) (f' := fun w => (3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) (g := walkGF θ)
     (a := 1 - θ) (b := 1)
-    (fun w hw => hderiv_zOf w (lt_of_lt_of_le h1θ_pos (Set.uIcc_of_le hle1 ▸ hw).1))
-    hcont_zOf' hcont_G
+    (fun w hw => hasDerivAt_walkGFInv hθ0 (lt_of_lt_of_le h1θ_pos (Set.uIcc_of_le hle1 ▸ hw).1))
+    hcont_inv' hcont_G
   dsimp only [Function.comp_apply] at hsub_int
-  rw [hzOf_1θ, hzOf_1] at hsub_int
+  rw [h0, h1] at hsub_int
   rw [← hsub_int]
-  have hcongr : ∫ w in (1 - θ)..1, walkGF θ (zOf w) * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) =
+  have hcongr :
+      ∫ w in (1 - θ)..1, walkGF θ (walkGFInv θ w) * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) =
       ∫ w in (1 - θ)..1, w * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)) := by
     refine intervalIntegral.integral_congr fun w hw => ?_
     rw [Set.uIcc_of_le hle1] at hw
-    rw [hG_zOf w hw]
-  rw [hcongr]
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (f := F) (f' := fun w => w * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)))
+    rw [hG_inv w hw]
+  rw [hcongr, intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := walkGFAntideriv θ) (f' := fun w => w * ((3 * (1 - θ) - 2 * w) / (θ * w ^ 4)))
     (a := 1 - θ) (b := 1)
-    (fun w hw => hderiv_F w (lt_of_lt_of_le h1θ_pos (Set.uIcc_of_le hle1 ▸ hw).1))
-    ((continuousOn_id.mul hcont_zOf').intervalIntegrable)
-  rw [hftc]
-  simp only [F]
+    (fun w hw =>
+      hasDerivAt_walkGFAntideriv hθ0 (lt_of_lt_of_le h1θ_pos (Set.uIcc_of_le hle1 ▸ hw).1))
+    ((continuousOn_id.mul hcont_inv').intervalIntegrable)]
+  simp only [walkGFAntideriv]
   field_simp [ne_of_gt hθ0, ne_of_gt h1θ_pos]
   ring
 
@@ -859,240 +870,225 @@ theorem tsum_walkHitProb_three_div {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
 @[expose] noncomputable def harmonicReal (k : ℕ) : ℝ :=
   ∑ r ∈ Finset.range k, (1 : ℝ) / ((r : ℝ) + 1)
 
+private lemma one_sub_walkGF_div_le {θ z : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
+    (hz0 : 0 ≤ z) (hz1 : z < 1) :
+    (1 - walkGF θ z) / (1 - z) ≤ θ / (1 - 3 * θ * z) := by
+  have hθ1 : θ ≤ 1 := by linarith
+  have hGeq := walkGF_eq hθ0.le hθ1 hz0 hz1.le
+  have hGnn := walkGF_nonneg hθ0.le hθ1 hz0
+  have hGle := walkGF_le_one hθ0.le hθ1 hz0 hz1.le
+  have h3 : 1 + walkGF θ z + (walkGF θ z) ^ 2 ≤ 3 := by nlinarith
+  have hden_pos : 0 < 1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2) := by nlinarith
+  have h3pos : 0 < 1 - 3 * θ * z := by nlinarith
+  have hid : (1 - walkGF θ z) * (1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2)) =
+      θ * (1 - z) := by nlinarith
+  have hdiv : (1 - walkGF θ z) / (1 - z) =
+      θ / (1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2)) := by
+    rw [div_eq_div_iff (by linarith) (ne_of_gt hden_pos)]
+    exact hid
+  rw [hdiv]
+  refine div_le_div_of_nonneg_left hθ0.le h3pos ?_
+  have hmul : θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2) ≤ θ * z * 3 :=
+    mul_le_mul_of_nonneg_left h3 (mul_nonneg hθ0.le hz0)
+  linarith
+
+private lemma partial_walkHitProb_geom_le {θ x : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
+    (hx : x ∈ Set.Ico (0 : ℝ) 1) (N : ℕ) :
+    ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) ≤
+      θ / (1 - 3 * θ * x) := by
+  have hθ1 : θ ≤ 1 := by linarith
+  have hsum_le : ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (1 - x ^ k) ≤ 1 - walkGF θ x := by
+    have h1G := walkGF_one hθ0.le hθ
+    have hs1 := summable_walkHitProb_mul_pow hθ0.le hθ1 zero_le_one le_rfl 1
+    have hsx := summable_walkHitProb_mul_pow hθ0.le hθ1 hx.1 hx.2.le 1
+    have hdiff : 1 - walkGF θ x = ∑' k : ℕ, walkHitProb θ 1 k * (1 - x ^ k) := by
+      conv_lhs => rw [← h1G]
+      unfold walkGF
+      simp only [one_pow, mul_one] at hs1 ⊢
+      rw [← hs1.tsum_sub hsx]
+      exact tsum_congr fun k => by ring
+    rw [hdiff]
+    refine Summable.sum_le_tsum (Finset.range N)
+      (fun k _ => mul_nonneg (walkHitProb_nonneg hθ0.le hθ1 1 k)
+        (sub_nonneg.mpr (pow_le_one₀ hx.1 hx.2.le))) ?_
+    have hfun : (fun k => walkHitProb θ 1 k * (1 - x ^ k)) =
+        (fun k => walkHitProb θ 1 k * 1 ^ k - walkHitProb θ 1 k * x ^ k) := by
+      ext k; ring
+    rw [hfun]
+    exact hs1.sub hsx
+  have hdiv_le :
+      ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) ≤
+        (1 - walkGF θ x) / (1 - x) := by
+    rw [le_div_iff₀ (sub_pos.mpr hx.2), Finset.sum_mul]
+    calc ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) * (1 - x)
+        = ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (1 - x ^ k) := by
+          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [mul_assoc, geom_sum_mul_neg]
+      _ ≤ 1 - walkGF θ x := hsum_le
+  exact hdiv_le.trans (one_sub_walkGF_div_le hθ0 hθ hx.1 hx.2)
+
+private lemma partial_walkHitProb_harmonic_le_integral {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
+    (N : ℕ) :
+    ∑ k ∈ Finset.range N, walkHitProb θ 1 k * harmonicReal k ≤
+      ∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z) := by
+  have h1 : ∑ k ∈ Finset.range N, walkHitProb θ 1 k * harmonicReal k =
+      ∫ z in (0 : ℝ)..1, ∑ k ∈ Finset.range N,
+        walkHitProb θ 1 k * (∑ r ∈ Finset.range k, z ^ r) := by
+    rw [intervalIntegral.integral_finsetSum fun k _ =>
+      Continuous.intervalIntegrable (by fun_prop) 0 1]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_finsetSum fun r _ =>
+        Continuous.intervalIntegrable (by fun_prop) 0 1]
+    congr 1
+    unfold harmonicReal
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [integral_pow]; simp
+  rw [h1]
+  refine intervalIntegral.integral_mono_on zero_le_one
+    (Continuous.intervalIntegrable (by fun_prop) 0 1)
+    ((ContinuousOn.div continuousOn_const (by fun_prop) fun z hz => by
+      rw [Set.uIcc_of_le zero_le_one] at hz; nlinarith [hz.1, hz.2]).intervalIntegrable) ?_
+  intro z hz
+  by_cases hz1 : z = 1
+  · subst hz1
+    have hcontL : ContinuousAt (fun x : ℝ => ∑ k ∈ Finset.range N,
+        walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r)) 1 := by fun_prop
+    have hcontR : ContinuousAt (fun x : ℝ => θ / (1 - 3 * θ * x)) 1 :=
+      ContinuousAt.div continuousAt_const (by fun_prop) (by nlinarith)
+    have hseq : ∀ n : ℕ, 1 - 1 / ((n : ℝ) + 2) ∈ Set.Ico (0 : ℝ) 1 := fun n => by
+      have hle1 : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 :=
+        div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
+      have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
+      exact ⟨by linarith, by linarith⟩
+    have htend0 : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 0) := by
+      refine (tendsto_one_div_add_atTop_nhds_zero_nat.comp
+        (tendsto_add_atTop_nat 1)).congr fun n => ?_
+      simp only [Function.comp_apply, one_div]
+      congr 1; push_cast; ring
+    have htend : Tendsto (fun n : ℕ => (1 : ℝ) - 1 / ((n : ℝ) + 2)) atTop (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub htend0
+    exact le_of_tendsto_of_tendsto (hcontL.tendsto.comp htend) (hcontR.tendsto.comp htend)
+      (Filter.Eventually.of_forall fun n => partial_walkHitProb_geom_le hθ0 hθ (hseq n) N)
+  · exact partial_walkHitProb_geom_le hθ0 hθ ⟨hz.1, lt_of_le_of_ne hz.2 hz1⟩ N
+
+private lemma integral_inv_one_sub_three_mul_le {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3) :
+    (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) ≤
+      (∑ m ∈ Finset.range 10, (3 * θ) ^ m / ((m : ℝ) + 1)) +
+        (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) := by
+  have hpull : (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) =
+      ∫ z in (0 : ℝ)..1, (1 : ℝ) / (1 - 3 * θ * z) := by
+    have hfac : ∀ z : ℝ, θ / (1 - 3 * θ * z) = θ * ((1 : ℝ) / (1 - 3 * θ * z)) :=
+      fun z => by ring
+    simp_rw [hfac]
+    rw [intervalIntegral.integral_const_mul, ← mul_assoc, one_div_mul_cancel (ne_of_gt hθ0),
+      one_mul]
+  rw [hpull]
+  have hupper : ∀ z ∈ Set.Icc (0 : ℝ) 1,
+      (1 : ℝ) / (1 - 3 * θ * z) ≤
+        (∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m) +
+          ((3 * θ) ^ 10 / (1 - 3 * θ)) * z ^ 10 := by
+    intro z hz
+    have hden_pos : 0 < 1 - 3 * θ * z := by nlinarith [hz.1, hz.2]
+    have hden1_pos : 0 < 1 - 3 * θ := by linarith
+    have hexact : (1 : ℝ) / (1 - 3 * θ * z) =
+        (∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m) +
+          (3 * θ) ^ 10 * z ^ 10 / (1 - 3 * θ * z) := by
+      have hpow_eq : ∑ m ∈ Finset.range 10, (3 * θ * z) ^ m =
+          ∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m :=
+        Finset.sum_congr rfl fun m _ => mul_pow _ _ _
+      rw [← hpow_eq, eq_comm, add_div' _ _ _ (ne_of_gt hden_pos),
+        div_eq_div_iff (ne_of_gt hden_pos) (ne_of_gt hden_pos)]
+      have h10 : (3 * θ) ^ 10 * z ^ 10 = (3 * θ * z) ^ 10 := (mul_pow _ _ _).symm
+      rw [h10, geom_sum_mul_neg]
+      ring
+    rw [hexact]
+    have hden_ge : 1 - 3 * θ ≤ 1 - 3 * θ * z := by nlinarith [hz.1, hz.2]
+    have htail : (3 * θ) ^ 10 * z ^ 10 / (1 - 3 * θ * z) ≤
+        ((3 * θ) ^ 10 / (1 - 3 * θ)) * z ^ 10 := by
+      rw [div_mul_eq_mul_div]
+      exact div_le_div_of_nonneg_left (mul_nonneg (by positivity) (pow_nonneg hz.1 10))
+        hden1_pos hden_ge
+    linarith
+  have hint_le := intervalIntegral.integral_mono_on (μ := volume) zero_le_one
+    ((ContinuousOn.div continuousOn_const (by fun_prop) fun z hz => by
+      rw [Set.uIcc_of_le zero_le_one] at hz; nlinarith [hz.1, hz.2]).intervalIntegrable)
+    (Continuous.intervalIntegrable (by fun_prop) 0 1) hupper
+  refine hint_le.trans_eq ?_
+  rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) 0 1)
+      (Continuous.intervalIntegrable (by fun_prop) 0 1),
+    intervalIntegral.integral_finsetSum fun m _ =>
+      Continuous.intervalIntegrable (by fun_prop) 0 1,
+    intervalIntegral.integral_const_mul, integral_pow]
+  simp only [zero_pow (by norm_num : 10 + 1 ≠ 0), one_pow, sub_zero, Nat.cast_ofNat]
+  congr 1
+  · refine Finset.sum_congr rfl fun m _ => ?_
+    rw [intervalIntegral.integral_const_mul, integral_pow]
+    simp [div_eq_mul_inv]
+  · rw [div_mul_div_comm, mul_one,
+      show (1 - 3 * θ) * ((10 : ℝ) + 1) = 11 * (1 - 3 * θ) by ring]
+
+private lemma harmonic_poly_bound_lt {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 9 / 40) :
+    (∑ m ∈ Finset.range 10, (3 * θ) ^ m / ((m : ℝ) + 1)) +
+      (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) < 1 + θ * (74 / 25 : ℝ) := by
+  rw [Finset.sum_range_succ']
+  simp only [pow_zero, Nat.cast_zero, zero_add, div_one]
+  have hrem : (∑ m ∈ Finset.range 9, (3 * θ) ^ (m + 1) / (((m + 1 : ℕ) : ℝ) + 1)) +
+      (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) ≤
+      θ * ((∑ m ∈ Finset.range 9,
+          3 * (3 * (9 / 40 : ℝ)) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) +
+        3 * (3 * (9 / 40 : ℝ)) ^ 9 / (11 * (1 - 3 * (9 / 40 : ℝ)))) := by
+    rw [mul_add, Finset.mul_sum]
+    refine add_le_add (Finset.sum_le_sum fun m _ => ?_) ?_
+    · rw [pow_succ']
+      have hpow : (3 * θ) ^ m ≤ (3 * (9 / 40 : ℝ)) ^ m :=
+        pow_le_pow_left₀ (by positivity) (by linarith) m
+      have h1 : 3 * θ * (3 * θ) ^ m / (((m + 1 : ℕ) : ℝ) + 1) =
+          θ * (3 * (3 * θ) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) := by ring
+      rw [h1]
+      gcongr
+    · have hpow : (3 * θ) ^ 9 ≤ (3 * (9 / 40 : ℝ)) ^ 9 :=
+        pow_le_pow_left₀ (by positivity) (by linarith) 9
+      have hden : 11 * (1 - 3 * (9 / 40 : ℝ)) ≤ 11 * (1 - 3 * θ) := by linarith
+      have h1 : (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) =
+          θ * (3 * (3 * θ) ^ 9 / (11 * (1 - 3 * θ))) := by rw [pow_succ']; ring
+      rw [h1]
+      refine mul_le_mul_of_nonneg_left ?_ hθ0.le
+      exact div_le_div₀ (by positivity) (by gcongr) (by norm_num) hden
+  have hconst_lt :
+      (∑ m ∈ Finset.range 9, 3 * (3 * (9 / 40 : ℝ)) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) +
+        3 * (3 * (9 / 40 : ℝ)) ^ 9 / (11 * (1 - 3 * (9 / 40 : ℝ))) < 74 / 25 := by
+    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
+    norm_num
+  have hmul_lt := mul_lt_mul_of_pos_left hconst_lt hθ0
+  linarith
+
 /-- Integral bound for `1 + θ M = (1 / θ) ∫_0^1 (1 - G(z)) / (1 - z) dz`, showing
-`M < 74 / 25` whenever `0 < θ < 9 / 40` (Section 6.3.2, `main.tex:2787-2792`). -/
+`M < 74 / 25` whenever `0 < θ < 9 / 40` (Section 6.3.2, proof of Lemma 6.5). -/
 theorem harmonic_walkHitProb_bound {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 9 / 40) :
     (1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) < 1 + θ * (74 / 25 : ℝ) := by
   have hθ13 : θ < 1 / 3 := by linarith
   have hθ1 : θ ≤ 1 := by linarith
-  -- First prove pointwise on `[0, 1)`:
-  -- `(1 - G(z)) / (1 - z) = θ / (1 - θ z (1 + G(z) + G(z)^2)) ≤ θ / (1 - 3 θ z)`.
-  have hpoint : ∀ z : ℝ, 0 ≤ z → z < 1 →
-      (1 - walkGF θ z) / (1 - z) ≤ θ / (1 - 3 * θ * z) := by
-    intro z hz0 hz1
-    have hGeq := walkGF_eq (le_of_lt hθ0) hθ1 hz0 (le_of_lt hz1)
-    have hGnn := walkGF_nonneg (le_of_lt hθ0) hθ1 hz0
-    have hGle := walkGF_le_one (le_of_lt hθ0) hθ1 hz0 (le_of_lt hz1)
-    have hden_pos : 0 < 1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2) := by
-      have : 1 + walkGF θ z + (walkGF θ z) ^ 2 ≤ 3 := by nlinarith
-      nlinarith
-    have h3pos : 0 < 1 - 3 * θ * z := by nlinarith
-    have hid : (1 - walkGF θ z) * (1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2)) =
-        θ * (1 - z) := by nlinarith
-    have hdiv : (1 - walkGF θ z) / (1 - z) =
-        θ / (1 - θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2)) := by
-      rw [div_eq_div_iff (by linarith) (ne_of_gt hden_pos)]
-      exact hid
-    rw [hdiv]
-    refine div_le_div_of_nonneg_left (le_of_lt hθ0) h3pos ?_
-    have h3 : 1 + walkGF θ z + (walkGF θ z) ^ 2 ≤ 3 := by nlinarith
-    have hmul : θ * z * (1 + walkGF θ z + (walkGF θ z) ^ 2) ≤ θ * z * 3 :=
-      mul_le_mul_of_nonneg_left h3 (mul_nonneg (le_of_lt hθ0) hz0)
-    linarith
-  -- Second, express `∑_{k < N} a_k H(k)` as `∫_0^1 (∑_{k < N} a_k (1 - z^k) / (1 - z)) dz`
-  -- where `(1 - z^k) / (1 - z) = ∑_{r < k} z^r`.
-  have hint_partial : ∀ N : ℕ,
-      ∑ k ∈ Finset.range N, walkHitProb θ 1 k * harmonicReal k ≤
-      ∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z) := by
-    intro N
-    have h1 : ∑ k ∈ Finset.range N, walkHitProb θ 1 k * harmonicReal k =
-        ∫ z in (0 : ℝ)..1, ∑ k ∈ Finset.range N,
-          walkHitProb θ 1 k * (∑ r ∈ Finset.range k, z ^ r) := by
-      rw [intervalIntegral.integral_finsetSum fun k _ =>
-        Continuous.intervalIntegrable (by fun_prop) 0 1]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [intervalIntegral.integral_const_mul,
-        intervalIntegral.integral_finsetSum fun r _ =>
-          Continuous.intervalIntegrable (by fun_prop) 0 1]
-      congr 1
-      unfold harmonicReal
-      refine Finset.sum_congr rfl fun r _ => ?_
-      rw [integral_pow]; simp
-    rw [h1]
-    have hle_lt : ∀ x ∈ Set.Ico (0 : ℝ) 1,
-        ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) ≤
-        θ / (1 - 3 * θ * x) := by
-      intro x hx
-      have hgeom_sum : ∀ k : ℕ,
-          (1 - x) * (∑ r ∈ Finset.range k, x ^ r) = 1 - x ^ k := fun k => by
-        rw [mul_comm, geom_sum_mul_neg]
-      have hsum_le :
-          ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (1 - x ^ k) ≤ 1 - walkGF θ x := by
-        have h1G := walkGF_one (le_of_lt hθ0) hθ13
-        have hs1 := summable_walkHitProb_mul_pow (le_of_lt hθ0) hθ1 zero_le_one le_rfl 1
-        have hsx := summable_walkHitProb_mul_pow (le_of_lt hθ0) hθ1 hx.1 (le_of_lt hx.2) 1
-        have hdiff : 1 - walkGF θ x = ∑' k : ℕ, walkHitProb θ 1 k * (1 - x ^ k) := by
-          conv_lhs => rw [← h1G]
-          unfold walkGF
-          simp only [one_pow, mul_one] at hs1 ⊢
-          rw [← hs1.tsum_sub hsx]
-          exact tsum_congr fun k => by ring
-        rw [hdiff]
-        exact Summable.sum_le_tsum (Finset.range N)
-          (fun k _ => mul_nonneg (walkHitProb_nonneg (le_of_lt hθ0) hθ1 1 k)
-            (sub_nonneg.mpr (pow_le_one₀ hx.1 (le_of_lt hx.2))))
-          (by
-            have : (fun k => walkHitProb θ 1 k * (1 - x ^ k)) =
-                (fun k => walkHitProb θ 1 k * 1 ^ k - walkHitProb θ 1 k * x ^ k) := by
-              ext k; ring
-            rw [this]; exact hs1.sub hsx)
-      have hdiv_le :
-          ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) ≤
-          (1 - walkGF θ x) / (1 - x) := by
-        rw [le_div_iff₀ (sub_pos.mpr hx.2), Finset.sum_mul]
-        calc ∑ k ∈ Finset.range N,
-              walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r) * (1 - x)
-            = ∑ k ∈ Finset.range N, walkHitProb θ 1 k * (1 - x ^ k) := by
-              refine Finset.sum_congr rfl fun k _ => ?_
-              rw [mul_assoc, mul_comm _ (1 - x), hgeom_sum k]
-          _ ≤ 1 - walkGF θ x := hsum_le
-      exact hdiv_le.trans (hpoint x hx.1 hx.2)
-    refine intervalIntegral.integral_mono_on zero_le_one
-      (Continuous.intervalIntegrable (by fun_prop) 0 1)
-      ((ContinuousOn.div continuousOn_const (by fun_prop) fun z hz => by
-        rw [Set.uIcc_of_le zero_le_one] at hz; nlinarith [hz.1, hz.2]).intervalIntegrable) ?_
-    intro z hz
-    by_cases hz1 : z = 1
-    · -- Extend the `[0, 1)` bound to `z = 1` by continuity of both sides.
-      subst hz1
-      have hcontL : ContinuousAt (fun x : ℝ => ∑ k ∈ Finset.range N,
-          walkHitProb θ 1 k * (∑ r ∈ Finset.range k, x ^ r)) 1 := by fun_prop
-      have hcontR : ContinuousAt (fun x : ℝ => θ / (1 - 3 * θ * x)) 1 :=
-        ContinuousAt.div continuousAt_const (by fun_prop) (by nlinarith)
-      have hseq : ∀ n : ℕ, 1 - 1 / ((n : ℝ) + 2) ∈ Set.Ico (0 : ℝ) 1 := fun n => by
-        constructor
-        · have hle1 : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 :=
-            div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
-          linarith
-        · have : (0 : ℝ) < 1 / ((n : ℝ) + 2) := by positivity
-          linarith
-      have htend0 : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 0) := by
-        have h : Tendsto (fun n : ℕ => (1 : ℝ) / (((n + 1 : ℕ) : ℝ) + 1)) atTop (𝓝 0) :=
-          tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 1)
-        refine h.congr fun n => ?_
-        push_cast
-        ring
-      have htend : Tendsto (fun n : ℕ => (1 : ℝ) - 1 / ((n : ℝ) + 2)) atTop (𝓝 1) := by
-        simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub htend0
-      exact le_of_tendsto_of_tendsto (hcontL.tendsto.comp htend) (hcontR.tendsto.comp htend)
-        (Filter.Eventually.of_forall fun n => hle_lt _ (hseq n))
-    · exact hle_lt z ⟨hz.1, lt_of_le_of_ne hz.2 hz1⟩
-  -- Take supremum over `N` and evaluate the 10-term polynomial upper bound for
-  -- `∫_0^1 dz / (1 - 3θz)`.
+  have hpart := partial_walkHitProb_harmonic_le_integral hθ0 hθ13
   have hsumm_H : Summable (fun k : ℕ => walkHitProb θ 1 k * harmonicReal k) :=
     summable_of_sum_range_le
-      (fun k => mul_nonneg (walkHitProb_nonneg (le_of_lt hθ0) hθ1 1 k)
+      (fun k => mul_nonneg (walkHitProb_nonneg hθ0.le hθ1 1 k)
         (Finset.sum_nonneg fun _ _ => by positivity))
-      hint_partial
-  have htsum_le : ∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k ≤
-      ∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z) :=
-    hsumm_H.tsum_le_of_sum_range_le hint_partial
-  -- Expand `1 / (1 - 3θz) = ∑_{m < 10} (3θz)^m + (3θz)^10 / (1 - 3θz)` on `[0, 1]`.
-  have hpoly_int : (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) ≤
-      (∑ m ∈ Finset.range 10, (3 * θ) ^ m / ((m : ℝ) + 1)) +
-      (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) := by
-    have hpull : (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) =
-        ∫ z in (0 : ℝ)..1, (1 : ℝ) / (1 - 3 * θ * z) := by
-      have hfac : ∀ z : ℝ, θ / (1 - 3 * θ * z) = θ * ((1 : ℝ) / (1 - 3 * θ * z)) :=
-        fun z => by ring
-      simp_rw [hfac]
-      rw [intervalIntegral.integral_const_mul, ← mul_assoc, one_div_mul_cancel (ne_of_gt hθ0),
-        one_mul]
-    rw [hpull]
-    have hupper : ∀ z ∈ Set.Icc (0 : ℝ) 1,
-        (1 : ℝ) / (1 - 3 * θ * z) ≤
-        (∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m) +
-          ((3 * θ) ^ 10 / (1 - 3 * θ)) * z ^ 10 := by
-      intro z hz
-      have hden_pos : 0 < 1 - 3 * θ * z := by nlinarith [hz.1, hz.2]
-      have hden1_pos : 0 < 1 - 3 * θ := by linarith
-      have hgeom : (1 - 3 * θ * z) * (∑ m ∈ Finset.range 10, (3 * θ * z) ^ m) =
-          1 - (3 * θ * z) ^ 10 := by
-        rw [mul_comm, geom_sum_mul_neg]
-      have hexact : (1 : ℝ) / (1 - 3 * θ * z) =
-          (∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m) +
-            (3 * θ) ^ 10 * z ^ 10 / (1 - 3 * θ * z) := by
-        have hpow_eq : ∑ m ∈ Finset.range 10, (3 * θ * z) ^ m =
-            ∑ m ∈ Finset.range 10, (3 * θ) ^ m * z ^ m :=
-          Finset.sum_congr rfl fun m _ => mul_pow _ _ _
-        rw [← hpow_eq, eq_comm, add_div' _ _ _ (ne_of_gt hden_pos)]
-        rw [div_eq_div_iff (ne_of_gt hden_pos) (ne_of_gt hden_pos)]
-        have h10 : (3 * θ) ^ 10 * z ^ 10 = (3 * θ * z) ^ 10 := (mul_pow _ _ _).symm
-        rw [h10, mul_comm (∑ m ∈ Finset.range 10, (3 * θ * z) ^ m), hgeom]
-        ring
-      rw [hexact]
-      have hden_ge : 1 - 3 * θ ≤ 1 - 3 * θ * z := by nlinarith [hz.1, hz.2]
-      have htail : (3 * θ) ^ 10 * z ^ 10 / (1 - 3 * θ * z) ≤
-          ((3 * θ) ^ 10 / (1 - 3 * θ)) * z ^ 10 := by
-        rw [div_mul_eq_mul_div]
-        exact div_le_div_of_nonneg_left (mul_nonneg (by positivity) (pow_nonneg hz.1 10))
-          hden1_pos hden_ge
-      linarith
-    have hint_le := intervalIntegral.integral_mono_on (μ := volume) zero_le_one
-      ((ContinuousOn.div continuousOn_const (by fun_prop) fun z hz => by
-        rw [Set.uIcc_of_le zero_le_one] at hz; nlinarith [hz.1, hz.2]).intervalIntegrable)
-      (Continuous.intervalIntegrable (by fun_prop) 0 1) hupper
-    refine hint_le.trans_eq ?_
-    rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) 0 1)
-        (Continuous.intervalIntegrable (by fun_prop) 0 1),
-      intervalIntegral.integral_finsetSum fun m _ =>
-        Continuous.intervalIntegrable (by fun_prop) 0 1,
-      intervalIntegral.integral_const_mul, integral_pow]
-    simp only [zero_pow (by norm_num : 10 + 1 ≠ 0), one_pow, sub_zero, Nat.cast_ofNat]
-    congr 1
-    · refine Finset.sum_congr rfl fun m _ => ?_
-      rw [intervalIntegral.integral_const_mul, integral_pow]
-      simp [div_eq_mul_inv]
-    · rw [div_mul_div_comm, mul_one,
-        show (1 - 3 * θ) * ((10 : ℝ) + 1) = 11 * (1 - 3 * θ) by ring]
-  -- Evaluate the polynomial bound at `θ < 9/40` (`3θ < 27/40`) and prove `< 1 + (74/25) θ`.
-  have hnum : (∑ m ∈ Finset.range 10, (3 * θ) ^ m / ((m : ℝ) + 1)) +
-      (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) < 1 + θ * (74 / 25 : ℝ) := by
-    -- Split off `m = 0` (`1`) and factor out `θ` from `m = 1..9` and `m = 10`.
-    rw [Finset.sum_range_succ']
-    simp only [pow_zero, Nat.cast_zero, zero_add, div_one]
-    have hθ_le : θ ≤ 9 / 40 := le_of_lt hθ
-    have hrem : (∑ m ∈ Finset.range 9, (3 * θ) ^ (m + 1) / (((m + 1 : ℕ) : ℝ) + 1)) +
-        (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) ≤
-        θ * ((∑ m ∈ Finset.range 9,
-            3 * (3 * (9 / 40 : ℝ)) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) +
-          3 * (3 * (9 / 40 : ℝ)) ^ 9 / (11 * (1 - 3 * (9 / 40 : ℝ)))) := by
-      rw [mul_add, Finset.mul_sum]
-      refine add_le_add (Finset.sum_le_sum fun m _ => ?_) ?_
-      · rw [pow_succ']
-        have hpow : (3 * θ) ^ m ≤ (3 * (9 / 40 : ℝ)) ^ m :=
-          pow_le_pow_left₀ (by positivity) (by linarith) m
-        have h1 : 3 * θ * (3 * θ) ^ m / (((m + 1 : ℕ) : ℝ) + 1) =
-            θ * (3 * (3 * θ) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) := by ring
-        rw [h1]
-        gcongr
-      · have hpow : (3 * θ) ^ 9 ≤ (3 * (9 / 40 : ℝ)) ^ 9 :=
-          pow_le_pow_left₀ (by positivity) (by linarith) 9
-        have hden : 11 * (1 - 3 * (9 / 40 : ℝ)) ≤ 11 * (1 - 3 * θ) := by linarith
-        have h1 : (3 * θ) ^ 10 / (11 * (1 - 3 * θ)) =
-            θ * (3 * (3 * θ) ^ 9 / (11 * (1 - 3 * θ))) := by rw [pow_succ']; ring
-        rw [h1]
-        refine mul_le_mul_of_nonneg_left ?_ (le_of_lt hθ0)
-        exact div_le_div₀ (by positivity) (by gcongr) (by norm_num) hden
-    have hconst_lt :
-        (∑ m ∈ Finset.range 9, 3 * (3 * (9 / 40 : ℝ)) ^ m / (((m + 1 : ℕ) : ℝ) + 1)) +
-          3 * (3 * (9 / 40 : ℝ)) ^ 9 / (11 * (1 - 3 * (9 / 40 : ℝ))) < 74 / 25 := by
-      simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add]
-      norm_num
-    have hmul_lt := mul_lt_mul_of_pos_left hconst_lt hθ0
-    linarith
+      hpart
   have hstep1 : (1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) ≤
       (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) :=
-    mul_le_mul_of_nonneg_left htsum_le (by positivity)
-  exact lt_of_le_of_lt (hstep1.trans hpoly_int) hnum
+    mul_le_mul_of_nonneg_left (hsumm_H.tsum_le_of_sum_range_le hpart) (by positivity)
+  exact lt_of_le_of_lt (hstep1.trans (integral_inv_one_sub_three_mul_le hθ0 hθ13))
+    (harmonic_poly_bound_lt hθ0 hθ)
 
 end ContractedWalk
 
-/-! ### 3. Algorithm 6 (`ReciprocalTest`) and Lemma 19 (`lem:samp-reciprocal-test`) -/
+/-! ### 3. Algorithm 6 (`ReciprocalTest`) and Lemma 6.5 (`lem:samp-reciprocal-test`) -/
 
 section ReciprocalTestLemma
 
-/-- Exact return-`0` probability of `ReciprocalTest(𝒪)` for parameter `B ∈ (0, 1]`. -/
+/-- Contracted-walk return-`0` series for Algorithm 6 (`ReciprocalTest`,
+Lemma 6.5 `lem:samp-reciprocal-test`) at parameter `B ∈ (0, 1]`. -/
 @[expose] noncomputable def reciprocalTestProbZero (B : ℝ) : ℝ :=
   if B = 1 then 1 / 2
   else
@@ -1102,12 +1098,14 @@ section ReciprocalTestLemma
       ((1 - u) * (∑' k : ℕ, walkHitProb θ 1 k / ((k : ℝ) + 1)) +
        u * (∑' k : ℕ, walkHitProb θ 3 k / ((k : ℝ) + 2)))
 
-/-- Exact return-`1` probability of `ReciprocalTest(𝒪)`. -/
+/-- Contracted-walk return-`1` series `1 - reciprocalTestProbZero B` for Algorithm 6
+(`ReciprocalTest`, Lemma 6.5 `lem:samp-reciprocal-test`). -/
 @[expose] noncomputable def reciprocalTestProbOne (B : ℝ) : ℝ :=
   1 - reciprocalTestProbZero B
 
-/-- Exact expected oracle calls made by `ReciprocalTest(𝒪)` (via the contracted-walk formula in
-`main.tex:2797-2799`, with `M` defined by `1 + θ M = (1 / θ) ∑_k a_k H(k)`). -/
+/-- Analytical expected-call series for Algorithm 6 (`ReciprocalTest`, Section 6.3.2,
+proof of Lemma 6.5 `lem:samp-reciprocal-test`), with `M` defined by
+`1 + θ M = (1 / θ) ∑_k a_k H(k)`. -/
 @[expose] noncomputable def reciprocalTestExpectedCalls (B : ℝ) : ℝ :=
   if B = 1 then 2
   else
@@ -1116,150 +1114,159 @@ section ReciprocalTestLemma
     let M := ((1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) - 1) / θ
     (1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) * (1 - u + (u / (1 - u + u ^ 2)) * M)) / B
 
-/-- **Lemma 19 (`lem:samp-reciprocal-test`, Correctness & Expected Oracle Calls)**:
-for any oracle `𝒪` with `Pr[𝒪() = 0] = B` satisfying `exp(-3/10) ≤ B ≤ 1`:
-1. `ReciprocalTest(𝒪)` returns `1` with exact probability `1 / (2 B)` (in `[1/2, 1)`).
-2. `ReciprocalTest(𝒪)` makes at most `3 / B` expected calls to `𝒪`. -/
-theorem reciprocalTest_correctness_and_calls {B : ℝ}
+private lemma reciprocalTest_calls_num_lt_three {u : ℝ} (hu0 : 0 < u) (hu_lt : u < 33 / 80) :
+    1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
+      (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25)) < 3 := by
+  have hden_pos : 0 < 1 - u + u ^ 2 := by nlinarith
+  have hden2 : 0 < (1 - u + u ^ 2) ^ 2 := pow_pos hden_pos 2
+  have hclear : (1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
+      (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25))) * (1 - u + u ^ 2) ^ 2 =
+      (1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
+      (74 / 25 : ℝ) * (1 - u ^ 2) * u := by
+    field_simp [ne_of_gt hden_pos]
+    ring
+  suffices hpoly :
+      (1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
+      (74 / 25 : ℝ) * (1 - u ^ 2) * u < 3 * (1 - u + u ^ 2) ^ 2 by
+    nlinarith
+  -- `P(u) = 1 - (99/25) u + 3 u^2 + (24/25) u^3 + 2 u^4` is strictly convex on `[0, ∞)`
+  -- with `P(33/80) > 0` and `P'(33/80) < 0`. Expanding in `d = 33/80 - u > 0` proves `P > 0`.
+  have hdiff_eq :
+      3 * (1 - u + u ^ 2) ^ 2 -
+        ((1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
+          (74 / 25 : ℝ) * (1 - u ^ 2) * u) =
+      1 - (99 / 25 : ℝ) * u + 3 * u ^ 2 + (24 / 25 : ℝ) * u ^ 3 + 2 * u ^ 4 := by ring
+  have hpos_poly :
+      0 < 1 - (99 / 25 : ℝ) * u + 3 * u ^ 2 + (24 / 25 : ℝ) * u ^ 3 + 2 * u ^ 4 := by
+    set d := (33 / 80 : ℝ) - u with hd_def
+    have hd_pos : 0 < d := by linarith
+    have hu_sub : u = 33 / 80 - d := by linarith
+    rw [hu_sub]
+    have hconv :
+        1 - (99 / 25 : ℝ) * (33 / 80 - d) + 3 * (33 / 80 - d) ^ 2 +
+          (24 / 25 : ℝ) * (33 / 80 - d) ^ 3 + 2 * (33 / 80 - d) ^ 4 =
+        (1 - (99 / 25 : ℝ) * (33 / 80) + 3 * (33 / 80) ^ 2 +
+          (24 / 25 : ℝ) * (33 / 80) ^ 3 + 2 * (33 / 80) ^ 4) +
+        d * ((99 / 25 : ℝ) - 6 * (33 / 80) - (72 / 25 : ℝ) * (33 / 80) ^ 2 -
+          8 * (33 / 80) ^ 3) +
+        d ^ 2 * (3 + (72 / 25 : ℝ) * (33 / 80) + 12 * (33 / 80) ^ 2 -
+          ((24 / 25 : ℝ) + 8 * (33 / 80)) * d + 2 * d ^ 2) := by ring
+    rw [hconv]
+    have hc0 : (0 : ℝ) < 1 - (99 / 25 : ℝ) * (33 / 80) + 3 * (33 / 80) ^ 2 +
+        (24 / 25 : ℝ) * (33 / 80) ^ 3 + 2 * (33 / 80) ^ 4 := by norm_num
+    have hc1 : (0 : ℝ) < (99 / 25 : ℝ) - 6 * (33 / 80) - (72 / 25 : ℝ) * (33 / 80) ^ 2 -
+        8 * (33 / 80) ^ 3 := by norm_num
+    have hd_lt : d ≤ 33 / 80 := by linarith
+    have hc2 : (0 : ℝ) ≤ 3 + (72 / 25 : ℝ) * (33 / 80) + 12 * (33 / 80) ^ 2 -
+        ((24 / 25 : ℝ) + 8 * (33 / 80)) * d + 2 * d ^ 2 := by nlinarith
+    nlinarith
+  linarith
+
+private lemma reciprocalTestProbOne_eq {B : ℝ}
     (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
-    reciprocalTestProbOne B = 1 / (2 * B) ∧
-    reciprocalTestExpectedCalls B ≤ 3 / B := by
-  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
+    reciprocalTestProbOne B = 1 / (2 * B) := by
   by_cases hBeq : B = 1
   · subst hBeq
-    simp only [reciprocalTestProbOne, reciprocalTestProbZero, reciprocalTestExpectedCalls, ite_true]
-    constructor <;> norm_num
+    simp only [reciprocalTestProbOne, reciprocalTestProbZero, ite_true]
+    norm_num
   have hBlt : B < 1 := lt_of_le_of_ne hB1 hBeq
+  unfold reciprocalTestProbOne reciprocalTestProbZero
+  simp only [hBeq, ↓reduceIte]
   set u := coinProbOne B
   set θ := contractedTheta u
   have hu0 : 0 < u := div_pos (by linarith) (by linarith)
   have hu_lt : u < 33 / 80 := coinProbOne_lt_33_div_80 hBlo hB1
   have hθ0 : 0 < θ := div_pos (pow_pos hu0 2) (by nlinarith)
-  have hθ_lt : θ < 9 / 40 := contractedTheta_lt_9_div_40 (le_of_lt hu0) hu_lt
-  have hθ13 : θ < 1 / 3 := by linarith
+  have hθ13 : θ < 1 / 3 := lt_trans (contractedTheta_lt_9_div_40 hu0.le hu_lt) (by norm_num)
   have hden_pos : 0 < 1 - u + u ^ 2 := by nlinarith
   have h1θ_eq : 1 - θ = (1 - u) / (1 - u + u ^ 2) := by
     simp only [θ, contractedTheta]
     field_simp [ne_of_gt hden_pos]; ring
   have hB_eq : B = 2 * (1 - u) / (2 - u) := B_eq_of_coinProbOne hB1
-  -- Part 1: Exact acceptance probability `1 / (2 B)`.
-  have hprob : reciprocalTestProbOne B = 1 / (2 * B) := by
-    unfold reciprocalTestProbOne reciprocalTestProbZero
-    simp only [hBeq, ↓reduceIte]
-    change 1 - (1 / 2 : ℝ) *
-      ((1 - u) * (∑' k : ℕ, walkHitProb θ 1 k / ((k : ℝ) + 1)) +
-       u * (∑' k : ℕ, walkHitProb θ 3 k / ((k : ℝ) + 2))) = 1 / (2 * B)
-    rw [tsum_walkHitProb_one_div hθ0 hθ13, tsum_walkHitProb_three_div hθ0 hθ13]
-    have h1u_ne : 1 - u ≠ 0 := by linarith
-    have h2u_ne : 2 - u ≠ 0 := by linarith
-    rw [hB_eq, h1θ_eq]
-    have hθ_def : θ = u ^ 2 / (1 - u + u ^ 2) := rfl
-    rw [hθ_def]
-    field_simp [ne_of_gt hden_pos, h1u_ne, h2u_ne]
-    ring
-  -- Part 2: Expected calls `≤ 3 / B`.
-  have hcalls : reciprocalTestExpectedCalls B ≤ 3 / B := by
-    unfold reciprocalTestExpectedCalls
-    simp only [hBeq, ↓reduceIte]
-    set M := ((1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) - 1) / θ
-    change (1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
-      (1 - u + (u / (1 - u + u ^ 2)) * M)) / B ≤ 3 / B
-    have hM_lt : M < 74 / 25 := by
-      have hhb := harmonic_walkHitProb_bound hθ0 hθ_lt
-      rw [div_lt_iff₀ hθ0]
-      linarith
-    refine div_le_div_of_nonneg_right ?_ (le_of_lt hBpos)
-    have h1 : 1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
-          (1 - u + (u / (1 - u + u ^ 2)) * M) ≤
-        1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
-          (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25)) := by
-      have hcoef1 : 0 ≤ (1 - u ^ 2) / (1 - u + u ^ 2) :=
-        div_nonneg (by nlinarith) (le_of_lt hden_pos)
-      have hcoef2 : 0 ≤ u / (1 - u + u ^ 2) :=
-        div_nonneg (le_of_lt hu0) (le_of_lt hden_pos)
-      exact add_le_add le_rfl
-        (mul_le_mul_of_nonneg_left
-          (add_le_add le_rfl (mul_le_mul_of_nonneg_left (le_of_lt hM_lt) hcoef2)) hcoef1)
-    -- Show the upper bound `< 3` on `u ∈ [0, 33/80]` by clearing `(1 - u + u^2)^2 > 0`.
-    have h2 : 1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
-        (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25)) < 3 := by
-      have hden2 : 0 < (1 - u + u ^ 2) ^ 2 := pow_pos hden_pos 2
-      have hclear : (1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
-          (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25))) * (1 - u + u ^ 2) ^ 2 =
-          (1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
-          (74 / 25 : ℝ) * (1 - u ^ 2) * u := by
-        field_simp [ne_of_gt hden_pos]
-        ring
-      suffices hpoly :
-          (1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
-          (74 / 25 : ℝ) * (1 - u ^ 2) * u < 3 * (1 - u + u ^ 2) ^ 2 by
-        nlinarith
-      -- `P(u) = 1 - (99/25) u + 3 u^2 + (24/25) u^3 + 2 u^4` is strictly convex on `[0, ∞)`
-      -- with `P(33/80) > 0` and `P'(33/80) < 0`. Expanding in `d = 33/80 - u > 0` proves `P > 0`.
-      have hdiff_eq :
-          3 * (1 - u + u ^ 2) ^ 2 -
-            ((1 - u) * (1 - u + u ^ 2) ^ 2 + (1 - u ^ 2) * (1 - u) * (1 - u + u ^ 2) +
-              (74 / 25 : ℝ) * (1 - u ^ 2) * u) =
-          1 - (99 / 25 : ℝ) * u + 3 * u ^ 2 + (24 / 25 : ℝ) * u ^ 3 + 2 * u ^ 4 := by ring
-      have hpos_poly :
-          0 < 1 - (99 / 25 : ℝ) * u + 3 * u ^ 2 + (24 / 25 : ℝ) * u ^ 3 + 2 * u ^ 4 := by
-        set d := (33 / 80 : ℝ) - u with hd_def
-        have hd_pos : 0 < d := by linarith
-        have hu_sub : u = 33 / 80 - d := by linarith
-        rw [hu_sub]
-        have hconv :
-            1 - (99 / 25 : ℝ) * (33 / 80 - d) + 3 * (33 / 80 - d) ^ 2 +
-              (24 / 25 : ℝ) * (33 / 80 - d) ^ 3 + 2 * (33 / 80 - d) ^ 4 =
-            (1 - (99 / 25 : ℝ) * (33 / 80) + 3 * (33 / 80) ^ 2 +
-              (24 / 25 : ℝ) * (33 / 80) ^ 3 + 2 * (33 / 80) ^ 4) +
-            d * ((99 / 25 : ℝ) - 6 * (33 / 80) - (72 / 25 : ℝ) * (33 / 80) ^ 2 -
-              8 * (33 / 80) ^ 3) +
-            d ^ 2 * (3 + (72 / 25 : ℝ) * (33 / 80) + 12 * (33 / 80) ^ 2 -
-              ((24 / 25 : ℝ) + 8 * (33 / 80)) * d + 2 * d ^ 2) := by ring
-        rw [hconv]
-        have hc0 : (0 : ℝ) < 1 - (99 / 25 : ℝ) * (33 / 80) + 3 * (33 / 80) ^ 2 +
-            (24 / 25 : ℝ) * (33 / 80) ^ 3 + 2 * (33 / 80) ^ 4 := by norm_num
-        have hc1 : (0 : ℝ) < (99 / 25 : ℝ) - 6 * (33 / 80) - (72 / 25 : ℝ) * (33 / 80) ^ 2 -
-            8 * (33 / 80) ^ 3 := by norm_num
-        have hd_lt : d ≤ 33 / 80 := by linarith
-        have hc2 : (0 : ℝ) ≤ 3 + (72 / 25 : ℝ) * (33 / 80) + 12 * (33 / 80) ^ 2 -
-            ((24 / 25 : ℝ) + 8 * (33 / 80)) * d + 2 * d ^ 2 := by nlinarith
-        nlinarith
-      linarith
-    linarith
-  exact ⟨hprob, hcalls⟩
+  rw [tsum_walkHitProb_one_div hθ0 hθ13, tsum_walkHitProb_three_div hθ0 hθ13]
+  have h1u_ne : 1 - u ≠ 0 := by linarith
+  have h2u_ne : 2 - u ≠ 0 := by linarith
+  rw [hB_eq, h1θ_eq]
+  have hθ_def : θ = u ^ 2 / (1 - u + u ^ 2) := rfl
+  rw [hθ_def]
+  field_simp [ne_of_gt hden_pos, h1u_ne, h2u_ne]
+  ring
 
-/-- Output distribution `PMF Bool` of Algorithm 6 (`ReciprocalTest(𝒪)`): returns `true` (`1`)
-with exact probability `1 / (2 B)`. -/
-noncomputable def reciprocalTestPMF (B : ℝ) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B)
+private lemma reciprocalTestExpectedCalls_le {B : ℝ}
+    (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
+    reciprocalTestExpectedCalls B ≤ 3 / B := by
+  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
+  by_cases hBeq : B = 1
+  · subst hBeq
+    simp only [reciprocalTestExpectedCalls, ite_true]
+    norm_num
+  have hBlt : B < 1 := lt_of_le_of_ne hB1 hBeq
+  unfold reciprocalTestExpectedCalls
+  simp only [hBeq, ↓reduceIte]
+  set u := coinProbOne B
+  set θ := contractedTheta u
+  set M := ((1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) - 1) / θ
+  have hu0 : 0 < u := div_pos (by linarith) (by linarith)
+  have hu_lt : u < 33 / 80 := coinProbOne_lt_33_div_80 hBlo hB1
+  have hθ0 : 0 < θ := div_pos (pow_pos hu0 2) (by nlinarith)
+  have hθ_lt : θ < 9 / 40 := contractedTheta_lt_9_div_40 hu0.le hu_lt
+  have hden_pos : 0 < 1 - u + u ^ 2 := by nlinarith
+  have hM_lt : M < 74 / 25 := by
+    have hhb := harmonic_walkHitProb_bound hθ0 hθ_lt
+    rw [div_lt_iff₀ hθ0]
+    linarith
+  refine div_le_div_of_nonneg_right ?_ hBpos.le
+  have h1 : 1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
+        (1 - u + (u / (1 - u + u ^ 2)) * M) ≤
+      1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
+        (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25)) := by
+    have hcoef1 : 0 ≤ (1 - u ^ 2) / (1 - u + u ^ 2) :=
+      div_nonneg (by nlinarith) hden_pos.le
+    have hcoef2 : 0 ≤ u / (1 - u + u ^ 2) := div_nonneg hu0.le hden_pos.le
+    exact add_le_add le_rfl
+      (mul_le_mul_of_nonneg_left
+        (add_le_add le_rfl (mul_le_mul_of_nonneg_left hM_lt.le hcoef2)) hcoef1)
+  exact le_of_lt (lt_of_le_of_lt h1 (reciprocalTest_calls_num_lt_three hu0 hu_lt))
+
+/-- **Lemma 6.5 (`lem:samp-reciprocal-test`, Analytical Series Identities & Bounds)**:
+for any parameter `B` satisfying `exp(-3/10) ≤ B ≤ 1`:
+1. The contracted-walk acceptance series satisfies `reciprocalTestProbOne B = 1 / (2 B)`.
+2. The contracted-walk expected-call series satisfies `reciprocalTestExpectedCalls B ≤ 3 / B`. -/
+theorem reciprocalTest_correctness_and_calls {B : ℝ}
+    (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
+    reciprocalTestProbOne B = 1 / (2 * B) ∧
+    reciprocalTestExpectedCalls B ≤ 3 / B :=
+  ⟨reciprocalTestProbOne_eq hBlo hB1, reciprocalTestExpectedCalls_le hBlo hB1⟩
+
+lemma inv_two_mul_le_one_of_exp_le {B : ℝ}
+    (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) : (1 / (2 * B) : ℝ) ≤ 1 := by
+  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
+  have hgt : (1 / 2 : ℝ) < Real.exp (-(3 / 10 : ℝ)) := by
+    have hexp_lt : Real.exp (3 / 10 : ℝ) < 2 := by
+      have hb := Real.exp_bound (x := (3 / 10 : ℝ)) (n := 3) (by norm_num) (by norm_num)
+      simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+        Nat.factorial] at hb
+      have h1 := (abs_sub_le_iff.mp hb).1
+      norm_num at h1 ⊢
+      linarith
+    rw [Real.exp_neg, lt_inv_comm₀ (by norm_num) (Real.exp_pos _)]
+    norm_num at hexp_lt ⊢
+    linarith
+  rw [div_le_one (by positivity)]
+  linarith
+
+/-- Target Bernoulli output law `PMF Bool` for Algorithm 6 (`ReciprocalTest`,
+Lemma 6.5 `lem:samp-reciprocal-test`): returns `true` (`1`) with exact probability `1 / (2 B)`. -/
+@[expose] noncomputable def reciprocalTestPMF (B : ℝ) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B)
     (hB1 : B ≤ 1) : PMF Bool :=
   have _ : B ≤ 1 := hB1
   have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
-  have hhalf : (1 / (2 * B) : ℝ) ≤ 1 := by
-    have hgt : (1 / 2 : ℝ) < Real.exp (-(3 / 10 : ℝ)) := by
-      have hexp_lt : Real.exp (3 / 10 : ℝ) < 2 := by
-        have hb := Real.exp_bound (x := (3 / 10 : ℝ)) (n := 3) (by norm_num) (by norm_num)
-        simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
-          Nat.factorial] at hb
-        have h1 := (abs_sub_le_iff.mp hb).1
-        norm_num at h1 ⊢; linarith
-      rw [Real.exp_neg]
-      rw [lt_inv_comm₀ (by norm_num) (Real.exp_pos _)]
-      norm_num at hexp_lt ⊢; linarith
-    rw [div_le_one (by positivity)]; linarith
-  let p : ℝ≥0∞ := ENNReal.ofReal (1 / (2 * B))
-  PMF.ofFintype (fun b : Bool => cond b p (1 - p)) (by
-    rw [Fintype.sum_bool]
-    simp only [Bool.cond_true, Bool.cond_false]
-    have hp1 : p ≤ 1 := by
-      simpa only [p, ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hhalf
-    exact add_tsub_cancel_of_le hp1)
+  (ProbabilityTheory.bernoulliMeasure true false
+    ⟨1 / (2 * B), by positivity, inv_two_mul_le_one_of_exp_le hBlo⟩).toPMF
 
 lemma reciprocalTestPMF_true (B : ℝ) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
     (reciprocalTestPMF B hBlo hB1 true).toReal = 1 / (2 * B) := by
-  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
-  simp only [reciprocalTestPMF, PMF.ofFintype_apply, Bool.cond_true]
-  exact ENNReal.toReal_ofReal (by positivity)
+  simp [reciprocalTestPMF, Measure.toPMF_apply]
 
 end ReciprocalTestLemma
 
