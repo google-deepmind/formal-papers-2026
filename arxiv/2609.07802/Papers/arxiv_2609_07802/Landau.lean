@@ -5,6 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.GaussSum
+public import Mathlib.Analysis.SpecialFunctions.Arsinh
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.Complex.AbelLimit
+import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.PSeries
 
 /-!
 # Landau's constant: `Σ_j (c_j² − 1/(π(j+1))) = 4 log 2 / π`

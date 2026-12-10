@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Defs
+import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
 # Elementary numerical facts
@@ -47,17 +48,14 @@ theorem ell_sub_ten_thirds_pos (d : ℕ) (hd : 1 ≤ d) : 0 < ell d - 10 / 3 := 
 theorem ell_sub_seventeen_sixths_pos (d : ℕ) (hd : 1 ≤ d) : 0 < ell d - 17 / 6 := by
   linarith [ell_sub_ten_thirds_pos d hd]
 
-/-- `harmonicR` agrees with Mathlib's `harmonic`. -/
-theorem harmonicR_eq (d : ℕ) : harmonicR d = (harmonic d : ℝ) := by
-  simp [harmonicR_def, harmonic_eq_sum_Icc, one_div]
 
 /-- `0 < H_n − log n − γ` for `n ≥ 1`. -/
 theorem harmonic_sub_log_sub_gamma_pos (n : ℕ) (hn : 1 ≤ n) :
-    0 < harmonicR n - Real.log n - Real.eulerMascheroniConstant := by
+    0 < (harmonic n : ℝ) - Real.log n - Real.eulerMascheroniConstant := by
   have h := Real.eulerMascheroniConstant_lt_eulerMascheroniSeq' n
   have hn0 : n ≠ 0 := by omega
   simp only [Real.eulerMascheroniSeq', hn0, ite_false] at h
-  rw [harmonicR_eq]; linarith
+  linarith
 
 /-- `log(1+x) > x/(1+x)` for `x > 0`. -/
 theorem div_one_add_lt_log_one_add {x : ℝ} (hx : 0 < x) : x / (1 + x) < Real.log (1 + x) := by
@@ -123,14 +121,14 @@ theorem log_succ_div_lt (k : ℕ) (hk : 1 ≤ k) :
 
 /-- `H_n − log n − γ < 1/(2n)` for `n ≥ 1`. -/
 theorem harmonic_sub_log_sub_gamma_lt (n : ℕ) (hn : 1 ≤ n) :
-    harmonicR n - Real.log n - Real.eulerMascheroniConstant < 1 / (2 * n) := by
+    (harmonic n : ℝ) - Real.log n - Real.eulerMascheroniConstant < 1 / (2 * n) := by
   -- `c m := H_{m+1} − log(m+1) − 1/(2(m+1))` is strictly increasing with limit `γ`.
-  set c : ℕ → ℝ := fun m ↦ harmonicR (m + 1) - Real.log ((m : ℝ) + 1) - 1 / (2 * ((m : ℝ) + 1))
+  set c : ℕ → ℝ := fun m ↦ (harmonic (m + 1) : ℝ) - Real.log ((m : ℝ) + 1) - 1 / (2 * ((m : ℝ) + 1))
     with hc
   have hstep : ∀ m, c m < c (m + 1) := by
     intro m
     have h := log_succ_div_lt (m + 1) (by omega)
-    simp only [hc, harmonicR_eq, harmonic_succ]
+    simp only [hc, harmonic_succ]
     push_cast at h ⊢
     have hlog : Real.log ((m : ℝ) + 1 + 1) = Real.log ((m : ℝ) + 1) +
         Real.log (((m : ℝ) + 1 + 1) / ((m : ℝ) + 1)) := by
@@ -148,7 +146,7 @@ theorem harmonic_sub_log_sub_gamma_lt (n : ℕ) (hn : 1 ≤ n) :
     have := h1.sub h2
     simp only [sub_zero] at this
     refine this.congr fun m ↦ ?_
-    simp [hc, harmonicR_eq, Function.comp]
+    simp [hc, Function.comp]
   have hle : c n ≤ Real.eulerMascheroniConstant := hmono.monotone.ge_of_tendsto htend n
   have hlt : c (n - 1) < c n := hstep (n - 1) |>.trans_eq (by rw [Nat.sub_add_cancel hn])
   simp only [hc, Nat.sub_add_cancel hn] at hlt

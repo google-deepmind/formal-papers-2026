@@ -5,8 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.SecondOrder
-public import Papers.arxiv_2609_07802.Stability
+import Papers.arxiv_2609_07802.Stability
 public import Papers.arxiv_2609_07802.DeltaFormal
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Complete asymptotic expansions (Theorem 4)
@@ -59,19 +60,6 @@ theorem PA_one : PA 1 = 1 / (16 * π) := by
 
 theorem formalEq_PA (m : ℕ) : FormalEq PA QA m := formalEq_sol q0A q1A m
 
-theorem tendsto_log_div_sq :
-    Tendsto (fun d : ℕ ↦ Real.log d / (d : ℝ) ^ 2) atTop (𝓝 0) := by
-  have := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero
-  have h2 := this.comp tendsto_natCast_atTop_atTop
-  refine h2.congr' ?_
-  filter_upwards with d
-  simp [Function.comp]
-
-theorem tendsto_inv_sq :
-    Tendsto (fun d : ℕ ↦ ((d : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
-  tendsto_inv_atTop_zero.comp
-    ((tendsto_pow_atTop two_ne_zero).comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-
 /-- `d²(α_ℂ(d) − Q_0) − (P_1 log d + Q_1) → 0`, a restatement of `alpha_second_order`. -/
 theorem tendsto_second_rem :
     Tendsto (fun d : ℕ ↦ (d : ℝ) ^ 2 * (alphaC d - 8 / (3 * π)) -
@@ -85,7 +73,8 @@ theorem tendsto_second_rem :
   field_simp
   ring
 
-theorem tendsto_alphaC_aux : Tendsto alphaC atTop (𝓝 (8 / (3 * π))) := by
+/-- Equation (1.4), limit part: `α_ℂ(d) → 8/(3π)`. -/
+theorem tendsto_alphaC : Tendsto alphaC atTop (𝓝 (8 / (3 * π))) := by
   have h := (((tendsto_second_rem.mul tendsto_inv_sq).add ((tendsto_log_div_sq.const_mul (PA 1)).add
     (tendsto_inv_sq.const_mul (QA 1))))).add_const (8 / (3 * π))
   simp only [mul_zero, add_zero, zero_add] at h
@@ -96,7 +85,7 @@ theorem tendsto_alphaC_aux : Tendsto alphaC atTop (𝓝 (8 / (3 * π))) := by
   ring
 
 theorem Y_eq_mul (d : ℕ) : Y d = (d : ℝ) * Real.sqrt d * alphaC d := by
-  rw [Y_def, fs_rpow_three_halves (Nat.cast_nonneg d)]
+  rw [Y_def, rpow_three_halves (Nat.cast_nonneg d)]
 
 /-- **The `α`-expansion with remainder `O(d^{−2K})`.** -/
 theorem alpha_formal_err {K : ℕ} (hK : 2 ≤ K) : ∃ C : ℝ, ∀ᶠ d : ℕ in atTop,
@@ -105,7 +94,7 @@ theorem alpha_formal_err {K : ℕ} (hK : 2 ≤ K) : ∃ C : ℝ, ∀ᶠ d : ℕ 
   obtain ⟨G, hG⟩ := residual_bound PA QA K fun m _ ↦ formalEq_PA m
   have hpi := Real.pi_pos
   have hev : ∀ᶠ d : ℕ in atTop, alphaC d ∈ Set.Icc (4 / (3 * π)) (16 / (3 * π)) :=
-    tendsto_alphaC_aux.eventually (Icc_mem_nhds (by
+    tendsto_alphaC.eventually (Icc_mem_nhds (by
       rw [div_lt_div_iff_of_pos_right (by positivity)]; norm_num) (by
       rw [div_lt_div_iff_of_pos_right (by positivity)]; norm_num))
   obtain ⟨d2, hd2⟩ := eventually_atTop.1 hev
@@ -113,7 +102,7 @@ theorem alpha_formal_err {K : ℕ} (hK : 2 ≤ K) : ∃ C : ℝ, ∀ᶠ d : ℕ 
   set e : ℕ → ℝ := fun d ↦ Y d - PhiK PA QA K d with he
   set g : ℕ → ℝ := fun d ↦ -(PhiK PA QA K ((d : ℝ) + 1) -
     (2 + 3 / (4 * (d : ℝ) ^ 2)) * PhiK PA QA K d + PhiK PA QA K ((d : ℝ) - 1)) with hg
-  have hrec := prop3.2.2
+  have hrec := Y_recurrence
   have hsq : ∀ d : ℕ, Real.sqrt d ^ 2 = d := fun d ↦ Real.sq_sqrt (Nat.cast_nonneg d)
   -- `√d e_d → 0`
   have hlim : Tendsto (fun d : ℕ ↦ Real.sqrt d * e d) atTop (𝓝 0) := by
@@ -135,7 +124,7 @@ theorem alpha_formal_err {K : ℕ} (hK : 2 ≤ K) : ∃ C : ℝ, ∀ᶠ d : ℕ 
     filter_upwards [eventually_ge_atTop 1] with d hd
     have hd' : (0 : ℝ) < d := by exact_mod_cast hd
     simp only [he]
-    rw [Y_eq_mul, PhiK_eq hd', fs_rpow_three_halves hd'.le,
+    rw [Y_eq_mul, PhiK_eq hd', rpow_three_halves hd'.le,
       show K + 1 = 2 + (K - 1) by omega, sum_range_add, sum_range_succ, sum_range_one,
       PA_zero, QA_zero]
     have hSig : ∑ i ∈ range (K - 1), (((d : ℝ) ^ 2)⁻¹) ^ (2 + i) *
@@ -187,7 +176,7 @@ theorem alpha_formal_err {K : ℕ} (hK : 2 ≤ K) : ∃ C : ℝ, ∀ᶠ d : ℕ 
   have hee : e d = (d : ℝ) * Real.sqrt d * (alphaC d - ∑ j ∈ range (K + 1),
       (((d : ℝ) ^ 2)⁻¹) ^ j * (PA j * Real.log d + QA j)) := by
     simp only [he]
-    rw [Y_eq_mul, PhiK_eq hd', fs_rpow_three_halves hd'.le]
+    rw [Y_eq_mul, PhiK_eq hd', rpow_three_halves hd'.le]
     ring
   rw [hee, abs_mul, abs_of_pos (by positivity), show 2 * K + 1 - 2 = 2 * K - 1 by omega,
     le_div_iff₀ (by positivity)] at hd

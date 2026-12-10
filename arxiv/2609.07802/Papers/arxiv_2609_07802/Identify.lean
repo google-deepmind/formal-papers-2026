@@ -149,11 +149,6 @@ theorem eight_div_three_pi_lt_alphaC (d : ℕ) (hd : 1 ≤ d) : 8 / (3 * π) < a
   have : 0 < tailWt C0 d / (8 * π) := by positivity
   linarith
 
-private theorem rpow_three_halves'' {s : ℝ} (hs : 0 ≤ s) :
-    s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := by
-  rw [show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add' hs (by norm_num), Real.rpow_one,
-    Real.sqrt_eq_rpow]
-
 /-- The lower estimate for the increment: `8π q_n Y_{n+1} > 1/(n+1)`. -/
 theorem incr_gt (n : ℕ) (hn : 1 ≤ n) : 1 / ((n : ℝ) + 1) < 8 * π * qd n * Y (n + 1) := by
   have hs : (0 : ℝ) < (n : ℝ) + 1 := by positivity
@@ -188,10 +183,10 @@ theorem Eseq_sub_succ_lt (n : ℕ) (hn : 1 ≤ n) :
 
 /-- `E_n − C₀ ≤ H_n − log n − γ`. -/
 theorem Eseq_sub_C0_le (n : ℕ) (hn : 1 ≤ n) :
-    Eseq n - C0 ≤ harmonicR n - Real.log n - Real.eulerMascheroniConstant := by
+    Eseq n - C0 ≤ (harmonic n : ℝ) - Real.log n - Real.eulerMascheroniConstant := by
   -- finite version: `E_n − E_{n+M} ≤ (H_n − log n) − (H_{n+M} − log(n+M))`
   have hfin : ∀ M, Eseq n - Eseq (n + M) ≤
-      (harmonicR n - Real.log n) - (harmonicR (n + M) - Real.log ((n + M : ℕ) : ℝ)) := by
+      ((harmonic n : ℝ) - Real.log n) - ((harmonic (n + M) : ℝ) - Real.log ((n + M : ℕ) : ℝ)) := by
     intro M
     induction M with
     | zero => simp
@@ -201,8 +196,9 @@ theorem Eseq_sub_C0_le (n : ℕ) (hn : 1 ≤ n) :
         have : 1 ≤ n + M := by omega
         exact_mod_cast this
       rw [show n + (M + 1) = n + M + 1 by ring]
-      have hH : harmonicR (n + M + 1) = harmonicR (n + M) + 1 / (((n + M : ℕ) : ℝ) + 1) := by
-        rw [harmonicR_eq, harmonicR_eq, harmonic_succ]; push_cast; ring
+      have hH : (harmonic (n + M + 1) : ℝ) =
+          (harmonic (n + M) : ℝ) + 1 / (((n + M : ℕ) : ℝ) + 1) := by
+        rw [harmonic_succ]; push_cast; ring
       have hL : Real.log ((n + M + 1 : ℕ) : ℝ) = Real.log ((n + M : ℕ) : ℝ) +
           Real.log ((((n + M : ℕ) : ℝ) + 1) / ((n + M : ℕ) : ℝ)) := by
         rw [← Real.log_mul hk.ne' (by positivity)]
@@ -214,28 +210,58 @@ theorem Eseq_sub_C0_le (n : ℕ) (hn : 1 ≤ n) :
     have := tendsto_Eseq.comp (tendsto_add_atTop_nat n)
     refine this.congr fun M ↦ ?_
     simp [Function.comp, add_comm]
-  have hH : Tendsto (fun M ↦ (harmonicR n - Real.log n) -
-      (harmonicR (n + M) - Real.log ((n + M : ℕ) : ℝ))) atTop
-      (𝓝 ((harmonicR n - Real.log n) - Real.eulerMascheroniConstant)) := by
+  have hH : Tendsto (fun M ↦ ((harmonic n : ℝ) - Real.log n) -
+      ((harmonic (n + M) : ℝ) - Real.log ((n + M : ℕ) : ℝ))) atTop
+      (𝓝 (((harmonic n : ℝ) - Real.log n) - Real.eulerMascheroniConstant)) := by
     refine tendsto_const_nhds.sub ?_
     have := Real.tendsto_harmonic_sub_log.comp (tendsto_add_atTop_nat n)
     refine this.congr fun M ↦ ?_
-    simp [Function.comp, harmonicR_eq, add_comm]
+    simp [Function.comp, add_comm]
   have := le_of_tendsto_of_tendsto' hE hH hfin
   linarith
 
 /-- `E_n − C₀ < H_n − log n − γ`. -/
 theorem Eseq_sub_C0_lt (n : ℕ) (hn : 1 ≤ n) :
-    Eseq n - C0 < harmonicR n - Real.log n - Real.eulerMascheroniConstant := by
+    Eseq n - C0 < (harmonic n : ℝ) - Real.log n - Real.eulerMascheroniConstant := by
   have h1 := Eseq_sub_succ_lt n hn
   have h2 := Eseq_sub_C0_le (n + 1) (by omega)
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hH : harmonicR (n + 1) = harmonicR n + 1 / ((n : ℝ) + 1) := by
-    rw [harmonicR_eq, harmonicR_eq, harmonic_succ]; push_cast; ring
+  have hH : (harmonic (n + 1) : ℝ) = (harmonic n : ℝ) + 1 / ((n : ℝ) + 1) := by
+    rw [harmonic_succ]; push_cast; ring
   have hL : Real.log ((n + 1 : ℕ) : ℝ) = Real.log n + Real.log (((n : ℝ) + 1) / n) := by
     rw [← Real.log_mul hn'.ne' (by positivity)]
     congr 1; push_cast; field_simp
   rw [hH, hL] at h2
+  linarith
+
+private theorem thm1Den_pos (d : ℕ) (hd : 1 ≤ d) :
+    0 < 8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2) := by
+  have hpi := Real.pi_pos
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  positivity
+
+/-- **Theorem 1**, positivity of the lower bound. -/
+theorem theorem1_lower_pos (d : ℕ) (hd : 1 ≤ d) :
+    0 < (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) :=
+  div_pos (ell_sub_ten_thirds_pos d hd) (thm1Den_pos d hd)
+
+/-- **Theorem 1**, lower bound. -/
+theorem theorem1_lower (d : ℕ) (hd : 1 ≤ d) :
+    (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) <
+      Delta d := by
+  rw [Delta_eq_Eseq d hd]
+  apply div_lt_div_of_pos_right _ (thm1Den_pos d hd)
+  rw [ell_eq_log_add]
+  linarith [C0_lt_Eseq d hd]
+
+/-- **Theorem 1**, upper bound. -/
+theorem theorem1_upper (d : ℕ) (hd : 1 ≤ d) :
+    Delta d < ((harmonic d : ℝ) + 6 * Real.log 2 - 10 / 3) /
+      (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) := by
+  rw [Delta_eq_Eseq d hd]
+  apply div_lt_div_of_pos_right _ (thm1Den_pos d hd)
+  have := Eseq_sub_C0_lt d hd
+  rw [C0_def] at this
   linarith
 
 /-- **Theorem 1** (proof). -/
@@ -243,20 +269,8 @@ theorem theorem1_proof (d : ℕ) (hd : 1 ≤ d) :
     0 < (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) ∧
       (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) <
         Delta d ∧
-      Delta d < (harmonicR d + 6 * Real.log 2 - 10 / 3) /
-        (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) := by
-  have hpi := Real.pi_pos
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hden : 0 < 8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2) := by
-    positivity
-  rw [Delta_eq_Eseq d hd]
-  refine ⟨div_pos (ell_sub_ten_thirds_pos d hd) hden, ?_, ?_⟩
-  · apply div_lt_div_of_pos_right _ hden
-    rw [ell_eq_log_add]
-    linarith [C0_lt_Eseq d hd]
-  · apply div_lt_div_of_pos_right _ hden
-    have := Eseq_sub_C0_lt d hd
-    rw [C0_def] at this
-    linarith
+      Delta d < ((harmonic d : ℝ) + 6 * Real.log 2 - 10 / 3) /
+        (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) :=
+  ⟨theorem1_lower_pos d hd, theorem1_lower d hd, theorem1_upper d hd⟩
 
 end Papers.arxiv_2609_07802

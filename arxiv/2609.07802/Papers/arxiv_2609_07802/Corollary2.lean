@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Identify
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Proof of Corollary 2 (Section 5)
@@ -129,10 +131,7 @@ theorem Gant_step (k : ℕ) (hk : 1 ≤ k) :
     _ = A * (((k : ℝ) + 1) ^ ((3 : ℝ) / 2) * ((k : ℝ) + 1) ^ ((3 : ℝ) / 2)) := by ring
 
 theorem tendsto_Gant : Tendsto (fun k : ℕ ↦ Gant k) atTop (𝓝 0) := by
-  have hlog : Tendsto (fun k : ℕ ↦ Real.log k / (k : ℝ) ^ 2) atTop (𝓝 0) := by
-    have := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero
-    refine (this.comp tendsto_natCast_atTop_atTop).congr' ?_
-    filter_upwards with d; simp [Function.comp]
+  have hlog := tendsto_log_div_sq
   have hinv : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat
   have hlog1 : Tendsto (fun k : ℕ ↦ Real.log (1 + 1 / (k : ℝ))) atTop (𝓝 0) := by
@@ -219,12 +218,12 @@ theorem corollary2_lower (d : ℕ) (hd : 1 ≤ d) : 8 / (3 * π) + Lambda d < al
 /-! ### Upper bound -/
 
 /-- `a_k = H_k + 6 log 2 − 10/3`. -/
-def acor (k : ℕ) : ℝ := harmonicR k + 6 * Real.log 2 - 10 / 3
+def acor (k : ℕ) : ℝ := (harmonic k : ℝ) + 6 * Real.log 2 - 10 / 3
 
-theorem acor_def (k : ℕ) : acor k = harmonicR k + 6 * Real.log 2 - 10 / 3 := (rfl)
+theorem acor_def (k : ℕ) : acor k = (harmonic k : ℝ) + 6 * Real.log 2 - 10 / 3 := (rfl)
 
 theorem acor_pos (k : ℕ) (hk : 1 ≤ k) : 0 < acor k := by
-  rw [acor_def, harmonicR_eq]
+  rw [acor_def]
   have h1 := log_add_one_le_harmonic k
   push_cast at h1
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
@@ -242,7 +241,7 @@ theorem Delta_lt_Phi_sub (k : ℕ) (hk : 1 ≤ k) : Delta k < (Phi k - Phi (k + 
   have hk0 : (0 : ℝ) < k := by linarith
   have hpi := Real.pi_pos
   have ha := acor_pos k hk
-  have hT := (theorem1_proof k hk).2.2
+  have hT := theorem1_upper k hk
   -- `1/(k^{3/2}(k+1)^{3/2}) < (1/k² − 1/(k+1)²)/2`
   set g := Real.sqrt ((k : ℝ) * ((k : ℝ) + 1)) with hg_def
   have hg2 : g ^ 2 = (k : ℝ) * ((k : ℝ) + 1) := Real.sq_sqrt (by positivity)
@@ -255,7 +254,8 @@ theorem Delta_lt_Phi_sub (k : ℕ) (hk : 1 ≤ k) : Delta k < (Phi k - Phi (k + 
       ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow, hg_def, Real.sqrt_mul hk0.le]
     ring
   rw [hP] at hT
-  have hstep1 : (harmonicR k + 6 * Real.log 2 - 10 / 3) / (8 * π * ((k : ℝ) * ((k : ℝ) + 1) * g)) <
+  have hstep1 :
+      ((harmonic k : ℝ) + 6 * Real.log 2 - 10 / 3) / (8 * π * ((k : ℝ) * ((k : ℝ) + 1) * g)) <
       acor k * (1 / (k : ℝ) ^ 2 - 1 / ((k : ℝ) + 1) ^ 2) / (16 * π) := by
     rw [← acor_def]
     have e : 1 / (k : ℝ) ^ 2 - 1 / ((k : ℝ) + 1) ^ 2 =
@@ -277,7 +277,7 @@ theorem Delta_lt_Phi_sub (k : ℕ) (hk : 1 ≤ k) : Delta k < (Phi k - Phi (k + 
   have hstep2 : acor k * (1 / (k : ℝ) ^ 2 - 1 / ((k : ℝ) + 1) ^ 2) < Phi k - Phi (k + 1) := by
     rw [Phi_def, Phi_def]
     have hsucc : acor (k + 1) = acor k + 1 / ((k : ℝ) + 1) := by
-      rw [acor_def, acor_def, harmonicR_eq, harmonicR_eq, harmonic_succ]; push_cast; ring
+      rw [acor_def, acor_def, harmonic_succ]; push_cast; ring
     rw [hsucc]
     push_cast
     -- `ψ(k) − ψ(k+1) > 1/(k+1)³`
@@ -299,15 +299,8 @@ theorem Delta_lt_Phi_sub (k : ℕ) (hk : 1 ≤ k) : Delta k < (Phi k - Phi (k + 
     _ < (Phi k - Phi (k + 1)) / (16 * π) := div_lt_div_of_pos_right hstep2 (by positivity)
 
 theorem tendsto_Phi : Tendsto Phi atTop (𝓝 0) := by
-  have hlog : Tendsto (fun k : ℕ ↦ Real.log k / (k : ℝ) ^ 2) atTop (𝓝 0) := by
-    have := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero
-    refine (this.comp tendsto_natCast_atTop_atTop).congr' ?_
-    filter_upwards with d; simp [Function.comp]
-  have hinv2 : Tendsto (fun k : ℕ ↦ 1 / (k : ℝ) ^ 2) atTop (𝓝 0) := by
-    have := tendsto_inv_atTop_zero.comp
-      ((tendsto_pow_atTop two_ne_zero).comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-    refine this.congr fun d ↦ ?_
-    simp [Function.comp]
+  have hlog := tendsto_log_div_sq
+  have hinv2 := tendsto_inv_sq
   have hψ : Tendsto (fun k : ℕ ↦ 1 / (2 * ((k : ℝ) + 1 / 2) ^ 2)) atTop (𝓝 0) := by
     refine squeeze_zero' (Eventually.of_forall fun k ↦ by positivity) ?_ hinv2
     filter_upwards [eventually_ge_atTop 1] with k hk
@@ -322,7 +315,7 @@ theorem tendsto_Phi : Tendsto Phi atTop (𝓝 0) := by
     · filter_upwards [eventually_ge_atTop 1] with k hk
       have hk' : (0 : ℝ) < k := by exact_mod_cast hk
       have hle : acor k ≤ Real.log k + 4 := by
-        rw [acor_def, harmonicR_eq]
+        rw [acor_def]
         have hH := harmonic_le_one_add_log k
         have h2 : Real.log 2 < 1 := by linarith [Real.log_two_lt_d9]
         linarith
@@ -339,7 +332,7 @@ theorem corollary2_upper (d : ℕ) (hd : 1 ≤ d) : alphaC d < 8 / (3 * π) + Om
   have hd0 : (0 : ℝ) < d := by linarith
   -- `α_d − 8/(3π) = Σ_j Δ_{d+j}`
   have hΔpos : ∀ j, 0 ≤ Delta (d + j) := fun j ↦
-    ((theorem1_proof (d + j) (by omega)).1.trans (theorem1_proof (d + j) (by omega)).2.1).le
+    ((theorem1_lower_pos (d + j) (by omega)).trans (theorem1_lower (d + j) (by omega))).le
   have hsumΔ : HasSum (fun j ↦ Delta (d + j)) (alphaC d - 8 / (3 * π)) := by
     rw [hasSum_iff_tendsto_nat_of_nonneg hΔpos]
     refine (tendsto_alphaC_shift d).congr fun M ↦ ?_
@@ -374,7 +367,7 @@ theorem corollary2_upper (d : ℕ) (hd : 1 ≤ d) : alphaC d < 8 / (3 * π) + Om
           (d : ℝ) ^ 2 + 1 / (2 * ((d : ℝ) + 1 / 2) ^ 2) := by
       field_simp; ring
     rw [e]
-    have : (harmonicR d + 6 * Real.log 2 - 10 / 3) / (d : ℝ) ^ 2 <
+    have : ((harmonic d : ℝ) + 6 * Real.log 2 - 10 / 3) / (d : ℝ) ^ 2 <
         (Real.log d + Real.eulerMascheroniConstant + 6 * Real.log 2 - 10 / 3 + 1 / (2 * d)) /
           (d : ℝ) ^ 2 := by
       apply div_lt_div_of_pos_right _ (by positivity); linarith

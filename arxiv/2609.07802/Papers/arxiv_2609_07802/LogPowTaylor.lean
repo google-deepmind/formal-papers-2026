@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Taylor expansions of `x^p (A log x + B)`
@@ -31,10 +32,11 @@ def logPowF (p A B x : ℝ) : ℝ := x ^ p * (A * Real.log x + B)
 
 theorem logPowF_def (p A B x : ℝ) : logPowF p A B x = x ^ p * (A * Real.log x + B) := (rfl)
 
-/-- The falling factorial `φ_k(p) = p (p−1) ⋯ (p−k+1)`. -/
-def fallF (p : ℝ) (k : ℕ) : ℝ := ∏ i ∈ range k, (p - i)
+/-- The falling factorial `φ_k(p) = p (p−1) ⋯ (p−k+1)`, i.e. Mathlib's `descPochhammer`. -/
+def fallF (p : ℝ) (k : ℕ) : ℝ := (descPochhammer ℝ k).eval p
 
-theorem fallF_def (p : ℝ) (k : ℕ) : fallF p k = ∏ i ∈ range k, (p - i) := (rfl)
+theorem fallF_def (p : ℝ) (k : ℕ) : fallF p k = ∏ i ∈ range k, (p - i) :=
+  descPochhammer_eval_eq_prod_range k p
 
 /-- `ψ_k(p) = ∂_p φ_k(p)`, via `ψ_0 = 0`, `ψ_{k+1} = (p−k) ψ_k + φ_k`. -/
 def fallD (p : ℝ) : ℕ → ℝ

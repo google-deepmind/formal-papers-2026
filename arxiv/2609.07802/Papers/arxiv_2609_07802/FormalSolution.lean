@@ -6,6 +6,8 @@ module
 
 public import Papers.arxiv_2609_07802.LogPowTaylor
 public import Papers.arxiv_2609_07802.BoxSum
+import Mathlib.Tactic.IntervalCases
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Formal solutions of the recurrence (1.14)
@@ -184,10 +186,6 @@ theorem one_add_log_le_two_sqrt {d : ℝ} (hd : 1 ≤ d) : 1 + Real.log d ≤ 2 
   rw [Real.log_sqrt (by linarith)] at h
   linarith
 
-theorem fs_rpow_three_halves {d : ℝ} (hd : 0 ≤ d) : d ^ ((3 : ℝ) / 2) = d * Real.sqrt d := by
-  rw [Real.sqrt_eq_rpow, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num,
-    Real.rpow_add' hd (by norm_num), Real.rpow_one]
-
 /-- **The residual bound.** If the system holds up to order `K`, then
 `Φ_K(d+1) − (2 + 3/(4d²)) Φ_K(d) + Φ_K(d−1) = O(d^{−2K−1})`. -/
 theorem residual_bound (P Q : ℕ → ℝ) (K : ℕ) (hE : ∀ m ≤ K, FormalEq P Q m) :
@@ -300,7 +298,7 @@ theorem residual_bound (P Q : ℕ → ℝ) (K : ℕ) (hE : ∀ m ≤ K, FormalEq
   have hfin : E * (1 + ℓ) ≤ 2 / d ^ (2 * K + 1) := by
     have hl := one_add_log_le_two_sqrt (by linarith : (1 : ℝ) ≤ d)
     have hsq := Real.sq_sqrt hd0.le
-    rw [hEdef, fs_rpow_three_halves hd0.le, div_mul_eq_mul_div,
+    rw [hEdef, rpow_three_halves hd0.le, div_mul_eq_mul_div,
       div_le_div_iff₀ (by positivity) (by positivity)]
     have hp : 0 < d ^ (2 * K + 1) := by positivity
     have hsq0 := Real.sqrt_nonneg d

@@ -5,14 +5,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Defs
-public import PaperLib.Probability.RandomMatrixUniversality.BBP.LaguerreLUEDet
-public import PaperLib.Probability.RandomMatrixUniversality.BBP.WishartBidiagonal
-public import PaperLib.Probability.RandomMatrix.DeterminantalProjection
-public import PaperLib.Probability.HaarFactorization.GaussianReplacement
-public import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.Basic
-public import PaperLib.Analysis.Matrix.SpectralOperators
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+import PaperLib.Probability.RandomMatrixUniversality.BBP.LaguerreLUEDet
+import PaperLib.Probability.RandomMatrixUniversality.BBP.WishartBidiagonal
+import PaperLib.Probability.RandomMatrix.DeterminantalProjection
+import PaperLib.Probability.HaarFactorization.GaussianReplacement
+import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.Basic
+import PaperLib.Analysis.Matrix.SpectralOperators
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # The LUE one-point density (2.2) and the series (2.3)
@@ -83,7 +84,7 @@ private lemma lue_scalar_eq_map_star :
 
 /-- The unit-variance complex Gaussian matrix law is the image of the `E|z|² = 2` law
 `stdComplexMatrixMeasure` under multiplication by `1/√2`. -/
-theorem lue_stdComplexGaussianMatrix_eq_map (N K : ℕ) :
+private theorem lue_stdComplexGaussianMatrix_eq_map (N K : ℕ) :
     stdComplexGaussianMatrix N K =
       (stdComplexMatrixMeasure N K).map (fun X ↦ ((((Real.sqrt 2)⁻¹ : ℝ) : ℂ)) • X) := by
   set c : ℂ := (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) with hc
@@ -486,10 +487,7 @@ theorem Y_eq_sqrt_pi_mul_sum_u (d : ℕ) : Y d = Real.sqrt π * ∑ k ∈ range 
     rw [Y_def, alphaC_def]
     simp_rw [lue_sum_singularValues_smul hd]
     rw [integral_const_mul, integral_const_mul, ← mul_assoc, ← mul_assoc]
-    have h32 : (d : ℝ) ^ ((3 : ℝ) / 2) = d * Real.sqrt d := by
-      rw [Real.sqrt_eq_rpow, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num,
-        Real.rpow_add hd', Real.rpow_one]
-    rw [h32]
+    rw [rpow_three_halves hd'.le]
     have hs : Real.sqrt d ≠ 0 := (Real.sqrt_pos.2 hd').ne'
     field_simp
     rfl

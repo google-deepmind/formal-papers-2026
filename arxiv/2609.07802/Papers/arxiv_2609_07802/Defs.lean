@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import PaperLib.Probability.RandomMatrix.ComplexGaussianMatrix
 public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
 
@@ -19,7 +20,7 @@ of a complex Gaussian matrix* (arXiv:2609.07802v1):
   i.i.d. standard complex Gaussian entries (density `π⁻¹ e^{-|z|²}`), i.e. under
   `ProbabilityTheory.stdComplexGaussianMatrix d d`.
 * `Delta d := alphaC d - alphaC (d + 1)`.
-* `ell x := log x + γ + 6 log 2` (1.5), `harmonicR d := H_d`.
+* `ell x := log x + γ + 6 log 2` (1.5), `(harmonic d : ℝ) := H_d`.
 * `Lambda d` (1.10), `Omega d` (1.11), `Y d := d^{3/2} alphaC d` (1.13).
 * `laguerre n := L_n^{(0)}`, `laguerreHalf n := L_n^{(1/2)}` as real functions.
 * `qd d` (4.3) and `Bd d` (Lemma 5).
@@ -51,8 +52,6 @@ def Delta (d : ℕ) : ℝ := alphaC d - alphaC (d + 1)
 /-- Equation (1.5): `ℓ_x := log x + γ + 6 log 2`. -/
 def ell (x : ℝ) : ℝ := Real.log x + Real.eulerMascheroniConstant + 6 * Real.log 2
 
-/-- The harmonic number `H_d = Σ_{k=1}^d 1/k` as a real number. -/
-def harmonicR (d : ℕ) : ℝ := ∑ k ∈ Finset.Icc 1 d, (1 : ℝ) / k
 
 /-- Equation (1.10): `Λ_d`. -/
 def Lambda (d : ℕ) : ℝ :=
@@ -105,7 +104,6 @@ theorem Delta_def (d : ℕ) : Delta d = alphaC d - alphaC (d + 1) := (rfl)
 theorem ell_def (x : ℝ) :
     ell x = Real.log x + Real.eulerMascheroniConstant + 6 * Real.log 2 := (rfl)
 
-theorem harmonicR_def (d : ℕ) : harmonicR d = ∑ k ∈ Finset.Icc 1 d, (1 : ℝ) / k := (rfl)
 
 theorem Lambda_def (d : ℕ) : Lambda d =
     1 / (16 * π) * ((ell d - 10 / 3) / ((d : ℝ) + 1) ^ 2 + Real.log (1 + 1 / (d : ℝ))

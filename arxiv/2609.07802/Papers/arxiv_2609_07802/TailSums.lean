@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Elementary
+import Mathlib.Analysis.PSeries
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Tail sums `Σ_{k≥d} (log k + c)/(k^{3/2}(k+1)^{3/2})`
@@ -28,15 +30,11 @@ def wt (c : ℝ) (k : ℕ) : ℝ :=
 theorem wt_def (c : ℝ) (k : ℕ) : wt c k =
     (Real.log k + c) / ((k : ℝ) ^ ((3 : ℝ) / 2) * ((k : ℝ) + 1) ^ ((3 : ℝ) / 2)) := (rfl)
 
-private theorem rpow_three_halves' {s : ℝ} (hs : 0 ≤ s) : s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := by
-  rw [show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add' hs (by norm_num), Real.rpow_one,
-    Real.sqrt_eq_rpow]
-
 /-- `k^{3/2}(k+1)^{3/2} = k(k+1) g` with `g = √(k(k+1))`. -/
 private theorem denom_eq (k : ℕ) :
     (k : ℝ) ^ ((3 : ℝ) / 2) * ((k : ℝ) + 1) ^ ((3 : ℝ) / 2) =
       (k : ℝ) * ((k : ℝ) + 1) * Real.sqrt ((k : ℝ) * ((k : ℝ) + 1)) := by
-  rw [rpow_three_halves' (by positivity), rpow_three_halves' (by positivity),
+  rw [rpow_three_halves (by positivity), rpow_three_halves (by positivity),
     Real.sqrt_mul (by positivity)]
   ring
 
@@ -125,20 +123,6 @@ theorem abs_le_of_diff_le {a b : ℕ → ℝ} (ha : Tendsto a atTop (𝓝 0))
     (tendsto_const_nhds.mul ((tendsto_const_nhds (x := b d)).sub hb1))
   have := le_of_tendsto_of_tendsto' ha' hb' hpart
   simpa using this
-
-private theorem tendsto_log_div_sq :
-    Tendsto (fun d : ℕ ↦ Real.log d / (d : ℝ) ^ 2) atTop (𝓝 0) := by
-  have := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero
-  refine (this.comp tendsto_natCast_atTop_atTop).congr' ?_
-  filter_upwards with d
-  simp [Function.comp]
-
-private theorem tendsto_inv_sq :
-    Tendsto (fun d : ℕ ↦ 1 / (d : ℝ) ^ 2) atTop (𝓝 0) := by
-  have := tendsto_inv_atTop_zero.comp
-    ((tendsto_pow_atTop two_ne_zero).comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-  refine this.congr fun d ↦ ?_
-  simp [Function.comp]
 
 private theorem tendsto_inv_nat' : Tendsto (fun d : ℕ ↦ 1 / (d : ℝ)) atTop (𝓝 0) :=
   tendsto_one_div_atTop_nhds_zero_nat

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Recurrence
-public import Papers.arxiv_2609_07802.SecondOrder
+import Papers.arxiv_2609_07802.Recurrence
+import Papers.arxiv_2609_07802.SecondOrder
 public import Papers.arxiv_2609_07802.AllOrders
 
 /-!
@@ -206,30 +206,6 @@ theorem alpha_second_order :
     Tendsto (fun d : ℕ ↦ 16 * π * (d : ℝ) ^ 2 * (alphaC d - 8 / (3 * π)) - Real.log d) atTop
       (𝓝 (Real.eulerMascheroniConstant + 6 * Real.log 2 - 17 / 6)) :=
   alpha_second_order_aux
-
-/-- Equation (1.4), limit part: `α_ℂ(d) → 8/(3π)`. -/
-theorem tendsto_alphaC : Tendsto alphaC atTop (𝓝 (8 / (3 * π))) := by
-  have h := alpha_second_order
-  have hlog : Tendsto (fun d : ℕ ↦ Real.log d / (d : ℝ) ^ 2) atTop (𝓝 0) := by
-    have := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero
-    have h2 := this.comp tendsto_natCast_atTop_atTop
-    refine h2.congr' ?_
-    filter_upwards with d
-    simp [Function.comp]
-  have hinv : Tendsto (fun d : ℕ ↦ 1 / (d : ℝ) ^ 2) atTop (𝓝 0) := by
-    have := tendsto_inv_atTop_zero.comp
-      ((tendsto_pow_atTop two_ne_zero).comp (tendsto_natCast_atTop_atTop (R := ℝ)))
-    refine this.congr fun d ↦ ?_
-    simp [Function.comp]
-  have hsum := ((h.add (tendsto_const_nhds (x := (0 : ℝ)))).mul hinv).add hlog
-  have hsum' := (hsum.div_const (16 * π)).add (tendsto_const_nhds (x := 8 / (3 * π)))
-  simp only [add_zero, mul_zero, zero_div, zero_add] at hsum'
-  refine hsum'.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with d hd
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hpi := Real.pi_pos
-  field_simp
-  ring
 
 /-- Equation (1.4), integral part: the first moment of the Marchenko–Pastur law with
 parameter one. -/

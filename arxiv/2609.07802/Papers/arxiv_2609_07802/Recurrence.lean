@@ -5,9 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Convolution
-public import Papers.arxiv_2609_07802.LUE
-public import Mathlib.Analysis.Analytic.Binomial
-public import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.Basic
+import Papers.arxiv_2609_07802.LUE
+import Mathlib.Analysis.Analytic.Binomial
+import PaperLib.Analysis.OrthogonalPolynomials.Laguerre.Basic
 
 /-!
 # Section 2: Laguerre moments, the three-term recurrence, and generating functions
@@ -228,21 +228,14 @@ theorem hasSum_F {z : ℂ} (hz : ‖z‖ < 1) :
   push_cast
   field_simp
 
-/-- Cauchy product of two absolutely convergent complex series. -/
-theorem hasSum_cauchy {f g : ℕ → ℂ} {A B : ℂ} (hf : HasSum f A) (hf' : Summable fun n ↦ ‖f n‖)
-    (hg : HasSum g B) (hg' : Summable fun n ↦ ‖g n‖) :
-    HasSum (fun n ↦ ∑ k ∈ range (n + 1), f k * g (n - k)) (A * B) := by
-  have h := tsum_mul_tsum_eq_tsum_sum_range_of_summable_norm hf' hg'
-  rw [hf.tsum_eq, hg.tsum_eq] at h
-  rw [h]
-  exact (Summable.of_norm (summable_norm_sum_mul_range_of_summable_norm hf' hg')).hasSum
-
 /-- Equation (2.11): `Σ u_n zⁿ = ½ (1−z)^{−3/2} F(z)` for `|z| < 1`. -/
 theorem hasSum_u {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun n ↦ (u n : ℂ) * z ^ n) (1 / 2 * (1 - z) ^ (-(3 / 2 : ℂ)) * F z) := by
   obtain ⟨hF, hF'⟩ := hasSum_F hz
   obtain ⟨hH, hH'⟩ := hasSum_one_sub_cpow_neg (3 / 2) hz
-  have h := (hasSum_cauchy hF hF' hH hH').mul_left (1 / 2)
+  have hc := hasSum_sum_range_mul_of_summable_norm hF' hH'
+  rw [hF.tsum_eq, hH.tsum_eq] at hc
+  have h := hc.mul_left (1 / 2)
   convert h using 1
   · funext n
     rw [u_eq_convU, convU_def, mul_sum, mul_sum]
@@ -255,16 +248,20 @@ theorem hasSum_u {z : ℂ} (hz : ‖z‖ < 1) :
   · push_cast
     ring
 
+/-- Proposition 3, initial value `Y_0 = 0`. -/
+theorem Y_zero : Y 0 = 0 := by simp [Y_def]
+
 /-- Equation (3.1): `Σ_{n≥1} Y_n zⁿ = (√π/2) z (1−z)^{−5/2} F(z)` for `|z| < 1`. -/
 theorem hasSum_Y {z : ℂ} (hz : ‖z‖ < 1) :
     HasSum (fun n ↦ (Y n : ℂ) * z ^ n)
       ((Real.sqrt π : ℂ) / 2 * z * (1 - z) ^ (-(5 / 2 : ℂ)) * F z) := by
   obtain ⟨hF, hF'⟩ := hasSum_F hz
   obtain ⟨hE, hE'⟩ := hasSum_one_sub_cpow_neg (5 / 2) hz
-  have h := (hasSum_cauchy hF hF' hE hE').mul_left ((Real.sqrt π : ℂ) / 2 * z)
+  have hc := hasSum_sum_range_mul_of_summable_norm hF' hE'
+  rw [hF.tsum_eq, hE.tsum_eq] at hc
+  have h := hc.mul_left ((Real.sqrt π : ℂ) / 2 * z)
   rw [← hasSum_nat_add_iff' 1]
-  have hY0 : Y 0 = 0 := by simp [Y_def]
-  simp only [sum_range_one, hY0, Complex.ofReal_zero, zero_mul, sub_zero]
+  simp only [sum_range_one, Y_zero, Complex.ofReal_zero, zero_mul, sub_zero]
   convert h using 1
   · funext n
     rw [Y_succ_eq, convS_def]
@@ -277,12 +274,12 @@ theorem hasSum_Y {z : ℂ} (hz : ‖z‖ < 1) :
   · push_cast
     ring
 
-/-- Proposition 3 (1.14): `Y_0 = 0`, `Y_1 = √π/2`, and
-`Y_{d+1} = (2 + 3/(4d²)) Y_d − Y_{d−1}` for `d ≥ 1`. -/
-theorem prop3 :
-    Y 0 = 0 ∧ Y 1 = Real.sqrt π / 2 ∧
-      ∀ d : ℕ, 1 ≤ d → Y (d + 1) = (2 + 3 / (4 * (d : ℝ) ^ 2)) * Y d - Y (d - 1) := by
-  refine ⟨by simp [Y_def], by rw [Y_succ_eq 0, convS_zero, mul_one], fun d hd ↦ ?_⟩
+/-- Proposition 3, initial value `Y_1 = √π/2`. -/
+theorem Y_one : Y 1 = Real.sqrt π / 2 := by rw [Y_succ_eq 0, convS_zero, mul_one]
+
+/-- Proposition 3, the recurrence (1.14): `Y_{d+1} = (2 + 3/(4d²)) Y_d − Y_{d−1}` for `d ≥ 1`. -/
+theorem Y_recurrence (d : ℕ) (hd : 1 ≤ d) :
+    Y (d + 1) = (2 + 3 / (4 * (d : ℝ) ^ 2)) * Y d - Y (d - 1) := by
   obtain ⟨n, rfl⟩ : ∃ n, d = n + 1 := ⟨d - 1, by omega⟩
   rcases n with _ | n
   · rw [show 0 + 1 + 1 = 1 + 1 by rfl, Y_succ_eq 1, Y_succ_eq 0, convS_one, convS_zero,
@@ -300,5 +297,12 @@ theorem prop3 :
       field_simp; linarith
     rw [this]
     field_simp
+
+/-- Proposition 3 (1.14): `Y_0 = 0`, `Y_1 = √π/2`, and
+`Y_{d+1} = (2 + 3/(4d²)) Y_d − Y_{d−1}` for `d ≥ 1`. -/
+theorem prop3 :
+    Y 0 = 0 ∧ Y 1 = Real.sqrt π / 2 ∧
+      ∀ d : ℕ, 1 ≤ d → Y (d + 1) = (2 + 3 / (4 * (d : ℝ) ^ 2)) * Y d - Y (d - 1) :=
+  ⟨Y_zero, Y_one, Y_recurrence⟩
 
 end Papers.arxiv_2609_07802

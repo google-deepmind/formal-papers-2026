@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Corollary2
-public import Papers.arxiv_2609_07802.Elementary
+import Papers.arxiv_2609_07802.Corollary2
+import Papers.arxiv_2609_07802.Elementary
 public import Papers.arxiv_2609_07802.QBounds
 
 /-!
@@ -39,13 +39,13 @@ theorem theorem1 (d : ℕ) (hd : 1 ≤ d) :
     0 < (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) ∧
       (ell d - 10 / 3) / (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) <
         Delta d ∧
-      Delta d < (harmonicR d + 6 * Real.log 2 - 10 / 3) /
+      Delta d < ((harmonic d : ℝ) + 6 * Real.log 2 - 10 / 3) /
         (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) :=
   theorem1_proof d hd
 
 /-- Equation (1.8): the enclosure width in Theorem 1. -/
 theorem enclosure_width (d : ℕ) (hd : 1 ≤ d) :
-    let w := (harmonicR d - Real.log d - Real.eulerMascheroniConstant) /
+    let w := ((harmonic d : ℝ) - Real.log d - Real.eulerMascheroniConstant) /
       (8 * π * (d : ℝ) ^ ((3 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2))
     0 < w ∧ w < 1 / (16 * π * (d : ℝ) ^ ((5 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) ∧
       1 / (16 * π * (d : ℝ) ^ ((5 : ℝ) / 2) * ((d : ℝ) + 1) ^ ((3 : ℝ) / 2)) <
@@ -88,7 +88,7 @@ theorem corollary2 (d : ℕ) (hd : 1 ≤ d) :
 
 /-- `Δ_d > 0` for `d ≥ 1`. -/
 theorem Delta_pos (d : ℕ) (hd : 1 ≤ d) : 0 < Delta d :=
-  (theorem1 d hd).1.trans (theorem1 d hd).2.1
+  (theorem1_lower_pos d hd).trans (theorem1_lower d hd)
 
 /-- Consequence of Theorem 1: `α_ℂ` is strictly decreasing on `d ≥ 1`. -/
 theorem strictAntiOn_alphaC : StrictAntiOn alphaC (Set.Ici 1) := by

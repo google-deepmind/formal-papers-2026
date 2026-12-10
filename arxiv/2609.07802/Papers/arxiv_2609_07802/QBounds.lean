@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Curvature
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Bounds on `q_d` (4.3)
@@ -23,11 +24,6 @@ namespace Papers.arxiv_2609_07802
 
 open Real
 
-private theorem rpow_three_halves_eq {s : ℝ} (hs : 0 ≤ s) :
-    s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := by
-  rw [show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add' hs (by norm_num), Real.rpow_one,
-    Real.sqrt_eq_rpow]
-
 /-- `q_d = (d+1)^{3/2} φ(1/(d+1))`. -/
 theorem qd_eq_phi (d : ℕ) :
     qd d = ((d : ℝ) + 1) ^ ((3 : ℝ) / 2) * phi (1 / ((d : ℝ) + 1)) := by
@@ -40,7 +36,7 @@ theorem qd_eq_phi (d : ℕ) :
     rw [sub_nonneg, div_le_one hs]; rw [hs_def]; linarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
   rw [qd_def, phi_def, ← hs_def, h2, Real.mul_rpow hs.le hp]
   conv_lhs => rw [show ((d : ℝ)) ^ ((3 : ℝ) / 2) = (s * (1 - 1 / s)) ^ ((3 : ℝ) / 2) by rw [← h0]]
-  rw [Real.mul_rpow hs.le hm, rpow_three_halves_eq hs.le]
+  rw [Real.mul_rpow hs.le hm, rpow_three_halves hs.le]
   have hsqpos : 0 < Real.sqrt s := Real.sqrt_pos.mpr hs
   have key : s * Real.sqrt s * (3 / 4 * (1 / s) ^ 2) = 3 / (4 * Real.sqrt s) := by
     calc s * Real.sqrt s * (3 / 4 * (1 / s) ^ 2) = 3 / 4 * (Real.sqrt s / s) := by
@@ -114,7 +110,7 @@ theorem qd_lt_of_one_le (d : ℕ) (hd : 1 ≤ d) :
       < s ^ ((3 : ℝ) / 2) * (3 * t ^ 4 / 64 * (Real.log (s / d) / (((d : ℝ) + 3 / 2) / s ^ 2))) :=
         mul_lt_mul_of_pos_left hphi (by positivity)
     _ = 3 / (64 * ((d : ℝ) + 3 / 2)) * Real.log (s / d) * (Real.sqrt s / s) := by
-        rw [rpow_three_halves_eq hs.le, ht_def]
+        rw [rpow_three_halves hs.le, ht_def]
         field_simp
     _ = 3 / (64 * Real.sqrt s * ((d : ℝ) + 3 / 2)) * Real.log (s / d) := by
         rw [Real.sqrt_div_self']

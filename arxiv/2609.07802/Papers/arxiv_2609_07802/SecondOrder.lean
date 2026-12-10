@@ -6,6 +6,13 @@ module
 
 public import Papers.arxiv_2609_07802.ConvDecomp
 public import Papers.arxiv_2609_07802.Recurrence
+public import Papers.arxiv_2609_07802.HalfCoeffAsymp
+import Mathlib.NumberTheory.Harmonic.Int
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.Normed.Group.Tannery
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # Second-order asymptotics of `α_ℂ(d)`
@@ -128,6 +135,9 @@ def rhoC (m : ℕ) : ℝ := tailU m - 1 / (8 * π) * logCoeff m
 
 theorem rhoC_def (m : ℕ) : rhoC m = tailU m - 1 / (8 * π) * logCoeff m := (rfl)
 
+theorem halfCoeff_one : halfCoeff 1 = 1 / 2 := by
+  have h := halfCoeff_succ 0; norm_num [halfCoeff_zero] at h; linarith
+
 theorem abs_rhoC_le (m : ℕ) : |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
   have hpi := Real.pi_gt_three
   have hpi4 := Real.pi_lt_four
@@ -141,9 +151,7 @@ theorem abs_rhoC_le (m : ℕ) : |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
         linarith
       · have : 0 ≤ 3 / π := by positivity
         linarith
-    · have hc : halfCoeff 1 = 1 / 2 := by
-        have h := halfCoeff_succ 0; norm_num [halfCoeff_zero] at h; linarith
-      simp only [rhoC_def, tailU_def, logCoeff_def, hc]
+    · simp only [rhoC_def, tailU_def, logCoeff_def, halfCoeff_one]
       norm_num
       have h1 : 7 / π ≤ 3 := by rw [div_le_iff₀ (by positivity)]; linarith
       have h2 : π⁻¹ * (1 / 8) ≤ 1 := by
@@ -189,9 +197,6 @@ theorem abs_rhoC_le (m : ℕ) : |rhoC m| ≤ 200 / ((m : ℝ) + 1) ^ 2 := by
     rw [le_div_iff₀ (by positivity)] at this ⊢
     nlinarith [abs_nonneg (rhoC m)]
 
-
-theorem halfCoeff_one : halfCoeff 1 = 1 / 2 := by
-  have h := halfCoeff_succ 0; norm_num [halfCoeff_zero] at h; linarith
 
 /-! ### Tannery: `Σ_m ρ_m c_{n−m}/c_n → Σ ρ` -/
 
@@ -525,10 +530,6 @@ theorem tendsto_part1 :
 
 /-! ### Assembly -/
 
-theorem rpow_three_halves_eq {x : ℝ} (hx : 0 ≤ x) : x ^ ((3 : ℝ) / 2) = x * Real.sqrt x := by
-  rw [Real.sqrt_eq_rpow, show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num,
-    Real.rpow_add' hx (by norm_num), Real.rpow_one]
-
 theorem main_identity (n : ℕ) :
     16 * π * ((n + 1 : ℕ) : ℝ) ^ 2 * (alphaC (n + 1) - 8 / (3 * π)) -
         Real.log ((n + 1 : ℕ) : ℝ) =
@@ -538,7 +539,7 @@ theorem main_identity (n : ℕ) :
   have hY := Y_succ_eq n
   rw [Y_def] at hY
   push_cast at hY
-  rw [rpow_three_halves_eq hd.le] at hY
+  rw [rpow_three_halves hd.le] at hY
   have hV : conv tailU halfCoeff n =
       1 / (8 * π) * (halfCoeff n * sigmaH n) + conv rhoC halfCoeff n := by
     have hr : rhoC = fun m ↦ tailU m - 1 / (8 * π) * logCoeff m := funext rhoC_def

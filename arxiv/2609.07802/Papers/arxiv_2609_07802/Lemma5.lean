@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Asymptotics
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # `α_ℂ(1) = √π/2` and Lemma 5
@@ -20,7 +21,7 @@ open MeasureTheory Real Finset
 
 /-- `α_ℂ(1) = √π/2` (Introduction). -/
 theorem alphaC_one : alphaC 1 = Real.sqrt π / 2 := by
-  have h := prop3.2.1
+  have h := Y_one
   rwa [Y_def, Nat.cast_one, Real.one_rpow, one_mul] at h
 
 /-- **Lemma 5**: `α_ℂ(d) < B_d < (8/(3π))(d + 1/2)/d` for `d ≥ 1`. -/
@@ -30,9 +31,7 @@ theorem lemma5 (d : ℕ) (hd : 1 ≤ d) :
   set s : ℝ := (n : ℝ) + 1 with hs_def
   have hs : 0 < s := by positivity
   have hcast : ((n + 1 : ℕ) : ℝ) = s := by push_cast; rfl
-  have hD : s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := by
-    rw [show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add' hs.le (by norm_num),
-      Real.rpow_one, Real.sqrt_eq_rpow]
+  have hD : s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := rpow_three_halves hs.le
   have hsq : 0 < Real.sqrt s := Real.sqrt_pos.mpr hs
   have hspi : 0 < Real.sqrt π := Real.sqrt_pos.mpr Real.pi_pos
   have hα : alphaC (n + 1) = Y (n + 1) / (s * Real.sqrt s) := by

@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Lemma5
-public import Papers.arxiv_2609_07802.Elementary
 public import Papers.arxiv_2609_07802.QBounds
+import Papers.arxiv_2609_07802.Common
 
 /-!
 # The scaled decrement `E_n` (Section 4)
@@ -24,11 +24,6 @@ noncomputable section
 namespace Papers.arxiv_2609_07802
 
 open Real Finset Filter Topology
-
-/-- `P(x) = x^{3/2}` written as `x √x`. -/
-private theorem rpow_three_halves {s : ℝ} (hs : 0 ≤ s) : s ^ ((3 : ℝ) / 2) = s * Real.sqrt s := by
-  rw [show (3 : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add' hs (by norm_num), Real.rpow_one,
-    Real.sqrt_eq_rpow]
 
 /-- The scaled decrement `T_n := n^{3/2}(n+1)^{3/2} Δ_n`. -/
 def Tdec (n : ℕ) : ℝ := (n : ℝ) ^ ((3 : ℝ) / 2) * ((n : ℝ) + 1) ^ ((3 : ℝ) / 2) * Delta n
@@ -49,7 +44,7 @@ theorem Tdec_eq (n : ℕ) :
 
 /-- Equation (4.1): `T_{n+1} − T_n = q_n Y_{n+1}`. -/
 theorem Tdec_succ_sub (n : ℕ) : Tdec (n + 1) - Tdec n = qd n * Y (n + 1) := by
-  have hrec := prop3.2.2 (n + 1) (by omega)
+  have hrec := Y_recurrence (n + 1) (by omega)
   rw [show n + 1 + 1 = n + 2 by ring, show n + 1 - 1 = n by omega] at hrec
   rw [Tdec_eq, Tdec_eq, show n + 1 + 1 = n + 2 by ring, hrec, qd_def]
   have hs : (0 : ℝ) < (n : ℝ) + 1 := by positivity

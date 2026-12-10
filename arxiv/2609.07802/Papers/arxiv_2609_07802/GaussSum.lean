@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Defs
+public import Mathlib.Analysis.Real.Pi.Wallis
 
 /-!
 # Gauss's sum `F(1) = ₂F₁(−1/2, −1/2; 1; 1) = 4/π`

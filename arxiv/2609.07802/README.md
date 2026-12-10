@@ -14,10 +14,10 @@ Gaussian matrix*, arXiv:2609.07802v1 (2026).
 
 | Paper | Lean declaration | File |
 | :--- | :--- | :--- |
-| (1.1) `α_ℂ(d)`, `Δ_d`, (1.5) `ℓ_x`, `H_d`, (1.10) `Λ_d`, (1.11) `Ω_d`, (1.13) `Y_d` | `alphaC`, `Delta`, `ell`, `harmonicR`, `Lambda`, `Omega`, `Y` | `Defs.lean` |
+| (1.1) `α_ℂ(d)`, `Δ_d`, (1.5) `ℓ_x`, `H_d`, (1.10) `Λ_d`, (1.11) `Ω_d`, (1.13) `Y_d` | `alphaC`, `Delta`, `ell`, Mathlib `harmonic`, `Lambda`, `Omega`, `Y` | `Defs.lean` |
 | (1.2)–(1.3) Ky Fan / variational form | `isGreatest_re_trace`, `re_trace_polar`, `alphaC_eq_variational` | `KyFan.lean` |
 | `α_ℂ(1) = √π/2` | `alphaC_one` | `Lemma5.lean` |
-| (1.4) Marchenko–Pastur limit | `tendsto_alphaC`, `marchenkoPastur_sqrt_moment` | `Asymptotics.lean` |
+| (1.4) Marchenko–Pastur limit | `tendsto_alphaC`, `marchenkoPastur_sqrt_moment` | `AllOrders.lean`, `Asymptotics.lean` |
 | **Theorem 1** (1.7) | `theorem1` | `MainTheorem.lean` |
 | (1.8), monotonicity | `enclosure_width`, `strictAntiOn_alphaC` | `MainTheorem.lean` |
 | (1.9) | `alphaC_bounds` | `MainTheorem.lean` |
