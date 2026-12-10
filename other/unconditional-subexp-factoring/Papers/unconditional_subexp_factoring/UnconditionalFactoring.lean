@@ -40,7 +40,7 @@ to obtain a completely deterministic, polynomial-space integer factoring algorit
      `bitOps <= 2^(cFact * d / sqrt(log_2 d))` and `peakBits <= cSpFact * d^kSpFact`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.UnconditionalFactoring
 

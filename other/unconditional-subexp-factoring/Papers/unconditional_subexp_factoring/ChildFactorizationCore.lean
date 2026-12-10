@@ -48,7 +48,7 @@ This module formalizes OpenAI [378] Appendices D.4.3 and D.4.6 for `p = 2`:
    beta)`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ChildFactorization
 
@@ -92,15 +92,15 @@ namespace WeightedBTN
 variable {D : UnramData 2} {P : ℕ}
 
 /-- Degree of row vertex `u` in a `WeightedBTN`. -/
-def rowDeg (G : WeightedBTN D P) (u : Fin G.nRow) : ℕ :=
+@[expose] def rowDeg (G : WeightedBTN D P) (u : Fin G.nRow) : ℕ :=
   (Finset.univ.filter (fun e : Fin G.M => G.rowOf e = u)).card
 
 /-- Degree of column vertex `v` in a `WeightedBTN`. -/
-def colDeg (G : WeightedBTN D P) (v : Fin G.nCol) : ℕ :=
+@[expose] def colDeg (G : WeightedBTN D P) (v : Fin G.nCol) : ℕ :=
   (Finset.univ.filter (fun e : Fin G.M => G.colOf e = v)).card
 
 /-- Maximum vertex degree of a `WeightedBTN`. -/
-def maxDeg (G : WeightedBTN D P) : ℕ :=
+@[expose] def maxDeg (G : WeightedBTN D P) : ℕ :=
   max (Finset.univ.sup G.rowDeg) (Finset.univ.sup G.colDeg)
 
 lemma rowDeg_le_maxDeg (G : WeightedBTN D P) (u : Fin G.nRow) : G.rowDeg u ≤ G.maxDeg :=
@@ -122,7 +122,7 @@ noncomputable def rawWeightedZDVR (G : WeightedBTN D P) : D.UnramDVR :=
   ∑ x : Fin G.M → Bool, G.rowProdDVR x * G.colProdDVR x
 
 /-- Unscaled partition function projected into `D.UnramQuot P1`. -/
-noncomputable def rawWeightedZAt (G : WeightedBTN D P) (P1 : ℕ) : D.UnramQuot P1 :=
+@[expose] noncomputable def rawWeightedZAt (G : WeightedBTN D P) (P1 : ℕ) : D.UnramQuot P1 :=
   ∑ x : Fin G.M → Bool,
     (∏ u : Fin G.nRow, D.canonLift (P1 := P1) (G.rowVal u (fun e => x e.1))) *
     (∏ v : Fin G.nCol, D.canonLift (P1 := P1) (G.colVal v (fun e => x e.1)))
@@ -132,7 +132,7 @@ noncomputable abbrev rawWeightedZ (G : WeightedBTN D P) : D.UnramQuot P :=
   G.rawWeightedZAt P
 
 /-- Full scaled partition function `scalar * rawWeightedZ` in `O/(2^P)`. -/
-noncomputable def weightedZ (G : WeightedBTN D P) : D.UnramQuot P :=
+@[expose] noncomputable def weightedZ (G : WeightedBTN D P) : D.UnramQuot P :=
   G.scalar * G.rawWeightedZ
 
 lemma dvrToQuot_rowProdDVR (G : WeightedBTN D P) {P1 : ℕ} (hP1 : 1 ≤ P1) (Y : Fin G.M → Bool) :
@@ -253,7 +253,7 @@ def btnColEnd (G : BTN) (hBip : G.IsProperTwoColoring) (e : G.E) : {v : G.V // v
 
 /-- Embed ANY bipartite `BTN` `G` (`G.IsProperTwoColoring`) into a `Fin`-indexed `WeightedBTN D P`
 at precision `P >= 1` with `{0, 1}` vertex weights. -/
-noncomputable def ofBTN (D : UnramData 2) {P : ℕ} (hP : 1 ≤ P)
+@[expose] noncomputable def ofBTN (D : UnramData 2) {P : ℕ} (hP : 1 ≤ P)
     (G : BTN) (hBip : G.IsProperTwoColoring) : WeightedBTN D P where
   nRow := (btnRowSet G).card
   nCol := (btnColSet G).card
@@ -465,7 +465,7 @@ theorem ofBTN_weightedZ (D : UnramData 2) {P : ℕ} (hP : 1 ≤ P)
 /-! ### 3. Isolated-Vertex Stripping (`stripIsolated`) -/
 
 /-- Non-isolated (degree > 0) row vertices of `G`. -/
-def stripActRow {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P) : Finset (Fin G.nRow) :=
+@[expose] def stripActRow {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P) : Finset (Fin G.nRow) :=
   Finset.univ.filter (fun u : Fin G.nRow => 0 < G.rowDeg u)
 
 /-- Isolated (degree 0) row vertices of `G`. -/
@@ -473,7 +473,7 @@ def stripIsoRow {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P) : Finset (Fin 
   Finset.univ.filter (fun u : Fin G.nRow => G.rowDeg u = 0)
 
 /-- Non-isolated (degree > 0) column vertices of `G`. -/
-def stripActCol {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P) : Finset (Fin G.nCol) :=
+@[expose] def stripActCol {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P) : Finset (Fin G.nCol) :=
   Finset.univ.filter (fun v : Fin G.nCol => 0 < G.colDeg v)
 
 /-- Isolated (degree 0) column vertices of `G`. -/
@@ -493,7 +493,7 @@ noncomputable def stripColEquiv {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P
 /-- Strip all degree-0 vertices from a `WeightedBTN D P`, absorbing their constant tensor values
 into `scalar`. Preserves `weightedZ`, `M`,
   and `maxDeg` while guaranteeing `nRow <= M` and `nCol <= M`. -/
-noncomputable def stripIsolated {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P)
+@[expose] noncomputable def stripIsolated {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P)
     : WeightedBTN D P where
   nRow := (stripActRow G).card
   nCol := (stripActCol G).card
@@ -672,7 +672,7 @@ theorem stripIsolated_weightedZ {D : UnramData 2} {P : ℕ} (G : WeightedBTN D P
 /-! ### 4. Deformed Polynomial `FPolyField` and Shifted Integral `FShiftedDVR` (Eq. (D.8)) -/
 
 /-- Affine bit indicator `aff false z = 1 - z`, `aff true z = z`. -/
-def aff {R : Type*} [Ring R] (b : Bool) (z : R) : R :=
+@[expose] def aff {R : Type*} [Ring R] (b : Bool) (z : R) : R :=
   if b then z else 1 - z
 
 lemma aff_map {R S : Type*} [Ring R] [Ring S] (φ : R →+* S) (b : Bool) (z : R) :
@@ -716,13 +716,14 @@ noncomputable def FShiftedDVR (t : ℤ) : D.UnramDVR[X] :=
       ∏ e : Fin G.M, aff (yBits e) (WRowShiftedDVR G pk t e xBits)
 
 /-- Reduced shifted edge weight evaluated at `zeta_q` in `O/(2^P1)`. -/
-noncomputable def WRowShiftedQuot (P1 : ℕ) (t : ℤ) (ζq : D.UnramQuot P1)
+@[expose] noncomputable def WRowShiftedQuot (P1 : ℕ) (t : ℤ) (ζq : D.UnramQuot P1)
     (e : Fin G.M) (xBits : Fin G.M → Bool) : D.UnramQuot P1 :=
   ∑ e' ∈ Finset.univ.filter (fun e' : Fin G.M => pk.edgePkt e' = pk.edgePkt e),
     if xBits e' then (WShiftedQuot D a P1 t ((pk.edgeSlot e').val -
       (pk.edgeSlot e).val)).eval ζq else 0
 
 /-- Reduced shifted deformed polynomial evaluated at `zeta_q` in `O/(2^P1)`. -/
+@[expose]
 noncomputable def FShiftedEvalQuot (P1 : ℕ) (t : ℤ) (ζq : D.UnramQuot P1) : D.UnramQuot P1 :=
   ∑ xBits : Fin G.M → Bool, ∑ yBits : Fin G.M → Bool,
     (∏ u : Fin G.nRow, D.canonLift (P1 := P1) (G.rowVal u (fun e => yBits e.1))) *

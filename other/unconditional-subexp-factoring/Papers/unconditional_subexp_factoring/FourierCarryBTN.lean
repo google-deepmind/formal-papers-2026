@@ -23,7 +23,7 @@ bijection (`fourierCarryFactor_parsimonious`), and constructs the unconditional
 `6.00 d + 4 d^(2/3)` and low-degree parameter schedules (`fcOptimalParams`, `fcLowDegParams`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.FourierCarryBTN
 
@@ -98,7 +98,7 @@ def fcVertexPred (P : FourierCarryParams) (N prefLen prefVal : ℕ) :
 
 /-- Pure 2-layer `6.00 d` Fourier-Carry Factoring BTN for slice `j`
 and prefix `(prefLen, prefVal)`. -/
-def fourierCarryFactorBTN (P : FourierCarryParams) (N prefLen prefVal : ℕ) : BTN where
+@[expose] def fourierCarryFactorBTN (P : FourierCarryParams) (N prefLen prefVal : ℕ) : BTN where
   V := FCVertex P
   E := FCEdge P
   src := fcSrc P
@@ -913,7 +913,7 @@ private lemma le_two_pow_pred_fc : ∀ μ : ℕ, 2 ≤ μ → μ ≤ 2 ^ (μ - 1
 
 /-- Universal builder from any `μ >= 2` with `k = ceil(d / L)`
 and `m = ceil((2k+μ)/halfL)*halfL`. -/
-def mkFCParams (d j μ : ℕ) (hd : 3 ≤ d) (hj1 : 1 ≤ j) (hjd : j ≤ d - 2) (hμ : 2 ≤ μ) :
+@[expose] def mkFCParams (d j μ : ℕ) (hd : 3 ≤ d) (hj1 : 1 ≤ j) (hjd : j ≤ d - 2) (hμ : 2 ≤ μ) :
     FourierCarryParams :=
   let L := 2 ^ μ
   let halfL := 2 ^ (μ - 1)
@@ -1022,7 +1022,7 @@ lemma mkFCParams_edgeCount_le {d j μ : ℕ} (hd : 3 ≤ d) (hj1 : 1 ≤ j) (hjd
 /-- **Optimal `L ~ d^(1/3)` Schedule (`fcOptimalParams`):**
 Achieves `6.00 d + 4 d^(2/3)`, `< 7 d` and `maxDeg^10 <= edgeCount^9` for ALL `d >= 2^10`,
 and `< 6.1 d` for ALL `d >= 2^18`. -/
-def fcOptimalParams (d j : ℕ) (hd : 3 ≤ d) (hj1 : 1 ≤ j) (hjd : j ≤ d - 2) :
+@[expose] def fcOptimalParams (d j : ℕ) (hd : 3 ≤ d) (hj1 : 1 ≤ j) (hjd : j ≤ d - 2) :
     FourierCarryParams :=
   mkFCParams d j (max 2 (Nat.log 2 d / 3)) hd hj1 hjd (le_max_left 2 _)
 

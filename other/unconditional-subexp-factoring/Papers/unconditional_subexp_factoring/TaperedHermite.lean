@@ -23,7 +23,7 @@ OpenAI [378] Lemma D.5 (`taperedHermite_precision_d5`), and the Residue-Dropping
 M-Matrix Breakdown Theorem.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.TaperedHermite
 
@@ -553,7 +553,7 @@ lemma sum_sq_div_two_pow_le_six (N : ℕ) :
   linarith
 
 /-- OpenAI `[378]` Lemma D.5 linear taper schedule `q_t = h * max(0, u - v_2(t))`. -/
-def openaiSchedule (h u k : ℕ) : ℕ :=
+@[expose] def openaiSchedule (h u k : ℕ) : ℕ :=
   if k < u then h * (u - k) else 0
 
 /-- **OpenAI [378] Eq. (D.10) Lower Bound (`p = 2`):**

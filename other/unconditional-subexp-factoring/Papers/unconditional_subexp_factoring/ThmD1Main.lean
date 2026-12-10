@@ -18,7 +18,7 @@ Continuation of `HermiteRecovery`: defines the recursive metered contraction alg
 `thmD1_contractBTN_exact` and `thmD1_contractBTN_time_space`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ThmD1Main
 
@@ -49,7 +49,7 @@ def mkActivePacking {D : UnramData 2} {s d P : ℕ} (G1 : WeightedBTN D P)
     (active_D6_len hok)
 
 /-- Decidable recursion guard deciding whether to recurse or execute the leaf contraction. -/
-def recGuard (D : UnramData 2) (s d P : ℕ) (G1 : WeightedBTN D P) : Prop :=
+@[expose] def recGuard (D : UnramData 2) (s d P : ℕ) (G1 : WeightedBTN D P) : Prop :=
   s0 ≤ s ∧
   hParam s < G1.M ∧
   G1.M ≤ s / 8 ^ d ∧

@@ -53,7 +53,7 @@ packet-separation codes and the honest accounting of target-group multiplicity `
    with `char != 2`, subject to `m_pkt >= 3` by the Odd-Cycle Chromatic Obstruction).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.PacketSeparationCodes
 

@@ -10,6 +10,20 @@ project:
   license: "Apache-2.0"
 
 sources:
+  - title: "The Exponential Time Hypothesis is False"
+    authors:
+      - "OpenAI"
+    id: "https://github.com/openai/math/blob/42907c9e999cc00d6abe7a50bfc1023250edd1b9/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/paper.pdf"
+    type: "other"
+    url: "https://github.com/openai/math/blob/42907c9e999cc00d6abe7a50bfc1023250edd1b9/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/paper.pdf"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "not-contacted"
+    year: 2026
+    source_category: "other"
+    location: "Appendix D (Theorem D.1, Lemmas D.3 and D.5, Eqs. (D.10)-(D.16))"
+    note: "Pinned OpenAI Math Release Family 378 preprint (October 25, 2026, commit 42907c9e999cc00d6abe7a50bfc1023250edd1b9). This package formalizes Appendix D Theorem D.1 (p = 2, r = 64), Lemmas D.3 and D.5, and Eqs. (D.10)-(D.16) under standard Lean axioms."
   - title: "Unconditional Subexponential Polynomial-Space #BTN Contraction and Integer Factoring in Lean 4"
     authors:
       - "Jonas Hertner"
@@ -32,6 +46,9 @@ classification:
     - "math.CO"
 
 related_formalizations:
+  - id: "https://github.com/openai/math/blob/42907c9e999cc00d6abe7a50bfc1023250edd1b9/lean/docs/378.md"
+    relationship: "independent"
+    note: "Pinned OpenAI Family 378 Lean scope document (SubexponentialSAT for k-CNF counting); this package independently formalizes Appendix D Theorem D.1 (#BTN contraction) and unconditional deterministic integer factoring."
   - id: "https://github.com/jonashertner/unconditional-subexp-factoring-lean"
     relationship: "adapts"
     note: "Standalone companion Lean 4.36.0 repository packaged here into the formal-papers-2026 module layout with every module split strictly below 1,500 lines and max line width 100."
@@ -43,10 +60,13 @@ related_formalizations:
 automation:
   methods:
     - method: "agent"
-      framework: "Antigravity"
 
 status:
-  scope: "Complete 19-module (20,133 LOC, every file <= 1,470 LOC, max column 100) Lean 4.36.0 formalization strictly under standard Lean axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero native_decide, zero set_option, and zero PaperLib megatheorems. Proves OpenAI [378] Theorem D.1 (`thmD1_contractBTN_exact`, `thmD1_contractBTN_time_space`) and unconditional deterministic `2^(O(d / sqrt(log_2 d)))`-time, polynomial-space integer factoring (`unconditional_deterministic_factor_correct`, `unconditional_deterministic_factor_subexp_poly_space`) with explicit galactic threshold `s0 = 2^(2^22)` and honest `MeteredResult` cost/space accounting, plus parsimonious 2-layer Fourier-Carry BTN (`fourierCarryFactor_parsimonious`), exact child factorization (`exact_child_factorization_d16`), tapered Hermite Lemma D.5 (`taperedHermite_precision_d5`), `p`-adic prime optimality (`c_padic_unique_global_min`), and residue-dropping M-matrix breakdown (`residueDropping_lp_lower_bound`)."
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  scope: "Complete 19-module (20,141 LOC, every file <= 1,471 LOC, max column 100) Lean 4.36.0 formalization strictly under standard Lean axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero native_decide, zero set_option, and zero PaperLib megatheorems. Proves OpenAI [378] Theorem D.1 (`thmD1_contractBTN_exact`, `thmD1_contractBTN_time_space`) and unconditional deterministic `2^(O(d / sqrt(log_2 d)))`-time, polynomial-space integer factoring (`unconditional_deterministic_factor_correct`, `unconditional_deterministic_factor_subexp_poly_space`) with explicit galactic threshold `s0 = 2^(2^22)` and honest `MeteredResult` cost/space accounting, plus parsimonious 2-layer Fourier-Carry BTN (`fourierCarryFactor_parsimonious`), exact child factorization (`exact_child_factorization_d16`), tapered Hermite Lemma D.5 (`taperedHermite_precision_d5`), `p`-adic prime optimality (`c_padic_unique_global_min`), and residue-dropping M-matrix breakdown (`residueDropping_lp_lower_bound`)."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:

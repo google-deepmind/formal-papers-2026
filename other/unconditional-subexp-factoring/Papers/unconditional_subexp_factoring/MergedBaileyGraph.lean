@@ -26,7 +26,7 @@ bipartite edge counts for both general multiplication and fixed-`N` factoring,
 and the universal vertex degree bound `deg v <= 3 * L2 * w`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.MergedBailey
 
@@ -36,7 +36,7 @@ open Papers.unconditional_subexp_factoring.BaileyFFT
 /-! ### 1. Honest Parsimonious Boolean Tensor Networks (`BTN`) -/
 
 /-- Set of edges incident to vertex `v` in a graph with endpoint maps `src, dst`. -/
-def incidentSet {V E : Type} [Fintype E] [DecidableEq V]
+@[expose] def incidentSet {V E : Type} [Fintype E] [DecidableEq V]
     (src dst : E → V) (v : V) : Finset E :=
   Finset.univ.filter (fun e => src e = v ∨ dst e = v)
 
@@ -80,11 +80,11 @@ abbrev incidentEdges (G : BTN) (v : G.V) : Finset G.E :=
   incidentSet G.src G.dst v
 
 /-- Restriction of a global bit assignment `x : G.E -> Bool` to a subset of edges `S`. -/
-def restrict (G : BTN) (x : G.E → Bool) (S : Finset G.E) : S → Bool :=
+@[expose] def restrict (G : BTN) (x : G.E → Bool) (S : Finset G.E) : S → Bool :=
   fun e => x e.1
 
 /-- An assignment `x : G.E -> Bool` is valid iff every vertex predicate evaluates to `true`. -/
-def validAssign (G : BTN) (x : G.E → Bool) : Prop :=
+@[expose] def validAssign (G : BTN) (x : G.E → Bool) : Prop :=
   ∀ v : G.V, G.vertexPred v (G.restrict x (G.incidentEdges v)) = true
 
 instance (G : BTN) : DecidablePred G.validAssign :=
@@ -93,21 +93,21 @@ instance (G : BTN) : DecidablePred G.validAssign :=
 
 /-- Exact partition function `Z(G) = #{x : E -> Bool | forall v, vertexPred v (restrict x
 (incidentEdges v)) = true}`. -/
-def Z (G : BTN) : ℕ :=
+@[expose] def Z (G : BTN) : ℕ :=
   (Finset.univ.filter (fun x : G.E → Bool =>
     ∀ v : G.V, G.vertexPred v (G.restrict x (G.incidentEdges v)) = true)).card
 
 /-- Total number of bit-edges `|E(G)|`. -/
-def edgeCount (G : BTN) : ℕ := Fintype.card G.E
+@[expose] def edgeCount (G : BTN) : ℕ := Fintype.card G.E
 
 /-- Degree of vertex `v` (`|incidentEdges v|`). -/
-def deg (G : BTN) (v : G.V) : ℕ := (G.incidentEdges v).card
+@[expose] def deg (G : BTN) (v : G.V) : ℕ := (G.incidentEdges v).card
 
 /-- Maximum vertex degree across all vertices of `G`. -/
-def maxDeg (G : BTN) : ℕ := Finset.univ.sup G.deg
+@[expose] def maxDeg (G : BTN) : ℕ := Finset.univ.sup G.deg
 
 /-- Strict 2-coloring condition: every edge connects vertices of opposite colors. -/
-def IsProperTwoColoring (G : BTN) : Prop :=
+@[expose] def IsProperTwoColoring (G : BTN) : Prop :=
   ∀ e : G.E, G.bipartite (G.src e) ≠ G.bipartite (G.dst e)
 
 end BTN
@@ -253,7 +253,7 @@ instance (P : MergedBaileyParams) (fixedN : Bool) : Fintype (MBEdge P fixedN) :=
   Fintype.ofEquiv _ (mbEdgeEquiv P fixedN).symm
 
 /-- Selective 2-coloring of `MBVertex P fixedN`. -/
-def mbColor (P : MergedBaileyParams) (fixedN : Bool) : MBVertex P fixedN → Bool
+@[expose] def mbColor (P : MergedBaileyParams) (fixedN : Bool) : MBVertex P fixedN → Bool
   | .fwd1A _ => false
   | .fwd1B _ => false
   | .merged _ => true
@@ -266,7 +266,7 @@ def mbColor (P : MergedBaileyParams) (fixedN : Bool) : MBVertex P fixedN → Boo
   | .chainSubdiv _ _ => true
 
 /-- Source endpoint of each bit-edge in `MBEdge P fixedN`. -/
-def mbSrc (P : MergedBaileyParams) (fixedN : Bool) : MBEdge P fixedN → MBVertex P fixedN
+@[expose] def mbSrc (P : MergedBaileyParams) (fixedN : Bool) : MBEdge P fixedN → MBVertex P fixedN
   | .pinAEdge bit => .pinA bit
   | .pinBEdge bit => .pinB bit
   | .pinZEdge bit => .pinZ bit
@@ -284,7 +284,7 @@ def mbSrc (P : MergedBaileyParams) (fixedN : Bool) : MBEdge P fixedN → MBVerte
   | .chainOut i isN => .chainSubdiv i isN
 
 /-- Destination endpoint of each bit-edge in `MBEdge P fixedN`. -/
-def mbDst (P : MergedBaileyParams) (fixedN : Bool) : MBEdge P fixedN → MBVertex P fixedN
+@[expose] def mbDst (P : MergedBaileyParams) (fixedN : Bool) : MBEdge P fixedN → MBVertex P fixedN
   | .pinAEdge bit => .fwd1A ⟨(bit.val / P.k) % P.L2, Nat.mod_lt _ P.L2_pos⟩
   | .pinBEdge bit => .fwd1B ⟨(bit.val / P.k) % P.L2, Nat.mod_lt _ P.L2_pos⟩
   | .pinZEdge bit => .carry ⟨bit.val / P.k, by

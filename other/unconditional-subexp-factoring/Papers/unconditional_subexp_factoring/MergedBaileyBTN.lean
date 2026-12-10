@@ -41,7 +41,7 @@ then 1 else 0`).
    `maxDeg <= ceil(edgeCount ^ (9 / 10))` (matching OpenAI `[378]` Theorem D.1) for ALL `d >= 2^18`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.MergedBailey
 
@@ -237,6 +237,7 @@ def mbVertexPred (P : MergedBaileyParams) (fixedN : Bool) (cfg : MBPredCfg P fix
   | .carry ell, f => predCarry P fixedN cfg ell f
 
 /-- Unified Merged-Transpose Bailey-FFT BTN constructor. -/
+@[expose]
 def mergedBaileyBTN (P : MergedBaileyParams) (fixedN : Bool) (cfg : MBPredCfg P fixedN) : BTN where
   V := MBVertex P fixedN
   E := MBEdge P fixedN
@@ -246,13 +247,13 @@ def mergedBaileyBTN (P : MergedBaileyParams) (fixedN : Bool) (cfg : MBPredCfg P 
   vertexPred := mbVertexPred P fixedN cfg
 
 /-- General multiplication BTN (unclamped `4d` interface pins, `< 24*d` bipartite edges). -/
-def mergedBaileyMultBTN (P : MergedBaileyParams) : BTN :=
+@[expose] def mergedBaileyMultBTN (P : MergedBaileyParams) : BTN :=
   mergedBaileyBTN P false
     { pinAPred := fun _ _ => true, pinBPred := fun _ _ => true, pinZPred :=
       fun _ _ => true, targetN := 0 }
 
 /-- General multiplication BTN with `(a, b, c)` clamped on the `4d` interface pins. -/
-def mergedBaileyMultClampedBTN (P : MergedBaileyParams) (a b c : ℕ) : BTN :=
+@[expose] def mergedBaileyMultClampedBTN (P : MergedBaileyParams) (a b c : ℕ) : BTN :=
   mergedBaileyBTN P false
     { pinAPred := fun bit v => v == a.testBit bit.val
       pinBPred := fun bit v => v == b.testBit bit.val
@@ -260,7 +261,7 @@ def mergedBaileyMultClampedBTN (P : MergedBaileyParams) (a b c : ℕ) : BTN :=
 
 /-- Fixed-`N` prefix-factoring BTN (no `Pin_z` output edges, `< 22*d` bipartite edges,
 built-in `1 < P < N` chain, top `prefLen` MSB bits of `P` clamped to `prefVal`). -/
-def mergedBaileyFactorBTN (P : MergedBaileyParams) (N prefLen prefVal : ℕ) : BTN :=
+@[expose] def mergedBaileyFactorBTN (P : MergedBaileyParams) (N prefLen prefVal : ℕ) : BTN :=
   mergedBaileyBTN P true
     { pinAPred := fun bit v =>
         if P.d - prefLen ≤ bit.val then v == prefVal.testBit (bit.val - (P.d - prefLen)) else true

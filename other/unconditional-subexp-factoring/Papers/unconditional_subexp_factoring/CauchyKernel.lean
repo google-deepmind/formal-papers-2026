@@ -41,7 +41,7 @@ commutative ring (instantiated on `O / (p^P)` via `UnramData.residueLifts`):
    pairwise unit differences.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.CauchyKernel
 
@@ -51,7 +51,7 @@ open Polynomial Papers.unconditional_subexp_factoring.UnramifiedRing
 /-! ### 1. Integer `p`-Adic Valuation via `Nat.factorization` and Grid `S = {-p^a, ..., p^a - 1}` -/
 
 /-- Exact `p`-adic valuation of an integer `n` (`0` at `n = 0`), defined via `Nat.factorization`. -/
-def intVal (p : ℕ) (n : ℤ) : ℕ := n.natAbs.factorization p
+@[expose] def intVal (p : ℕ) (n : ℤ) : ℕ := n.natAbs.factorization p
 
 lemma intVal_neg (p : ℕ) (n : ℤ) : intVal p (-n) = intVal p n := by
   simp [intVal]
@@ -97,7 +97,7 @@ lemma intVal_eq_card_dvd {p a : ℕ} (hp : p.Prime) {n : ℤ} (hn : n ≠ 0) (hl
   simp
 
 /-- The symmetric `eta = 2` grid `S = {-p^a, -p^a + 1, ..., p^a - 1}` of size `2 * p^a`. -/
-def gridS (p a : ℕ) : Finset ℤ :=
+@[expose] def gridS (p a : ℕ) : Finset ℤ :=
   Finset.Ico (-(p ^ a : ℤ)) (p ^ a : ℤ)
 
 lemma mem_gridS_iff {p a : ℕ} {t : ℤ} :
@@ -447,7 +447,7 @@ theorem WPoly_eval_grid {p a : ℕ} {t d : ℤ} (ht : t ∈ gridS p a) :
     rw [hprod0, mul_zero]
 
 /-- Shifted Cauchy kernel `W_d(t + p^(a+1) * z)` in `Q[z]`. -/
-noncomputable def WShifted (p a : ℕ) (t d : ℤ) : ℚ[X] :=
+@[expose] noncomputable def WShifted (p a : ℕ) (t d : ℤ) : ℚ[X] :=
   (WPoly p a d).comp (C (t : ℚ) + C ((p ^ (a + 1) : ℕ) : ℚ) * X)
 
 /-- Helper: the `p`-free part of `C'(0)` is a unit in `Z_(p)`. -/
@@ -702,11 +702,12 @@ theorem WShiftedZLoc_offdiag_p_dvd (p a : ℕ) [hp : Fact p.Prime] {t d : ℤ}
   exact dvd_trans (dvd_pow_self _ (by omega)) (WShiftedZLoc_offdiag_dvd p a hdt)
 
 /-- Lift of `WShiftedZLoc` to `O[z]` (`UnramDVR[X]`). -/
-noncomputable def WShiftedDVR {p : ℕ} [Fact p.Prime] (D : UnramData p) (a : ℕ) (t d : ℤ) :
+@[expose] noncomputable def WShiftedDVR {p : ℕ} [Fact p.Prime] (D : UnramData p) (a : ℕ) (t d : ℤ) :
     D.UnramDVR[X] :=
   (WShiftedZLoc p a t d).map (AdjoinRoot.of D.fZLoc)
 
 /-- Reduction of `WShiftedZLoc` to `(O / p^P)[z]` (`UnramQuot P [X]`). -/
+@[expose]
 noncomputable def WShiftedQuot {p : ℕ} [Fact p.Prime] (D : UnramData p) (a P : ℕ) (t d : ℤ) :
     (D.UnramQuot P)[X] :=
   (WShiftedDVR D a t d).map (D.dvrToQuot P)
@@ -738,7 +739,7 @@ noncomputable def lagrangeBasisUnit (s : Finset ι) (x : ι → R)
   else 0
 
 /-- Unit-only Lagrange interpolant `sum_{i in s} v_i * L_i(X)`. -/
-noncomputable def lagrangeInterpUnit (s : Finset ι) (x : ι → R)
+@[expose] noncomputable def lagrangeInterpUnit (s : Finset ι) (x : ι → R)
     (hunit : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → IsUnit (x i - x j)) (v : ι → R) : R[X] :=
   ∑ i ∈ s, C (v i) * lagrangeBasisUnit s x hunit i
 

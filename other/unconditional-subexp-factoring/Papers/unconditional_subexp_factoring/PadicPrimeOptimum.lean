@@ -27,7 +27,7 @@ import Mathlib.Tactic.NormNum.Prime
 # Generalized `p`-adic M-Matrix Barrier and Global Prime Optimum `p = 5`
 
 This module formalizes the generalized `p`-adic M-matrix analysis of OpenAI [378]
-Appendix D.4 (Wave-3 Moonshot M1 Attack 1A) for every integer base `p >= 2`:
+Appendix D.4 for every integer base `p >= 2`:
 
 1. **General Upper-Triangular M-Matrix Theorem (`upperInv_mul_eq_one`,
    `upperInv_nonneg`, `upperInv_anti`):** Every upper-triangular real matrix with
@@ -53,7 +53,7 @@ Appendix D.4 (Wave-3 Moonshot M1 Attack 1A) for every integer base `p >= 2`:
    `(1100 / 22.01) * sqrt(cPadicConst 2 / cPadicConst 5) > 58.6`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.PadicOptimum
 
@@ -271,7 +271,7 @@ lemma sum_mul_pow_eq {q : ℝ} (hq : q ≠ 1) (n : ℕ) :
     ring
 
 /-- Weight coefficient `wP(j) = (p - 1) * j / p^(j + 1)` of the `p`-adic M-matrix. -/
-def wP (p j : ℕ) : ℝ :=
+@[expose] def wP (p j : ℕ) : ℝ :=
   (((p : ℝ) - 1) * (j : ℝ)) / (p : ℝ) ^ (j + 1)
 
 lemma w_p_nonneg {p : ℕ} (hp : 2 ≤ p) (j : ℕ) : 0 ≤ wP p j := by
@@ -341,7 +341,7 @@ def invMPInf (p u : ℕ) : Matrix (Fin u) (Fin u) ℝ :=
     else (((p : ℝ) - 1) ^ 2 / ((p : ℝ) + 1)) * (1 - 1 / (p : ℝ) ^ (2 * (k.val - i.val)))
 
 /-- Finite-grid `p`-adic M-matrix `mPFinite p u a` on `S = {0, 1, ..., p^a - 1}` (`a >= u + 1`). -/
-def mPFinite (p u a : ℕ) : Matrix (Fin u) (Fin u) ℝ :=
+@[expose] def mPFinite (p u a : ℕ) : Matrix (Fin u) (Fin u) ℝ :=
   fun i k =>
     if k < i then 0
     else if i = k then ∑ j ∈ Finset.range (a - i.val), wP p j
@@ -620,7 +620,7 @@ theorem invM_p_inf_eq_upperInv {p u : ℕ} (hp : 2 ≤ p) :
 /-! ### 3. Exact Global LP Lower Bound `B_p*(u)` and Asymptotic Limit -/
 
 /-- Normalized valuation-level equation weight `c_i = (p - 1) / p^(i + 1)`. -/
-def cVec (p u : ℕ) (i : Fin u) : ℝ :=
+@[expose] def cVec (p u : ℕ) (i : Fin u) : ℝ :=
   ((p : ℝ) - 1) / (p : ℝ) ^ (i.val + 1)
 
 lemma c_vec_nonneg {p u : ℕ} (hp : 2 ≤ p) (i : Fin u) : 0 ≤ cVec p u i := by
@@ -1267,7 +1267,7 @@ theorem tendsto_mul_B_p_finite {p : ℕ} (hp : 2 ≤ p) :
 /-! ### 4. Unique Global Prime Optimum `p = 5` and 58.7x Combined Compression -/
 
 /-- Effective `p`-adic M-matrix constant `cPadic(p) = (p * (p + 1) / (p - 1)^2) * log_2(p)`. -/
-def cPadic (p : ℕ) : ℝ :=
+@[expose] def cPadic (p : ℕ) : ℝ :=
   ((p : ℝ) * ((p : ℝ) + 1) / ((p : ℝ) - 1) ^ 2) * Real.logb 2 p
 
 /-- Full `p`-adic mode-budget constant `cPadicConst(p) = 3 * cPadic(p)` of OpenAI [378] App. D.4. -/

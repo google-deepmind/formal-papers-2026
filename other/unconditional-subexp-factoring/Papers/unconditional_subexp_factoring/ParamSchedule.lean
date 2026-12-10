@@ -30,62 +30,62 @@ and proves all parameter invariants needed by `CollisionPacking`, `ModeExpansion
    for all `s >= 2` (both `s >= s_0` recursive regime and `2 <= s < s_0` leaf regime).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ParamSchedule
 
 /-! ### 1. Explicit `p = 2, r = 64` Parameter Definitions -/
 
 /-- Branching arity `r = 64` for `p = 2` Theorem D.1 recursion. -/
-def rParam : ℕ := 64
+@[expose] def rParam : ℕ := 64
 /-- Taper-schedule constant `K_u = 2048`. -/
 def KuParam : ℕ := 2048
 /-- Activation threshold exponent `lam0 = 2^22`. -/
-def lam0 : ℕ := 2 ^ 22
+@[expose] def lam0 : ℕ := 2 ^ 22
 /-- Asymptotic activation threshold `s0 = 2^(2^22)`. -/
-def s0 : ℕ := 2 ^ lam0
+@[expose] def s0 : ℕ := 2 ^ lam0
 lemma s0_eq : s0 = 2 ^ lam0 := rfl
 attribute [irreducible] s0
 /-- Explicit Theorem D.1 subexponential time constant `50000`. -/
-def cD1 : ℝ := 50000
+@[expose] def cD1 : ℝ := 50000
 
 /-- Integer binary logarithm `Nat.log 2 s`. -/
-def lam (s : ℕ) : ℕ := Nat.log 2 s
+@[expose] def lam (s : ℕ) : ℕ := Nat.log 2 s
 /-- Base-case edge-count cutoff `s / sqrt(lam s)`. -/
-def hParam (s : ℕ) : ℕ := s / Nat.sqrt (lam s)
+@[expose] def hParam (s : ℕ) : ℕ := s / Nat.sqrt (lam s)
 /-- Active degree bound cap `2^((9 * lam s + 9) / 10 + 1)`. -/
-def deltaCap (s : ℕ) : ℕ := 2 ^ ((9 * lam s + 9) / 10 + 1)
+@[expose] def deltaCap (s : ℕ) : ℕ := 2 ^ ((9 * lam s + 9) / 10 + 1)
 /-- Number of tapering valuation levels at recursion depth `d`. -/
 def uSched (s d : ℕ) : ℕ := lam s / (KuParam * 2 ^ d)
 /-- Grid scale exponent `a_d` at recursion depth `d`. -/
-def aSched (s d : ℕ) : ℕ := 2 * ∑ j ∈ Finset.range (d + 1), uSched s j
+@[expose] def aSched (s d : ℕ) : ℕ := 2 * ∑ j ∈ Finset.range (d + 1), uSched s j
 
 /-- Grid scale exponent at previous depth (`0` at depth `0`). -/
-def aPrev (s : ℕ) : ℕ → ℕ
+@[expose] def aPrev (s : ℕ) : ℕ → ℕ
   | 0 => 0
   | d + 1 => aSched s d
 
 /-- Packet-grid parameter `L_d = 2^(a_d)` at depth `d`. -/
-def lSched (s d : ℕ) : ℕ := 2 ^ (aSched s d)
+@[expose] def lSched (s d : ℕ) : ℕ := 2 ^ (aSched s d)
 /-- Maximum array degree parameter `r^(2 * a_d)` at depth `d`. -/
-def darrSched (s d : ℕ) : ℕ := rParam ^ (2 * aSched s d)
+@[expose] def darrSched (s d : ℕ) : ℕ := rParam ^ (2 * aSched s d)
 /-- Working `2`-adic precision cap at recursion depth `d`. -/
-def pCap (s d : ℕ) : ℕ := 40 * (d + 1) * s * (lam s + 1) * 2 ^ (aPrev s d)
+@[expose] def pCap (s d : ℕ) : ℕ := 40 * (d + 1) * s * (lam s + 1) * 2 ^ (aPrev s d)
 /-- Unramified extension degree `4 * (lam s + 1)`. -/
-def dExtParam (s : ℕ) : ℕ := 4 * (lam s + 1)
+@[expose] def dExtParam (s : ℕ) : ℕ := 4 * (lam s + 1)
 /-- Tapering multiplicity step `ceil(3 * M / u)`. -/
-def hSched (M u : ℕ) : ℕ := (3 * M + u - 1) / u
+@[expose] def hSched (M u : ℕ) : ℕ := (3 * M + u - 1) / u
 /-- Required child precision `p_t` at valuation level `i`. -/
-def ptSched (P M a u i : ℕ) : ℕ := P + 8 * hSched M u * 2 ^ (a - i) + 8 * M * (a + 1)
+@[expose] def ptSched (P M a u i : ℕ) : ℕ := P + 8 * hSched M u * 2 ^ (a - i) + 8 * M * (a + 1)
 /-- Common clearing exponent `K_common` for Hermite recovery. -/
-def kCommon (M a u : ℕ) : ℕ := 6 * hSched M u * 2 ^ a + 4 * M * (a + 1)
+@[expose] def kCommon (M a u : ℕ) : ℕ := 6 * hSched M u * 2 ^ a + 4 * M * (a + 1)
 /-- Bit-operation cost of one arithmetic op in `O / (2^Q)`. -/
-def ringOpBits (e Q : ℕ) : ℕ := (e + 1) ^ 2 * (Q + 1) ^ 2
+@[expose] def ringOpBits (e Q : ℕ) : ℕ := (e + 1) ^ 2 * (Q + 1) ^ 2
 /-- Leaf entry evaluation bit-operation bound at scale `s`. -/
 def entryEvalOps (s : ℕ) : ℕ := (2 * (s + 1) ^ 3) ^ (2 ^ (lam s / 512))
 
 /-- Inductive invariant on `(s, d, M, P, maxDeg)` at every active (non-leaf) recursive node. -/
-def ActiveParamOk (s d M P maxDeg : ℕ) : Prop :=
+@[expose] def ActiveParamOk (s d M P maxDeg : ℕ) : Prop :=
   s0 ≤ s ∧
   hParam s < M ∧
   M ≤ s / 8 ^ d ∧
@@ -94,7 +94,7 @@ def ActiveParamOk (s d M P maxDeg : ℕ) : Prop :=
   maxDeg ≤ deltaCap s
 
 /-- Telescoping real exponent budget at recursion depth `d` for `s >= s0`. -/
-noncomputable def remainingExp (s d : ℕ) : ℝ :=
+@[expose] noncomputable def remainingExp (s d : ℕ) : ℝ :=
   (20482 * (1 / 4 : ℝ) ^ d + 6) * ((s : ℝ) / Real.sqrt (lam s : ℝ))
 
 /-! ### 2. Elementary `ℕ` Growth and Log Helpers -/

@@ -53,7 +53,7 @@ and
      and parallel multiplicity `w <= 10 * sqrt(d) * log_2 d`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.FourierCarryBTN
 
@@ -91,25 +91,25 @@ structure FourierCarryParams where
 namespace FourierCarryParams
 
 /-- DFT transform length `2^mu`. -/
-def L (P : FourierCarryParams) : ℕ := 2 ^ P.μ
+@[expose] def L (P : FourierCarryParams) : ℕ := 2 ^ P.μ
 /-- Half of the DFT transform length `2^(mu - 1)`. -/
-def halfL (P : FourierCarryParams) : ℕ := 2 ^ (P.μ - 1)
+@[expose] def halfL (P : FourierCarryParams) : ℕ := 2 ^ (P.μ - 1)
 /-- Stage-1 DFT column length `2^((mu + 1) / 2)`. -/
 def L1 (P : FourierCarryParams) : ℕ := 2 ^ ((P.μ + 1) / 2)
 /-- Stage-2 DFT row length `2^(mu / 2)`. -/
 def L2 (P : FourierCarryParams) : ℕ := 2 ^ (P.μ / 2)
 /-- Number of `k`-bit limbs needed for factor `a`. -/
-def La (P : FourierCarryParams) : ℕ := 1 + P.j / P.k
+@[expose] def La (P : FourierCarryParams) : ℕ := 1 + P.j / P.k
 /-- Number of `k`-bit limbs needed for factor `b`. -/
 def Lb (P : FourierCarryParams) : ℕ := (P.d - P.j + P.k - 1) / P.k
 /-- Tight upper bound `min(La, Lb) * 2^k` on carries. -/
 def bCarry (P : FourierCarryParams) : ℕ := min P.La P.Lb * 2 ^ P.k
 /-- Fermat-type modulus `2^m + 1`. -/
-def mod (P : FourierCarryParams) : ℕ := 2 ^ P.m + 1
+@[expose] def mod (P : FourierCarryParams) : ℕ := 2 ^ P.m + 1
 /-- Primitive root shift exponent `m / (L / 2)`. -/
 def r (P : FourierCarryParams) : ℕ := P.m / P.halfL
 /-- Bit-width `m + 1` for encoding residues mod `2^m + 1`. -/
-def w (P : FourierCarryParams) : ℕ := P.m + 1
+@[expose] def w (P : FourierCarryParams) : ℕ := P.m + 1
 
 instance (P : FourierCarryParams) : NeZero P.mod := ⟨Nat.succ_ne_zero _⟩
 
@@ -457,6 +457,7 @@ theorem dft_cyclicConv (P : FourierCarryParams) (a b : Fin P.L → ZMod P.mod) (
   refine Finset.sum_congr rfl (fun p _ => (Finset.mul_sum _ _ _).symm)
 
 /-- Cyclic right-shift `(shiftRight v)(ell) = v((ell + L - 1) % L)`. -/
+@[expose]
 def shiftRight (P : FourierCarryParams) (v : Fin P.L → ZMod P.mod) (ell : Fin P.L) : ZMod P.mod :=
   v ⟨(ell.val + P.L - 1) % P.L, Nat.mod_lt _ P.L_pos⟩
 
@@ -499,17 +500,17 @@ theorem dft_shiftRight (P : FourierCarryParams) (v : Fin P.L → ZMod P.mod) (r 
 /-! ### 2. Bijective Local `L1`-Point Stage-1 DFT & 2-Stage Bailey Factorization -/
 
 /-- Stage-1 input index `i + L2 * u` in `Fin L`. -/
-def idxIn (P : FourierCarryParams) (i : Fin P.L2) (u : Fin P.L1) : Fin P.L :=
+@[expose] def idxIn (P : FourierCarryParams) (i : Fin P.L2) (u : Fin P.L1) : Fin P.L :=
   ⟨i.val + P.L2 * u.val, by
     have := i.isLt; have := u.isLt; have := P.L2_mul_L1; nlinarith⟩
 
 /-- Stage-2 output index `t + L1 * s` in `Fin L`. -/
-def idxOut (P : FourierCarryParams) (s : Fin P.L2) (t : Fin P.L1) : Fin P.L :=
+@[expose] def idxOut (P : FourierCarryParams) (s : Fin P.L2) (t : Fin P.L1) : Fin P.L :=
   ⟨s.val * P.L1 + t.val, by
     have := s.isLt; have := t.isLt; have := P.L2_mul_L1; nlinarith⟩
 
 /-- Input-index bijection `Fin L2 x Fin L1 -> Fin L`. -/
-def equivIn (P : FourierCarryParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
+@[expose] def equivIn (P : FourierCarryParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
   toFun p := P.idxIn p.1 p.2
   invFun ell :=
     (⟨ell.val % P.L2, Nat.mod_lt _ P.L2_pos⟩,
@@ -523,7 +524,7 @@ def equivIn (P : FourierCarryParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
     ext; simp only [idxIn]; exact Nat.mod_add_div ell.val P.L2
 
 /-- Output-index bijection `Fin L2 x Fin L1 -> Fin L`. -/
-def equivOut (P : FourierCarryParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
+@[expose] def equivOut (P : FourierCarryParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
   toFun p := P.idxOut p.1 p.2
   invFun ell :=
     (⟨ell.val / P.L1, Nat.div_lt_of_lt_mul (P.L1_mul_L2.symm ▸ ell.isLt)⟩,
@@ -656,16 +657,16 @@ theorem fcFwd2_fcFwd1_eq_dft (P : FourierCarryParams) (x : Fin P.L → ZMod P.mo
 /-! ### 3. Zero-Wrap Linear Convolution, Exact Carry Sequence, and Fourier-Carry Equivalence -/
 
 /-- Length-`L` limb vector of `x` in `ZMod P.mod`. -/
-def limbVec (P : FourierCarryParams) (x : ℕ) : Fin P.L → ZMod P.mod :=
+@[expose] def limbVec (P : FourierCarryParams) (x : ℕ) : Fin P.L → ZMod P.mod :=
   fun ell => (limbVal P.k x ell.val : ZMod P.mod)
 
 /-- Exact integer linear convolution of two limb tables `(aL, bL)` supported on `[0, La)` and `[0,
 Lb)`. -/
-def natLinConvOf (P : FourierCarryParams) (aL bL : ℕ → ℕ) (ell : ℕ) : ℕ :=
+@[expose] def natLinConvOf (P : FourierCarryParams) (aL bL : ℕ → ℕ) (ell : ℕ) : ℕ :=
   ∑ p ∈ Finset.range P.La, ∑ q ∈ Finset.range P.Lb, if p + q = ell then aL p * bL q else 0
 
 /-- Exact integer linear convolution of `k`-bit limbs of `(a, b)`. -/
-def natLinConv (P : FourierCarryParams) (a b : ℕ) (ell : ℕ) : ℕ :=
+@[expose] def natLinConv (P : FourierCarryParams) (a b : ℕ) (ell : ℕ) : ℕ :=
   P.natLinConvOf (limbVal P.k a) (limbVal P.k b) ell
 
 /-- Tight upper bound `natLinConvOf aL bL ell <= min(La, Lb) * (2^k - 1)^2`. -/
@@ -783,7 +784,7 @@ lemma sum_natLinConvOf_eq_mul (P : FourierCarryParams) (aL bL : ℕ → ℕ) :
 
 /-- Exact carry sequence `fcCarrySeq a b n` (`fcCarrySeq 0 = 0`, `fcCarrySeq (n+1) = (c_n + carry_n)
 / 2^k`). -/
-def fcCarrySeq (P : FourierCarryParams) (a b : ℕ) : ℕ → ℕ
+@[expose] def fcCarrySeq (P : FourierCarryParams) (a b : ℕ) : ℕ → ℕ
   | 0 => 0
   | n + 1 => (P.natLinConv a b n + P.fcCarrySeq a b n) / 2 ^ P.k
 
@@ -1268,9 +1269,9 @@ instance (P : FourierCarryParams) : Fintype (FCEdge P) :=
   Fintype.ofEquiv _ (fcEdgeEquiv P).symm
 
 /-- Color-0 endpoint `Fwd1(st, i)` of a Fourier-Carry edge. -/
-def fcSrc (P : FourierCarryParams) (e : FCEdge P) : FCVertex P := .fwd1 e.st e.i
+@[expose] def fcSrc (P : FourierCarryParams) (e : FCEdge P) : FCVertex P := .fwd1 e.st e.i
 /-- Color-1 endpoint `Merged(t)` of a Fourier-Carry edge. -/
-def fcDst (P : FourierCarryParams) (e : FCEdge P) : FCVertex P := .merged e.t
+@[expose] def fcDst (P : FourierCarryParams) (e : FCEdge P) : FCVertex P := .merged e.t
 
 /-- Proper 2-coloring of Fourier-Carry BTN vertices. -/
 def fcColor (P : FourierCarryParams) : FCVertex P → Bool

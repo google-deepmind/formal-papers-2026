@@ -42,7 +42,7 @@ This module establishes the self-contained algebraic engine behind the
    and exact digit recovery `z_ell = limbVal k (a * b) ell`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.BaileyFFT
 
@@ -51,11 +51,11 @@ open scoped BigOperators
 /-! ### 1. Binary Word Encoding and `k`-Bit Limb Decomposition -/
 
 /-- Interpret a `w`-bit Boolean vector as a natural number in `[0, 2^w)`. -/
-def bitsToNat {w : ℕ} (f : Fin w → Bool) : ℕ :=
+@[expose] def bitsToNat {w : ℕ} (f : Fin w → Bool) : ℕ :=
   ∑ b : Fin w, if f b then 2 ^ b.val else 0
 
 /-- Extract the `w`-bit little-endian binary encoding of `n`. -/
-def natToBits (w n : ℕ) : Fin w → Bool :=
+@[expose] def natToBits (w n : ℕ) : Fin w → Bool :=
   fun b => n.testBit b.val
 
 lemma bitsToNat_succ {w : ℕ} (f : Fin (w + 1) → Bool) :
@@ -133,7 +133,7 @@ lemma bitsToNat_eq_iff {w n : ℕ} (hn : n < 2 ^ w) (f : Fin w → Bool) :
   · intro h; rw [h, bitsToNat_natToBits hn]
 
 /-- Extract the `ell`-th `k`-bit limb of natural number `x`. -/
-def limbVal (k x ell : ℕ) : ℕ :=
+@[expose] def limbVal (k x ell : ℕ) : ℕ :=
   (x / 2 ^ (ell * k)) % 2 ^ k
 
 lemma limbVal_lt (k x ell : ℕ) : limbVal k x ell < 2 ^ k :=
@@ -181,7 +181,7 @@ lemma sum_limbVal_eq (k n x : ℕ) (hx : x < 2 ^ (n * k)) :
     linarith
 
 /-- Reconstruct a `k`-bit limb from a `d`-bit vector `bits : Fin d -> Bool`. -/
-def limbFromBits (d k : ℕ) (bits : Fin d → Bool) (ell : ℕ) : ℕ :=
+@[expose] def limbFromBits (d k : ℕ) (bits : Fin d → Bool) (ell : ℕ) : ℕ :=
   ∑ b : Fin k, if h : ell * k + b.val < d then (if bits ⟨ell * k +
     b.val, h⟩ then 2 ^ b.val else 0) else 0
 
@@ -246,21 +246,21 @@ structure MergedBaileyParams where
 namespace MergedBaileyParams
 
 /-- DFT transform length `2^mu`. -/
-def L (P : MergedBaileyParams) : ℕ := 2 ^ P.μ
+@[expose] def L (P : MergedBaileyParams) : ℕ := 2 ^ P.μ
 /-- Half of the DFT transform length `2^(mu - 1)`. -/
-def halfL (P : MergedBaileyParams) : ℕ := 2 ^ (P.μ - 1)
+@[expose] def halfL (P : MergedBaileyParams) : ℕ := 2 ^ (P.μ - 1)
 /-- Stage-1 DFT column length `2^(mu / 2)`. -/
-def L1 (P : MergedBaileyParams) : ℕ := 2 ^ (P.μ / 2)
+@[expose] def L1 (P : MergedBaileyParams) : ℕ := 2 ^ (P.μ / 2)
 /-- Stage-2 DFT row length `2^((mu + 1) / 2)`. -/
-def L2 (P : MergedBaileyParams) : ℕ := 2 ^ ((P.μ + 1) / 2)
+@[expose] def L2 (P : MergedBaileyParams) : ℕ := 2 ^ ((P.μ + 1) / 2)
 /-- Fermat-type modulus `2^m + 1`. -/
-def mod (P : MergedBaileyParams) : ℕ := 2 ^ P.m + 1
+@[expose] def mod (P : MergedBaileyParams) : ℕ := 2 ^ P.m + 1
 /-- Primitive root shift exponent `m / (L / 2)`. -/
-def r (P : MergedBaileyParams) : ℕ := P.m / P.halfL
+@[expose] def r (P : MergedBaileyParams) : ℕ := P.m / P.halfL
 /-- Bit-width `m + 1` for encoding residues mod `2^m + 1`. -/
-def w (P : MergedBaileyParams) : ℕ := P.m + 1
+@[expose] def w (P : MergedBaileyParams) : ℕ := P.m + 1
 /-- Carry wire bit-width `k + mu`. -/
-def wc (P : MergedBaileyParams) : ℕ := P.k + P.μ
+@[expose] def wc (P : MergedBaileyParams) : ℕ := P.k + P.μ
 
 instance (P : MergedBaileyParams) : NeZero P.mod := ⟨Nat.succ_ne_zero _⟩
 
@@ -454,11 +454,11 @@ lemma dft_orthogonality_of_pow_halfL (P : MergedBaileyParams) {ζ : ZMod P.mod}
   ring
 
 /-- Length-`N` discrete Fourier transform with root `ζ`. -/
-def dft (N : ℕ) {R : Type*} [CommRing R] (ζ : R) (v : Fin N → R) (u : Fin N) : R :=
+@[expose] def dft (N : ℕ) {R : Type*} [CommRing R] (ζ : R) (v : Fin N → R) (u : Fin N) : R :=
   ∑ j : Fin N, v j * ζ ^ (u.val * j.val)
 
 /-- Length-`L` cyclic convolution in a commutative ring. -/
-def cyclicConv (L : ℕ) {R : Type*} [CommRing R] (a b : Fin L → R) (ell : Fin L) : R :=
+@[expose] def cyclicConv (L : ℕ) {R : Type*} [CommRing R] (a b : Fin L → R) (ell : Fin L) : R :=
   ∑ p : Fin L, ∑ q : Fin L, if (p.val + q.val) % L = ell.val then a p * b q else 0
 
 /-- Convolution theorem: `DFT(a * b) = DFT(a) * DFT(b)` in `ZMod (2^m + 1)`. -/
@@ -554,7 +554,7 @@ theorem idft_dft (P : MergedBaileyParams) (c : Fin P.L → ZMod P.mod) (ell : Fi
 /-! ### 4. 2-Stage Merged-Transpose Bailey-FFT Exactness (`F_L^T = F_L`) -/
 
 /-- Input index bijection `(i, j) |-> i + L2 * j` (`Fin L2 x Fin L1 -> Fin L`). -/
-def idxIn (P : MergedBaileyParams) (i : Fin P.L2) (j : Fin P.L1) : Fin P.L :=
+@[expose] def idxIn (P : MergedBaileyParams) (i : Fin P.L2) (j : Fin P.L1) : Fin P.L :=
   ⟨i.val + P.L2 * j.val, by
     have h1 := i.isLt
     have h2 := j.isLt
@@ -562,7 +562,7 @@ def idxIn (P : MergedBaileyParams) (i : Fin P.L2) (j : Fin P.L1) : Fin P.L :=
     nlinarith⟩
 
 /-- Output index bijection `(s, t) |-> s * L1 + t` (`Fin L2 x Fin L1 -> Fin L`). -/
-def idxOut (P : MergedBaileyParams) (s : Fin P.L2) (t : Fin P.L1) : Fin P.L :=
+@[expose] def idxOut (P : MergedBaileyParams) (s : Fin P.L2) (t : Fin P.L1) : Fin P.L :=
   ⟨s.val * P.L1 + t.val, by
     have h1 := s.isLt
     have h2 := t.isLt
@@ -570,7 +570,7 @@ def idxOut (P : MergedBaileyParams) (s : Fin P.L2) (t : Fin P.L1) : Fin P.L :=
     nlinarith⟩
 
 /-- Input-index bijection `Fin L2 x Fin L1 -> Fin L`. -/
-def equivIn (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
+@[expose] def equivIn (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
   toFun p := P.idxIn p.1 p.2
   invFun ell :=
     (⟨ell.val % P.L2, Nat.mod_lt _ P.L2_pos⟩,
@@ -590,7 +590,7 @@ def equivIn (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
     exact Nat.mod_add_div ell.val P.L2
 
 /-- Output-index bijection `Fin L2 x Fin L1 -> Fin L`. -/
-def equivOut (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
+@[expose] def equivOut (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
   toFun p := P.idxOut p.1 p.2
   invFun ell :=
     (⟨ell.val / P.L1, by
@@ -611,7 +611,7 @@ def equivOut (P : MergedBaileyParams) : Fin P.L2 × Fin P.L1 ≃ Fin P.L where
     exact Nat.div_add_mod ell.val P.L1
 
 /-- Layer 1 (`Fwd1`): local `L1`-point DFT on column `i` plus forward twiddle `omega^(i*t)`. -/
-def baileyFwd1 (P : MergedBaileyParams) (x : Fin P.L → ZMod P.mod)
+@[expose] def baileyFwd1 (P : MergedBaileyParams) (x : Fin P.L → ZMod P.mod)
     (i : Fin P.L2) (t : Fin P.L1) : ZMod P.mod :=
   (∑ j : Fin P.L1, x (P.idxIn i j) * (P.ω ^ P.L2) ^ (t.val * j.val)) * P.ω ^ (i.val * t.val)
 
@@ -739,7 +739,7 @@ theorem mergedBailey_eq_cyclicConv (P : MergedBaileyParams)
 /-! ### 5. Zero Modular Overflow and Tight Carry-Chain Exactness -/
 
 /-- Zero-padded `L`-vector of `k`-bit limbs in `ZMod (2^m + 1)`. -/
-def limbVec (P : MergedBaileyParams) (x : ℕ) : Fin P.L → ZMod P.mod :=
+@[expose] def limbVec (P : MergedBaileyParams) (x : ℕ) : Fin P.L → ZMod P.mod :=
   fun ell => if ell.val < P.halfL then (limbVal P.k x ell.val : ZMod P.mod) else 0
 
 /-- Exact integer polynomial convolution coefficient `C_ell` of the `k`-bit limbs of `a` and `b`. -/
@@ -918,7 +918,7 @@ theorem sum_natConv_eq_mul (P : MergedBaileyParams) {a b : ℕ}
   rw [hsum, sum_limbVal_eq P.k P.halfL a ha', sum_limbVal_eq P.k P.halfL b hb']
 
 /-- Canonical carry sequence `kappa_0 = 0`, `kappa_{ell+1} = (C_ell + kappa_ell) / 2^k`. -/
-def carrySeq (P : MergedBaileyParams) (a b : ℕ) : ℕ → ℕ
+@[expose] def carrySeq (P : MergedBaileyParams) (a b : ℕ) : ℕ → ℕ
   | 0 => 0
   | ell + 1 => (P.natConv a b ell + P.carrySeq a b ell) / 2 ^ P.k
 

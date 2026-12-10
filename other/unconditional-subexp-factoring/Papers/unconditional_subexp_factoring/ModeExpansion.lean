@@ -42,7 +42,7 @@ This module formalizes OpenAI [378] Appendix D.4.5 for `p = 2`:
    whenever at most `K` modes have any given weight `j >= 1`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ModeExpansion
 
@@ -674,6 +674,7 @@ theorem nodup_enumWeightedTuples :
 
 /-- Finset of valid mode-exponent tuples `beta : Mode -> Fin B`
 satisfying `sum_z w(z)*beta(z) < B`. -/
+@[expose]
 def validModeTuples {Mode : Type*} [Fintype Mode] [DecidableEq Mode] (w : Mode → ℕ) (B : ℕ) :
     Finset (Mode → Fin B) :=
   Finset.univ.filter (fun β => ∑ z : Mode, w z * (β z).val < B)

@@ -52,7 +52,7 @@ generalized cleanly to any prime `p` (covering both `p = 2` and odd primes `p = 
    precisions `P0 <= P1 <= P2`, and `p`-ary residue lifts have pairwise unit differences.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.UnramifiedRing
 
@@ -524,7 +524,7 @@ noncomputable def dvrToModP : D.UnramDVR →+* D.ResidueField :=
   (D.reduceModP le_rfl).comp (D.dvrToQuot 1)
 
 /-- Canonical embedding `O = Z_(p)[U]/(f) ->+* K = Q[U]/(f)`. -/
-noncomputable def dvrToField : D.UnramDVR →+* D.UnramField :=
+@[expose] noncomputable def dvrToField : D.UnramDVR →+* D.UnramField :=
   AdjoinRoot.lift
     ((AdjoinRoot.of D.fRat).comp (ZLoc p).subtype)
     (AdjoinRoot.root D.fRat)
@@ -621,11 +621,12 @@ lemma reduceModP_dvrToQuot {P : ℕ} (hP : 1 ≤ P) (x : D.UnramDVR) :
 /-! ### 4. Power-Basis Coordinates, Commutation, and `p`-Adic Valuation Lifting -/
 
 /-- Coordinate vector of `x : O / (p^P)` in the power basis `1, U, ..., U^(d_ext - 1)`. -/
+@[expose]
 noncomputable def coordsQuot (P : ℕ) (x : D.UnramQuot P) (i : Fin D.dExt) : ZMod (p ^ P) :=
   (AdjoinRoot.modByMonicHom (D.fModPow_monic P) x).coeff i.val
 
 /-- Reconstruct an element of `O / (p^P)` from its `d_ext` power-basis coordinates. -/
-noncomputable def ofCoordsQuot (P : ℕ) (c : Fin D.dExt → ZMod (p ^ P)) : D.UnramQuot P :=
+@[expose] noncomputable def ofCoordsQuot (P : ℕ) (c : Fin D.dExt → ZMod (p ^ P)) : D.UnramQuot P :=
   AdjoinRoot.mk (D.fModPow P) (∑ i : Fin D.dExt, Polynomial.monomial i.val (c i))
 
 /-- Coordinate vector of `x : O / (p)` in `1, U, ..., U^(d_ext - 1)`. -/
@@ -1331,7 +1332,7 @@ theorem divP_dvrToQuot {P k : ℕ} (hk : k < P) (x : D.UnramDVR) :
 
 /-- Canonical creation-precision lift `O / (p^P0) -> O / (p^P1)` (`P0 <= P1`) using each
 coordinate's canonical integer representative in `{0, ..., p^P0 - 1}`. -/
-noncomputable def canonLift {P0 P1 : ℕ} (x : D.UnramQuot P0) : D.UnramQuot P1 :=
+@[expose] noncomputable def canonLift {P0 P1 : ℕ} (x : D.UnramQuot P0) : D.UnramQuot P1 :=
   D.ofCoordsQuot P1 (fun i => ((D.coordsQuot P0 x i).val : ZMod (p ^ P1)))
 
 /-- Canonical integer-coordinate lift directly into `O = Z_(p)[U]/(f)`. -/

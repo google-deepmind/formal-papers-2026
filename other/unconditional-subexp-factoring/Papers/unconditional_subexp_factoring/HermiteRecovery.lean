@@ -39,7 +39,7 @@ strictly honest cost/space metering:
      `peakBits <= 64 * (s + 1)^6`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ThmD1Main
 
@@ -79,11 +79,11 @@ lemma chooseUnramData_dExt (e : ℕ) (he : 1 ≤ e) : (chooseUnramData e he).dEx
   exact (Classical.choose_spec (exists_monic_int_irreducible_mod_p 2 he)).2.1
 
 /-- Honest brute-force irreducible-polynomial search cost over `F_2[U]` of degree `e`. -/
-def setupBitOps (e : ℕ) : ℕ :=
+@[expose] def setupBitOps (e : ℕ) : ℕ :=
   2 ^ e * 2 ^ (e / 2 + 1) * (e + 1) ^ 3
 
 /-- Honest working space (in bits) for finding an irreducible degree-`e` polynomial over `F_2`. -/
-def setupPeakBits (e : ℕ) : ℕ :=
+@[expose] def setupPeakBits (e : ℕ) : ℕ :=
   (e + 1) ^ 2
 
 /-- Binary coordinate map `m -> (Fin e -> Fin 2)` for `m < 2^e`. -/
@@ -166,7 +166,7 @@ lemma C_two_pow_dvd_sub_of_map_eq (D : UnramData 2) {Q : ℕ} (hQ : 1 ≤ Q)
   rw [C_mul_monomial, hc k]
 
 /-- Active grid nodes `t in gridS 2 a \ {0}` with `v_2(t) < u`. -/
-def activeGridNodes (a u : ℕ) : Finset ℤ :=
+@[expose] def activeGridNodes (a u : ℕ) : Finset ℤ :=
   ((gridS 2 a).erase 0).filter (fun t => intVal 2 t < u)
 
 lemma mem_erase_of_activeGridNodes {a u : ℕ} {t : ℤ} (ht : t ∈ activeGridNodes a u) :

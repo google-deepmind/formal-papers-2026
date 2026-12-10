@@ -48,7 +48,7 @@ over exact natural-number arithmetic (zero floating-point or randomized choices)
      `rowSym != colSym <-> (pktPair i).1 != (pktPair i).2 /\ testBit x i = testBit y i`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.CollisionPacking
 
@@ -614,11 +614,13 @@ lemma canonPair_le {r : ℕ} (u v : Fin r) : (canonPair u v).1 ≤ (canonPair u 
 
 /-- Row symbol of slot `x : Fin (2^a)` in coordinate `i : Fin a` for a packet with canonical
 coordinate pairs `pktPair`. -/
+@[expose]
 def pktRowSym {r a : ℕ} (pktPair : Fin a → Fin r × Fin r) (x : Fin (2 ^ a)) (i : Fin a) : Fin r :=
   if x.val.testBit i.val then (pktPair i).2 else (pktPair i).1
 
 /-- Column symbol of slot `y : Fin (2^a)` in coordinate `i : Fin a` for a packet with canonical
 coordinate pairs `pktPair`. -/
+@[expose]
 def pktColSym {r a : ℕ} (pktPair : Fin a → Fin r × Fin r) (y : Fin (2 ^ a)) (i : Fin a) : Fin r :=
   if y.val.testBit i.val then (pktPair i).1 else (pktPair i).2
 

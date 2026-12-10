@@ -5,7 +5,7 @@ This Lean 4.36.0 package provides a complete, kernel-checked, zero-placeholder p
 The standalone companion Lean 4 repository is publicly maintained at:
 [https://github.com/jonashertner/unconditional-subexp-factoring-lean](https://github.com/jonashertner/unconditional-subexp-factoring-lean)
 
-This `formal-papers-2026` work package contains `20,133` lines across `19` Lean `v4.36.0` modules (`3,346` declarations, every file `<= 1,470` lines and max column `<= 100`), all opting into the Lean 4.36.0 module system and compiling under `warningAsError = true`, `weak.linter.flexible = true`, `weak.linter.mathlibStandardSet = true`, `weak.linter.sorryStatement = true`, `weak.linter.structurePropField = true`, and `weak.linter.style.longFile = 1500`.
+This `formal-papers-2026` work package contains `20,141` lines across `19` Lean `v4.36.0` modules (`3,347` declarations, every file `<= 1,471` lines and max column `<= 100`), all opting into the Lean 4.36.0 module system and compiling under `warningAsError = true`, `weak.linter.flexible = true`, `weak.linter.mathlibStandardSet = true`, `weak.linter.sorryStatement = true`, `weak.linter.structurePropField = true`, and `weak.linter.style.longFile = 1500`.
 
 ## Headline Theorems
 
@@ -56,24 +56,24 @@ The algorithms return `MeteredResult alpha := { val : alpha, bitOps : Nat, peakB
 
 - **Standard axioms only:** Every declaration across all 19 modules depends strictly on Lean's standard axioms `[propext, Classical.choice, Quot.sound]`, verified by `Axioms.lean`, `runLinter.lean`, and `KernelCheck.lean --forbid-new-axioms`.
 
-## Module Architecture (`Papers/unconditional_subexp_factoring/`, 19 Modules, 20,133 LOC)
+## Module Architecture (`Papers/unconditional_subexp_factoring/`, 19 Modules, 20,141 LOC)
 
 | File | LOC | Role |
 |---|---:|---|
 | `BaileyFFT.lean` | 1,065 | Composite-ring `2^nu`-point DFT algebra and cyclic convolution over `Z / (2^m + 1)` |
 | `MergedBaileyGraph.lean` | 753 | Bipartite Boolean Tensor Network (`BTN`) abstraction, `BTN.Z`, `edgeCount`, `maxDeg`, `IsProperTwoColoring` |
-| `MergedBaileyBTN.lean` | 1,470 | Merged-transpose Bailey-FFT factoring BTN and `< 22 d` / `< 24 d` edge-count bounds |
+| `MergedBaileyBTN.lean` | 1,471 | Merged-transpose Bailey-FFT factoring BTN and `< 22 d` / `< 24 d` edge-count bounds |
 | `PadicPrimeOptimum.lean` | 1,412 | `p`-adic Hermite M-matrix LP lower bounds (`mPFinite`, `bPFinite`) and unique `p = 5` asymptotic optimality |
-| `UnramifiedRing.lean` | 1,416 | Unramified `p`-adic ring stack `Z_(p)`, `O / (p^P)`, `O = Z_(p)[U]/(f)`, `K = Q[U]/(f)`, canonical lifts `canonLift`, unit criteria, and `residueLifts` |
-| `CauchyKernel.lean` | 888 | OpenAI [378] Eq. (D.10) Cauchy kernel `WShiftedZLoc`, off-diagonal divisibility, and unit-only Lagrange interpolation over non-domains `O / (p^P)` |
+| `UnramifiedRing.lean` | 1,417 | Unramified `p`-adic ring stack `Z_(p)`, `O / (p^P)`, `O = Z_(p)[U]/(f)`, `K = Q[U]/(f)`, canonical lifts `canonLift`, unit criteria, and `residueLifts` |
+| `CauchyKernel.lean` | 889 | OpenAI [378] Eq. (D.10) Cauchy kernel `WShiftedZLoc`, off-diagonal divisibility, and unit-only Lagrange interpolation over non-domains `O / (p^P)` |
 | `TaperedHermitePoly.lean` | 420 | Truncated polynomial inversion mod `X^q` (`truncPoly`, `truncInv`, `truncQuot`) and exact characteristic-0 Hermite CRT identity (`hermite_crt_identity`) |
 | `TaperedHermite.lean` | 1,195 | OpenAI [378] Lemma D.5 tapered Hermite precision control (`taperedHermite_precision_d5`), bridge to `PadicOptimum.mPFinite`, and residue-dropping M-matrix breakdown |
 | `PacketSeparationCodes.lean` | 657 | Packet separation codes (`m_pkt = 2`, `m_pkt = 4`, asymmetric `p = 3` slot bijectivity, odd-prime chromatic obstruction) |
-| `FourierCarryGraph.lean` | 1,371 | Fourier-Carry parameter bundle, 2-stage Bailey DFT, exact linear convolution and carry sequence, and pure 2-layer complete bipartite graph (`FCVertex`, `FCEdge`) |
+| `FourierCarryGraph.lean` | 1,372 | Fourier-Carry parameter bundle, 2-stage Bailey DFT, exact linear convolution and carry sequence, and pure 2-layer complete bipartite graph (`FCVertex`, `FCEdge`) |
 | `FourierCarryBTN.lean` | 1,326 | Strictly local Fourier-Carry vertex predicates (`predFCFwd1`, `predFCMerged`), exact parsimonious bijection (`fourierCarryFactor_parsimonious`), and unconditional schedules (`fcOptimalParams`, `fcLowDegParams`) |
-| `CollisionPacking.lean` | 1,271 | OpenAI [378] Lemma D.3 computable deterministic low-collision packet packing via method of conditional expectations (multigraph-safe) |
-| `ModeExpansion.lean` | 1,234 | OpenAI [378] Eqs. (D.12)-(D.16) ultrametric mode expansion, exact truncation mod `2^(p_t)`, computable `enumWeightedTuples`, and Laplace mode-count bound |
-| `ChildFactorizationCore.lean` | 1,117 | `WeightedBTN`, `ofBTN`, `stripIsolated`, Cauchy-deformed polynomials (`FPolyField`, `FShiftedDVR`, `FShiftedEvalQuot`), and combinatorial product-mode extraction (`extractCoeff`) |
+| `CollisionPacking.lean` | 1,273 | OpenAI [378] Lemma D.3 computable deterministic low-collision packet packing via method of conditional expectations (multigraph-safe) |
+| `ModeExpansion.lean` | 1,235 | OpenAI [378] Eqs. (D.12)-(D.16) ultrametric mode expansion, exact truncation mod `2^(p_t)`, computable `enumWeightedTuples`, and Laplace mode-count bound |
+| `ChildFactorizationCore.lean` | 1,118 | `WeightedBTN`, `ofBTN`, `stripIsolated`, Cauchy-deformed polynomials (`FPolyField`, `FShiftedDVR`, `FShiftedEvalQuot`), and combinatorial product-mode extraction (`extractCoeff`) |
 | `ChildFactorization.lean` | 1,159 | Child network constructor (`buildChildBTN`), size/degree contraction bounds, and exact child factorization theorem (`exact_child_factorization_d16`) |
 | `ParamSchedule.lean` | 1,004 | Concrete `p = 2, r = 64` parameter schedule (`lam0 = 2^22`, `@[irreducible] s0 = 2^lam0`, `cD1 = 50000`, `ActiveParamOk`, telescoping exponent bounds) |
 | `HermiteRecovery.lean` | 471 | `MeteredResult`, deterministic extension-ring setup (`chooseUnramData`, `interpSet`), and zero-oracle modular tapered Hermite recovery (`hermiteRecoverQuot`) |

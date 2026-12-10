@@ -21,7 +21,7 @@ Continuation of `ChildFactorizationCore`: constructs the child weighted tensor n
 child factorization theorem (`exact_child_factorization_d16`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.ChildFactorization
 

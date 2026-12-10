@@ -49,7 +49,7 @@ and Mission Epsilon's Residue-Dropping M-Matrix Breakdown Theorem:
    `B >= (p - 1 - k) / (k * (p - 1)) = Omega(1)`, destroying the `1 / u` tapering speedup.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.unconditional_subexp_factoring.TaperedHermite
 
@@ -119,7 +119,7 @@ noncomputable def truncInv (q : ℕ) (E : R[X]) : R[X] :=
   truncPoly q (∑ k ∈ Finset.range q, (1 - E) ^ k)
 
 /-- Truncated power-series quotient `(F / E)_{< q}` in `R[X]`. -/
-noncomputable def truncQuot (q : ℕ) (F E : R[X]) : R[X] :=
+@[expose] noncomputable def truncQuot (q : ℕ) (F E : R[X]) : R[X] :=
   truncPoly q (F * truncInv q E)
 
 lemma truncInv_map (φ : R →+* S) (q : ℕ) (E : R[X]) :
@@ -209,11 +209,11 @@ variable {K : Type*} [Field K] [CharZero K]
 
 /-- Normalized Hermite Lagrange-weight polynomial `E_t(T) = prod_{r in S0 \ {t}} ((T - r)/(t -
 r))^{q_r}`. -/
-noncomputable def EPoly (S0 : Finset ℤ) (q : ℤ → ℕ) (t : ℤ) : K[X] :=
+@[expose] noncomputable def EPoly (S0 : Finset ℤ) (q : ℤ → ℕ) (t : ℤ) : K[X] :=
   ∏ r ∈ S0.erase t, (C (((t - r : ℤ) : K)⁻¹) * (X - C (r : K))) ^ (q r)
 
 /-- Shifted Hermite weight `E_t(t + alpha * z)`. -/
-noncomputable def EShifted (S0 : Finset ℤ) (q : ℤ → ℕ) (α : ℕ) (t : ℤ) : K[X] :=
+@[expose] noncomputable def EShifted (S0 : Finset ℤ) (q : ℤ → ℕ) (α : ℕ) (t : ℤ) : K[X] :=
   (EPoly (K := K) S0 q t).comp (C (t : K) + C (α : K) * X)
 
 lemma EPoly_eval_self (S0 : Finset ℤ) (q : ℤ → ℕ) (t : ℤ) :
