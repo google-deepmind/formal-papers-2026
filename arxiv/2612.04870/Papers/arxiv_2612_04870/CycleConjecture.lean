@@ -32,8 +32,7 @@ R(L(K_{1,3}))`.
 
 ## Source correspondence
 
-`arXiv:2612.04870v1`: `\label{conj:line}`, the last sentence of `\label{thm:line}`, and
-`\label{rem:line}`.
+`arXiv:2612.04870v1`: Conjecture 1.1, the last sentence of Theorem 1.4, and Remark 2.2.
 -/
 
 public section
@@ -56,10 +55,10 @@ theorem degree_iso {W : Type*} [Fintype W] {G : SimpleGraph V} {H : SimpleGraph 
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   refine Fintype.card_congr
     { toFun := fun w => ⟨φ.symm w, by
-        have := w.2; rw [mem_neighborSet] at this ⊢
+        have := w.prop; rw [mem_neighborSet] at this ⊢
         rw [← φ.map_adj_iff, φ.apply_symm_apply]; exact this⟩
       invFun := fun w => ⟨φ w, by
-        have := w.2; rw [mem_neighborSet] at this ⊢; exact φ.map_adj_iff.2 this⟩
+        have := w.prop; rw [mem_neighborSet] at this ⊢; exact φ.map_adj_iff.mpr this⟩
       left_inv := fun w => by simp
       right_inv := fun w => by simp }
 
@@ -71,21 +70,21 @@ theorem iso_of_copy_of_two_regular {W : Type*} [Fintype W]
     (f : Copy H G) (hcard : Fintype.card W = Fintype.card V) (hH : ∀ v, H.degree v = 2)
     (hG : ∀ v, G.degree v = 2) : Nonempty (H ≃g G) := by
   have hbij : Function.Bijective f :=
-    (Fintype.bijective_iff_injective_and_card f).2 ⟨f.injective, hcard⟩
+    (Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, hcard⟩
   refine ⟨⟨Equiv.ofBijective f hbij, fun {a b} => ?_⟩⟩
   simp only [Equiv.ofBijective_apply]
   refine ⟨fun h => ?_, fun h => f.toHom.map_adj h⟩
   have hsub : (H.neighborFinset a).map f.toEmbedding ⊆ G.neighborFinset (f a) := by
     intro x hx
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 hx
-    exact (mem_neighborFinset _ _ _).2 (f.toHom.map_adj ((mem_neighborFinset _ _ _).1 hy))
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
+    exact (mem_neighborFinset _ _ _).mpr (f.toHom.map_adj ((mem_neighborFinset _ _ _).mp hy))
   have heq := Finset.eq_of_subset_of_card_le hsub (by
     rw [Finset.card_map, card_neighborFinset_eq_degree, card_neighborFinset_eq_degree, hH, hG])
-  have hb : f b ∈ G.neighborFinset (f a) := (mem_neighborFinset _ _ _).2 h
+  have hb : f b ∈ G.neighborFinset (f a) := (mem_neighborFinset _ _ _).mpr h
   rw [← heq] at hb
-  obtain ⟨c, hc, hcb⟩ := Finset.mem_map.1 hb
+  obtain ⟨c, hc, hcb⟩ := Finset.mem_map.mp hb
   rw [show c = b from f.injective hcb] at hc
-  exact (mem_neighborFinset _ _ _).1 hc
+  exact (mem_neighborFinset _ _ _).mp hc
 
 omit [DecidableEq V] in
 /-- A connected graph of order `n ≥ 3` is isomorphic to `C_n` iff all its components are cycles
@@ -98,11 +97,11 @@ theorem nonempty_iso_cycleGraph_iff (G : SimpleGraph V) [DecidableRel G.Adj] (hG
   · rintro ⟨φ⟩ v
     rw [← degree_iso φ v, cycleGraph_degree hn]
   · intro h2
-    have hcyc : G.IsCycles := (isCycles_iff_degree_eq_two G fun v => (h2 v).ge).2 h2
+    have hcyc : G.IsCycles := (isCycles_iff_degree_eq_two G fun v => (h2 v).ge).mpr h2
     obtain ⟨v⟩ := hG.nonempty
     have hne : (G.neighborSet v).Nonempty := by
       have : 0 < G.degree v := by rw [h2]; norm_num
-      obtain ⟨w, hw⟩ := (G.degree_pos_iff_exists_adj v).1 this
+      obtain ⟨w, hw⟩ := (G.degree_pos_iff_exists_adj v).mp this
       exact ⟨w, hw⟩
     obtain ⟨p, hp, hverts⟩ :=
       hcyc.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
@@ -113,9 +112,9 @@ theorem nonempty_iso_cycleGraph_iff (G : SimpleGraph V) [DecidableRel G.Adj] (hG
       have : w ∈ p.toSubgraph.verts := by
         rw [hverts, ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
         exact hG.preconnected w v
-      exact (Walk.mem_verts_toSubgraph p).1 this
+      exact (Walk.mem_verts_toSubgraph p).mp this
     have hcont : cycleGraph (Fintype.card V) ⊑ G :=
-      (cycleGraph_isContained_iff (by omega)).2 ⟨v, p, hp, hham.length_eq⟩
+      (cycleGraph_isContained_iff (by omega)).mpr ⟨v, p, hp, hham.length_eq⟩
     obtain ⟨f⟩ := hcont
     obtain ⟨φ⟩ := iso_of_copy_of_two_regular f (Fintype.card_fin _) (cycleGraph_degree hn) h2
     exact ⟨φ.symm⟩
@@ -136,7 +135,8 @@ theorem conjecture_line (G : SimpleGraph V) [DecidableRel G.Adj] (hG : G.Connect
 /-- The star `K_{1,3}`. -/
 abbrev star3 : SimpleGraph (Fin 1 ⊕ Fin 3) := completeBipartiteGraph (Fin 1) (Fin 3)
 
-instance : DecidableRel star3.Adj := fun u v => by
+/-- Decidable adjacency for `K_{1,3}` (scoped, to avoid a global instance). -/
+scoped instance star3DecidableAdj : DecidableRel star3.Adj := fun u v => by
   unfold star3 completeBipartiteGraph; infer_instance
 
 theorem star3_degree_center (a : Fin 1) : star3.degree (.inl a) = 3 := by revert a; decide
@@ -145,8 +145,7 @@ theorem star3_degree_leaf (b : Fin 3) : star3.degree (.inr b) = 1 := by revert b
 
 /-- **Remark 2.2**, first half: `R(K_{1,3}) = √3`. -/
 theorem randic_star : randic star3 = Real.sqrt 3 := by
-  have h := two_mul_degreeEdgeSum star3 (fun a b => 1 / Real.sqrt ((a : ℝ) * b))
-    (fun a b => by rw [mul_comm])
+  have h := two_mul_randic star3
   have hterm : ∀ u, ∀ v ∈ star3.neighborFinset u,
       1 / Real.sqrt ((star3.degree u : ℝ) * star3.degree v) = 1 / Real.sqrt 3 := by
     intro u v hv
@@ -159,9 +158,7 @@ theorem randic_star : randic star3 = Real.sqrt 3 := by
     Fintype.card_fin] at h
   have h3 : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
   have hpos : 0 < Real.sqrt 3 := by positivity
-  unfold randic
-  have h6 : 2 * degreeEdgeSum star3 (fun a b => 1 / Real.sqrt ((a : ℝ) * b))
-      (fun a b => by rw [mul_comm]) = 6 / Real.sqrt 3 := by
+  have h6 : 2 * randic star3 = 6 / Real.sqrt 3 := by
     rw [h]; push_cast; ring
   rw [eq_div_iff hpos.ne'] at h6
   nlinarith
@@ -171,11 +168,14 @@ theorem star3_lineGraph_degree (e : star3.edgeSet) : star3.lineGraph.degree e = 
   obtain ⟨e', he'⟩ := e
   induction e' using Sym2.ind with
   | h u v =>
-    have hadj : star3.Adj u v := star3.mem_edgeSet.1 he'
+    have hadj : star3.Adj u v := star3.mem_edgeSet.mp he'
     have h := lineGraph_degree_eq star3 ⟨s(u, v), he'⟩ rfl
     have huv : (star3.degree u : ℝ) + star3.degree v = 4 := by
-      rcases u with a | b <;> rcases v with c | d <;>
-        simp_all [star3_degree_center, star3_degree_leaf] <;> norm_num
+      rcases u with a | b <;> rcases v with c | d
+      · simp at hadj
+      · rw [star3_degree_center, star3_degree_leaf]; norm_num
+      · rw [star3_degree_leaf, star3_degree_center]; norm_num
+      · simp at hadj
     exact_mod_cast (by linarith : (star3.lineGraph.degree ⟨s(u, v), he'⟩ : ℝ) = 2)
 
 theorem card_edgeSet_star3 : Fintype.card star3.edgeSet = 3 := by

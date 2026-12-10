@@ -10,32 +10,33 @@ module
    authors is implied. See README.md.
 -/
 
-public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Degree-based indices: Randić, harmonic and modified Randić
 
 For a finite simple graph `X`, Section 1 of the paper uses the three edge sums
 `R(X) = ∑_{uv ∈ E(X)} 1/√(d(u)d(v))`, `H(X) = ∑_{uv ∈ E(X)} 2/(d(u)+d(v))` and
-`R'(X) = ∑_{uv ∈ E(X)} 1/max{d(u),d(v)}`, and the elementary chain `(eq:basic)`
+`R'(X) = ∑_{uv ∈ E(X)} 1/max{d(u),d(v)}`, and the elementary chain (1)
 `R'(X) ≤ H(X) ≤ R(X) ≤ |V(X)|/2` for graphs without isolated vertices.
 
 ## Main declarations
 
 - `degreeEdgeSum`: the edge sum `∑_{uv ∈ E(X)} w(d(u), d(v))` of a symmetric degree weight.
 - `randic`, `harmonic`, `modRandic`: the indices `R`, `H`, `R'`.
-- `two_mul_degreeEdgeSum`: `2 ∑_{uv ∈ E} w(d(u), d(v)) = ∑_u ∑_{v ∈ N(u)} w(d(u), d(v))`.
-- `modRandic_le_harmonic`, `harmonic_le_randic`, `randic_le_half_card`: inequality `(eq:basic)`.
+- `two_mul_degreeEdgeSum`: `2 ∑_{uv ∈ E} w(d(u), d(v)) = ∑_u ∑_{v ∈ N(u)} w(d(u), d(v))`, and
+  its specialisation `two_mul_randic`.
+- `modRandic_le_harmonic`, `harmonic_le_randic`, `randic_le_half_card`: inequality (1).
 
 ## Source correspondence
 
 Section 1 of `arXiv:2612.04870v1`: the displayed definitions of `R`, `H`, `R'` and
-`\label{eq:basic}`.
+equation (1).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_2612_04870
 
@@ -45,20 +46,20 @@ variable {W : Type*} [Fintype W]
 
 /-- The edge sum `∑_{uv ∈ E(X)} w(d(u), d(v))` of a symmetric weight `w` of the endpoint
 degrees. -/
-noncomputable def degreeEdgeSum (X : SimpleGraph W) [DecidableRel X.Adj] (w : ℕ → ℕ → ℝ)
+@[expose] noncomputable def degreeEdgeSum (X : SimpleGraph W) [DecidableRel X.Adj] (w : ℕ → ℕ → ℝ)
     (hw : ∀ a b, w a b = w b a) : ℝ :=
   ∑ e ∈ X.edgeFinset, Sym2.lift ⟨fun u v => w (X.degree u) (X.degree v), fun _ _ => hw _ _⟩ e
 
 /-- The Randić index `R(X) = ∑_{uv ∈ E(X)} 1/√(d(u)d(v))`. -/
-noncomputable def randic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
+@[expose] noncomputable def randic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
   degreeEdgeSum X (fun a b => 1 / Real.sqrt ((a : ℝ) * b)) (fun a b => by rw [mul_comm])
 
 /-- The harmonic index `H(X) = ∑_{uv ∈ E(X)} 2/(d(u)+d(v))`. -/
-noncomputable def harmonic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
+@[expose] noncomputable def harmonic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
   degreeEdgeSum X (fun a b => 2 / ((a : ℝ) + b)) (fun a b => by rw [add_comm])
 
 /-- The modified Randić index `R'(X) = ∑_{uv ∈ E(X)} 1/max{d(u),d(v)}`. -/
-noncomputable def modRandic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
+@[expose] noncomputable def modRandic (X : SimpleGraph W) [DecidableRel X.Adj] : ℝ :=
   degreeEdgeSum X (fun a b => 1 / max (a : ℝ) b) (fun a b => by rw [max_comm])
 
 /-- Double counting over darts: for a symmetric `f`,
@@ -80,7 +81,7 @@ theorem two_mul_sum_edgeFinset_lift (X : SimpleGraph W) [DecidableRel X.Adj]
       simp only [mem_filter, mem_univ, true_and] at h₁ h₂
       exact SimpleGraph.Dart.ext _ _ (Prod.ext (h₁.trans h₂.symm) h)
     · intro v hv
-      exact ⟨⟨(u, v), (mem_neighborFinset _ _ _).1 hv⟩, by simp, rfl⟩
+      exact ⟨⟨(u, v), (mem_neighborFinset _ _ _).mp hv⟩, by simp, rfl⟩
     · intro d hd
       simp only [mem_filter, mem_univ, true_and] at hd
       rw [hd]
@@ -90,7 +91,7 @@ theorem two_mul_sum_edgeFinset_lift (X : SimpleGraph W) [DecidableRel X.Adj]
       (g := fun d : X.Dart => d.edge) (fun d _ => by simp)]
     refine Finset.sum_congr rfl fun e he => ?_
     rw [Finset.sum_congr rfl (g := fun _ => Sym2.lift ⟨f, hf⟩ e), Finset.sum_const,
-      X.dart_edge_fiber_card e (mem_edgeFinset.1 he), nsmul_eq_mul, Nat.cast_ofNat]
+      X.dart_edge_fiber_card e (mem_edgeFinset.mp he), nsmul_eq_mul, Nat.cast_ofNat]
     intro d hd
     simp only [mem_filter, mem_univ, true_and] at hd
     rw [← hd]
@@ -103,6 +104,13 @@ theorem two_mul_degreeEdgeSum (X : SimpleGraph W) [DecidableRel X.Adj] (w : ℕ 
     2 * degreeEdgeSum X w hw =
       ∑ u, ∑ v ∈ X.neighborFinset u, w (X.degree u) (X.degree v) :=
   two_mul_sum_edgeFinset_lift X _ _
+
+/-- Double counting form of the Randić index:
+`2 R(X) = ∑_u ∑_{v ∈ N(u)} 1/√(d(u)d(v))`. -/
+theorem two_mul_randic (X : SimpleGraph W) [DecidableRel X.Adj] :
+    2 * randic X =
+      ∑ u, ∑ v ∈ X.neighborFinset u, 1 / Real.sqrt ((X.degree u : ℝ) * X.degree v) :=
+  two_mul_degreeEdgeSum X _ _
 
 /-- Swapping the two ends in the dart double sum. -/
 theorem sum_neighborFinset_swap (X : SimpleGraph W) [DecidableRel X.Adj] (f : W → W → ℝ) :
@@ -121,8 +129,8 @@ theorem degreeEdgeSum_le_degreeEdgeSum (X : SimpleGraph W) [DecidableRel X.Adj]
   induction e using Sym2.ind with
   | h u v =>
     have hadj : X.Adj u v := by simpa using he
-    exact h _ _ (X.degree_pos_iff_exists_adj u |>.2 ⟨v, hadj⟩)
-      (X.degree_pos_iff_exists_adj v |>.2 ⟨u, hadj.symm⟩)
+    exact h _ _ (X.degree_pos_iff_exists_adj u |>.mpr ⟨v, hadj⟩)
+      (X.degree_pos_iff_exists_adj v |>.mpr ⟨u, hadj.symm⟩)
 
 /-- `1/max{a,b} ≤ 2/(a+b)` for `a, b > 0`. -/
 theorem one_div_max_le_two_div_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
@@ -142,14 +150,14 @@ theorem two_mul_sqrt_mul_le_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
 /-- `2/(a+b) ≤ 1/√(ab)` for `a, b > 0`. -/
 theorem two_div_add_le_one_div_sqrt {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     2 / (a + b) ≤ 1 / Real.sqrt (a * b) := by
-  have hs : 0 < Real.sqrt (a * b) := Real.sqrt_pos.2 (mul_pos ha hb)
+  have hs : 0 < Real.sqrt (a * b) := Real.sqrt_pos.mpr (mul_pos ha hb)
   rw [div_le_div_iff₀ (by linarith) hs]
   linarith [two_mul_sqrt_mul_le_add ha.le hb.le]
 
 /-- `1/√(ab) ≤ (1/a + 1/b)/2` for `a, b > 0`. -/
 theorem one_div_sqrt_le_half_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     1 / Real.sqrt (a * b) ≤ (1 / a + 1 / b) / 2 := by
-  have hs : 0 < Real.sqrt (a * b) := Real.sqrt_pos.2 (mul_pos ha hb)
+  have hs : 0 < Real.sqrt (a * b) := Real.sqrt_pos.mpr (mul_pos ha hb)
   have hsq := Real.sq_sqrt (mul_pos ha hb).le
   have h2 := two_mul_sqrt_mul_le_add ha.le hb.le
   rw [div_add_div _ _ ha.ne' hb.ne', div_div, div_le_div_iff₀ hs (by positivity)]
@@ -159,13 +167,13 @@ theorem one_div_sqrt_le_half_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
 theorem modRandic_le_harmonic (X : SimpleGraph W) [DecidableRel X.Adj] :
     modRandic X ≤ harmonic X :=
   degreeEdgeSum_le_degreeEdgeSum X _ _ fun _ _ ha hb =>
-    one_div_max_le_two_div_add (Nat.cast_pos.2 ha) (Nat.cast_pos.2 hb)
+    one_div_max_le_two_div_add (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hb)
 
 /-- `(eq:basic)`, second inequality: `H(X) ≤ R(X)`. -/
 theorem harmonic_le_randic (X : SimpleGraph W) [DecidableRel X.Adj] :
     harmonic X ≤ randic X :=
   degreeEdgeSum_le_degreeEdgeSum X _ _ fun _ _ ha hb =>
-    two_div_add_le_one_div_sqrt (Nat.cast_pos.2 ha) (Nat.cast_pos.2 hb)
+    two_div_add_le_one_div_sqrt (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hb)
 
 /-- `(eq:basic)`, third inequality: `R(X) ≤ |V(X)|/2` for a graph without isolated vertices. -/
 theorem randic_le_half_card (X : SimpleGraph W) [DecidableRel X.Adj]
@@ -175,11 +183,11 @@ theorem randic_le_half_card (X : SimpleGraph W) [DecidableRel X.Adj]
     rw [randic, two_mul_degreeEdgeSum]
     refine Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => ?_
     rw [← add_div]
-    exact one_div_sqrt_le_half_add (Nat.cast_pos.2 (hX u)) (Nat.cast_pos.2 (hX v))
+    exact one_div_sqrt_le_half_add (Nat.cast_pos.mpr (hX u)) (Nat.cast_pos.mpr (hX v))
   have hone : ∑ u, ∑ _v ∈ X.neighborFinset u, (1 / (X.degree u : ℝ)) = Fintype.card W := by
     have h1 : ∀ u, ∑ _v ∈ X.neighborFinset u, (1 / (X.degree u : ℝ)) = 1 := fun u => by
       rw [Finset.sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
-      have : (X.degree u : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hX u).ne'
+      have : (X.degree u : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (hX u).ne'
       field_simp
     rw [Finset.sum_congr rfl fun u _ => h1 u]
     simp

@@ -11,6 +11,7 @@ module
 -/
 
 public import Papers.arxiv_2612_04870.Indices
+import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 
@@ -28,15 +29,17 @@ edges at a vertex `v`.
 
 - `scalar_inequality`: Lemma 2.1.
 - `lineGraph_degree_eq`: the degree of `e = uv` in `L(G)` is `d(u) + d(v) - 2`.
-- `line_graph_chain`: the chain `(eq:chain)` of Theorem 1.4.
+- `line_graph_chain`: the chain (2) of Theorem 1.4.
 - `harmonic_lineGraph_eq_half_card_iff`, `randic_lineGraph_eq_randic_iff`: the equality cases
   of Theorem 1.4 (`G.IsCycles`: every component of `G` is a cycle).
-- `randic_lineGraph_lt_randic_star`: Remark 2.2 (`R(L(K_{1,3})) < R(K_{1,3})`).
+
+Remark 2.2 (`R(L(K_{1,3})) < R(K_{1,3})`) is formalized in `CycleConjecture.lean` as
+`randic_lineGraph_star`.
 
 ## Source correspondence
 
-Section 2 of `arXiv:2612.04870v1`: `\label{lem:scalar}`, `\label{thm:line}`,
-`\label{eq:chain}`, `\label{eq:count}`, `\label{rem:line}`.
+Section 2 of `arXiv:2612.04870v1`: Lemma 2.1, Theorem 1.4 with the chain (2), and the
+double count (3) used in its proof.
 -/
 
 public section
@@ -59,9 +62,9 @@ theorem scalar_inequality {x y μ : ℝ} (hμ : 0 < μ) (hx : μ ≤ x) (hy : μ
   wlog hxy : y ≤ x generalizing x y
   · have h := this hy hx hy0 hx0 (le_of_not_ge hxy)
     rw [max_comm, add_comm, min_comm, eq_comm (a := y)] at h
-    refine ⟨h.1, ?_, h.2.2.1, ?_⟩
-    · linarith [h.2.1]
-    · rw [← h.2.2.2]; constructor <;> intro h' <;> linarith
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := h
+    refine ⟨h₁, by linarith, h₃, ?_⟩
+    rw [← h₄]; constructor <;> intro h' <;> linarith
   rw [max_eq_left hxy, min_eq_right hxy]
   have h1 : 2 / (x + y) - 1 / x = (x - y) / (x * (x + y)) := by field_simp; ring
   have h2 : 1 / x - (1 / x + 1 / y - 1 / μ) = 1 / μ - 1 / y := by ring
@@ -71,7 +74,7 @@ theorem scalar_inequality {x y μ : ℝ} (hμ : 0 < μ) (hx : μ ≤ x) (hy : μ
   · constructor
     · intro h
       have : (x - y) / (x * (x + y)) = 0 := by linarith
-      rcases div_eq_zero_iff.1 this with h | h
+      rcases div_eq_zero_iff.mp this with h | h
       · linarith
       · exfalso; have : 0 < x * (x + y) := by positivity
         linarith
@@ -115,7 +118,7 @@ theorem card_edgesAt (v : V) : (edgesAt G v).card = G.degree v := by
     mem_incidenceFinset, incidenceSet, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨e, he, rfl⟩
-    exact ⟨e.2, he⟩
+    exact ⟨e.prop, he⟩
   · rintro ⟨hx, hv⟩
     exact ⟨⟨x, hx⟩, hv, rfl⟩
 
@@ -139,7 +142,7 @@ theorem sum_lineGraph_neighborFinset (e : G.edgeSet) (g : G.edgeSet → ℝ) :
   obtain ⟨e', he'⟩ := e
   induction e' using Sym2.ind with
   | h u v =>
-    have hadj : G.Adj u v := G.mem_edgeSet.1 he'
+    have hadj : G.Adj u v := G.mem_edgeSet.mp he'
     have huv : u ≠ v := G.ne_of_adj hadj
     rw [ends_eq G _ rfl, Finset.sum_pair huv, ← Finset.sum_union]
     · refine Finset.sum_congr ?_ fun _ _ => rfl
@@ -157,8 +160,9 @@ theorem sum_lineGraph_neighborFinset (e : G.edgeSet) (g : G.edgeSet → ℝ) :
     · rw [Finset.disjoint_left]
       intro f hfu hfv
       simp only [mem_erase, mem_edgesAt] at hfu hfv
-      apply hfu.1
-      exact Subtype.ext ((Sym2.mem_and_mem_iff huv).1 ⟨hfu.2, hfv.2⟩)
+      obtain ⟨hfu₁, hfu₂⟩ := hfu
+      obtain ⟨-, hfv₂⟩ := hfv
+      exact hfu₁ (Subtype.ext ((Sym2.mem_and_mem_iff huv).mp ⟨hfu₂, hfv₂⟩))
 
 /-- The degree of `e` in `L(G)` is `∑_{x ∈ e} (d(x) - 1)`, i.e. `q(uv) = d(u) + d(v) - 2`. -/
 theorem lineGraph_degree_eq_sum (e : G.edgeSet) :
@@ -167,27 +171,27 @@ theorem lineGraph_degree_eq_sum (e : G.edgeSet) :
   simp only [Finset.sum_const, nsmul_eq_mul, mul_one, card_neighborFinset_eq_degree] at h
   rw [h]
   refine Finset.sum_congr rfl fun x hx => ?_
-  have hxe : e ∈ edgesAt G x := (mem_edgesAt G).2 ((mem_ends G).1 hx)
+  have hxe : e ∈ edgesAt G x := (mem_edgesAt G).mpr ((mem_ends G).mp hx)
   rw [Finset.card_erase_of_mem hxe, card_edgesAt,
-    Nat.cast_sub (Nat.one_le_iff_ne_zero.2 (by
-      rw [← card_edgesAt]; exact (Finset.card_pos.2 ⟨e, hxe⟩).ne')), Nat.cast_one]
+    Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr (by
+      rw [← card_edgesAt]; exact (Finset.card_pos.mpr ⟨e, hxe⟩).ne')), Nat.cast_one]
 
 /-- The degree of `e = uv` in `L(G)` is `q(e) = d(u) + d(v) - 2`. -/
 theorem lineGraph_degree_eq {u v : V} (e : G.edgeSet) (he : (e : Sym2 V) = s(u, v)) :
     (G.lineGraph.degree e : ℝ) = G.degree u + G.degree v - 2 := by
-  have huv : u ≠ v := G.ne_of_adj (G.mem_edgeSet.1 (he ▸ e.2))
+  have huv : u ≠ v := G.ne_of_adj (G.mem_edgeSet.mp (he ▸ e.prop))
   rw [lineGraph_degree_eq_sum, ends_eq G e he, Finset.sum_pair huv]
   ring
 
 /-- If `x` is an end of `e` and `δ(G) ≥ 2`, then `q(e) ≥ d(x)`. -/
 theorem degree_le_lineGraph_degree (hδ : ∀ v, 2 ≤ G.degree v) {x : V} {e : G.edgeSet}
     (hx : x ∈ (e : Sym2 V)) : (G.degree x : ℝ) ≤ G.lineGraph.degree e := by
-  obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.1 hx
+  obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hx
   rw [lineGraph_degree_eq G e hy]
   have : (2 : ℝ) ≤ G.degree y := by exact_mod_cast hδ y
   linarith
 
-/-- The double count `(eq:count)`: for a symmetric weight `w`,
+/-- The double count (3): for a symmetric weight `w`,
 `2 ∑_{ef ∈ E(L(G))} w(q(e), q(f)) = ∑_v ∑_{e ∈ E_v} ∑_{f ∈ E_v ∖ {e}} w(q(e), q(f))`. -/
 theorem two_mul_degreeEdgeSum_lineGraph (w : ℕ → ℕ → ℝ) (hw : ∀ a b, w a b = w b a) :
     2 * degreeEdgeSum G.lineGraph w hw =
@@ -220,7 +224,7 @@ theorem sum_degree_sub_one :
     edgeFinset_card]
   simp
 
-/-- The right-hand side of `(eq:count)` sums to `n`:
+/-- The right-hand side of (3) sums to `n`:
 `∑_v ∑_{e ∈ E_v} ∑_{f ∈ E_v ∖ {e}} (1/q(e) + 1/q(f) - 1/d(v)) = n`. -/
 theorem sum_count_rhs (hδ : ∀ v, 2 ≤ G.degree v) :
     ∑ x, ∑ e ∈ edgesAt G x, ∑ f ∈ (edgesAt G x).erase e,
@@ -279,8 +283,8 @@ theorem scalar_hyps (hδ : ∀ v, 2 ≤ G.degree v) {x : V} {e f : G.edgeSet}
     (he : e ∈ edgesAt G x) (hf : f ∈ edgesAt G x) :
     (0 : ℝ) < G.degree x ∧ (G.degree x : ℝ) ≤ G.lineGraph.degree e ∧
       (G.degree x : ℝ) ≤ G.lineGraph.degree f := by
-  refine ⟨?_, degree_le_lineGraph_degree G hδ ((mem_edgesAt G).1 he),
-    degree_le_lineGraph_degree G hδ ((mem_edgesAt G).1 hf)⟩
+  refine ⟨?_, degree_le_lineGraph_degree G hδ ((mem_edgesAt G).mp he),
+    degree_le_lineGraph_degree G hδ ((mem_edgesAt G).mp hf)⟩
   have := hδ x
   positivity
 
@@ -296,11 +300,12 @@ theorem half_card_le_modRandic_lineGraph (hδ : ∀ v, 2 ≤ G.degree v) :
     refine Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun e he =>
       Finset.sum_nonneg fun f hf => ?_
     obtain ⟨h0, h1, h2⟩ := scalar_hyps G hδ he (Finset.mem_of_mem_erase hf)
-    linarith [(scalar_inequality h0 h1 h2).2.1]
+    obtain ⟨-, hB, -, -⟩ := scalar_inequality h0 h1 h2
+    linarith
   rw [modRandic]
   linarith
 
-/-- **Theorem 1.4** (`eq:chain`). For a finite graph `G` of order `n` with `δ(G) ≥ 2`,
+/-- **Theorem 1.4**, chain (2). For a finite graph `G` of order `n` with `δ(G) ≥ 2`,
 `R(L(G)) ≥ H(L(G)) ≥ R'(L(G)) ≥ n/2 ≥ R(G)`. -/
 theorem line_graph_chain (hδ : ∀ v, 2 ≤ G.degree v) :
     harmonic G.lineGraph ≤ randic G.lineGraph ∧
@@ -323,7 +328,7 @@ theorem two_mul_degreeEdgeSum_of_regular {W : Type*} [Fintype W]
 theorem lineGraph_degree_of_regular (h2 : ∀ v, G.degree v = 2) (e : G.edgeSet) :
     G.lineGraph.degree e = 2 := by
   obtain ⟨x, hx⟩ : ∃ x, x ∈ (e : Sym2 V) := ⟨_, Sym2.out_fst_mem _⟩
-  obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.1 hx
+  obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hx
   have := lineGraph_degree_eq G e hy
   rw [h2, h2] at this
   push_cast at this
@@ -392,65 +397,77 @@ theorem indices_of_regular (h2 : ∀ v, G.degree v = 2) :
     rw [h4] at this
     linarith
 
+/-- The slack of the harmonic weight against the right-hand side of (3) at `x ∈ e ∩ f`. -/
+noncomputable def harmonicSlack (x : V) (e f : G.edgeSet) : ℝ :=
+  2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) -
+    (1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) - 1 / (G.degree x : ℝ))
+
+/-- By Lemma 2.1, every slack `harmonicSlack G x e f` with `e, f ∈ E_x` is nonnegative. -/
+theorem harmonicSlack_nonneg (hδ : ∀ v, 2 ≤ G.degree v) {x : V} {e f : G.edgeSet}
+    (he : e ∈ edgesAt G x) (hf : f ∈ edgesAt G x) : 0 ≤ harmonicSlack G x e f := by
+  obtain ⟨h0, h1, h2⟩ := scalar_hyps G hδ he hf
+  obtain ⟨hA, hB, -, -⟩ := scalar_inequality h0 h1 h2
+  rw [harmonicSlack]
+  linarith
+
+/-- If `H(L(G)) = n/2`, then every slack in the double count (3) vanishes. -/
+theorem harmonicSlack_eq_zero (hδ : ∀ v, 2 ≤ G.degree v)
+    (hH : harmonic G.lineGraph = Fintype.card V / 2) {x : V} {e f : G.edgeSet}
+    (he : e ∈ edgesAt G x) (hf : f ∈ (edgesAt G x).erase e) : harmonicSlack G x e f = 0 := by
+  have h := two_mul_degreeEdgeSum_lineGraph_sub G hδ (fun a b => 2 / ((a : ℝ) + b))
+    (fun a b => by rw [add_comm])
+  rw [← harmonic, hH] at h
+  have hnn : ∀ x ∈ (univ : Finset V), ∀ e ∈ edgesAt G x, ∀ f ∈ (edgesAt G x).erase e,
+      0 ≤ harmonicSlack G x e f := fun x _ e he f hf =>
+    harmonicSlack_nonneg G hδ he (Finset.mem_of_mem_erase hf)
+  have hsum : ∑ x, ∑ e ∈ edgesAt G x, ∑ f ∈ (edgesAt G x).erase e,
+      harmonicSlack G x e f = 0 := by
+    simp only [harmonicSlack]
+    rw [← h]; ring
+  have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun x hx => Finset.sum_nonneg fun e he =>
+    Finset.sum_nonneg fun f hf => hnn x hx e he f hf).mp hsum x (mem_univ x)
+  have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun e he =>
+    Finset.sum_nonneg fun f hf => hnn x (mem_univ x) e he f hf).mp h1 e he
+  exact (Finset.sum_eq_zero_iff_of_nonneg fun f hf => hnn x (mem_univ x) e he f hf).mp h2 f hf
+
+/-- If a slack at `x` vanishes for some `f ≠ e` in `E_x`, then `q(e) = d(x)` (both equality cases
+of Lemma 2.1). -/
+theorem lineGraph_degree_eq_of_harmonicSlack_eq_zero (hδ : ∀ v, 2 ≤ G.degree v) {x : V}
+    {e f : G.edgeSet} (he : e ∈ edgesAt G x) (hf : f ∈ (edgesAt G x).erase e)
+    (hz : harmonicSlack G x e f = 0) : (G.lineGraph.degree e : ℝ) = G.degree x := by
+  obtain ⟨h0, h1, h2⟩ := scalar_hyps G hδ he (Finset.mem_of_mem_erase hf)
+  obtain ⟨hA, hB, hAeq, hBeq⟩ := scalar_inequality h0 h1 h2
+  rw [harmonicSlack] at hz
+  have hxy := hAeq.mp (by linarith)
+  have hmin := hBeq.mp (by linarith)
+  rwa [← hxy, min_self] at hmin
+
+/-- If `H(L(G)) = n/2` and `δ(G) ≥ 2`, then `q(e) = d(x)` for every `e ∈ E_x`. -/
+theorem lineGraph_degree_eq_of_harmonic_eq (hδ : ∀ v, 2 ≤ G.degree v)
+    (hH : harmonic G.lineGraph = Fintype.card V / 2) {x : V} {e : G.edgeSet}
+    (he : e ∈ edgesAt G x) : (G.lineGraph.degree e : ℝ) = G.degree x := by
+  have hcard : 1 < (edgesAt G x).card := by rw [card_edgesAt]; have := hδ x; omega
+  obtain ⟨f, hf⟩ : ((edgesAt G x).erase e).Nonempty := by
+    rw [← Finset.card_pos, Finset.card_erase_of_mem he]; omega
+  exact lineGraph_degree_eq_of_harmonicSlack_eq_zero G hδ he hf
+    (harmonicSlack_eq_zero G hδ hH he hf)
+
 /-- **Theorem 1.4**, equality case: if `δ(G) ≥ 2`, then `H(L(G)) = n/2` if and only if every
 component of `G` is a cycle. -/
 theorem harmonic_lineGraph_eq_half_card_iff (hδ : ∀ v, 2 ≤ G.degree v) :
     harmonic G.lineGraph = Fintype.card V / 2 ↔ G.IsCycles := by
   rw [isCycles_iff_degree_eq_two G hδ]
-  refine ⟨fun hH => ?_, fun h2 => (indices_of_regular G h2).2.1⟩
-  have h := two_mul_degreeEdgeSum_lineGraph_sub G hδ (fun a b => 2 / ((a : ℝ) + b))
-    (fun a b => by rw [add_comm])
-  rw [← harmonic, hH] at h
-  have hz : ∀ x, ∀ e ∈ edgesAt G x, ∀ f ∈ (edgesAt G x).erase e,
-      (2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) -
-        (1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) -
-          1 / (G.degree x : ℝ))) = 0 := by
-    have hnn : ∀ x ∈ (univ : Finset V), ∀ e ∈ edgesAt G x, ∀ f ∈ (edgesAt G x).erase e,
-        0 ≤ (2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) -
-          (1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) -
-            1 / (G.degree x : ℝ))) := by
-      intro x _ e he f hf
-      obtain ⟨h0, h1, h2⟩ := scalar_hyps G hδ he (Finset.mem_of_mem_erase hf)
-      have := scalar_inequality h0 h1 h2
-      linarith [this.1, this.2.1]
-    have hsum : ∑ x, ∑ e ∈ edgesAt G x, ∑ f ∈ (edgesAt G x).erase e,
-        (2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) -
-          (1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) -
-            1 / (G.degree x : ℝ))) = 0 := by
-      rw [← h]; ring
-    intro x e he f hf
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun x hx => Finset.sum_nonneg fun e he =>
-      Finset.sum_nonneg fun f hf => hnn x hx e he f hf).1 hsum x (mem_univ x)
-    have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun e he =>
-      Finset.sum_nonneg fun f hf => hnn x (mem_univ x) e he f hf).1 h1 e he
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun f hf => hnn x (mem_univ x) e he f hf).1 h2 f hf
-  -- every pair `e ≠ f` in `E_x` has `q(e) = q(f) = d(x)`
-  have hq : ∀ x, ∀ e ∈ edgesAt G x, (G.lineGraph.degree e : ℝ) = G.degree x := by
-    intro x e he
-    have hcard : 1 < (edgesAt G x).card := by rw [card_edgesAt]; have := hδ x; omega
-    obtain ⟨f, hf⟩ : ((edgesAt G x).erase e).Nonempty := by
-      rw [← Finset.card_pos, Finset.card_erase_of_mem he]; omega
-    obtain ⟨h0, h1, h2⟩ := scalar_hyps G hδ he (Finset.mem_of_mem_erase hf)
-    have hs := scalar_inequality h0 h1 h2
-    have hz' := hz x e he f hf
-    have hA : 2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) =
-        1 / max (G.lineGraph.degree e : ℝ) (G.lineGraph.degree f) := by linarith [hs.1, hs.2.1]
-    have hB : 1 / max (G.lineGraph.degree e : ℝ) (G.lineGraph.degree f) =
-        1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) -
-          1 / (G.degree x : ℝ) := by linarith [hs.1, hs.2.1]
-    have hxy := hs.2.2.1.1 hA
-    have hmin := hs.2.2.2.1 hB
-    rw [← hxy, min_self] at hmin
-    exact hmin
-  intro u
-  obtain ⟨x, hxu⟩ : ∃ x, G.Adj x u := by
-    obtain ⟨x, hx⟩ := (G.degree_pos_iff_exists_adj u).1 (by have := hδ u; omega)
-    exact ⟨x, hx.symm⟩
-  have he : (⟨s(x, u), hxu⟩ : G.edgeSet) ∈ edgesAt G x := by simp [mem_edgesAt]
-  have h1 := hq x _ he
-  rw [lineGraph_degree_eq G _ rfl] at h1
-  have : (G.degree u : ℝ) = 2 := by linarith
-  exact_mod_cast this
+  refine ⟨fun hH u => ?_, fun h2 => ?_⟩
+  · obtain ⟨x, hxu⟩ : ∃ x, G.Adj x u := by
+      obtain ⟨x, hx⟩ := (G.degree_pos_iff_exists_adj u).mp (by have := hδ u; omega)
+      exact ⟨x, hx.symm⟩
+    have he : (⟨s(x, u), hxu⟩ : G.edgeSet) ∈ edgesAt G x := by simp [mem_edgesAt]
+    have h1 := lineGraph_degree_eq_of_harmonic_eq G hδ hH he
+    rw [lineGraph_degree_eq G _ rfl] at h1
+    have : (G.degree u : ℝ) = 2 := by linarith
+    exact_mod_cast this
+  · obtain ⟨-, hH, -, -⟩ := indices_of_regular G h2
+    exact hH
 
 /-- **Theorem 1.4**, consequence: if `δ(G) ≥ 2`, then `R(L(G)) = R(G)` if and only if every
 component of `G` is a cycle. -/
@@ -458,8 +475,8 @@ theorem randic_lineGraph_eq_randic_iff (hδ : ∀ v, 2 ≤ G.degree v) :
     randic G.lineGraph = randic G ↔ G.IsCycles := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · obtain ⟨h1, h2, h3, h4⟩ := line_graph_chain G hδ
-    exact (harmonic_lineGraph_eq_half_card_iff G hδ).1 (by linarith)
-  · have h2 := (isCycles_iff_degree_eq_two G hδ).1 h
+    exact (harmonic_lineGraph_eq_half_card_iff G hδ).mp (by linarith)
+  · have h2 := (isCycles_iff_degree_eq_two G hδ).mp h
     obtain ⟨hR, -, -, hG⟩ := indices_of_regular G h2
     rw [hR, hG]
 

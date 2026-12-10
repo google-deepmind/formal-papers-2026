@@ -28,19 +28,21 @@ arbitrary size `m` (`gGraph s k m`), as needed for Remark 3.4(b), and specialise
 - `IsClawFree`: no induced `K_{1,3}`.
 - `counterexampleGraph`: the graph `G_{s,k}` of Construction 3.1.
 - `structure_lemma`: Lemma 3.2.
-- `randic_div_eq`: Proposition 3.3 (formula `(eq:formula)`).
+- `randic_div_eq`: Proposition 3.3 (formula (4)).
 - `randic_counterexample_lt`: Theorem 1.5.
 - `conjecture_quarter_false`, `conjecture_f_false`: Conjectures 1.2 and 1.3 are false.
-- `f_gt_quarter`: `f(n) > n/4` for `n ≥ 3` (Section 1).
+- `zwf`, `zwf_two`, `zwf_three`: the function `f` of Conjecture 1.3 and two sanity values.
+- `f_gt_quarter`, `conjectureF_imp_quarter`: `f(n) > n/4` for `n ≥ 3`, so Conjecture 1.3
+  implies Conjecture 1.2 for `n ≥ 3` (Section 1).
 - `smallest_counterexample`: the AM–GM remark after Theorem 1.5.
 
 ## Source correspondence
 
-`arXiv:2612.04870v1`: `\label{conj:quarter}`, `\label{conj:f}`, `\label{thm:counter}`,
-`\label{constr}`, `\label{lem:structure}`, `\label{prop:formula}`, `\label{eq:formula}`.
+`arXiv:2612.04870v1`: Conjectures 1.2 and 1.3, Theorem 1.5, Construction 3.1, Lemma 3.2,
+Proposition 3.3 and formula (4).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_2612_04870
 
@@ -50,7 +52,7 @@ open Finset SimpleGraph
 
 /-- A graph is claw-free if it has no induced `K_{1,3}`: no vertex has three distinct pairwise
 non-adjacent neighbours. -/
-def IsClawFree {V : Type*} (G : SimpleGraph V) : Prop :=
+@[expose] def IsClawFree {V : Type*} (G : SimpleGraph V) : Prop :=
   ∀ ⦃x a b c : V⦄, G.Adj x a → G.Adj x b → G.Adj x c → a ≠ b → a ≠ c → b ≠ c →
     G.Adj a b ∨ G.Adj a c ∨ G.Adj b c
 
@@ -74,24 +76,27 @@ vertex `(i, j)` attached to the vertex `(i, j)` of `B_i`. -/
 abbrev GVert (s k m : ℕ) : Type := (Fin s × Fin k) ⊕ (Fin s × Fin m) ⊕ (Fin s × Fin m)
 
 /-- Adjacency of Construction 3.1 (with `|B_i| = m`). -/
-def gAdj {s k m : ℕ} : GVert s k m → GVert s k m → Prop
+@[expose] def gAdj {s k m : ℕ} : GVert s k m → GVert s k m → Prop
   | .inl x, .inl y => x ≠ y
-  | .inl x, .inr (.inl y) => x.1 = y.1
-  | .inr (.inl x), .inl y => x.1 = y.1
-  | .inr (.inl x), .inr (.inl y) => x.1 = y.1 ∧ x.2 ≠ y.2
+  | .inl x, .inr (.inl y) => x.fst = y.fst
+  | .inr (.inl x), .inl y => x.fst = y.fst
+  | .inr (.inl x), .inr (.inl y) => x.fst = y.fst ∧ x.snd ≠ y.snd
   | .inr (.inl x), .inr (.inr y) => x = y
   | .inr (.inr x), .inr (.inl y) => x = y
   | _, _ => False
 
 theorem gAdj_symm {s k m : ℕ} (u v : GVert s k m) (h : gAdj u v) : gAdj v u := by
   rcases u with x | x | x <;> rcases v with y | y | y <;> simp only [gAdj] at h ⊢
-  all_goals first | exact Ne.symm h | exact h.symm | exact ⟨h.1.symm, Ne.symm h.2⟩
+  all_goals first
+    | exact Ne.symm h
+    | exact h.symm
+    | obtain ⟨h₁, h₂⟩ := h; exact ⟨h₁.symm, Ne.symm h₂⟩
 
 theorem gAdj_irrefl {s k m : ℕ} (u : GVert s k m) : ¬ gAdj u u := by
   rcases u with x | x | x <;> simp [gAdj]
 
 /-- The graph of Construction 3.1 with cliques `B_i` of size `m`. -/
-def gGraph (s k m : ℕ) : SimpleGraph (GVert s k m) where
+@[expose] def gGraph (s k m : ℕ) : SimpleGraph (GVert s k m) where
   Adj := gAdj
   symm := ⟨gAdj_symm⟩
   loopless := ⟨gAdj_irrefl⟩
@@ -101,7 +106,8 @@ instance (s k m : ℕ) : DecidableRel (gGraph s k m).Adj := fun u v => by
     · simp only [gGraph, gAdj]; infer_instance
 
 /-- The graph `G_{s,k}` of Construction 3.1. -/
-abbrev counterexampleGraph (s k : ℕ) : SimpleGraph (GVert s k (3 * k)) := gGraph s k (3 * k)
+abbrev counterexampleGraph (s k : ℕ) : SimpleGraph (GVert s k (3 * k)) :=
+  gGraph s k (3 * k)
 
 section Adj
 
@@ -110,13 +116,14 @@ variable {s k m : ℕ}
 @[simp] theorem adj_cc {x y : Fin s × Fin k} :
     (gGraph s k m).Adj (.inl x) (.inl y) ↔ x ≠ y := Iff.rfl
 @[simp] theorem adj_cb {x : Fin s × Fin k} {y : Fin s × Fin m} :
-    (gGraph s k m).Adj (.inl x) (.inr (.inl y)) ↔ x.1 = y.1 := Iff.rfl
+    (gGraph s k m).Adj (.inl x) (.inr (.inl y)) ↔ x.fst = y.fst := Iff.rfl
 @[simp] theorem adj_cp {x : Fin s × Fin k} {y : Fin s × Fin m} :
     ¬ (gGraph s k m).Adj (.inl x) (.inr (.inr y)) := id
 @[simp] theorem adj_bc {x : Fin s × Fin m} {y : Fin s × Fin k} :
-    (gGraph s k m).Adj (.inr (.inl x)) (.inl y) ↔ x.1 = y.1 := Iff.rfl
+    (gGraph s k m).Adj (.inr (.inl x)) (.inl y) ↔ x.fst = y.fst := Iff.rfl
 @[simp] theorem adj_bb {x y : Fin s × Fin m} :
-    (gGraph s k m).Adj (.inr (.inl x)) (.inr (.inl y)) ↔ x.1 = y.1 ∧ x.2 ≠ y.2 := Iff.rfl
+    (gGraph s k m).Adj (.inr (.inl x)) (.inr (.inl y)) ↔ x.fst = y.fst ∧ x.snd ≠ y.snd :=
+      Iff.rfl
 @[simp] theorem adj_bp {x y : Fin s × Fin m} :
     (gGraph s k m).Adj (.inr (.inl x)) (.inr (.inr y)) ↔ x = y := Iff.rfl
 @[simp] theorem adj_pc {x : Fin s × Fin m} {y : Fin s × Fin k} :
@@ -146,16 +153,17 @@ theorem sum_ite_ne (x : α) (c : ℝ) :
   linarith
 
 theorem sum_ite_fst_eq {s n : ℕ} (i : Fin s) (c : ℝ) :
-    ∑ y : Fin s × Fin n, (if i = y.1 then c else 0) = n * c := by
+    ∑ y : Fin s × Fin n, (if i = y.fst then c else 0) = n * c := by
   rw [Fintype.sum_prod_type, Finset.sum_eq_single i (fun b _ hb => Finset.sum_eq_zero
     fun y _ => ite_eq_right fun h => hb h.symm) (fun h => absurd (mem_univ _) h)]
   simp
 
 theorem sum_ite_fst_eq_snd_ne {s n : ℕ} (x : Fin s × Fin n) (c : ℝ) :
-    ∑ y : Fin s × Fin n, (if x.1 = y.1 ∧ x.2 ≠ y.2 then c else 0) = ((n : ℝ) - 1) * c := by
-  rw [Fintype.sum_prod_type, Finset.sum_eq_single x.1 (fun b _ hb => Finset.sum_eq_zero
-    fun y _ => ite_eq_right fun h => hb h.1.symm) (fun h => absurd (mem_univ _) h)]
-  have h := sum_ite_ne x.2 c
+    ∑ y : Fin s × Fin n, (if x.fst = y.fst ∧ x.snd ≠ y.snd then c else 0) =
+      ((n : ℝ) - 1) * c := by
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single x.fst (fun b _ hb => Finset.sum_eq_zero
+    fun y _ => ite_eq_right fun ⟨h₁, _⟩ => hb h₁.symm) (fun h => absurd (mem_univ _) h)]
+  have h := sum_ite_ne x.snd c
   rw [Fintype.card_fin] at h
   rw [← h]
   exact Finset.sum_congr rfl fun y _ => by split_ifs <;> simp_all
@@ -211,17 +219,16 @@ variable {s k m : ℕ}
 theorem reachable_c (x y : Fin s × Fin k) : (gGraph s k m).Reachable (.inl x) (.inl y) := by
   by_cases h : x = y
   · rw [h]
-  · exact (show (gGraph s k m).Adj (.inl x) (.inl y) from h).reachable
+  · exact (adj_cc.mpr h).reachable
 
 theorem reachable_b (x : Fin s × Fin k) (y : Fin s × Fin m) (hk : 0 < k) :
     (gGraph s k m).Reachable (.inl x) (.inr (.inl y)) :=
-  (reachable_c x (y.1, ⟨0, hk⟩)).trans
-    (show (gGraph s k m).Adj (.inl (y.1, ⟨0, hk⟩)) (.inr (.inl y)) from rfl).reachable
+  (reachable_c x (y.fst, ⟨0, hk⟩)).trans
+    ((adj_cb (x := (y.fst, ⟨0, hk⟩)) (y := y)).mpr rfl).reachable
 
 theorem reachable_p (x : Fin s × Fin k) (y : Fin s × Fin m) (hk : 0 < k) :
     (gGraph s k m).Reachable (.inl x) (.inr (.inr y)) :=
-  (reachable_b x y hk).trans
-    (show (gGraph s k m).Adj (.inr (.inl y)) (.inr (.inr y)) from rfl).reachable
+  (reachable_b x y hk).trans (adj_bp.mpr rfl).reachable
 
 theorem gGraph_connected (hs : 0 < s) (hk : 0 < k) : (gGraph s k m).Connected := by
   have x₀ : Fin s × Fin k := (⟨0, hs⟩, ⟨0, hk⟩)
@@ -237,34 +244,35 @@ theorem gGraph_two_cliques (v : GVert s k m) :
     ∃ K₁ K₂ : Set (GVert s k m), (gGraph s k m).IsClique K₁ ∧ (gGraph s k m).IsClique K₂ ∧
       (gGraph s k m).neighborSet v ⊆ K₁ ∪ K₂ := by
   rcases v with x | x | x
-  · refine ⟨Set.range Sum.inl, {w | ∃ y : Fin s × Fin m, y.1 = x.1 ∧ w = .inr (.inl y)},
+  · refine ⟨Set.range Sum.inl, {w | ∃ y : Fin s × Fin m, y.fst = x.fst ∧ w = .inr (.inl y)},
       ?_, ?_, ?_⟩
     · rintro _ ⟨y, rfl⟩ _ ⟨z, rfl⟩ hyz
-      exact adj_cc.2 fun h => hyz (h ▸ rfl)
+      exact adj_cc.mpr fun h => hyz (h ▸ rfl)
     · rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩ hyz
-      exact adj_bb.2 ⟨hy.trans hz.symm,
+      exact adj_bb.mpr ⟨hy.trans hz.symm,
         fun h2 => hyz (by rw [Prod.ext (hy.trans hz.symm) h2])⟩
     · rintro (y | y | y) h <;> rw [mem_neighborSet] at h
       · exact Or.inl ⟨y, rfl⟩
-      · exact Or.inr ⟨y, (adj_cb.1 h).symm, rfl⟩
+      · exact Or.inr ⟨y, (adj_cb.mp h).symm, rfl⟩
       · exact absurd h adj_cp
-  · refine ⟨{w | ∃ y : Fin s × Fin k, y.1 = x.1 ∧ w = .inl y} ∪
-      {w | ∃ y : Fin s × Fin m, y.1 = x.1 ∧ w = .inr (.inl y)}, {.inr (.inr x)}, ?_,
+  · refine ⟨{w | ∃ y : Fin s × Fin k, y.fst = x.fst ∧ w = .inl y} ∪
+      {w | ∃ y : Fin s × Fin m, y.fst = x.fst ∧ w = .inr (.inl y)}, {.inr (.inr x)}, ?_,
       isClique_singleton _, ?_⟩
     · rintro _ (⟨y, hy, rfl⟩ | ⟨y, hy, rfl⟩) _ (⟨z, hz, rfl⟩ | ⟨z, hz, rfl⟩) hyz
-      · exact adj_cc.2 fun h => hyz (h ▸ rfl)
-      · exact adj_cb.2 (hy.trans hz.symm)
-      · exact adj_bc.2 (hy.trans hz.symm)
-      · exact adj_bb.2 ⟨hy.trans hz.symm,
+      · exact adj_cc.mpr fun h => hyz (h ▸ rfl)
+      · exact adj_cb.mpr (hy.trans hz.symm)
+      · exact adj_bc.mpr (hy.trans hz.symm)
+      · exact adj_bb.mpr ⟨hy.trans hz.symm,
           fun h2 => hyz (by rw [Prod.ext (hy.trans hz.symm) h2])⟩
     · rintro (y | y | y) h <;> rw [mem_neighborSet] at h
-      · exact Or.inl (Or.inl ⟨y, (adj_bc.1 h).symm, rfl⟩)
-      · exact Or.inl (Or.inr ⟨y, (adj_bb.1 h).1.symm, rfl⟩)
-      · exact Or.inr (by rw [adj_bp.1 h]; rfl)
+      · exact Or.inl (Or.inl ⟨y, (adj_bc.mp h).symm, rfl⟩)
+      · obtain ⟨h₁, -⟩ := adj_bb.mp h
+        exact Or.inl (Or.inr ⟨y, h₁.symm, rfl⟩)
+      · exact Or.inr (by rw [adj_bp.mp h]; rfl)
   · refine ⟨{.inr (.inl x)}, ∅, isClique_singleton _, isClique_empty, ?_⟩
     rintro (y | y | y) h <;> rw [mem_neighborSet] at h
     · exact absurd h adj_pc
-    · exact Or.inl (by rw [adj_pb.1 h]; rfl)
+    · exact Or.inl (by rw [adj_pb.mp h]; rfl)
     · exact absurd h adj_pp
 
 theorem gGraph_isClawFree : IsClawFree (gGraph s k m) :=
@@ -284,7 +292,7 @@ theorem structure_lemma (hs : 0 < s) (hk : 0 < k) :
       ∀ v, ∃ K₁ K₂ : Set (GVert s k (3 * k)), (counterexampleGraph s k).IsClique K₁ ∧
         (counterexampleGraph s k).IsClique K₂ ∧
         (counterexampleGraph s k).neighborSet v ⊆ K₁ ∪ K₂ := by
-  have h1 : 1 ≤ s * k := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero hs.ne' hk.ne')
+  have h1 : 1 ≤ s * k := Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero hs.ne' hk.ne')
   refine ⟨gGraph_connected hs hk, gGraph_isClawFree, ?_, fun x => ?_, fun x => ?_, ?_,
     fun x => ?_, gGraph_two_cliques⟩
   · rw [card_gVert]; ring
@@ -304,17 +312,18 @@ variable {s k m : ℕ}
 /-- The Randić index of the graph of Construction 3.1 with cliques `B_i` of size `m`: the edges
 inside `C`, inside the `B_i`, between `C_i` and `B_i` and at the pendant vertices number
 `t(t-1)/2`, `s m(m-1)/2`, `s k m` and `s m`, with weights `1/a`, `1/b`, `1/√(ab)`, `1/√b`, where
-`a = t - 1 + m` and `b = m + k`. -/
-theorem randic_gGraph (hs : 0 < s) (hk : 0 < k) :
+`a = t - 1 + m` and `b = m + k`. The hypothesis `0 < m` keeps every denominator positive
+(`a ≥ m ≥ 1`, `b ≥ 2`). -/
+theorem randic_gGraph (hs : 0 < s) (hk : 0 < k) (hm : 0 < m) :
     randic (gGraph s k m) =
       (s * k : ℝ) * (s * k - 1) / (2 * (s * k - 1 + m)) +
         (s * k : ℝ) * m / Real.sqrt ((s * k - 1 + m) * (m + k)) +
         (s : ℝ) * m * (m - 1) / (2 * (m + k)) + (s : ℝ) * m / Real.sqrt (m + k) := by
   have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have ha : (0 : ℝ) ≤ s * k - 1 + m := by nlinarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-  have h2 := two_mul_degreeEdgeSum (gGraph s k m) (fun a b => 1 / Real.sqrt ((a : ℝ) * b))
-    (fun a b => by rw [mul_comm])
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have ha : (0 : ℝ) ≤ s * k - 1 + m := by nlinarith
+  have h2 := two_mul_randic (gGraph s k m)
   simp only [neighborFinset_eq_filter, Finset.sum_filter, Fintype.sum_sum_type, adj_cc, adj_cb,
     adj_cp, adj_bc, adj_bb, adj_bp, adj_pc, adj_pb, adj_pp, ite_false, Finset.sum_const_zero,
     add_zero, zero_add, degree_c, degree_b, degree_p, sum_ite_ne, sum_ite_fst_eq,
@@ -323,13 +332,12 @@ theorem randic_gGraph (hs : 0 < s) (hk : 0 < k) :
   have hmk : (0 : ℝ) ≤ m + k := by positivity
   rw [Real.sqrt_mul_self ha, Real.sqrt_mul_self hmk, mul_one, one_mul,
     show ((m : ℝ) + k) * (s * k - 1 + m) = (s * k - 1 + m) * (m + k) by ring] at h2
-  change 2 * randic (gGraph s k m) = _ at h2
   simp only [div_mul_eq_div_div_swap]
   rw [show randic (gGraph s k m) = 2 * randic (gGraph s k m) / 2 by ring, h2]
   push_cast
   ring
 
-/-- **Proposition 3.3** (`eq:formula`). With `t = sk`, `a = t - 1 + 3k`, `b = 4k`,
+/-- **Proposition 3.3**, formula (4). With `t = sk`, `a = t - 1 + 3k`, `b = 4k`,
 `R(G_{s,k})/t = (t-1)/(2a) + 3(3k-1)/(8k) + 3k/√(ab) + 3/√b`. -/
 theorem randic_div_eq (hs : 0 < s) (hk : 0 < k) :
     randic (counterexampleGraph s k) / (s * k : ℝ) =
@@ -338,7 +346,7 @@ theorem randic_div_eq (hs : 0 < s) (hk : 0 < k) :
         3 / Real.sqrt (4 * k) := by
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  rw [randic_gGraph hs hk]
+  rw [randic_gGraph hs hk (by omega)]
   push_cast
   rw [show (3 * k + k : ℝ) = 4 * k by ring]
   field_simp
@@ -361,8 +369,8 @@ theorem randic_counterexample_lt {s k : ℕ} (hs : 0 < s) (hk : 0 < k)
   have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have ht : (0 : ℝ) < s * k := by positivity
-  have hss : 0 < Real.sqrt s := Real.sqrt_pos.2 (by linarith)
-  have hsk : 0 < Real.sqrt k := Real.sqrt_pos.2 (by linarith)
+  have hss : 0 < Real.sqrt s := Real.sqrt_pos.mpr (by linarith)
+  have hsk : 0 < Real.sqrt k := Real.sqrt_pos.mpr (by linarith)
   have hf := randic_div_eq hs hk
   set a : ℝ := (s * k : ℝ) - 1 + 3 * k with ha_def
   have ha : (s * k : ℝ) < a := by rw [ha_def]; linarith
@@ -426,8 +434,8 @@ theorem smallest_counterexample {s k : ℕ} (hs : 0 < s) (hk : 0 < k)
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
   set a := Real.sqrt s with ha_def
   set b := Real.sqrt k with hb_def
-  have ha : 0 < a := Real.sqrt_pos.2 hs'
-  have hb : 0 < b := Real.sqrt_pos.2 hk'
+  have ha : 0 < a := Real.sqrt_pos.mpr hs'
+  have hb : 0 < b := Real.sqrt_pos.mpr hk'
   have ha2 : a ^ 2 = s := Real.sq_sqrt hs'.le
   have hb2 : b ^ 2 = k := Real.sq_sqrt hk'.le
   have hab : 12 * (a + b) ≤ a * b := by
@@ -442,29 +450,32 @@ theorem smallest_counterexample {s k : ℕ} (hs : 0 < s) (hk : 0 < k)
     exact_mod_cast this
   · have heq' : (a * b) ^ 2 = 576 ^ 2 := by rw [← hsk]; exact_mod_cast heq
     have hab3 : a * b = 576 := by nlinarith
-    have hab4 : a = 24 ∧ b = 24 := by
+    obtain ⟨ha24, hb24⟩ : a = 24 ∧ b = 24 := by
       have : (a - b) ^ 2 = 0 := by nlinarith [sq_nonneg (a + b - 48)]
       have hab5 : a = b := by nlinarith [sq_nonneg (a - b)]
       rw [← hab5] at hab3
       have h24 : a = 24 := by nlinarith
       exact ⟨h24, by rw [← hab5]; exact h24⟩
     constructor
-    · have : (s : ℝ) = 576 := by rw [← ha2, hab4.1]; norm_num
+    · have : (s : ℝ) = 576 := by rw [← ha2, ha24]; norm_num
       exact_mod_cast this
-    · have : (k : ℝ) = 576 := by rw [← hb2, hab4.2]; norm_num
+    · have : (k : ℝ) = 576 := by rw [← hb2, hb24]; norm_num
       exact_mod_cast this
 
 /-! ### Conjectures 1.2 and 1.3 -/
 
 /-- **Conjecture 1.2** (Zhang–Wu): every connected claw-free graph `G` of order `n ≥ 2`
 satisfies `R(G) > n/4`. -/
-def ConjectureQuarter : Prop :=
+@[expose] def ConjectureQuarter : Prop :=
   ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
     G.Connected → IsClawFree G → 2 ≤ Fintype.card V → (Fintype.card V : ℝ) / 4 < randic G
 
-/-- The function `f` of Conjecture 1.3: `f(2r+1) = (r-1)/2 + √r` and
-`f(2r) = (r-1)(r-2)/(2r) + (r-1)/√r + √((r-1)/r)`. -/
-noncomputable def zwf (n : ℕ) : ℝ :=
+/-- The function `f` of Conjecture 1.3, verbatim from the source:
+`f(2r+1) = (r-1)/2 + √r` and `f(2r) = (r-1)(r-2)/(2r) + (r-1)/√r + √((r-1)/r)`.
+The argument `n` is the order of the tree `T_n` with `f(n) = R(L(T_n))` (`T_{2r+1}` is the
+subdivided star `K_{1,r}`, `T_{2r}` deletes one leaf of it), so for both parities
+`r = ⌊n/2⌋`. -/
+@[expose] noncomputable def zwf (n : ℕ) : ℝ :=
   if n % 2 = 1 then (((n / 2 : ℕ) : ℝ) - 1) / 2 + Real.sqrt (n / 2 : ℕ)
   else (((n / 2 : ℕ) : ℝ) - 1) * ((n / 2 : ℕ) - 2) / (2 * (n / 2 : ℕ)) +
     (((n / 2 : ℕ) : ℝ) - 1) / Real.sqrt (n / 2 : ℕ) +
@@ -472,12 +483,11 @@ noncomputable def zwf (n : ℕ) : ℝ :=
 
 /-- **Conjecture 1.3** (Zhang–Wu): every connected claw-free graph `G` of order `n ≥ 2`
 satisfies `R(G) ≥ f(n)`. -/
-def ConjectureF : Prop :=
+@[expose] def ConjectureF : Prop :=
   ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
     G.Connected → IsClawFree G → 2 ≤ Fintype.card V → zwf (Fintype.card V) ≤ randic G
 
-/-- Section 1: `f(n) > n/4` for all `n ≥ 3`, so Conjecture 1.3 implies Conjecture 1.2 for
-`n ≥ 3`. -/
+/-- Section 1: `f(n) > n/4` for all `n ≥ 3`. -/
 theorem f_gt_quarter {n : ℕ} (hn : 3 ≤ n) : (n : ℝ) / 4 < zwf n := by
   rcases Nat.even_or_odd' n with ⟨r, rfl | rfl⟩
   · have h0 : (2 * r) % 2 = 0 := by omega
@@ -485,21 +495,21 @@ theorem f_gt_quarter {n : ℕ} (hn : 3 ≤ n) : (n : ℝ) / 4 < zwf n := by
     have hr : 2 ≤ r := by omega
     have hr' : (2 : ℝ) ≤ r := by exact_mod_cast hr
     rw [zwf, ite_eq_right (by omega), h1]
-    have hsr : 0 < Real.sqrt r := Real.sqrt_pos.2 (by linarith)
+    have hsr : 0 < Real.sqrt r := Real.sqrt_pos.mpr (by linarith)
     have hsq := Real.sq_sqrt (show (0 : ℝ) ≤ r by linarith)
     have key : 0 < ((r : ℝ) - 1) / Real.sqrt r + Real.sqrt (((r : ℝ) - 1) / r) + 1 / r - 3 / 2 := by
       rcases (show r = 2 ∨ r = 3 ∨ 4 ≤ r by omega) with rfl | rfl | h4
       · have e1 : 1 / 2 < 1 / Real.sqrt 2 := by
-          rw [div_lt_div_iff₀ (by norm_num) (Real.sqrt_pos.2 (by norm_num))]
-          nlinarith [Real.sqrt_lt' (x := 2) (y := 2) (by norm_num) |>.2 (by norm_num)]
+          rw [div_lt_div_iff₀ (by norm_num) (Real.sqrt_pos.mpr (by norm_num))]
+          nlinarith [Real.sqrt_lt' (x := 2) (y := 2) (by norm_num) |>.mpr (by norm_num)]
         have e2 : 1 / 2 < Real.sqrt ((2 - 1) / 2) := by
           rw [Real.lt_sqrt (by norm_num)]; norm_num
         push_cast
         norm_num at e1 e2 ⊢
         linarith
       · have e1 : 1 < 2 / Real.sqrt 3 := by
-          rw [lt_div_iff₀ (Real.sqrt_pos.2 (by norm_num))]
-          nlinarith [Real.sqrt_lt' (x := 3) (y := 2) (by norm_num) |>.2 (by norm_num)]
+          rw [lt_div_iff₀ (Real.sqrt_pos.mpr (by norm_num))]
+          nlinarith [Real.sqrt_lt' (x := 3) (y := 2) (by norm_num) |>.mpr (by norm_num)]
         have e2 : 1 / 2 < Real.sqrt ((3 - 1) / 3) := by
           rw [Real.lt_sqrt (by norm_num)]; norm_num
         push_cast
@@ -523,6 +533,21 @@ theorem f_gt_quarter {n : ℕ} (hn : 3 ≤ n) : (n : ℝ) / 4 < zwf n := by
     have : 1 ≤ Real.sqrt r := by rw [Real.le_sqrt (by norm_num) (by linarith)]; linarith
     push_cast
     linarith
+
+/-- Sanity check: `f(2) = 0 = R(L(T_2))`, since `L(K_2) = K_1`. -/
+theorem zwf_two : zwf 2 = 0 := by
+  norm_num [zwf]
+
+/-- Sanity check: `f(3) = 1 = R(L(T_3))`, since `L(P_3) = K_2`. -/
+theorem zwf_three : zwf 3 = 1 := by
+  norm_num [zwf]
+
+/-- Section 1: Conjecture 1.3 implies Conjecture 1.2 for graphs of order `n ≥ 3`. -/
+theorem conjectureF_imp_quarter (hF : ConjectureF) (V : Type) [Fintype V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (hc : G.Connected) (hcf : IsClawFree G)
+    (hn : 3 ≤ Fintype.card V) : (Fintype.card V : ℝ) / 4 < randic G := by
+  classical
+  exact (f_gt_quarter hn).trans_le (hF V G hc hcf (by omega))
 
 theorem counterexample_576 :
     (counterexampleGraph 576 576).Connected ∧ IsClawFree (counterexampleGraph 576 576) ∧
