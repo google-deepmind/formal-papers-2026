@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright 2026 Luc Duponcheel.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+version: "v0.4"
+
+project:
+  name: "co-endo-yoneda-paper"
+  description: >-
+    Formalization of Basic Functional Categories, Functional Categories, the
+    pointfree CoEndoYoneda Isomorphism Theorem, its equivalence with monad
+    idempotency (computational purity) for Kleisli categories, a direct bridge
+    to PaperLib.CategoryTheory.Monad.Idempotent.Basic, the terminal subsingleton
+    theorem, purity classifications for seven standard computational effects,
+    and the strict separation theorem via Read.
+  authors:
+    - "Luc Duponcheel"
+  license: "Apache-2.0"
+
+sources:
+  - id: "aixiv.261121.000001"
+    title: "A CoEndoYoneda Lemma and its Relationship to a Pointfree Categorical Characterization of Purity"
+    authors:
+      - "Luc Duponcheel"
+    year: 2026
+    type: "other"
+    source_category: "other"
+    author_endorsement: "participated"
+    url: "https://aixiv.science/abs/aixiv.261121.000001"
+    license: "Apache-2.0"
+    relationship: "formalizes"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/LucDuponcheelAtGitHub/coEndoYoneda-and-purity"
+    relationship: "adapts"
+  - id: "https://github.com/LucDuponcheelAtGitHub/utrecht_2026_10_26/blob/main/src/CoEndoYoneda.lagda.md"
+    relationship: "adapts"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4"
+
+status:
+  scope: >-
+    Full formalization of Basic Functional Categories, Functional Categories,
+    Proposition 2.5 (terminal unit law), Theorem 3.4 (CoEndoYoneda Isomorphism
+    Theorem), Proposition 3.5 (universal origin of eta at FF(T)), Proposition
+    3.6 (canonical SET instance), Lemma 4.2 (Idempotent <-> IsPure), PaperLib
+    bridge (Idempotent <-> (catMonad M).IsIdempotent), Theorem 4.3 (Kleisli
+    Basic Functional Category <-> Idempotent), Theorem 4.4 (terminal
+    subsingleton theorem), Theorem 5.1 (seven effect classifications), and
+    Theorem 5.2 (strict separation theorem).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "Papers.co_endo_yoneda_paper.η_eq_T"
+      file: "Papers/co_endo_yoneda_paper/CoEndoYoneda.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.coEndoYonedaIso"
+      file: "Papers/co_endo_yoneda_paper/CoEndoYoneda.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.ηFFT_is_η_at_FFT"
+      file: "Papers/co_endo_yoneda_paper/CoEndoYoneda.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.set_is_functional_category"
+      file: "Papers/co_endo_yoneda_paper/CoEndoYoneda.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.idempotent_iff_isPure"
+      file: "Papers/co_endo_yoneda_paper/Purity.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.idempotent_iff_catMonad_isIdempotent"
+      file: "Papers/co_endo_yoneda_paper/Purity.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.kleisliBasicFunctionalCategory_iff_idempotent"
+      file: "Papers/co_endo_yoneda_paper/Purity.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.kleisliBasicFunctionalCategory_iff_catMonad_isIdempotent"
+      file: "Papers/co_endo_yoneda_paper/Purity.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.isPure_implies_monadicTerminalTypeSubSingleton"
+      file: "Papers/co_endo_yoneda_paper/Purity.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.maybe_not_pure"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.list_not_pure"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.read_purity_implies"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.write_purity_implies"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.state_purity_implies"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.cont_purity_implies"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.io_not_pure"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+    - declaration: "Papers.co_endo_yoneda_paper.strict_separation"
+      file: "Papers/co_endo_yoneda_paper/Examples.lean"
+      sorry_count: 0
+
+fidelity:
+  divergences: >-
+    To avoid an orphan global Monad instance on Lean's List, the nondeterminism
+    example uses the definitional wrapper ListM Z := List Z. The idempotency
+    predicate Idempotent M is additionally bridged directly to PaperLib's
+    CategoryTheory.Monad.IsIdempotent via catMonad.
+
+review:
+  status: "agent-reviewed"

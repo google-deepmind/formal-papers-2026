@@ -1,0 +1,30 @@
+name = "co-endo-yoneda-paper"
+defaultTargets = ["Papers_co_endo_yoneda_paper"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+warn.sorry = true
+warningAsError = true
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.sorryStatement = true
+weak.linter.structurePropField = true
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+weak.linter.style.longFileDefValue = 1500
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "bf097988e015c37f3c23127b7752ceaf59bfb7b0"
+
+[[lean_lib]]
+name = "Papers_co_endo_yoneda_paper"
+roots = []
+globs = ["Papers.co_endo_yoneda_paper.+"]
