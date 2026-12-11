@@ -11,8 +11,9 @@ Michael I. Jordan, Nika Haghtalab, Meena Jagadeesan, Ahmed Alaa, Serena Wang.
   Nika Haghtalab, Meena Jagadeesan, Ahmed Alaa, Serena Wang.
 - **License:** the paper is distributed under the arXiv non-exclusive license
   (`LicenseRef-arXiv-nonexclusive-distrib-1.0`); this Lean 4 formalization is licensed under
-  Apache-2.0. The formalization was contributed by one of the paper's authors (Pratik Patil),
-  with agent assistance.
+  Apache-2.0. The Lean code was written by one of the paper's authors (Pratik Patil), with agent
+  assistance; it is jointly credited to all nine paper authors (copyright headers and
+  `formalization.yaml`), who have agreed to its release under Apache-2.0.
 
 ## Overview
 
