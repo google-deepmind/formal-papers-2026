@@ -470,11 +470,15 @@ satisfies `R(G) > n/4`. -/
   ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj],
     G.Connected → IsClawFree G → 2 ≤ Fintype.card V → (Fintype.card V : ℝ) / 4 < randic G
 
-/-- The function `f` of Conjecture 1.3, verbatim from the source:
-`f(2r+1) = (r-1)/2 + √r` and `f(2r) = (r-1)(r-2)/(2r) + (r-1)/√r + √((r-1)/r)`.
-The argument `n` is the order of the tree `T_n` with `f(n) = R(L(T_n))` (`T_{2r+1}` is the
-subdivided star `K_{1,r}`, `T_{2r}` deletes one leaf of it), so for both parities
-`r = ⌊n/2⌋`. -/
+/-- The function `f` of Conjecture 1.3, verbatim from the source (`arXiv:2612.04870v1`,
+Section 1), whose TeX is `f(2r+1)=\frac{r-1}{2}+\sqrt r,\qquad`
+`f(2r)=\frac{(r-1)(r-2)}{2r}+\frac{r-1}{\sqrt r}+\sqrt{\frac{r-1}{r}}`,
+i.e. `f(2r+1) = (r-1)/2 + √r` and `f(2r) = (r-1)(r-2)/(2r) + (r-1)/√r + √((r-1)/r)`.
+The source continues: "Here `f(n)=R(L(T_n))`, where `T_{2r+1}` is the star `K_{1,r}` with every
+edge subdivided once and `T_{2r}` is obtained from `T_{2r+1}` by deleting one leaf; thus the
+order of the tree `T_n`, not of its line graph, is the argument of `f`." Hence odd `n = 2r+1`
+takes the two-term formula, even `n = 2r` the three-term formula, and for both parities
+`r = ⌊n/2⌋` (so `f(2) = 0` and `f(3) = 1`, see `zwf_two`, `zwf_three`). -/
 @[expose] noncomputable def zwf (n : ℕ) : ℝ :=
   if n % 2 = 1 then (((n / 2 : ℕ) : ℝ) - 1) / 2 + Real.sqrt (n / 2 : ℕ)
   else (((n / 2 : ℕ) : ℝ) - 1) * ((n / 2 : ℕ) - 2) / (2 * (n / 2 : ℕ)) +

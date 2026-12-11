@@ -12,7 +12,7 @@ module
 
 public import Papers.arxiv_2612_04870.Counterexample
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -53,7 +53,7 @@ open Finset SimpleGraph Filter Topology
 /-- The line graph of a multigraph with edge set `E` and end map `ι : E → Sym2 V` (parallel edges
 are distinct elements of `E` with the same ends): distinct edges are adjacent iff they share an
 end. -/
-def multiLineGraph {E V : Type*} (ι : E → Sym2 V) : SimpleGraph E where
+@[expose] def multiLineGraph {E V : Type*} (ι : E → Sym2 V) : SimpleGraph E where
   Adj e f := e ≠ f ∧ ∃ v, v ∈ ι e ∧ v ∈ ι f
   symm := ⟨fun _ _ ⟨hne, hv⟩ => ⟨hne.symm, hv.imp fun _ hv => hv.symm⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
@@ -64,7 +64,7 @@ abbrev TVert (s m : ℕ) : Type := Unit ⊕ Fin s ⊕ (Fin s × Fin m) ⊕ (Fin 
 /-- The multigraph of Remark 3.4(a): the edge `(i, j) ∈ C_i` is the `j`-th of the `k` parallel
 copies of `r x_i`, the edge `(i, j) ∈ B_i` is `x_i y_{ij}`, and the pendant edge `(i, j)` is
 `y_{ij} z_{ij}`. -/
-def treeEnds {s k m : ℕ} : GVert s k m → Sym2 (TVert s m)
+@[expose] def treeEnds {s k m : ℕ} : GVert s k m → Sym2 (TVert s m)
   | .inl x => s(.inl (), .inr (.inl x.fst))
   | .inr (.inl x) => s(.inr (.inl x.fst), .inr (.inr (.inl x)))
   | .inr (.inr x) => s(.inr (.inr (.inl x)), .inr (.inr (.inr x)))
@@ -154,10 +154,10 @@ theorem not_isLineGraph {s k : ℕ} (hs : 2 ≤ s) (hk : 2 ≤ k) {W : Type*} (F
 /-! ### Remark 3.4(b) -/
 
 /-- The limit `(c² + c + 1)/(2(c+1)(2c+1))` of Remark 3.4(b). -/
-noncomputable def limitRatio (c : ℝ) : ℝ := (c ^ 2 + c + 1) / (2 * (c + 1) * (2 * c + 1))
+@[expose] noncomputable def limitRatio (c : ℝ) : ℝ := (c ^ 2 + c + 1) / (2 * (c + 1) * (2 * c + 1))
 
 /-- The ratio `R(G)/|V(G)|` as a function of `u = m/k` and `t = 1/√k` (for `s = k`). -/
-noncomputable def ratioF (u t : ℝ) : ℝ :=
+@[expose] noncomputable def ratioF (u t : ℝ) : ℝ :=
   ((1 - t ^ 4) / (2 * (1 - t ^ 4 + u * t ^ 2)) +
       u * t / Real.sqrt ((1 - t ^ 4 + u * t ^ 2) * (u + 1)) +
       u * (u - t ^ 2) / (2 * (u + 1)) + u * t / Real.sqrt (u + 1)) / (1 + 2 * u)

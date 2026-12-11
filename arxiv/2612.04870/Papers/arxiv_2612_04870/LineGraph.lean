@@ -95,11 +95,11 @@ scoped instance lineGraphDecidableAdj (G : SimpleGraph V) : DecidableRel G.lineG
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The clique `E_v` of `L(G)`: the edges of `G` incident with `v`. -/
-def edgesAt (v : V) : Finset G.edgeSet :=
+@[expose] def edgesAt (v : V) : Finset G.edgeSet :=
   univ.filter fun e => v ∈ (e : Sym2 V)
 
 /-- The ends of an edge, as a finset. -/
-def ends (e : G.edgeSet) : Finset V :=
+@[expose] def ends (e : G.edgeSet) : Finset V :=
   univ.filter fun x => x ∈ (e : Sym2 V)
 
 theorem mem_edgesAt {v : V} {e : G.edgeSet} : e ∈ edgesAt G v ↔ v ∈ (e : Sym2 V) := by
@@ -398,7 +398,7 @@ theorem indices_of_regular (h2 : ∀ v, G.degree v = 2) :
     linarith
 
 /-- The slack of the harmonic weight against the right-hand side of (3) at `x ∈ e ∩ f`. -/
-noncomputable def harmonicSlack (x : V) (e f : G.edgeSet) : ℝ :=
+@[expose] noncomputable def harmonicSlack (x : V) (e f : G.edgeSet) : ℝ :=
   2 / ((G.lineGraph.degree e : ℝ) + G.lineGraph.degree f) -
     (1 / (G.lineGraph.degree e : ℝ) + 1 / (G.lineGraph.degree f : ℝ) - 1 / (G.degree x : ℝ))
 

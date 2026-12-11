@@ -11,8 +11,9 @@ module
 -/
 
 public import Papers.arxiv_2612_04870.LineGraph
-public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
-public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
+import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
 
 /-!
 # Conjecture 1.1 and Remark 2.2

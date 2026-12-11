@@ -163,19 +163,19 @@ theorem one_div_sqrt_le_half_add {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   rw [div_add_div _ _ ha.ne' hb.ne', div_div, div_le_div_iff₀ hs (by positivity)]
   nlinarith
 
-/-- `(eq:basic)`, first inequality: `R'(X) ≤ H(X)`. -/
+/-- Eq. (1), first inequality: `R'(X) ≤ H(X)`. -/
 theorem modRandic_le_harmonic (X : SimpleGraph W) [DecidableRel X.Adj] :
     modRandic X ≤ harmonic X :=
   degreeEdgeSum_le_degreeEdgeSum X _ _ fun _ _ ha hb =>
     one_div_max_le_two_div_add (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hb)
 
-/-- `(eq:basic)`, second inequality: `H(X) ≤ R(X)`. -/
+/-- Eq. (1), second inequality: `H(X) ≤ R(X)`. -/
 theorem harmonic_le_randic (X : SimpleGraph W) [DecidableRel X.Adj] :
     harmonic X ≤ randic X :=
   degreeEdgeSum_le_degreeEdgeSum X _ _ fun _ _ ha hb =>
     two_div_add_le_one_div_sqrt (Nat.cast_pos.mpr ha) (Nat.cast_pos.mpr hb)
 
-/-- `(eq:basic)`, third inequality: `R(X) ≤ |V(X)|/2` for a graph without isolated vertices. -/
+/-- Eq. (1), third inequality: `R(X) ≤ |V(X)|/2` for a graph without isolated vertices. -/
 theorem randic_le_half_card (X : SimpleGraph W) [DecidableRel X.Adj]
     (hX : ∀ v, 0 < X.degree v) : randic X ≤ (Fintype.card W : ℝ) / 2 := by
   have key : 2 * randic X ≤ ∑ u, ∑ v ∈ X.neighborFinset u,
@@ -202,7 +202,7 @@ theorem randic_le_half_card (X : SimpleGraph W) [DecidableRel X.Adj]
   rw [hsplit, ← hswap, hone] at key
   linarith
 
-/-- `(eq:basic)`: `R'(X) ≤ H(X) ≤ R(X) ≤ |V(X)|/2` for a graph without isolated vertices. -/
+/-- Eq. (1): `R'(X) ≤ H(X) ≤ R(X) ≤ |V(X)|/2` for a graph without isolated vertices. -/
 theorem basic_chain (X : SimpleGraph W) [DecidableRel X.Adj] (hX : ∀ v, 0 < X.degree v) :
     modRandic X ≤ harmonic X ∧ harmonic X ≤ randic X ∧
       randic X ≤ (Fintype.card W : ℝ) / 2 :=
