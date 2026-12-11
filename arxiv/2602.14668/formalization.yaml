@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2602.14668"
+  description: "Lean 4 formalization of arXiv:2602.14668v2 (Near-Optimal Best-of-Both-Worlds Fairness for Few Agents)."
+  authors:
+    - "Gefen Frosh"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Near-Optimal Best-of-Both-Worlds Fairness for Few Agents"
+    authors:
+      - "Moshe Babaioff"
+      - "Gefen Frosh"
+    id: "arxiv:2602.14668"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2602.14668"
+    source_category: "arxiv"
+    arxiv: "2602.14668"
+    arxiv_version: "v2"
+    submitted_date: "2026-02-16"
+    updated_date: "2026-07-06"
+
+classification:
+  arxiv:
+    - "cs.GT"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
