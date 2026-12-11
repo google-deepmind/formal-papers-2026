@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2609.32357"
+  description: "Lean 4 formalization of the stable-solvability dichotomy, Horn and dual-Horn stability bounds, and supporting results in arXiv:2609.32357v1."
+  authors:
+    - "Chunyang Wang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Stability Dichotomies for Boolean Constraint Satisfaction Problems"
+    authors:
+      - "Chunyang Wang"
+      - "Yuichi Yoshida"
+    id: "arxiv:2609.32357"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2609.32357v1"
+    source_category: "arxiv"
+    arxiv: "2609.32357"
+    arxiv_version: "v1"
+    submitted_date: "2026-09-26"
+    updated_date: "2026-09-26"
+
+classification:
+  arxiv:
+    - "cs.DS"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+
+status:
+  scope: "Theorem 3.1, the Horn and dual-Horn upper bounds, a conditional parity lower bound, and supporting results. Theorem 4.1 remains open in this package."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_2609_32357.stableSolvabilityDichotomy"
+      file: "Papers/arxiv_2609_32357/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.hornRetention_guarantees"
+      file: "Papers/arxiv_2609_32357/HornStability.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.parity_approximability_lower_bound"
+      file: "Papers/arxiv_2609_32357/ParityLower.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
