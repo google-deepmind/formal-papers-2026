@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2610.02983"
+  description: "Discrete parabolic Carleman estimates, spatial realizations, and control consequences."
+  authors:
+    - "Yu Wang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "From Continuous to Fully Discrete Carleman Estimates: A Transfer Principle for Parabolic Schemes"
+    authors:
+      - "Qi Lü"
+      - "Yu Wang"
+    id: "arxiv:2610.02983"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2610.02983v2"
+    source_category: "arxiv"
+    arxiv_version: "v2"
+    arxiv: "2610.02983"
+
+related_formalizations:
+  - id: "https://github.com/MrGodfrey/LeanTransferDiscreteCarleman/commit/617dbd4cc8a13b9a5026644b51088d721b9bddf6"
+    relationship: "adapts"
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "unchecked"
