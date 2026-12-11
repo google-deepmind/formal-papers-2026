@@ -48,6 +48,18 @@ variable {V : Type}
 @[expose] def Extends (q p : PartialAssignment V) : Prop :=
   ∃ h : p.domain ⊆ q.domain, q.restrict p.domain h = p
 
+/-- Filling outside the domain leaves the restricted values unchanged. -/
+theorem fill_restrict_of_mem [DecidableEq V] (p : PartialAssignment V) (U : Finset V)
+    (hU : U ⊆ p.domain) {v : V} (hv : v ∈ U) :
+    (p.restrict U hU).fill v = p.fill v := by
+  simp [restrict, fill, hv, hU hv]
+
+/-- A larger partial assignment agrees on every variable of the original domain. -/
+theorem fill_eq_of_extends [DecidableEq V] {p q : PartialAssignment V}
+    (h : q.Extends p) {v : V} (hv : v ∈ p.domain) : q.fill v = p.fill v := by
+  obtain ⟨hsub, heq⟩ := h
+  rw [← fill_restrict_of_mem q p.domain hsub hv, heq]
+
 end PartialAssignment
 
 /-- Definition 2.7. A nonempty, restriction-closed set of partial assignments with the

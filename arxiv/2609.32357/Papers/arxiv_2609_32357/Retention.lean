@@ -27,11 +27,12 @@ public section
 variable {C : Type}
 
 /-- The probability of a given set of retained occurrences at probability `p`. -/
-noncomputable def retentionWeight (I S : Multiset C) (p : ℝ) : ℝ :=
+@[expose] noncomputable def retentionWeight (I S : Multiset C) (p : ℝ) : ℝ :=
   p ^ S.card * (1 - p) ^ (I.card - S.card)
 
 /-- Expectation under independent retention of the occurrences in a multiset. -/
-noncomputable def retentionExpectation (I : Multiset C) (h : Multiset C → ℝ) (p : ℝ) : ℝ :=
+@[expose] noncomputable def retentionExpectation (I : Multiset C)
+    (h : Multiset C → ℝ) (p : ℝ) : ℝ :=
   (I.powerset.map fun S => retentionWeight I S p * h S).sum
 
 /-- Independent retention assigns nonnegative weights for probabilities in the unit interval. -/
@@ -126,7 +127,8 @@ theorem retentionExpectation_missing (I : Multiset C) (p : ℝ) :
   ring
 
 /-- The expected difference between forcing one occurrence present and forcing it absent. -/
-noncomputable def retentionInfluence [DecidableEq C] (I : Multiset C) (h : Multiset C → ℝ)
+@[expose] noncomputable def retentionInfluence [DecidableEq C] (I : Multiset C)
+    (h : Multiset C → ℝ)
     (c : C) (p : ℝ) : ℝ :=
   retentionExpectation (I.erase c) (fun S => h (c ::ₘ S) - h S) p
 
@@ -165,7 +167,8 @@ theorem hasDerivAt_retentionExpectation [DecidableEq C] (I : Multiset C)
       rw [ha]
       ring
 
-private theorem continuous_sum_map {ι : Type} (S : Multiset ι) (f : ι → ℝ → ℝ)
+/-- A sum of continuous functions over a finite multiset is continuous. -/
+theorem continuous_sum_map {ι : Type} (S : Multiset ι) (f : ι → ℝ → ℝ)
     (hf : ∀ i, Continuous (f i)) : Continuous (fun p => (S.map fun i => f i p).sum) := by
   induction S using Multiset.induction_on with
   | empty => simpa only [Multiset.map_zero, Multiset.sum_zero] using continuous_const (y := (0 : ℝ))
@@ -197,7 +200,8 @@ private theorem continuous_retentionExpectation (I : Multiset C) (h : Multiset C
   unfold retentionWeight
   fun_prop
 
-private theorem continuous_retentionInfluence [DecidableEq C] (I : Multiset C)
+/-- Occurrence influences are continuous in the retention probability. -/
+theorem continuous_retentionInfluence [DecidableEq C] (I : Multiset C)
     (h : Multiset C → ℝ) (c : C) : Continuous (retentionInfluence I h c) :=
   continuous_retentionExpectation _ _
 

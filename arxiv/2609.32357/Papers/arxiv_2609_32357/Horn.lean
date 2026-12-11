@@ -36,7 +36,7 @@ open BooleanFunction (Literal evalClause evalClause_eq_true_iff)
 
 /-- Pointwise conjunction when the distinguished polarity is true and disjunction
 when it is false. -/
-def meetAt {V : Type} (bias : Bool) (x y : V → Bool) (v : V) : Bool :=
+@[expose] def meetAt {V : Type} (bias : Bool) (x y : V → Bool) (v : V) : Bool :=
   if x v = bias ∧ y v = bias then bias else !bias
 
 /-- Both assignments must take the distinguished bit for the meet to take it. -/

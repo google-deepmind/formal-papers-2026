@@ -6,6 +6,7 @@ Authors: Chunyang Wang
 module
 
 public import Papers.arxiv_2609_32357.ParityDecoding
+public import PaperLib.Combinatorics.BooleanFunction.AlgebraicNormalForm
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -22,6 +23,59 @@ namespace Papers.arxiv_2609_32357
 public section
 
 open scoped BigOperators
+
+namespace SystematicParityTests
+
+open BooleanFunction
+
+variable {n k m : ℕ}
+
+/-- The binary linear code cut out by the homogeneous ternary checks. -/
+def checkCode (C : SystematicParityTests n k m) : Submodule (ZMod 2) (Fin n → ZMod 2) where
+  carrier := {w | ∀ t, w (C.test t 0) + w (C.test t 1) + w (C.test t 2) = 0}
+  zero_mem' := by simp
+  add_mem' := by
+    intro x y hx hy t
+    change (x (C.test t 0) + y (C.test t 0)) + (x (C.test t 1) + y (C.test t 1)) +
+      (x (C.test t 2) + y (C.test t 2)) = 0
+    calc
+      _ = (x (C.test t 0) + x (C.test t 1) + x (C.test t 2)) +
+          (y (C.test t 0) + y (C.test t 1) + y (C.test t 2)) := by ring
+      _ = 0 := by rw [hx t, hy t, add_zero]
+  smul_mem' := by
+    intro a w hw t
+    change a * w (C.test t 0) + a * w (C.test t 1) + a * w (C.test t 2) = 0
+    rw [← mul_add, ← mul_add, hw t, mul_zero]
+
+/-- Positive testing soundness makes the encoder image exactly the linear code
+defined by the checks. -/
+theorem mem_checkCode_iff {C : SystematicParityTests n k m} {κ : ℝ} (hκ : 0 < κ)
+    (hm : 0 < m) (hsound : C.HasTestSoundness κ) (w : Fin n → Bool) :
+    boolFunEquivZMod2 (Fin n) w ∈ C.checkCode ↔ w ∈ Set.range C.encode := by
+  have hcheck (t : Fin m) :
+      (boolFunEquivZMod2 (Fin n) w (C.test t 0) + boolFunEquivZMod2 (Fin n) w (C.test t 1) +
+        boolFunEquivZMod2 (Fin n) w (C.test t 2) = 0) ↔
+        (w (C.test t 0) ^^ w (C.test t 1) ^^ w (C.test t 2)) = false := by
+    simp only [boolFunEquivZMod2_apply, ← boolEquivZMod2_xor]
+    change boolEquivZMod2 _ = boolEquivZMod2 false ↔ _
+    exact boolEquivZMod2.injective.eq_iff
+  constructor
+  · intro hw
+    change ∀ t, _ at hw
+    have hfailed : C.failedTests w = ∅ := by
+      ext t
+      simp [mem_failedTests, (hcheck t).mp (hw t)]
+    have hs := hsound w
+    rw [hfailed, Finset.card_empty, Nat.cast_zero, mul_zero, ← C.nearestMessage_spec] at hs
+    have hmul : 0 < κ * (m : ℝ) := mul_pos hκ (Nat.cast_pos.mpr hm)
+    have hd : hammingDist w (C.encode (C.nearestMessage w)) = 0 := by
+      exact Nat.cast_nonpos.mp ((mul_le_mul_iff_right₀ hmul).mp (by simpa using hs))
+    exact ⟨C.nearestMessage w, (hammingDist_eq_zero.mp hd).symm⟩
+  · rintro ⟨σ, rfl⟩
+    intro t
+    exact (hcheck t).mpr (C.test_passes σ t)
+
+end SystematicParityTests
 
 /-- The parameters needed from the systematic parity-code family in Lemma 4.14. -/
 structure SystematicParityFamilyAt {n k m : ℕ} (C : SystematicParityTests n k m)
@@ -100,7 +154,7 @@ private theorem SystematicParityFamilyAt.block_le {n k m : ℕ} {r δ κ : ℝ} 
   simpa [Nat.mul_comm] using Fintype.card_le_of_injective f hfinj
 
 /-- The existence of a bounded-degree systematic parity LTC family of unbounded block size. -/
-def HasSystematicParityLTCFamily : Prop :=
+@[expose] def HasSystematicParityLTCFamily : Prop :=
   ∃ (r δ κ : ℝ) (D : ℕ), 0 < r ∧ 0 < δ ∧ 0 < κ ∧ 1 ≤ D ∧
     ∀ N : ℕ, ∃ (n k m : ℕ) (C : SystematicParityTests n k m),
       N ≤ n ∧ SystematicParityFamilyAt C r δ κ D

@@ -47,11 +47,11 @@ abbrev Occurrence (I : Instance V) :=
   Σ c : {c // c ∈ I}, Fin (I.count c.val)
 
 /-- The first occurrence of a constraint in an instance. -/
-def firstOccurrence (I : Instance V) (c : Constraint V) (hc : c ∈ I) : I.Occurrence :=
+@[expose] def firstOccurrence (I : Instance V) (c : Constraint V) (hc : c ∈ I) : I.Occurrence :=
   ⟨⟨c, hc⟩, ⟨0, Multiset.count_pos.mpr hc⟩⟩
 
 /-- The bipartite incidence graph, with a vertex for each variable and constraint occurrence. -/
-def incidenceGraph (I : Instance V) : SimpleGraph (V ⊕ I.Occurrence) where
+@[expose] def incidenceGraph (I : Instance V) : SimpleGraph (V ⊕ I.Occurrence) where
   Adj a b := match a, b with
     | .inl v, .inr c | .inr c, .inl v => ∃ i, c.1.1.scope i = v
     | _, _ => False

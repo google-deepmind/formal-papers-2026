@@ -27,7 +27,7 @@ public section
 open scoped BigOperators
 
 /-- XOR of the four arguments in the relation `R_b` from Section 4.3. -/
-def parity4 (a b c d : Bool) : Bool := a ^^ b ^^ c ^^ d
+@[expose] def parity4 (a b c d : Bool) : Bool := a ^^ b ^^ c ^^ d
 
 /-- The arity-four relation `R_b` testing parity `b`. -/
 @[expose] def parityRelation (b : Bool) : BooleanRelation where
@@ -42,10 +42,10 @@ theorem mem_parityRelation (b : Bool) (x : Fin 4 → Bool) :
   exact Finset.mem_filter.trans (and_iff_right (Finset.mem_univ x))
 
 /-- The source language `Λ₄` consisting of the two parity relations. -/
-def parityLanguage : Language := {parityRelation false, parityRelation true}
+@[expose] def parityLanguage : Language := {parityRelation false, parityRelation true}
 
 /-- A parity constraint can repeat variables, as in the source's message constraints. -/
-def parityConstraint {V : Type} (b : Bool) (v₀ v₁ v₂ v₃ : V) : Constraint V where
+@[expose] def parityConstraint {V : Type} (b : Bool) (v₀ v₁ v₂ v₃ : V) : Constraint V where
   relation := parityRelation b
   scope := ![v₀, v₁, v₂, v₃]
 
@@ -231,8 +231,13 @@ theorem messageConstraint_satisfies_iff (C : SystematicParityTests n k m) (σ : 
   simp [messageConstraint, decode, parity4_with_repetition]
 
 /-- The failed test occurrences for a decoded word. -/
-def failedTests (C : SystematicParityTests n k m) (w : Fin n → Bool) : Finset (Fin m) :=
+@[expose] def failedTests (C : SystematicParityTests n k m) (w : Fin n → Bool) : Finset (Fin m) :=
   Finset.univ.filter fun t => (w (C.test t 0) ^^ w (C.test t 1) ^^ w (C.test t 2)) ≠ false
+
+/-- Membership in `failedTests` means the three queried bits have odd parity. -/
+theorem mem_failedTests {C : SystematicParityTests n k m} {w : Fin n → Bool} {t : Fin m} :
+    t ∈ C.failedTests w ↔ (w (C.test t 0) ^^ w (C.test t 1) ^^ w (C.test t 2)) ≠ false := by
+  simp [failedTests]
 
 /-- The sum of failed local tests and message mismatches is bounded by violations in `I_σ`.
 This is the counting step before changing the decoded prefix to the specified message. -/
@@ -292,7 +297,7 @@ theorem hammingDist_patchMessage_flip_le (hkn : k ≤ n) (σ : Fin k → Bool) (
       simpa [patchMessage, h] using hj))
 
 /-- The tests containing a coordinate, with occurrences counted separately. -/
-def testsAt (C : SystematicParityTests n k m) (i : Fin n) : Finset (Fin m) :=
+@[expose] def testsAt (C : SystematicParityTests n k m) (i : Fin n) : Finset (Fin m) :=
   Finset.univ.filter fun t => ∃ j : Fin 3, C.test t j = i
 
 theorem mem_testsAt (C : SystematicParityTests n k m) (i : Fin n) (t : Fin m) :

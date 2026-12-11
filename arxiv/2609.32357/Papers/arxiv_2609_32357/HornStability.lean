@@ -130,6 +130,21 @@ def hornRetention (bias : Bool) (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1) : Al
   OutputLaw.multisetMixture I.powerset (fun S => ENNReal.ofReal (averagedRetentionWeight ε I S))
     (sum_retentionENNReal hε hε' I) (fun S => OutputLaw.dirac (Instance.extremalAssignment S bias))
 
+/-- Expectations of the Horn algorithm are the retention-weighted values at the
+extremal assignments. -/
+theorem integral_hornRetention [DecidableEq V] (bias : Bool) {ε : ℝ}
+    (hε : 0 < ε) (hε' : ε ≤ 1) (I : Instance V) (f : HammingAssignment V → ℝ) :
+    (∫ x, f x ∂(hornRetention bias ε hε hε' I).measure) =
+      (I.powerset.map fun S => averagedRetentionWeight ε I S *
+        f (Hamming.toHamming (Instance.extremalAssignment S bias))).sum := by
+  unfold hornRetention
+  rw [OutputLaw.integral_multisetMixture]
+  apply congrArg Multiset.sum
+  apply Multiset.map_congr rfl
+  intro S _
+  rw [ENNReal.toReal_ofReal (averagedRetentionWeight_nonneg _ _ hε.le hε'),
+    OutputLaw.measure_dirac, integral_dirac]
+
 private theorem measure_inj {μ ν : OutputLaw V} (hmeas : μ.measure = ν.measure) :
     μ = ν := by
   apply WassersteinSpace.ext

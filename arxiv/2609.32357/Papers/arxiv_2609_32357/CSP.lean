@@ -50,6 +50,12 @@ variable {V : Type}
 @[expose] def «variables» [DecidableEq V] (c : Constraint V) : Finset V :=
   Finset.univ.image c.scope
 
+/-- Repeated scope variables can only decrease the number of distinct variables. -/
+theorem variables_card_le_arity [DecidableEq V] (c : Constraint V) :
+    c.variables.card ≤ c.relation.arity := by
+  simpa only [«variables», Finset.card_univ, Fintype.card_fin] using
+    (Finset.card_image_le (s := Finset.univ) (f := c.scope))
+
 /-- An assignment satisfies the constraint when its scope tuple belongs to the relation. -/
 @[expose] def Satisfies (c : Constraint V) (x : V → Bool) : Prop :=
   (fun i => x (c.scope i)) ∈ c.relation.tuples

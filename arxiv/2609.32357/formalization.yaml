@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-2609.32357"
-  description: "Lean 4 formalization of the stable-solvability dichotomy, Horn and dual-Horn stability bounds, and supporting results in arXiv:2609.32357v1."
+  description: "Lean 4 formalization of the stable-solvability dichotomy and the stable-approximability bounds in arXiv:2609.32357v1, with the code-family existence premise explicit."
   authors:
     - "Chunyang Wang"
   license: "Apache-2.0"
@@ -46,7 +46,7 @@ automation:
       framework: "OpenAI Codex"
 
 status:
-  scope: "Theorem 3.1, the Horn and dual-Horn upper bounds, a conditional parity lower bound, and supporting results. Theorem 4.1 remains open in this package."
+  scope: "Theorem 3.1, Theorem 4.1(i), and the conditional Theorem 4.1(ii). Lemma 4.14 is represented by an explicit code-family existence hypothesis."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
@@ -56,8 +56,17 @@ status:
     - declaration: "Papers.arxiv_2609_32357.hornRetention_guarantees"
       file: "Papers/arxiv_2609_32357/HornStability.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.bijunctiveRetentionAlgorithm_guarantees"
+      file: "Papers/arxiv_2609_32357/BijunctiveSensitivity.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_2609_32357.parity_approximability_lower_bound"
       file: "Papers/arxiv_2609_32357/ParityLower.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.stableApproximability_of_boundedWidth"
+      file: "Papers/arxiv_2609_32357/StableApproximability.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.stableApproximabilityDichotomy"
+      file: "Papers/arxiv_2609_32357/StableApproximability.lean"
       sorry_count: 0
 
 review:

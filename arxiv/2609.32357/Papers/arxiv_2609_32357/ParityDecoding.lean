@@ -36,7 +36,8 @@ private theorem integrable_on_finite {α : Type} [Finite α] [MeasurableSpace α
   exact (integrable_const B).mono' (measurable_of_countable f).aestronglyMeasurable
     (Filter.Eventually.of_forall fun x => hB ⟨x, rfl⟩)
 
-private theorem le_wasserstein_add_integrals {V : Type} [Fintype V] (μ ν : OutputLaw V)
+/-- Integrate a pointwise transport lower bound with a separate penalty for each marginal. -/
+theorem le_wasserstein_add_integrals {V : Type} [Fintype V] (μ ν : OutputLaw V)
     (d : ℝ) (p q : HammingAssignment V → ℝ)
     (h : ∀ x y,
       d ≤ (hammingDist (Hamming.ofHamming x) (Hamming.ofHamming y) : ℝ) + p x + q y) :
