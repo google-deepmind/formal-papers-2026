@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Papers.arxiv_2609_07802.Elementary
 public import Papers.arxiv_2609_07802.Decrement
 public import Papers.arxiv_2609_07802.TailSums
+import Papers.arxiv_2609_07802.AllOrders
+import Papers.arxiv_2609_07802.QBounds
+import Papers.arxiv_2609_07802.Asymptotics
 
 /-!
 # Identification of `lim E_n = C₀` and the proof of Theorem 1

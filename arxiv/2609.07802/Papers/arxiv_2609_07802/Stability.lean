@@ -5,8 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.Analysis.PSeries
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # A stability lemma for the recurrence `y_{d+1} = (2 + 3/(4d²)) y_d − y_{d−1}`

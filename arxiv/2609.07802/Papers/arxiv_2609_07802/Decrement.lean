@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Lemma5
-public import Papers.arxiv_2609_07802.QBounds
+public import Papers.arxiv_2609_07802.Defs
+import Papers.arxiv_2609_07802.Lemma5
+import Papers.arxiv_2609_07802.QBounds
+import Papers.arxiv_2609_07802.Recurrence
 import Papers.arxiv_2609_07802.Common
 
 /-!
@@ -13,8 +15,8 @@ import Papers.arxiv_2609_07802.Common
 
 `E_n := 8π n^{3/2} (n+1)^{3/2} Δ_n − log n`. We prove the exact increment identity
 (4.1), `E_{n+1} − E_n = 8π q_n Y_{n+1} − log((n+1)/n)`, and that `E_n` is strictly decreasing
-(Lemmas 5 and 6), with increments bounded below by `log((n+1)/n) − 1/(n+1)` once
-`α_ℂ > 8/(3π)` is known.
+(Lemmas 5 and 6). The complementary bound `E_n − E_{n+1} < log((n+1)/n) − 1/(n+1)` is proved in
+`Identify.lean`.
 -/
 
 public section

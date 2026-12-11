@@ -4,9 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.SecondOrder
-import Papers.arxiv_2609_07802.Stability
+public import Papers.arxiv_2609_07802.Defs
+public import Papers.arxiv_2609_07802.FormalSolution
 public import Papers.arxiv_2609_07802.DeltaFormal
+import Papers.arxiv_2609_07802.SecondOrder
+import Papers.arxiv_2609_07802.Recurrence
+import Papers.arxiv_2609_07802.Stability
 import Papers.arxiv_2609_07802.Common
 
 /-!

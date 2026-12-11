@@ -31,7 +31,7 @@ Gaussian matrix*, arXiv:2609.07802v1 (2026).
 | (2.1) at `a = b = −½, c = 1` | `hasSum_F_one` | `Recurrence.lean` |
 | (2.2), (2.3) | `lintegral_sum_eigenvalues_eq`, `Y_eq_sqrt_pi_mul_sum_u` | `LUE.lean` |
 | (2.8)–(2.11), (3.1) | `laguerre_connection`, `integral_genLaguerreHalf_mul`, `u_eq_sum`, `hasSum_u`, `hasSum_Y` | `Recurrence.lean` |
-| **Lemma 5** | `lemma5` | `MainTheorem.lean` |
+| **Lemma 5** | `lemma5` | `Lemma5.lean` |
 | **Lemma 6**, (4.6) | `lemma6`, `curvature_series_comparison` | `MainTheorem.lean` |
 
 ## Formalization Notes

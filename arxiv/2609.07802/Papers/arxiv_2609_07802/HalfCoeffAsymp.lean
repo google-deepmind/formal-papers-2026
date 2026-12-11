@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Landau
+public import Papers.arxiv_2609_07802.GaussSum
+import Papers.arxiv_2609_07802.Landau
 
 /-!
 # Second-order asymptotics of `c_m = (1/2)_m / m!`

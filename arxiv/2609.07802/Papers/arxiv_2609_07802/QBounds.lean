@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Papers.arxiv_2609_07802.Defs
 public import Papers.arxiv_2609_07802.Curvature
 import Papers.arxiv_2609_07802.Common
 

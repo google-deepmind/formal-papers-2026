@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2609_07802.GaussSum
 public import Mathlib.Analysis.SpecialFunctions.Arsinh
+public import Mathlib.RingTheory.Binomial
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.AbelLimit
 import Mathlib.Analysis.Analytic.Binomial

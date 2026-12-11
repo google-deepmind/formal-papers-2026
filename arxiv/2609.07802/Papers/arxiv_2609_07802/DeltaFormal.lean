@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.FormalSolution
+public import Papers.arxiv_2609_07802.LogPowTaylor
+public import Papers.arxiv_2609_07802.BoxSum
+import Papers.arxiv_2609_07802.FormalSolution
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!

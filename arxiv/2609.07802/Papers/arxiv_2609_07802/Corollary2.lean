@@ -4,7 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Identify
+public import Papers.arxiv_2609_07802.Elementary
+public import Papers.arxiv_2609_07802.TailSums
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Papers.arxiv_2609_07802.Identify
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Papers.arxiv_2609_07802.Common
 

@@ -4,12 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Papers.arxiv_2609_07802.Defs
 import Papers.arxiv_2609_07802.Corollary2
-import Papers.arxiv_2609_07802.Elementary
-public import Papers.arxiv_2609_07802.QBounds
+import Papers.arxiv_2609_07802.QBounds
+import Papers.arxiv_2609_07802.Identify
+import Papers.arxiv_2609_07802.Lemma5
 
 /-!
-# Lemmas 5–6, Theorem 1, Corollary 2, and the Introduction's consequences
+# Lemma 6, Theorem 1, Corollary 2, and the Introduction's consequences
 -/
 
 public section

@@ -5,8 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.ConvDecomp
-public import Papers.arxiv_2609_07802.Recurrence
+public import Papers.arxiv_2609_07802.Defs
+import Papers.arxiv_2609_07802.Recurrence
 public import Papers.arxiv_2609_07802.HalfCoeffAsymp
+import Papers.arxiv_2609_07802.Landau
 import Mathlib.NumberTheory.Harmonic.Int
 import Mathlib.NumberTheory.Harmonic.Bounds
 import Mathlib.Analysis.Real.Pi.Bounds

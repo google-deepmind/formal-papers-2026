@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Papers.arxiv_2609_07802.Defs
+public import Mathlib.RingTheory.Binomial
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Analytic.Binomial
 

@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2609_07802.Convolution
-import Papers.arxiv_2609_07802.HalfCoeffAsymp
 public import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!

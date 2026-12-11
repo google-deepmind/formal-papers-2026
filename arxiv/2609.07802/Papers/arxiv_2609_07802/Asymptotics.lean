@@ -4,9 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-import Papers.arxiv_2609_07802.Recurrence
+public import Papers.arxiv_2609_07802.Defs
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Papers.arxiv_2609_07802.SecondOrder
-public import Papers.arxiv_2609_07802.AllOrders
+import Papers.arxiv_2609_07802.AllOrders
 
 /-!
 # Theorem 4 and the leading asymptotics (1.4), (1.17), (1.18)

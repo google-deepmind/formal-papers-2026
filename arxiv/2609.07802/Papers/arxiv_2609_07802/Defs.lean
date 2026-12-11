@@ -22,7 +22,7 @@ of a complex Gaussian matrix* (arXiv:2609.07802v1):
 * `Delta d := alphaC d - alphaC (d + 1)`.
 * `ell x := log x + γ + 6 log 2` (1.5), `(harmonic d : ℝ) := H_d`.
 * `Lambda d` (1.10), `Omega d` (1.11), `Y d := d^{3/2} alphaC d` (1.13).
-* `laguerre n := L_n^{(0)}`, `laguerreHalf n := L_n^{(1/2)}` as real functions.
+* `laguerre n := L_n^{(0)}` and `genLaguerreFun α n := L_n^{(α)}` as real functions.
 * `qd d` (4.3) and `Bd d` (Lemma 5).
 -/
 
