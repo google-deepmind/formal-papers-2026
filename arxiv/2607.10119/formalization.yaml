@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2607.10119"
+  description: "Lean 4 formalization of \"Approximate Colorwise Tensorization of Entropy and Optimal Mixing of the Wang-Swendsen-Kotecký Dynamics\" (arxiv:2607.10119)."
+  authors:
+    - "Chunyang Wang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Approximate Colorwise Tensorization of Entropy and Optimal Mixing of the Wang-Swendsen-Kotecký Dynamics"
+    authors:
+      - "Chunyang Wang"
+      - "Yuichi Yoshida"
+      - "Zihan Zhang"
+    id: "arxiv:2607.10119"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2607.10119v1"
+    source_category: "arxiv"
+    arxiv: "2607.10119"
+    arxiv_version: "v1"
+    submitted_date: "2026-07-11"
+    updated_date: "2026-07-11"
+
+classification:
+  arxiv:
+    - "cs.DS"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "OpenAI Codex"
+
+status:
+  scope: "Partial formalization of the general WSK mixing criteria and supporting results."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_2607_10119.wsk_modifiedLogSobolev_of_tensorization"
+      file: "Papers/arxiv_2607_10119/EntropyWSK.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_mixingTime_le"
+      file: "Papers/arxiv_2607_10119/Mixing.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.acse_induced_implies_acte"
+      file: "Papers/arxiv_2607_10119/Tensorization.lean"
+      sorry_count: 0
+
+fidelity:
+  divergences: "For positive r, Lemma 5.1 excludes simultaneous zero total variance and zero mean gap."
+
+review:
+  status: "agent-reviewed"
