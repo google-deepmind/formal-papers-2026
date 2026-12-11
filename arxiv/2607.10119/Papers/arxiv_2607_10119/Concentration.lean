@@ -33,7 +33,7 @@ open scoped BigOperators Cslib.Probability.PMF ENNReal NNReal
 variable {Ω : Type*} [Fintype Ω]
 
 /-- Variance of a real statistic under a finite probability distribution. -/
-noncomputable def variance (μ : PMF Ω) (f : Ω → ℝ) : ℝ :=
+@[expose] noncomputable def variance (μ : PMF Ω) (f : Ω → ℝ) : ℝ :=
   expectation μ (fun x ↦ f x ^ 2) - expectation μ f ^ 2
 
 /-- Total variation distance between finite probability distributions. -/

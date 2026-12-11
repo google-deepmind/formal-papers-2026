@@ -38,7 +38,8 @@ private theorem mem_palette_of_reveal_eq {S : Finset C} {σ τ : G.Coloring C}
   by_cases hσ : σ v ∈ S <;> by_cases hτ : τ v ∈ S <;>
     simp_all [revealOutside]
 
-private theorem eq_of_not_mem_palette_of_reveal_eq {S : Finset C} {σ τ : G.Coloring C}
+/-- A revealed vertex has the same color in every coloring in the reveal fiber. -/
+theorem eq_of_not_mem_palette_of_reveal_eq {S : Finset C} {σ τ : G.Coloring C}
     (h : revealOutside S τ = revealOutside S σ) {v : V} (hv : σ v ∉ S) :
     τ v = σ v := by
   have ht : τ v ∉ S := fun ht ↦ hv ((mem_palette_of_reveal_eq h v).mp ht)
@@ -91,6 +92,14 @@ def pinnedColoringEquiv (S : Finset C) (σ : G.Coloring C) :
     apply Subtype.ext
     have hv : σ v ∈ S := v.property
     simp [extendPinnedColoring, SimpleGraph.Coloring.mk, hv]
+
+/-- On the surviving vertices, the equivalence preserves the original color. -/
+theorem pinnedColoringEquiv_apply (S : Finset C) (σ : G.Coloring C)
+    (τ : {τ : G.Coloring C // revealOutside S τ = revealOutside S σ})
+    (v : unpinnedVertices S σ) :
+    ((pinnedColoringEquiv S σ τ) v).val = τ.val v.val := by
+  rw [pinnedColoringEquiv]
+  rfl
 
 /-- Revealing more colors determines the reveal of any smaller collection of colors. -/
 theorem revealOutside_refines {S T : Finset C} (hTS : T ⊆ S) {σ τ : G.Coloring C}

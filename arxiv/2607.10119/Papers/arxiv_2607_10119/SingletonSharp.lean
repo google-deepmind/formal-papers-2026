@@ -1,0 +1,51 @@
+module
+
+/-
+Copyright 2026 Chunyang Wang
+Released under Apache 2.0 license as described in the file LICENSE.
+
+Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
+-/
+
+public import Papers.arxiv_2607_10119.Singleton
+public import Papers.arxiv_2607_10119.SingletonSimplex
+
+/-!
+# The sharp singleton entropy inequality
+-/
+
+namespace Papers.arxiv_2607_10119
+
+public section
+
+open scoped BigOperators
+open Cslib.Probability.PMF (uniformOfFintype)
+
+private theorem singletonSimplex_log {ι : Type*} [Fintype ι] (hcard : 3 ≤ Fintype.card ι)
+    (p : ι → ℝ) (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i = 1) :
+    0 ≤ ∑ i, (-(1 - p i) * Real.log (1 - p i) +
+      ((Fintype.card ι : ℝ) - 1) * wrongColorLogCoefficient (Fintype.card ι) * p i *
+        Real.log (p i)) := by
+  simpa only [singletonComplementIntegrand, wrongColorLogCoefficient, mul_div_assoc]
+    using singletonComplement_sum_nonneg hcard p hp hsum
+
+/-- The wrong-color transition contracts relative entropy by the sharp factor in Lemma 4.4. -/
+theorem wrongColorRelativeEntropy_le {ι : Type*} [Fintype ι] (hcard : 3 ≤ Fintype.card ι)
+    (p : ι → ℝ) (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i = 1) :
+    uniformRelativeEntropy (wrongColorMass p) ≤
+      wrongColorLogCoefficient (Fintype.card ι) * uniformRelativeEntropy p :=
+  (wrongColorRelativeEntropy_le_iff_simplexLog hcard p hsum).mpr
+    (singletonSimplex_log hcard p hp hsum)
+
+/-- The uniform coloring law of a one-vertex graph satisfies the exact bound in Lemma 4.3. -/
+theorem acse_singleton_coloring_sharp {V C : Type*} {G : SimpleGraph V}
+    [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C] [Nonempty (G.Coloring C)]
+    (hcard : 3 ≤ Fintype.card C) :
+    ACSE (uniformOfFintype (G.Coloring C)) (fun x v ↦ x v)
+      (Real.log (Fintype.card C) / (((Fintype.card C : ℝ) - 1) *
+        Real.log ((Fintype.card C : ℝ) - 1))) :=
+  acse_singleton_coloring_of_simplexLog hcard (singletonSimplex_log hcard)
+
+end
+
+end Papers.arxiv_2607_10119

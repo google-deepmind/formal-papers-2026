@@ -311,15 +311,15 @@ theorem entropy_single_spin_le_color_reveals (hcard : 3 ≤ Fintype.card ι)
 
 variable {V C : Type*} {G : SimpleGraph V}
 
-/-- The one-vertex coloring law satisfies the singleton bound used in the chordal argument. -/
-theorem acse_singleton_coloring [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C]
-    [Nonempty (G.Coloring C)] (hcard : 3 ≤ Fintype.card C) :
-    ACSE (uniformOfFintype (G.Coloring C)) (fun x v => x v) (1 / ((Fintype.card C : ℝ) - 2)) := by
+private theorem acse_singleton_coloring_of_spin
+    [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C] [Nonempty C] [DecidableEq C]
+    [Nonempty (G.Coloring C)] {K : ℝ} (hK : 0 < K)
+    (hspin : ∀ f : C → ℝ, (∀ i, 0 ≤ f i) → entropy (uniformOfFintype C) f ≤
+      K * ∑ c, expectedConditionalEntropy (uniformOfFintype C) (fun i => decide (i = c)) f) :
+    ACSE (uniformOfFintype (G.Coloring C)) (fun x v => x v) K := by
   classical
   let μ := uniformOfFintype (G.Coloring C)
-  have hC : Nonempty C := Fintype.card_pos_iff.mp (by omega)
-  have h3 : (3 : ℝ) ≤ Fintype.card C := by exact_mod_cast hcard
-  refine ⟨one_div_pos.mpr (by linarith), ?_⟩
+  refine ⟨hK, ?_⟩
   intro f hf
   obtain ⟨v⟩ := ‹Nonempty V›
   let e : G.Coloring C ≃ C :=
@@ -353,8 +353,236 @@ theorem acse_singleton_coloring [Fintype V] [Subsingleton V] [Nonempty V] [Finty
       simpa only [Set.mem_ofPred_eq, Subsingleton.elim w v] using h
     · intro h
       exact Set.ext_iff.mp h v
-  have h := entropy_single_spin_le_color_reveals hcard g (fun x => hf (e.symm x))
+  have h := hspin g (fun x => hf (e.symm x))
   simpa only [hent, hcond] using h
+
+/-- The one-vertex coloring law satisfies the singleton bound used in the chordal argument. -/
+theorem acse_singleton_coloring [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C]
+    [Nonempty (G.Coloring C)] (hcard : 3 ≤ Fintype.card C) :
+    ACSE (uniformOfFintype (G.Coloring C)) (fun x v => x v) (1 / ((Fintype.card C : ℝ) - 2)) := by
+  classical
+  let : Nonempty C := Fintype.card_pos_iff.mp (by omega)
+  have h3 : (3 : ℝ) ≤ Fintype.card C := by exact_mod_cast hcard
+  exact acse_singleton_coloring_of_spin (one_div_pos.mpr (by linarith))
+    (entropy_single_spin_le_color_reveals hcard)
+
+/-- Relative entropy of a probability vector with respect to the uniform law. -/
+@[expose] noncomputable def uniformRelativeEntropy (p : ι → ℝ) : ℝ :=
+  ∑ i, p i * Real.log ((Fintype.card ι : ℝ) * p i)
+
+/-- The probability vector obtained by selecting a uniformly random different color. -/
+@[expose] noncomputable def wrongColorMass (p : ι → ℝ) (i : ι) : ℝ :=
+  (1 - p i) / ((Fintype.card ι : ℝ) - 1)
+
+/-- The sharp relative entropy contraction factor for the wrong-color transition. -/
+@[expose] noncomputable def wrongColorLogCoefficient (q : ℝ) : ℝ :=
+  (Real.log q - Real.log (q - 1)) / Real.log q
+
+private theorem mul_log_rescale (a x : ℝ) (ha : a ≠ 0) :
+    x * Real.log (a * x) = x * Real.log x + x * Real.log a := by
+  by_cases hx : x = 0
+  · simp only [hx, zero_mul, add_zero]
+  · rw [Real.log_mul ha hx]
+    ring
+
+omit [DecidableEq ι] [Nonempty ι] in
+/-- The sharp relative entropy contraction is equivalent to the scalar simplex inequality. -/
+theorem wrongColorRelativeEntropy_le_iff_simplexLog (hcard : 3 ≤ Fintype.card ι)
+    (p : ι → ℝ) (hp : ∑ i, p i = 1) :
+    uniformRelativeEntropy (wrongColorMass p) ≤
+        wrongColorLogCoefficient (Fintype.card ι) * uniformRelativeEntropy p ↔
+      0 ≤ ∑ i, (-(1 - p i) * Real.log (1 - p i) +
+        ((Fintype.card ι : ℝ) - 1) * wrongColorLogCoefficient (Fintype.card ι) *
+          p i * Real.log (p i)) := by
+  let q : ℝ := Fintype.card ι
+  let A := wrongColorLogCoefficient q
+  have hq3 : 3 ≤ q := by
+    dsimp [q]
+    exact_mod_cast hcard
+  have hq : 0 < q := by linarith
+  have hq1 : 0 < q - 1 := by linarith
+  have hlq : 0 < Real.log q := Real.log_pos (by linarith)
+  have hqt : ∑ i, (1 - p i) = q - 1 := by
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul,
+      Finset.card_univ, mul_one, hp, q]
+  have hL : uniformRelativeEntropy p = (∑ i, p i * Real.log (p i)) + Real.log q := by
+    change ∑ i, p i * Real.log (q * p i) = _
+    simp only [mul_log_rescale q _ hq.ne', Finset.sum_add_distrib, ← Finset.sum_mul, hp, one_mul]
+  have hR : (q - 1) * uniformRelativeEntropy (wrongColorMass p) =
+      (∑ i, (1 - p i) * Real.log (1 - p i)) + (q - 1) * (Real.log q - Real.log (q - 1)) := by
+    change (q - 1) * ∑ i, ((1 - p i) / (q - 1)) * Real.log (q * ((1 - p i) / (q - 1))) = _
+    rw [Finset.mul_sum]
+    have hterm (i : ι) : (q - 1) * (((1 - p i) / (q - 1)) *
+        Real.log (q * ((1 - p i) / (q - 1)))) =
+        (1 - p i) * Real.log (1 - p i) + (1 - p i) * Real.log (q / (q - 1)) := by
+      rw [← mul_assoc, show (q - 1) * ((1 - p i) / (q - 1)) = 1 - p i by field_simp]
+      rw [show q * ((1 - p i) / (q - 1)) = q / (q - 1) * (1 - p i) by ring]
+      exact mul_log_rescale _ _ (div_ne_zero hq.ne' hq1.ne')
+    simp only [hterm, Finset.sum_add_distrib, ← Finset.sum_mul, hqt, Real.log_div hq.ne' hq1.ne']
+  have hA : A * Real.log q = Real.log q - Real.log (q - 1) :=
+    div_mul_cancel₀ _ hlq.ne'
+  change uniformRelativeEntropy (wrongColorMass p) ≤ A * uniformRelativeEntropy p ↔
+    0 ≤ ∑ i, (-(1 - p i) * Real.log (1 - p i) + (q - 1) * A * p i * Real.log (p i))
+  rw [← mul_le_mul_iff_right₀ hq1, hR, hL]
+  rw [show (q - 1) * (A * ((∑ i, p i * Real.log (p i)) + Real.log q)) =
+      ((q - 1) * A) * (∑ i, p i * Real.log (p i)) + (q - 1) * (A * Real.log q) by ring, hA]
+  simp only [neg_mul, mul_assoc, Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]
+  constructor <;> intro h <;> linarith only [h]
+
+omit [DecidableEq ι] [Nonempty ι] in
+private theorem entropy_scale_density (μ : PMF ι) (m : ℝ) (hm : m ≠ 0)
+    (g : ι → ℝ) (hg : expectation μ g = 1) :
+    entropy μ (fun i ↦ m * g i) = m * expectation μ (fun i ↦ g i * Real.log (g i)) := by
+  have hmul : expectation μ (fun i ↦ m * g i) = m := calc
+    _ = m * expectation μ g := by
+      simp only [expectation, Finset.mul_sum, mul_left_comm]
+    _ = m := by rw [hg, mul_one]
+  rw [entropy, hmul]
+  have hlog (i : ι) : m * g i * Real.log (m * g i) =
+      m * (g i * Real.log (g i)) + m * g i * Real.log m := by
+    rw [mul_assoc, mul_log_rescale m (g i) hm]
+    ring
+  have hs : expectation μ (fun i ↦ m * g i * Real.log (m * g i)) =
+      m * expectation μ (fun i ↦ g i * Real.log (g i)) +
+        expectation μ (fun i ↦ m * g i) * Real.log m := by
+    simp only [expectation, hlog, mul_add, Finset.sum_add_distrib, Finset.mul_sum,
+      Finset.sum_mul, mul_left_comm, mul_assoc]
+  rw [hs, hmul, add_sub_cancel_right]
+
+/-- The sharp wrong-color KL contraction implies the singleton colorwise entropy inequality. -/
+theorem entropy_single_spin_le_color_reveals_sharp (hcard : 3 ≤ Fintype.card ι)
+    (hKL : ∀ p : ι → ℝ, (∀ i, 0 ≤ p i) → (∑ i, p i = 1) →
+      uniformRelativeEntropy (wrongColorMass p) ≤
+        wrongColorLogCoefficient (Fintype.card ι) * uniformRelativeEntropy p)
+    (f : ι → ℝ) (hf : ∀ i, 0 ≤ f i) :
+    entropy (uniformOfFintype ι) f ≤
+      Real.log (Fintype.card ι) / (((Fintype.card ι : ℝ) - 1) *
+        Real.log ((Fintype.card ι : ℝ) - 1)) *
+        ∑ c, expectedConditionalEntropy (uniformOfFintype ι) (fun i => decide (i = c)) f := by
+  let μ := uniformOfFintype ι
+  let q : ℝ := Fintype.card ι
+  let t := ∑ i, f i
+  let m := t / q
+  have hq3 : 3 ≤ q := by
+    dsimp [q]
+    exact_mod_cast hcard
+  have hq : 0 < q := by linarith
+  have hq1 : 0 < q - 1 := by linarith
+  have hlogq : 0 < Real.log q := Real.log_pos (by linarith)
+  have hlogq1 : 0 < Real.log (q - 1) := Real.log_pos (by linarith)
+  have ht : 0 ≤ t := Finset.sum_nonneg fun i _ ↦ hf i
+  by_cases ht0 : t = 0
+  · have hz : f = 0 := by
+      funext i
+      have hle : f i ≤ t := Finset.single_le_sum (f := f) (fun j _ ↦ hf j) (Finset.mem_univ i)
+      exact le_antisymm (hle.trans_eq ht0) (hf i)
+    simp only [hz, Pi.zero_apply, zero_mul, mul_zero, expectation, Finset.sum_const_zero,
+      entropy, sub_zero, expectedConditionalEntropy, conditionalEntropy,
+      conditionalExpectation_eq_div, fiberSum, zero_div, le_refl]
+  have htp : 0 < t := lt_of_le_of_ne ht (Ne.symm ht0)
+  have hm : 0 < m := div_pos htp hq
+  let p (i : ι) := f i / t
+  let r := wrongColorMass p
+  have hp : ∑ i, p i = 1 := by
+    change ∑ i, f i / t = 1
+    rw [← Finset.sum_div, div_self ht0]
+  have hpn (i : ι) : 0 ≤ p i := div_nonneg (hf i) htp.le
+  have hfscale (i : ι) : f i = m * (q * p i) := by
+    dsimp [m, p]
+    field_simp
+  have hE : expectation μ (fun i ↦ q * p i) = 1 := by
+    change (expectation (uniformOfFintype ι) (fun i ↦ q * p i)) = _
+    rw [uniform_expectation_eq_sum_div, ← Finset.mul_sum, hp, mul_one, div_self hq.ne']
+  have hent : entropy μ f = m * uniformRelativeEntropy p := calc
+    _ = entropy μ (fun i ↦ m * (q * p i)) := congrArg (entropy μ) (funext hfscale)
+    _ = m * expectation μ (fun i ↦ q * p i * Real.log (q * p i)) :=
+      entropy_scale_density μ m hm.ne' _ hE
+    _ = _ := by
+      congr 1
+      rw [uniform_expectation_eq_sum_div]
+      simp only [uniformRelativeEntropy, mul_assoc q, ← Finset.mul_sum]
+      exact mul_div_cancel_left₀ _ hq.ne'
+  have hconditional (c : ι) :
+      entropy μ (conditionalExpectation μ (fun i ↦ decide (i = c)) f) =
+        m * (p c * Real.log (q * p c) + (q - 1) * (r c * Real.log (q * r c))) := by
+    let g (i : ι) := if i = c then q * p c else q * r c
+    have heq (i : ι) : conditionalExpectation μ (fun j ↦ decide (j = c)) f i = m * g i := by
+      rw [conditional_mean_on_color_eq (by omega : 2 ≤ Fintype.card ι),
+        Finset.sum_erase_eq_sub (Finset.mem_univ _)]
+      by_cases h : i = c
+      · simpa only [g, h, ite_true] using hfscale c
+      · simp only [g, h, ite_false]
+        change (t - f c) / (q - 1) = (t / q) * (q * ((1 - f c / t) / (q - 1)))
+        field_simp
+    have hcases (φ : ℝ → ℝ) : expectation μ (fun i ↦ φ (g i)) =
+        (φ (q * p c) + (q - 1) * φ (q * r c)) / q := by
+      rw [uniform_expectation_eq_sum_div, ← Finset.sum_erase_add _ _ (Finset.mem_univ c)]
+      have herase : ∑ i ∈ Finset.univ.erase c, φ (g i) =
+          ∑ i ∈ Finset.univ.erase c, φ (q * r c) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        simp only [g, ite_eq_right (Finset.mem_erase.mp hi).1]
+      rw [herase, Finset.sum_const, nsmul_eq_mul, Finset.card_erase_of_mem (Finset.mem_univ c),
+        Finset.card_univ, Nat.cast_sub Fintype.card_pos]
+      simp only [Nat.cast_one, g, ite_eq_left rfl, q, add_comm]
+    have hEg : expectation μ g = 1 := by
+      have hg := hcases id
+      change expectation μ g = (q * p c + (q - 1) * (q * r c)) / q at hg
+      rw [hg]
+      change (q * p c + (q - 1) * (q * ((1 - p c) / (q - 1)))) / q = 1
+      field_simp
+      ring
+    rw [funext heq, entropy_scale_density μ m hm.ne' g hEg, hcases (fun x ↦ x * Real.log x)]
+    congr 1
+    field_simp
+  have hproject : ∑ c, entropy μ (conditionalExpectation μ (fun i ↦ decide (i = c)) f) =
+      m * (uniformRelativeEntropy p + (q - 1) * uniformRelativeEntropy r) := by
+    simp only [hconditional, ← Finset.mul_sum, Finset.sum_add_distrib, uniformRelativeEntropy, q]
+  have htotal : q * entropy μ f =
+      m * (uniformRelativeEntropy p + (q - 1) * uniformRelativeEntropy r) +
+        ∑ c, expectedConditionalEntropy μ (fun i ↦ decide (i = c)) f := by
+    rw [← hproject, ← Finset.sum_add_distrib]
+    simp_rw [← law_total_entropy]
+    simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, q]
+  let A := wrongColorLogCoefficient q
+  have hwrong : uniformRelativeEntropy r ≤ A * uniformRelativeEntropy p := hKL p hpn hp
+  have hrem : (q - 1 - (q - 1) * A) * entropy μ f ≤
+      ∑ c, expectedConditionalEntropy μ (fun i ↦ decide (i = c)) f := calc
+    _ = q * entropy μ f -
+        m * (uniformRelativeEntropy p + (q - 1) * (A * uniformRelativeEntropy p)) := by
+      rw [hent]
+      ring
+    _ ≤ q * entropy μ f - m * (uniformRelativeEntropy p + (q - 1) * uniformRelativeEntropy r) := by
+      gcongr
+    _ = _ := by linarith [htotal]
+  have hA : (q - 1 - (q - 1) * A) = (q - 1) * Real.log (q - 1) / Real.log q := by
+    dsimp [A, wrongColorLogCoefficient]
+    field_simp
+    ring
+  rw [hA, div_mul_eq_mul_div, div_le_iff₀ hlogq] at hrem
+  change entropy μ f ≤ Real.log q / ((q - 1) * Real.log (q - 1)) * _
+  rw [div_mul_eq_mul_div, le_div_iff₀ (mul_pos hq1 hlogq1)]
+  simpa only [mul_comm] using hrem
+
+/-- The exact singleton ACSE constant follows from the sharp simplex logarithm inequality. -/
+theorem acse_singleton_coloring_of_simplexLog
+    [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C] [Nonempty (G.Coloring C)]
+    (hcard : 3 ≤ Fintype.card C)
+    (hSimplex : ∀ p : C → ℝ, (∀ i, 0 ≤ p i) → (∑ i, p i = 1) →
+      0 ≤ ∑ i, (-(1 - p i) * Real.log (1 - p i) +
+        ((Fintype.card C : ℝ) - 1) * wrongColorLogCoefficient (Fintype.card C) *
+          p i * Real.log (p i))) :
+    ACSE (uniformOfFintype (G.Coloring C)) (fun x v => x v)
+      (Real.log (Fintype.card C) / (((Fintype.card C : ℝ) - 1) *
+        Real.log ((Fintype.card C : ℝ) - 1))) := by
+  classical
+  let : Nonempty C := Fintype.card_pos_iff.mp (by omega)
+  have h3 : (3 : ℝ) ≤ Fintype.card C := by exact_mod_cast hcard
+  apply acse_singleton_coloring_of_spin
+  · exact div_pos (Real.log_pos (by linarith)) (mul_pos (by linarith) (Real.log_pos (by linarith)))
+  · apply entropy_single_spin_le_color_reveals_sharp hcard
+    intro p hpn hp
+    exact (wrongColorRelativeEntropy_le_iff_simplexLog hcard p hp).mpr (hSimplex p hpn hp)
 
 end
 

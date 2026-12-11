@@ -27,10 +27,12 @@ open scoped BigOperators
 
 variable {V C : Type*} {G : SimpleGraph V} [DecidableEq C] [Fintype V] [Fintype C]
 
-private def swapColorPair (a b : C) (S : WSKColorPair C) : WSKColorPair C :=
+/-- Relabel an unordered pair by exchanging two colors. -/
+@[expose] def swapColorPair (a b : C) (S : WSKColorPair C) : WSKColorPair C :=
   ⟨S.val.map (Equiv.swap a b).toEmbedding, by simp [S.property]⟩
 
 /-- WSK evolution conditional on the given schedule, starting at a specified coloring. -/
+@[expose]
 noncomputable def wskColorPairHistory (σ : G.Coloring C) (history : List (WSKColorPair C)) :
     PMF (G.Coloring C) :=
   history.foldl (fun μ S ↦ μ.bind (fun τ ↦ wskColorPairKernel τ S)) (PMF.pure σ)

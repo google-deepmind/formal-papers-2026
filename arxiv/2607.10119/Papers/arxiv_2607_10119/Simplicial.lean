@@ -40,6 +40,16 @@ private theorem neighbor_ne_vertex (v : V) (u : G.neighborSet v) : u.val ≠ v :
 def usedNeighborColors (v : V) (τ : (G.induce (retainedVertices v)).Coloring C) : Set C :=
   Set.range (fun u : G.neighborSet v => τ ⟨u.val, neighbor_ne_vertex v u⟩)
 
+theorem mem_usedNeighborColors_iff {v : V}
+    {τ : (G.induce (retainedVertices v)).Coloring C} {c : C} :
+    c ∈ usedNeighborColors v τ ↔ ∃ u : retainedVertices v, G.Adj v u.val ∧ τ u = c := by
+  rw [usedNeighborColors]
+  constructor
+  · rintro ⟨u, hu⟩
+    exact ⟨⟨u.val, neighbor_ne_vertex v u⟩, u.property, hu⟩
+  · rintro ⟨u, hu, hc⟩
+    exact ⟨⟨u.val, hu⟩, hc⟩
+
 /-- The colors with which the deleted vertex can be put back. -/
 abbrev AvailableColors (v : V) (τ : (G.induce (retainedVertices v)).Coloring C) :=
   (usedNeighborColors v τ)ᶜ
@@ -107,6 +117,13 @@ noncomputable def deleteVertexColoringFiberEquiv (v : V)
     · rw [extendVertexColoring_of_ne v τ _ u hu]
       exact (congrArg (fun η => η ⟨u, hu⟩) σ.property).symm
   right_inv a := Subtype.ext (extendVertexColoring_self v τ a)
+
+theorem deleteVertexColoringFiberEquiv_apply (v : V)
+    (τ : (G.induce (retainedVertices v)).Coloring C)
+    (σ : {σ // deleteVertexColoring v σ = τ}) :
+    (deleteVertexColoringFiberEquiv v τ σ).val = σ.val v := by
+  rw [deleteVertexColoringFiberEquiv]
+  rfl
 
 theorem natCard_availableColors [Finite V] [Fintype C] (v : V) (hv : G.IsSimplicial v)
     (τ : (G.induce (retainedVertices v)).Coloring C) :

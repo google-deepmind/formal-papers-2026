@@ -35,7 +35,8 @@ public section
 
 variable {C : Type*} [DecidableEq C]
 
-private theorem sum_erase_powersetCard (S : Finset C) (k : ℕ) (H : Finset C → ℝ) :
+/-- Each selected subset is counted once for every element outside it. -/
+theorem sum_erase_powersetCard (S : Finset C) (k : ℕ) (H : Finset C → ℝ) :
     (∑ c ∈ S, ∑ A ∈ (S.erase c).powersetCard k, H A) =
       (↑(S.card - k) : ℝ) * ∑ A ∈ S.powersetCard k, H A := by
   classical
@@ -71,6 +72,33 @@ theorem localizationConstant_eq (K : ℕ → ℝ) (n : ℕ) (hn : 2 ≤ n) :
   rw [localizationConstant, ite_eq_left hn, Nat.cast_choose_two, div_div_eq_mul_div,
     div_mul_eq_mul_div]
   ring
+
+private theorem chordal_localization_prod (n : ℕ) (hn : 2 ≤ n) :
+    (∏ i ∈ Finset.Icc 3 n, (i : ℝ) / ((i : ℝ) - 2)) = (n.choose 2 : ℝ) := by
+  induction n, hn using Nat.le_induction with
+  | base => norm_num [Finset.Icc_eq_empty (by decide : ¬ (3 : ℕ) ≤ 2)]
+  | succ n hn ih =>
+    have hi : Finset.Icc 3 (n + 1) = insert (n + 1) (Finset.Icc 3 n) := by
+      ext j
+      simp only [Finset.mem_Icc, Finset.mem_insert]
+      omega
+    have hn' : 2 ≤ n + 1 := by omega
+    have hpos : 0 < (n + 1 - 2 : ℕ) := by omega
+    have hcast : (0 : ℝ) < (n + 1 - 2 : ℕ) := by exact_mod_cast hpos
+    have hden : ((n + 1 - 2 : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) - 2 := by
+      rw [Nat.cast_sub hn', Nat.cast_ofNat]
+    rw [hi, Finset.prod_insert (by simp [Finset.mem_Icc]), ih, ← hden,
+      div_mul_eq_mul_div, div_eq_iff hcast.ne']
+    exact_mod_cast (mul_comm _ _).trans (Nat.choose_mul_succ_eq n 2)
+
+/-- The local-to-global product telescopes to one for the chordal ACSE constants. -/
+theorem chordal_localizationConstant (n : ℕ) (hn : 2 ≤ n) :
+    localizationConstant (fun i ↦ 1 / ((i : ℝ) - 2)) n = 1 := by
+  rw [localizationConstant, ite_eq_left hn]
+  have hterm (i : ℕ) : (i : ℝ) * (1 / ((i : ℝ) - 2)) = (i : ℝ) / ((i : ℝ) - 2) := by
+    rw [← mul_div_assoc, mul_one]
+  simp only [hterm, chordal_localization_prod n hn]
+  exact div_self (by exact_mod_cast (Nat.choose_pos hn).ne')
 
 private theorem localizationConstant_succ (K : ℕ → ℝ) (n : ℕ) (hn : 2 ≤ n) :
     K (n + 1) * localizationConstant K n * (↑(n + 1 - 2) : ℝ) =

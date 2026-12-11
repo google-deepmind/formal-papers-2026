@@ -48,7 +48,7 @@ automation:
         - "OpenAI Codex"
 
 status:
-  scope: "Partial formalization of the general WSK mixing criteria and supporting results."
+  scope: "The five main theorems, both tree mixing corollaries, and supporting entropy and concentration results."
   axioms:
     - propext
     - Classical.choice
@@ -64,6 +64,21 @@ status:
       sorry_count: 0
     - declaration: "Papers.arxiv_2607_10119.acse_induced_implies_acte"
       file: "Papers/arxiv_2607_10119/Tensorization.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_mixingTime_chordal"
+      file: "Papers/arxiv_2607_10119/ChordalMixing.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_mixingTime_tree"
+      file: "Papers/arxiv_2607_10119/ChordalMixing.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_mixingTime_tree_edge"
+      file: "Papers/arxiv_2607_10119/ChordalMixing.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_mixingTime_outerplanar"
+      file: "Papers/arxiv_2607_10119/OuterplanarMixing.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2607_10119.wsk_path_mixingTime_log_lower"
+      file: "Papers/arxiv_2607_10119/PathMixingLower.lean"
       sorry_count: 0
 
 fidelity:

@@ -43,7 +43,8 @@ variable {Ω V C : Type*} [Fintype Ω] [Fintype C]
       expectedConditionalEntropy μ (fun x v ↦
         if configuration x v ∈ p then none else some (configuration x v)) f
 
-private theorem uniform_toReal_pos [Nonempty Ω] (x : Ω) :
+/-- Each state has positive mass under the finite uniform distribution. -/
+theorem uniform_toReal_pos [Nonempty Ω] (x : Ω) :
     0 < (uniformOfFintype Ω x).toReal := by
   rw [uniformOfFintype_apply, ENNReal.toReal_inv, ENNReal.toReal_natCast]
   exact inv_pos.mpr (by exact_mod_cast Fintype.card_pos)

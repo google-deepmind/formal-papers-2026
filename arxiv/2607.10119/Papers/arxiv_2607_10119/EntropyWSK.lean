@@ -52,7 +52,8 @@ private theorem inverse_wskColorPair_mul (K : ℝ) :
   rw [card_wskColorPair, Nat.cast_choose_two, ← mul_div_assoc, inv_div, ← mul_assoc]
 
 omit [DecidableEq C] in
-private theorem sum_wskColorPair (f : Finset C → ℝ) :
+/-- Sum over two-element palettes, expressed using the corresponding finite subtype. -/
+theorem sum_wskColorPair (f : Finset C → ℝ) :
     (∑ S : WSKColorPair C, f S.val) = ∑ S ∈ (Finset.univ : Finset C).powersetCard 2, f S := by
   rw [Fintype.sum_equiv (wskColorPairEquivPowerset (C := C))
     (fun S ↦ f S.val) (fun S ↦ f S.val) (fun _ ↦ rfl)]
