@@ -8,9 +8,10 @@ Authors: Jivat Neet Kaur, Pratik Patil, Divya Shanmugam, Emma Pierson, Michael I
 -/
 module
 
-public import Papers.arxiv_2606_18867.FixedSupport
-public import Papers.arxiv_2606_18867.LowerBound
-public import Papers.arxiv_2606_18867.RidgePath
+public import Papers.arxiv_2606_18867.Whitening
+import Papers.arxiv_2606_18867.FixedSupport
+import Papers.arxiv_2606_18867.LowerBound
+import Papers.arxiv_2606_18867.RidgePath
 
 /-!
 # Upper bound on the excess strategic MSE (Theorem 2) and its consequences

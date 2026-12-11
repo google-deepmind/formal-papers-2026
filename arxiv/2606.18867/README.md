@@ -22,8 +22,8 @@ so the population strategic MSE is
 `MSE_strat(θ, b) = (θ − θ*)ᵀΣ(θ − θ*) + (b + θᵀH⁻¹θ)² + σ²` (Lemma A.4, Eq. 16). It shows that
 support-restricted ridge regression nearly attains the best non-strategic-aware benchmark
 `OPT~`, with a lower bound (Theorem 1) and an upper bound (Theorem 2) controlled by the
-heterogeneity defect `δ_H(S)`, gives a convex relaxation and local search for choosing the
-support, and studies robustness to misspecified costs.
+heterogeneity defect `δ_H(S)`, gives a weighted relaxation (convex when `Σ` is diagonal) and
+local search for choosing the support, and studies robustness to misspecified costs.
 
 The formalization has two layers:
 
@@ -75,9 +75,9 @@ The formalization has two layers:
 | Eq. (17), `Σ_Sy` | `StratData.SigSy`, `StratData.SigSy_eq` | `Core.lean` |
 | Lemma B.1 (support Pythagorean identity) | `StratData.lemB1_support_pythagorean` | `Core.lean` |
 | Eq. (18), `Γ(S)` | `StratData.gammaObj`, `StratData.Gamma`, `StratData.exists_forall_gammaObj_le`, `StratData.Gamma_eq` | `Oracle.lean` |
-| Eq. (19), `OPT~(S) = σ² + L_pred(S) + Γ(S)` | `StratData.OPTtS_eq`, `StratData.mse0_extend` | `Oracle.lean` |
+| `OPT~(S) = σ² + L_pred(S) + Γ(S)` (proof of Proposition B.2) | `StratData.OPTtS_eq`, `StratData.mse0_extend` | `Oracle.lean` |
 | Proposition B.1 (irreducible error) | `StratData.propB1_irreducible_bounds` | `LowerBound.lean` |
-| Proposition B.2 (support restriction) | `StratData.propB2_support_restriction` | `LowerBound.lean` |
+| Proposition B.2 (support restriction, Eq. (19)) | `StratData.propB2_support_restriction` | `LowerBound.lean` |
 | Lemma B.2 (oracle on a support) | `StratData.lemB2_oracleS_unique`, `StratData.lemB2_oracle_gr`, `StratData.lemB2_oracle_gr_inv`, `StratData.eq_oracleS_of_stationary` | `Oracle.lean` |
 | Proposition B.3 (full-support oracle) | `StratData.propB3_isMinOn`, `StratData.propB3_unique`, `StratData.propB3_iff`, `StratData.propB3_gr`, `StratData.propB3_gr_inv` | `Oracle.lean` |
 | Eq. (20), generalized-ridge fixed point | `StratData.gr_fixed_point` | `Oracle.lean` |
@@ -150,8 +150,9 @@ The formalization has two layers:
   attainment where the paper uses it.
 - **Generalizations and guards.** A few results are proved under weaker hypotheses than stated in
   the paper, where the weaker statement is still meaningful: Eq. (10) and Lemma D.2 for `λ ≥ 0`
-  (at `λ = 0` the weighted ridge matrix is still positive definite), and Eqs. (12)–(13) of
-  Proposition 3 for any measure (not only probability measures). Otherwise every statement
+  (at `λ = 0` the weighted ridge matrix is still positive definite), Eqs. (12)–(13) of
+  Proposition 3 for any measure (not only probability measures), and Eq. (15) of Proposition 4
+  for a possibly empty support `Ŝ` (both sides then vanish). Otherwise every statement
   carries the paper's hypotheses, including those that rule out Lean's totalized junk values
   (`0/0 = 0`, `A⁻¹ = 0` for singular `A`, `∫ f = 0` for non-integrable `f`, `sSup ∅ = 0`):
   `λ ≥ 0` in Theorem 1 and Proposition D.2; `λ > 0` in Proposition 1, Proposition D.1,
@@ -160,6 +161,11 @@ The formalization has two layers:
   and `θᵀ(K(X) − K)θ ∈ L²` in the operator-norm bound of Proposition 3. Hypotheses the paper
   imposes but a proof does not use (e.g. `K ≻ 0` in Proposition 3, `λ > 0` in Proposition 1) are
   kept for fidelity and named with a leading underscore.
+- **Population witnesses.** The hypothesis structure `Population` (used by
+  `Population.thm1_lower_bound_population` and `Population.thm2_upper_bound_population`) is
+  inhabited by `examplePopulation2` on `ℝ² × ℝ`, with `Σ = diag(1/3, 1/3)`, `θ* = (1, 0)` and
+  residual variance `σ² = 1/3 > 0` (`examplePopulation2_sigmaSq`); `examplePopulation` is a
+  smaller one-feature example.
 - **Proposition 3** is stated on a general probability space with `X`, `Y` and `K(X)` arbitrary
   random variables; `MSE_K < ∞` and `ν_θ < ∞` are encoded as `MemLp … 2`.
 - **Proposition 4** is stated via `StratData.withK` (the data with `H⁻¹` replaced by `K'`);
@@ -167,5 +173,5 @@ The formalization has two layers:
 - **Not formalized:** the algorithmic pseudocode of Algorithm 1 as an executable procedure (its
   correctness properties are Proposition D.2), the experiments of Section 6 (Eqs. 31–32), and
   the figures.
-- Mathematical content proved with only the standard axioms (`propext`, `Classical.choice`,
+- Mathematical content proved with only the standard Lean axioms (`propext`, `Classical.choice`,
   `Quot.sound`); no `sorry`. Submodularity uses PaperLib's `IsSubmodularSetFn`.

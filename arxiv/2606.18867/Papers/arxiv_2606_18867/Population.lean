@@ -9,7 +9,10 @@ Authors: Jivat Neet Kaur, Pratik Patil, Divya Shanmugam, Emma Pierson, Michael I
 module
 
 public import Papers.arxiv_2606_18867.Model
-public import Papers.arxiv_2606_18867.UpperBound
+public import Papers.arxiv_2606_18867.Whitening
+import Papers.arxiv_2606_18867.LowerBound
+import Papers.arxiv_2606_18867.RidgePath
+import Papers.arxiv_2606_18867.UpperBound
 
 /-!
 # Theorems 1 and 2 for the population model

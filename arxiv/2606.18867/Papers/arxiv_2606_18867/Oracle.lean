@@ -9,8 +9,8 @@ Authors: Jivat Neet Kaur, Pratik Patil, Divya Shanmugam, Emma Pierson, Michael I
 module
 
 public import Papers.arxiv_2606_18867.Estimators
-public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Analysis.Normed.Module.Basic
+import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.MetricSpace.ProperSpace
 
 /-!

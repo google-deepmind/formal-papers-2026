@@ -542,4 +542,106 @@ def examplePopulation : Population (Fin 1) where
     rw [this]
     exact PosDef.one
 
+/-! ### A two-feature population with positive residual variance -/
+
+/-- The symmetric six-point measure `δ_a + δ_{−a} + δ_b + δ_{−b} + δ_c + δ_{−c}` on
+`ℝ² × ℝ` (unnormalized). -/
+def sixDirac (a b c : (Fin 2 → ℝ) × ℝ) : Measure ((Fin 2 → ℝ) × ℝ) :=
+  Measure.dirac a + Measure.dirac (-a) + Measure.dirac b + Measure.dirac (-b) +
+    Measure.dirac c + Measure.dirac (-c)
+
+/-- Every function is in `L²` for the normalized six-point measure. -/
+theorem memLp_sixDirac (a b c : (Fin 2 → ℝ) × ℝ) (f : (Fin 2 → ℝ) × ℝ → ℝ) :
+    MemLp f 2 ((6⁻¹ : ENNReal) • sixDirac a b c) := by
+  refine MemLp.smul_measure ?_ (by simp)
+  unfold sixDirac
+  repeat' refine MemLp.add_measure ?_ ?_
+  all_goals exact memLp_dirac eNorm_lt_top
+
+/-- Integrals against the normalized six-point measure are averages over the six points. -/
+theorem integral_sixDirac (a b c : (Fin 2 → ℝ) × ℝ) (f : (Fin 2 → ℝ) × ℝ → ℝ) :
+    ∫ z, f z ∂((6⁻¹ : ENNReal) • sixDirac a b c) =
+      6⁻¹ * (f a + f (-a) + f b + f (-b) + f c + f (-c)) := by
+  have hi : ∀ p, Integrable f (Measure.dirac p) := fun p => integrable_dirac eNorm_lt_top
+  rw [integral_smul_measure, sixDirac]
+  rw [integral_add_measure (((((hi _).add_measure (hi _)).add_measure (hi _)).add_measure
+    (hi _)).add_measure (hi _)) (hi _)]
+  rw [integral_add_measure ((((hi _).add_measure (hi _)).add_measure (hi _)).add_measure
+    (hi _)) (hi _)]
+  rw [integral_add_measure (((hi _).add_measure (hi _)).add_measure (hi _)) (hi _)]
+  rw [integral_add_measure ((hi _).add_measure (hi _)) (hi _)]
+  rw [integral_add_measure (hi _) (hi _)]
+  simp only [integral_dirac, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+
+/-- The point `((1, 0), 1)`. -/
+def exA : (Fin 2 → ℝ) × ℝ := (![1, 0], 1)
+/-- The point `((0, 1), 0)`. -/
+def exB : (Fin 2 → ℝ) × ℝ := (![0, 1], 0)
+/-- The point `((0, 0), 1)`. -/
+def exC : (Fin 2 → ℝ) × ℝ := (![0, 0], 1)
+
+/-- A population on `ℝ² × ℝ`: the uniform law on `±((1, 0), 1)`, `±((0, 1), 0)` and
+`±((0, 0), 1)`. It has `Σ = diag(1/3, 1/3)`, `θ* = (1, 0)` and residual variance `σ² = 1/3 > 0`
+(`examplePopulation2_Sig`, `examplePopulation2_thetaStar`, `examplePopulation2_sigmaSq`). -/
+def examplePopulation2 : Population (Fin 2) where
+  P := (6⁻¹ : ENNReal) • sixDirac exA exB exC
+  isProb := ⟨by
+    simp only [smul_apply, sixDirac, add_apply, Measure.dirac_apply_of_mem
+      (Set.mem_univ _), smul_eq_mul]
+    rw [show (1 : ENNReal) + 1 + 1 + 1 + 1 + 1 = 6 by norm_num]
+    exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)⟩
+  memLp_X _ := memLp_sixDirac _ _ _ _
+  memLp_Y := memLp_sixDirac _ _ _ _
+  mean_X i := by
+    rw [integral_sixDirac]
+    simp only [Prod.fst_neg, Pi.neg_apply]
+    ring
+  mean_Y := by
+    rw [integral_sixDirac]
+    simp only [Prod.snd_neg]
+    ring
+  cov_posDef := by
+    have : (Matrix.of fun i j : Fin 2 => ∫ z, z.1 i * z.1 j ∂((6⁻¹ : ENNReal) •
+        sixDirac exA exB exC)) = (3⁻¹ : ℝ) • 1 := by
+      ext i j
+      rw [of_apply, integral_sixDirac]
+      fin_cases i <;> fin_cases j <;> norm_num [exA, exB, exC]
+    rw [this]
+    exact PosDef.one.smul (by norm_num)
+
+/-- The law of `examplePopulation2`. -/
+theorem examplePopulation2_P :
+    examplePopulation2.P = (6⁻¹ : ENNReal) • sixDirac exA exB exC := (rfl)
+
+/-- `Σ = (1/3) I` for `examplePopulation2`. -/
+theorem examplePopulation2_Sig : examplePopulation2.Sig = (3⁻¹ : ℝ) • 1 := by
+  ext i j
+  rw [Population.Sig_apply, examplePopulation2_P, integral_sixDirac]
+  fin_cases i <;> fin_cases j <;> norm_num [exA, exB, exC]
+
+/-- `Σ_xy = (1/3, 0)` for `examplePopulation2`. -/
+theorem examplePopulation2_Sxy : examplePopulation2.Sxy = ![3⁻¹, 0] := by
+  ext i
+  rw [Population.Sxy_def, examplePopulation2_P, integral_sixDirac]
+  fin_cases i <;> norm_num [exA, exB, exC]
+
+/-- `E[Y²] = 2/3` for `examplePopulation2`. -/
+theorem examplePopulation2_EYsq : examplePopulation2.EYsq = 2 / 3 := by
+  rw [Population.EYsq, examplePopulation2_P, integral_sixDirac]
+  norm_num [exA, exB, exC]
+
+/-- `θ* = (1, 0)` for `examplePopulation2`. -/
+theorem examplePopulation2_thetaStar : examplePopulation2.thetaStar = ![1, 0] := by
+  have h := examplePopulation2.Sig_mulVec_thetaStar
+  rw [examplePopulation2_Sig, examplePopulation2_Sxy, smul_mulVec, one_mulVec] at h
+  ext i
+  have hi := congrFun h i
+  fin_cases i <;> simp only [Pi.smul_apply, smul_eq_mul] at hi <;> norm_num at hi ⊢ <;> linarith
+
+/-- The example has positive residual variance: `σ² = 1/3`. -/
+theorem examplePopulation2_sigmaSq : examplePopulation2.sigmaSq = 3⁻¹ := by
+  rw [Population.sigmaSq_eq, examplePopulation2_EYsq, examplePopulation2_Sig,
+    examplePopulation2_thetaStar, qf_def, smul_mulVec, one_mulVec]
+  norm_num [dotProduct, Fin.sum_univ_two]
+
 end Papers.arxiv_2606_18867
