@@ -1,0 +1,30 @@
+name = "scalable-sequential-logic-synthesis-using-observability-dont-care-conditions"
+defaultTargets = ["Papers_scalable_sequential_logic_synthesis_using_observability_dont_care_conditions"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+warn.sorry = true
+warningAsError = true
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.sorryStatement = true
+weak.linter.structurePropField = true
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+weak.linter.style.longFileDefValue = 1500
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "91adefe6461210c45db016e24d90cbff62062886"
+
+[[lean_lib]]
+name = "Papers_scalable_sequential_logic_synthesis_using_observability_dont_care_conditions"
+roots = []
+globs = ["Papers.scalable_sequential_logic_synthesis_using_observability_dont_care_conditions.+"]
