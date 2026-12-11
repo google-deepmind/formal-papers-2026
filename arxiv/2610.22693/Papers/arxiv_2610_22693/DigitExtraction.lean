@@ -100,7 +100,7 @@ private lemma exists_fnnClass_interp {M d' : ℕ} {A : ℝ} (hA : 1 ≤ A) (T : 
     (by
       intro i
       rw [hform 0 (Nat.zero_le _) 0 ⟨by rw [hT0], by linarith⟩, hV0, hT0]
-      simp; linarith)
+      simp only [sub_self, zero_smul, Pi.add_apply, Pi.zero_apply, add_zero, abs_zero]; linarith)
     (by
       intro j
       refine ⟨a j, ?_, ?_⟩
@@ -273,7 +273,7 @@ private lemma knotV_slope {ζ : ℕ} (hζ : 3 ≤ ζ) (n j : ℕ) (i : Fin (n + 
       ring
     rw [hR]
     split_ifs
-    · simp; nlinarith
+    · simp only [sub_self, abs_zero, ge_iff_le]; nlinarith
     · rw [sub_zero, abs_of_nonneg (div_nonneg (by linarith) (by linarith)),
         div_le_iff₀ (by linarith)]
       have h1 : (0 : ℝ) ≤ ζ - 1 := by linarith

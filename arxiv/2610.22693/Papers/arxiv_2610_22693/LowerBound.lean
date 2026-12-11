@@ -91,6 +91,36 @@ private lemma mul_log_le_rateBase {N L : ℕ} (hN : 2 ≤ N) (hL : 1 ≤ L) :
       (N : ℝ) ^ 2 * L * (4 * L * Real.log N) := by gcongr
     _ = 4 * ((N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N) := by ring
 
+/-- The case analysis in the proof of Theorem 3.2: from `a η ≤ c (R' + M t)` with
+`R' = (1 + b) R` and `t = log η / p`, either the first term dominates and `η ≲ R`, or the
+second does and `η ≲ M log η`, hence `η ≲ M log M ≤ 4 R`. -/
+private lemma rpow_bound_of_chain {a cN b K R η p M t : ℝ} (ha0 : 0 < a) (hcN : 0 < cN)
+    (hK0 : 0 < K) (hR0 : 0 ≤ R) (hη0 : 0 < η) (hb : 0 ≤ b) (hp : 0 < p)
+    (hK : ∀ M t : ℝ, 2 ≤ M → 0 < t → t ≤ 2 * cN / (a * p) * M * Real.log t →
+      t ≤ K * (M * Real.log M))
+    (hM : 2 ≤ M) (hMR : M * Real.log M ≤ 4 * R) (hlogη : t = Real.log η / p)
+    (hchain : a * η ≤ cN * ((1 + b) * R + M * t)) :
+    η ≤ (2 * cN * (1 + b) / a + 4 * K) * R := by
+  rcases le_or_gt (M * t) ((1 + b) * R) with h | h
+  · -- The first term dominates.
+    have h1 : η ≤ 2 * cN * (1 + b) / a * R := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ ha0]
+      nlinarith [mul_le_mul_of_nonneg_left h hcN.le]
+    nlinarith [mul_nonneg hK0.le hR0]
+  · -- The second term dominates: `η ≲ M log η`.
+    have h1 : η ≤ 2 * cN / (a * p) * M * Real.log η := by
+      have h2 : a * η ≤ 2 * cN * (M * t) := by
+        nlinarith [mul_le_mul_of_nonneg_left h.le hcN.le]
+      rw [hlogη] at h2
+      have h3 : 2 * cN / (a * p) * M * Real.log η = 2 * cN * (M * (Real.log η / p)) / a := by
+        field_simp
+      rw [h3, le_div_iff₀ ha0]
+      linarith
+    have h2 := hK _ _ hM hη0 h1
+    have h3 := mul_le_mul_of_nonneg_left hMR hK0.le
+    have h4 : 0 ≤ 2 * cN * (1 + b) / a * R := by positivity
+    nlinarith
+
 /-- The entropy comparison in the proof of Theorem 3.2: if `𝓕_{D,1}(N, L, N^b)` approximates
 the Hölder ball to accuracy `e ∈ (0, 1/4]`, then `e^{-D/s} ≲ N² L² log N`. Lemma C.1 at
 `ε = e` and the two entropy bounds give `e^{-D/s} ≲ N² L² log(N N^b) + N² L log(1/e)`, and
@@ -138,27 +168,8 @@ private lemma rpow_neg_le_of_approxError (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 
     rw [hR]
     ring
   rw [hX] at hchain
-  rcases le_or_gt ((N : ℝ) ^ 2 * L * Real.log (1 / e)) ((1 + b) * R) with h | h
-  · -- The first term dominates: `η ≲ N² L² log(N N^b) = (1 + b) N² L² log N`.
-    have h1 : η ≤ 2 * cN * (1 + b) / a * R := by
-      rw [div_mul_eq_mul_div, le_div_iff₀ ha0]
-      nlinarith [mul_le_mul_of_nonneg_left h hcN.le]
-    nlinarith [mul_nonneg hK0.le hR0]
-  · -- The second term dominates: `η ≲ N² L log η`, so `η ≲ N² L log(N² L) ≲ N² L² log N`.
-    have h1 : η ≤ 2 * cN / (a * ((D : ℝ) / s)) * ((N : ℝ) ^ 2 * L) * Real.log η := by
-      have h2 : a * η ≤ 2 * cN * ((N : ℝ) ^ 2 * L * Real.log (1 / e)) := by
-        nlinarith [mul_le_mul_of_nonneg_left h.le hcN.le]
-      rw [hlogη] at h2
-      have h3 : 2 * cN / (a * ((D : ℝ) / s)) * ((N : ℝ) ^ 2 * L) * Real.log η =
-          2 * cN * ((N : ℝ) ^ 2 * L * (Real.log η / ((D : ℝ) / s))) / a := by
-        field_simp
-      rw [h3, le_div_iff₀ ha0]
-      linarith
-    have hM : (2 : ℝ) ≤ (N : ℝ) ^ 2 * L := by nlinarith
-    have h2 := hK _ _ hM hη0 h1
-    have h3 := mul_le_mul_of_nonneg_left (mul_log_le_rateBase hN hL) hK0.le
-    have h4 : 0 ≤ 2 * cN * (1 + b) / a * R := by positivity
-    nlinarith
+  exact rpow_bound_of_chain ha0 hcN hK0 hR0 hη0 hb hp hK (by nlinarith)
+    (mul_log_le_rateBase hN hL) hlogη hchain
 
 /-- Theorem 3.2 (lower bound): for `s > 0`, `D ≥ 1`, and `b ≥ 0` there is `c > 0` such that
 for all `N ≥ 2` and `L ≥ 1`,

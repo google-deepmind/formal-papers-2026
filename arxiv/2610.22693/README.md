@@ -53,10 +53,10 @@ All declarations live in `namespace Papers.arxiv_2610_22693`, in
 | Lemma A.6 (scalar amplification) | `exists_fnnClass_amplification` | `Gadgets.lean` |
 | Lemma A.7 (clipping network) | `exists_fnnClass_clip` | `Gadgets.lean` |
 | Lemma A.8 (i)–(iii) (discrete selection networks) | `exists_fnnClass_eqIndicator`, `exists_fnnClass_gate`, `exists_fnnClass_rowSelect` | `Gadgets.lean` |
-| Lemma B.1 (two-layer interpolation) | `cpwlInterp_mem_twoLayer` | `PiecewiseLinear.lean` |
+| CPwL interpolants; Lemma B.1 (two-layer interpolation) | `IsCPwLInterp`, `cpwlInterp_mem_twoLayer` | `TwoLayer.lean` |
 | Proposition 4.1 (piecewise-linear interpolation) | `cpwlInterp_mem` | `PiecewiseLinear.lean` |
 | Proposition 4.2 (digit extraction) | `digitExtraction` | `DigitExtraction.lean` |
-| Lemma B.2 (block evaluator) | `blockEvaluator` | `PointFitting.lean` |
+| Lemma B.2 (block evaluator) | `blockEvaluator` | `BlockEvaluator.lean` |
 | Proposition 4.3 (smooth point fitting) | `smoothPointFitting` | `PointFitting.lean` |
 | Proposition 4.4 (smooth flattening of Taylor arrays) | `smoothFlattening` | `Flattening.lean` |
 | Proposition 4.5 (simultaneous Taylor-coefficient retrieval) | `coefficientRetrieval` | `CoefficientRetrieval.lean` |
@@ -82,8 +82,6 @@ All declarations live in `namespace Papers.arxiv_2610_22693`, in
 These notes record the main deviations from the paper's statements. They are not claims of
 errors in the paper.
 
-- **Lemma A.1 (i).** `fnnClass_parallel` assumes that the coordinate selections `π₁`, `π₂`
-  are injective, as in every use in the paper.
 - **Cited results.** The results the paper cites are proved here:
   the entropy lower bound for the Hölder ball (`holderClass_metricEntropy_ge`;
   Polyanskiy–Wu, Thm. 27.14), the covering bound for network classes

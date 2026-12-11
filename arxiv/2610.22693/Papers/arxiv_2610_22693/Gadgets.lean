@@ -47,17 +47,12 @@ type). -/
 theorem mem_fnnClass_affine {ι : Type*} [Fintype ι] {d d' N : ℕ} {B : ℝ} (e : ι ≃ Fin d)
     (C : Fin d' → ι → ℝ) (v : Fin d' → ℝ) (hC : ∀ o k, |C o k| ≤ B) (hv : ∀ o, |v o| ≤ B) :
     (fun x : Fin d → ℝ ↦ fun o ↦ ∑ k, C o k * x (e k) + v o) ∈ fnnClass d d' N 0 B := by
-  refine ⟨![d, d'], rfl, rfl, linParams (Matrix.of fun o i ↦ C o (e.symm i)), v, ?_,
-    ⟨fun j ↦ ?_, fun j ↦ j.elim0⟩, hv, ?_⟩
-  · intro i h0 hl; fin_cases i <;> simp_all
-  · obtain rfl : j = 0 := Fin.eq_zero j
-    intro i k; exact hC _ _
-  · funext x o
-    rw [eval_zero]
-    simp only [Pi.add_apply]
-    congr 1
-    change _ = ∑ i, C o (e.symm i) * x i
-    exact (e.symm.sum_comp _).symm.trans (by simp)
+  convert fnnClass_mono_WB (Nat.zero_le N) le_rfl
+    (affine_mem (Matrix.of fun o i ↦ C o (e.symm i)) v (fun _ _ ↦ hC _ _) hv) using 1
+  funext x o
+  simp only [Pi.add_apply, Matrix.mulVec, dotProduct, Matrix.of_apply]
+  congr 1
+  exact Fintype.sum_equiv e _ _ fun k ↦ by rw [Equiv.symm_apply_apply]
 
 /-- Prepending a hidden layer whose units are indexed by `κ ≃ Fin n`. -/
 theorem mem_fnnClass_cons {ι κ : Type*} [Fintype ι] {d n d' N L : ℕ} {B : ℝ}
@@ -125,6 +120,87 @@ theorem fnnClass_of_netOn {d d' N L : ℕ} {B : ℝ} {G : (Fin d → ℝ) → Fi
 
 /-! ### Lemma A.3 (ReLU realization of CPwL functions) -/
 
+/-- The slopes `a₀, …, a_M` of Lemma A.3, extended by `0`. -/
+private def cpwlSlope {M d' : ℕ} (a : Fin (M + 1) → Fin d' → ℝ) (k : ℕ) : Fin d' → ℝ :=
+  if hk : k < M + 1 then a ⟨k, hk⟩ else 0
+
+/-- The slopes shifted by one, with slope `0` left of `T₀`. -/
+private def cpwlSlope' {M d' : ℕ} (a : Fin (M + 1) → Fin d' → ℝ) (k : ℕ) : Fin d' → ℝ :=
+  if k = 0 then 0 else cpwlSlope a (k - 1)
+
+/-- The hinge coefficients `c_j = a_j - a_{j-1}` (slope changes at the knots). -/
+private def cpwlCoef {M d' : ℕ} (a : Fin (M + 1) → Fin d' → ℝ) (j : ℕ) : Fin d' → ℝ :=
+  cpwlSlope' a (j + 1) - cpwlSlope' a j
+
+/-- The hinge expansion `x ↦ h(0) + ∑_j c_j σ(x - T_j)`. -/
+private def cpwlHinge {M d' : ℕ} (T : Fin (M + 2) → ℝ) (a : Fin (M + 1) → Fin d' → ℝ)
+    (h₀ : Fin d' → ℝ) (x : ℝ) : Fin d' → ℝ :=
+  fun o ↦ ∑ j : Fin (M + 1), cpwlCoef a j o * Real.relu (x - T j.castSucc) + h₀ o
+
+private lemma abs_cpwlCoef_le {M d' : ℕ} {A : ℝ} (hA0 : 0 ≤ A) {a : Fin (M + 1) → Fin d' → ℝ}
+    (ha : ∀ j o, |a j o| ≤ A) (j : ℕ) (o : Fin d') : |cpwlCoef a j o| ≤ 2 * A := by
+  have hb : ∀ k, |cpwlSlope' a k o| ≤ A := fun k ↦ by
+    unfold cpwlSlope' cpwlSlope
+    split_ifs <;> first | simpa using hA0 | exact ha _ o
+  rw [cpwlCoef, Pi.sub_apply]
+  linarith [abs_sub (cpwlSlope' a (j + 1) o) (cpwlSlope' a j o), hb (j + 1), hb j]
+
+/-- The hinge coefficients up to `i` sum to the slope `a_i`. -/
+private lemma sum_cpwlCoef {M d' : ℕ} (a : Fin (M + 1) → Fin d' → ℝ) (i : Fin (M + 1))
+    (o : Fin d') : ∑ j : Fin (M + 1), (if (j : ℕ) ≤ i then cpwlCoef a j o else 0) = a i o := by
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ if j ≤ (i : ℕ) then cpwlCoef a j o else 0),
+    ← Finset.sum_filter, show (Finset.range (M + 1)).filter (· ≤ (i : ℕ)) = Finset.range (i + 1) by
+      ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega]
+  simp only [cpwlCoef, Pi.sub_apply]
+  rw [Finset.sum_range_sub (fun j ↦ cpwlSlope' a j o)]
+  simp [cpwlSlope', cpwlSlope, i.is_le]
+
+/-- On the `i`-th knot interval the hinge expansion is affine with slope `a_i`. -/
+private lemma cpwlHinge_sub {M d' : ℕ} {T : Fin (M + 2) → ℝ} (hT : StrictMono T)
+    (a : Fin (M + 1) → Fin d' → ℝ) (h₀ : Fin d' → ℝ) (i : Fin (M + 1)) {x y : ℝ}
+    (hx : x ∈ Set.Icc (T i.castSucc) (T i.succ)) (hy : y ∈ Set.Icc (T i.castSucc) (T i.succ)) :
+    cpwlHinge T a h₀ x - cpwlHinge T a h₀ y = (x - y) • a i := by
+  funext o
+  simp only [cpwlHinge, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  rw [add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib, ← sum_cpwlCoef a i o, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs with hji
+  · have hj : T j.castSucc ≤ T i.castSucc := hT.monotone (Fin.le_iff_val_le_val.2 hji)
+    rw [Real.relu_of_nonneg (by linarith [hx.1]), Real.relu_of_nonneg (by linarith [hy.1])]
+    ring
+  · have hj : T i.succ ≤ T j.castSucc := hT.monotone
+      (Fin.le_iff_val_le_val.2 (by rw [Fin.val_succ, Fin.val_castSucc]; omega))
+    rw [Real.relu_of_nonpos (by linarith [hx.2]), Real.relu_of_nonpos (by linarith [hy.2])]
+    ring
+
+/-- The hinge expansion agrees with `h` on `[0, T_k]`, by induction on `k`. -/
+private lemma cpwlHinge_eq {M d' : ℕ} {T : Fin (M + 2) → ℝ} (hT : StrictMono T)
+    (hT₀ : T 0 = 0) {h : ℝ → Fin d' → ℝ} {a : Fin (M + 1) → Fin d' → ℝ}
+    (hpa : ∀ j : Fin (M + 1), ∀ x ∈ Set.Icc (T j.castSucc) (T j.succ),
+      ∀ y ∈ Set.Icc (T j.castSucc) (T j.succ), h y - h x = (y - x) • a j)
+    (k : Fin (M + 2)) : ∀ x ∈ Set.Icc (0 : ℝ) (T k), cpwlHinge T a (h 0) x = h x := by
+  have hT0 : ∀ j, 0 ≤ T j := fun j ↦ hT₀ ▸ hT.monotone (Fin.zero_le j)
+  induction k using Fin.induction with
+  | zero =>
+    intro x hx
+    rw [hT₀] at hx
+    rw [le_antisymm hx.2 hx.1]
+    funext o
+    simp only [cpwlHinge]
+    rw [Finset.sum_eq_zero fun j _ ↦ by rw [Real.relu_of_nonpos (by linarith [hT0 j.castSucc]),
+      mul_zero], zero_add]
+  | succ i ih =>
+    intro x hx
+    rcases le_total x (T i.castSucc) with hxi | hxi
+    · exact ih x ⟨hx.1, hxi⟩
+    · have hmem : T i.castSucc ∈ Set.Icc (T i.castSucc) (T i.succ) :=
+        ⟨le_rfl, (hT (Fin.castSucc_lt_succ (i := i))).le⟩
+      have h1 := cpwlHinge_sub hT a (h 0) i ⟨hxi, hx.2⟩ hmem
+      have h2 := hpa i _ hmem x ⟨hxi, hx.2⟩
+      rw [ih _ ⟨hT0 _, le_rfl⟩] at h1
+      rw [sub_eq_iff_eq_add] at h1 h2
+      rw [h1, h2]
+
 /-- Lemma A.3: a continuous function `h : [0,1] → ℝ^{d'}` that is affine between the knots
 `0 = T₀ < T₁ < ⋯ < T_M < T_{M+1} = 1`, with `‖h(0)‖_∞ ≤ A` and all slopes of magnitude at
 most `A ≥ 1`, is realized on `[0,1]` by a network in `𝓕_{1,d'}(M + 1, 1, 2A)`. -/
@@ -137,83 +213,17 @@ theorem exists_fnnClass_cpwl {M d' : ℕ} {A : ℝ} (hA : 1 ≤ A)
     ∃ φ ∈ fnnClass 1 d' (M + 1) 1 (2 * A), ∀ x ∈ Set.Icc (0 : ℝ) 1, φ (fun _ ↦ x) = h x := by
   choose a ha hpa using hpiece
   have hA0 : 0 ≤ A := by linarith
-  set aN : ℕ → Fin d' → ℝ := fun k ↦ if hk : k < M + 1 then a ⟨k, hk⟩ else 0 with haN_def
-  set bN : ℕ → Fin d' → ℝ := fun k ↦ if k = 0 then 0 else aN (k - 1) with hbN_def
-  set c : ℕ → Fin d' → ℝ := fun j ↦ bN (j + 1) - bN j with hc_def
-  have haN : ∀ k o, |aN k o| ≤ A := by
-    intro k o; simp only [haN_def]; split_ifs
-    · exact ha _ o
-    · simpa using hA0
-  have hbN : ∀ k o, |bN k o| ≤ A := by
-    intro k o; simp only [hbN_def]; split_ifs
-    · simpa using hA0
-    · exact haN _ o
-  have hc : ∀ j o, |c j o| ≤ 2 * A := by
-    intro j o
-    simp only [hc_def, Pi.sub_apply]
-    calc |bN (j + 1) o - bN j o| ≤ |bN (j + 1) o| + |bN j o| := abs_sub _ _
-      _ ≤ 2 * A := by linarith [hbN (j + 1) o, hbN j o]
   have hT0 : ∀ j, 0 ≤ T j := fun j ↦ hT₀ ▸ hT.monotone (Fin.zero_le j)
   have hT1 : ∀ j, T j ≤ 1 := fun j ↦ hT₁ ▸ hT.monotone (Fin.le_last j)
   have hnet := netOn_cons (Equiv.refl (Fin 1))
-    (netOn_affine (N := M + 1) (Equiv.refl (Fin (M + 1))) (fun o j ↦ c j o) (h 0)
-      (fun o j ↦ hc j o) (fun o ↦ (h0 o).trans (by linarith))) le_rfl
-    (fun _ _ ↦ 1) (fun j ↦ T j.castSucc) (fun _ _ ↦ by simp; linarith)
+    (netOn_affine (N := M + 1) (Equiv.refl (Fin (M + 1))) (fun o j ↦ cpwlCoef a j o) (h 0)
+      (fun o j ↦ abs_cpwlCoef_le hA0 ha j o) (fun o ↦ (h0 o).trans (by linarith))) le_rfl
+    (fun _ _ ↦ 1) (fun j ↦ T j.castSucc) (fun _ _ ↦ by simp only [abs_one]; linarith)
     (fun j ↦ by rw [abs_of_nonneg (hT0 _)]; linarith [hT1 j.castSucc])
   refine ⟨_, fnnClass_of_netOn hnet, fun x hx ↦ ?_⟩
-  set g : ℝ → Fin d' → ℝ :=
-    fun x o ↦ ∑ j : Fin (M + 1), c j o * Real.relu (x - T j.castSucc) + h 0 o with hg_def
-  have hsum : ∀ i : Fin (M + 1), ∀ o,
-      ∑ j : Fin (M + 1), (if (j : ℕ) ≤ i then c j o else 0) = a i o := by
-    intro i o
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ if j ≤ (i : ℕ) then c j o else 0), ← Finset.sum_filter,
-      show (Finset.range (M + 1)).filter (· ≤ (i : ℕ)) = Finset.range (i + 1) by
-        ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega]
-    simp only [hc_def, Pi.sub_apply]
-    rw [Finset.sum_range_sub (fun j ↦ bN j o)]
-    simp [hbN_def, haN_def, i.is_le]
-  have hseg : ∀ i : Fin (M + 1), ∀ x ∈ Set.Icc (T i.castSucc) (T i.succ),
-      ∀ y ∈ Set.Icc (T i.castSucc) (T i.succ), g x - g y = (x - y) • a i := by
-    intro i x hx y hy
-    funext o
-    simp only [hg_def, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    rw [add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib, ← hsum i o, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    split_ifs with hji
-    · have hj : T j.castSucc ≤ T i.castSucc := hT.monotone (Fin.le_iff_val_le_val.2 hji)
-      rw [Real.relu_of_nonneg (by linarith [hx.1]), Real.relu_of_nonneg (by linarith [hy.1])]
-      ring
-    · have hj : T i.succ ≤ T j.castSucc := hT.monotone
-        (Fin.le_iff_val_le_val.2 (by rw [Fin.val_succ, Fin.val_castSucc]; omega))
-      rw [Real.relu_of_nonpos (by linarith [hx.2]), Real.relu_of_nonpos (by linarith [hy.2])]
-      ring
-  have hg0 : g 0 = h 0 := by
-    funext o
-    simp only [hg_def]
-    rw [Finset.sum_eq_zero fun j _ ↦ by rw [Real.relu_of_nonpos (by linarith [hT0 j.castSucc]),
-      mul_zero], zero_add]
-  have hind : ∀ k : Fin (M + 2), ∀ x ∈ Set.Icc (0 : ℝ) (T k), g x = h x := by
-    intro k
-    induction k using Fin.induction with
-    | zero =>
-      intro x hx
-      rw [hT₀] at hx
-      rw [le_antisymm hx.2 hx.1, hg0]
-    | succ i ih =>
-      intro x hx
-      rcases le_total x (T i.castSucc) with hxi | hxi
-      · exact ih x ⟨hx.1, hxi⟩
-      · have hmem : T i.castSucc ∈ Set.Icc (T i.castSucc) (T i.succ) :=
-          ⟨le_rfl, (hT (Fin.castSucc_lt_succ (i := i))).le⟩
-        have h1 := hseg i x ⟨hxi, hx.2⟩ _ hmem
-        have h2 := hpa i _ hmem x ⟨hxi, hx.2⟩
-        rw [ih _ ⟨hT0 _, le_rfl⟩] at h1
-        rw [sub_eq_iff_eq_add] at h1 h2
-        rw [h1, h2]
-  have := hind (Fin.last (M + 1)) x (hT₁ ▸ hx)
-  rw [← this]
+  rw [← cpwlHinge_eq hT hT₀ hpa (Fin.last (M + 1)) x (hT₁ ▸ hx)]
   funext o
-  simp [hg_def]
+  simp [cpwlHinge]
 
 /-- First entry `2o` of the `o`-th pair in a pairwise maximum layer. -/
 private def pairFst {d : ℕ} (o : Fin ((d + 1) / 2)) : Fin d :=
@@ -266,8 +276,10 @@ private lemma netOn_maxLevel {r d D D' : ℕ} (e : Fin r × Fin d ≃ Fin D)
       · exact abs_single_le _ _ _ (by simp)) (by simp)
   refine ⟨_, h, fun y o ↦ ?_⟩
   rw [Fintype.sum_prod_type, Finset.sum_eq_single (e'.symm o)]
-  · simp [Fin.sum_univ_three, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, sum_single_mul,
-      max_eq_relu]
+  · simp only [↓reduceIte, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, sub_zero,
+      Fin.sum_univ_three, Matrix.cons_val_zero, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib,
+      sum_single_mul, one_mul, Matrix.cons_val_one, one_ne_zero, Matrix.cons_val, Fin.reduceEq,
+      neg_mul, add_zero, max_eq_relu]
     ring
   · intro b _ hb; simp [hb]
   · simp
@@ -278,7 +290,7 @@ private lemma exists_netOn_blockMax :
       ∃ G, NetOn e r (2 * D) (2 * k) 1 G ∧ ∀ y b,
         G y b = Finset.univ.sup' ⟨⟨0, hd⟩, Finset.mem_univ _⟩ (fun j ↦ y (b, j))
   | 0, r, d, D, hd, hdk, e => by
-    obtain rfl : d = 1 := by simp at hdk; omega
+    obtain rfl : d = 1 := by simp only [pow_zero] at hdk; omega
     refine ⟨_, netOn_affine (B := 1) e (fun o u ↦ if u = (o, 0) then 1 else 0) (fun _ ↦ 0)
       (by intro o u; split_ifs <;> simp) (by simp), fun y b ↦ ?_⟩
     simp
@@ -307,6 +319,7 @@ private lemma exists_netOn_blockMax :
         rw [← hD]; nlinarith [Nat.mul_le_mul_left r (show (d + 1) / 2 ≤ d by omega)]
       rw [show 2 * (k + 1) = 1 + 2 * k + 1 by ring]
       exact fnnClass_mono_WB (max_le (max_le h3 h2) h2) (by simp) hcomp
+    -- the composed network evaluates `G` at `F y ∘ finProdFinEquiv`
     · change G (F y ∘ finProdFinEquiv) b = _
       rw [hGy]
       simp only [Function.comp_apply, hFy, Equiv.symm_apply_apply]
@@ -371,6 +384,11 @@ theorem exists_fnnClass_supNorm {d : ℕ} (hd : 1 ≤ d) :
       exact Finset.le_sup' (fun j ↦ |x (Equiv.uniqueProd (Fin d) (Fin 1) (0, j))|)
         (Finset.mem_univ j)
 
+private lemma abs_natCast_add_fin_two_le (m : ℕ) (b : Fin 2) :
+    |(((m + b : ℕ)) : ℝ)| ≤ ((m + 1 : ℕ) : ℝ) := by
+  have hb : (b : ℕ) ≤ 1 := by omega
+  rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : m + b ≤ m + 1)
+
 /-- The hidden layer of Lemma A.5, computing `-c^{(m + b)}_i = -((m + b) yᵢ + ∑ⱼ σ(yⱼ - yᵢ))`
 for `b ∈ {0, 1}`. -/
 private lemma exists_fnnClass_medianLayer (m : ℕ) :
@@ -379,10 +397,8 @@ private lemma exists_fnnClass_medianLayer (m : ℕ) :
       ∀ y (b : Fin 2) i, φ y (finProdFinEquiv (b, i)) =
         -(((m + b : ℕ) : ℝ) * y i + ∑ j, Real.relu (y j - y i)) := by
   set n := 2 * m + 1
-  have hb : ∀ b : Fin 2, (b : ℕ) ≤ 1 := fun b ↦ by omega
   have hm : (1 : ℝ) ≤ (m + 1 : ℕ) := by push_cast; linarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-  have hK : ∀ b : Fin 2, |(((m + b : ℕ)) : ℝ)| ≤ ((m + 1 : ℕ) : ℝ) := by
-    intro b; rw [abs_of_nonneg (by positivity)]; exact_mod_cast (by omega : m + b ≤ m + 1)
+  have hK := abs_natCast_add_fin_two_le m
   set eh : (Fin n × Fin n) ⊕ Fin n ≃ Fin (n * n + n) :=
     (finProdFinEquiv.sumCongr (Equiv.refl _)).trans finSumFinEquiv
   have h := netOn_cons (N := n * n + n) (Equiv.refl (Fin n)) (e' := eh)
@@ -459,8 +475,10 @@ private lemma topSumBound_eq {n k : ℕ} (y : Fin n → ℝ) (hk : 1 ≤ k) (hkn
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     split_ifs with hl
     · exact Real.relu_of_nonneg (sub_nonneg.2 (hanti (Fin.le_def.2 (by
+        -- the value of `⟨k - 1, _⟩` is `k - 1`
         change l.val ≤ k - 1; omega))))
     · exact Real.relu_of_nonpos (sub_nonpos.2 (hanti (Fin.le_def.2 (by
+        -- the value of `⟨k - 1, _⟩` is `k - 1`
         change k - 1 ≤ l.val; omega))))
   rw [hsum, Finset.sum_sub_distrib, Finset.sum_const, Fin.card_filter_val_lt, nsmul_eq_mul,
     min_eq_right hkn]
@@ -499,7 +517,10 @@ private lemma isMedian_sortDesc {m : ℕ} (y : Fin (2 * m + 1) → ℝ) :
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
           by_contra hli
           exact absurd (hanti (not_lt.1 hli)) (not_le.2 hl)
-      _ = m := by rw [Finset.filter_lt_eq_Ioi]; simp [i]; omega
+      _ = m := by
+          rw [Finset.filter_lt_eq_Ioi]
+          simp only [Fin.card_Ioi, add_tsub_cancel_right, i]
+          omega
   · rw [key (y (Tuple.sortDesc y i) < ·)]
     calc _ ≤ (Finset.univ.filter fun l ↦ l < i).card := by
           refine Finset.card_le_card fun l hl ↦ ?_
@@ -577,7 +598,9 @@ private lemma exists_netOn_scaleChain {a B : ℝ} (ha : 0 ≤ a) (haB : a ≤ B)
       fun y _ _ ↦ ?_⟩
     · intro o k; fin_cases k <;> simp [abs_of_nonneg ha, haB]
     · simp [ha.trans haB]
-    · simp [Fin.sum_univ_two]; ring
+    · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.sum_univ_two, Fin.isValue,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_mul, add_zero,
+        zero_add, pow_one]; ring
   | L + 1 => by
     obtain ⟨G, hG, hGy⟩ := exists_netOn_scaleChain ha haB L
     refine ⟨_, netOn_cons (Equiv.refl (Fin 2)) hG le_rfl (fun u k ↦ if u = k then a else 0)
@@ -591,6 +614,13 @@ private lemma exists_netOn_scaleChain {a B : ℝ} (ha : 0 ≤ a) (haB : a ≤ B)
 
 
 /-! ### Lemma A.6 (Scalar amplification) -/
+
+/-- `⌈log_N n⌉ ≤ e` whenever `n ≤ N^e`. -/
+theorem ceil_logb_le_of_le_pow {N n e : ℕ} (hN : 2 ≤ N) (hn : 1 ≤ n) (h : n ≤ N ^ e) :
+    ⌈Real.logb N n⌉₊ ≤ e := by
+  rw [Nat.ceil_le, Real.logb_le_iff_le_rpow (by exact_mod_cast hN) (by positivity),
+    Real.rpow_natCast]
+  exact_mod_cast h
 
 /-- Lemma A.6: for `N ≥ 2` and `A ≥ 1`, `x ↦ A x` lies in `𝓕_{1,1}(2, 2 + ⌈log_N A⌉, N)`. -/
 theorem exists_fnnClass_amplification {N : ℕ} (hN : 2 ≤ N) {A : ℝ} (hA : 1 ≤ A) :
@@ -793,6 +823,38 @@ theorem exists_fnnClass_gate {C : ℝ} (hC : 1 ≤ C) :
     linarith
   · simp [Fin.sum_univ_succ, relu_relu]
 
+private lemma abs_le_iSup_abs {n m : ℕ} (W : Matrix (Fin n) (Fin m) ℝ) (i : Fin n) (j : Fin m) :
+    |W i j| ≤ ⨆ (i : Fin n) (j : Fin m), |W i j| :=
+  (le_ciSup (Finite.bddAbove_range _) j).trans
+    (le_ciSup (f := fun i ↦ ⨆ j, |W i j|) (Finite.bddAbove_range _) i)
+
+/-- `|∑ⱼ wⱼ xⱼ| ≤ m C w` if `|wⱼ| ≤ w` and `|xⱼ| ≤ C` whenever `wⱼ ≠ 0`. -/
+private lemma abs_sum_mul_le_of_support {m : ℕ} {C w : ℝ} (hC : 0 ≤ C) (hw0 : 0 ≤ w)
+    (u x : Fin m → ℝ)
+    (hu : ∀ j, |u j| ≤ w) (hx : ∀ j, u j ≠ 0 → |x j| ≤ C) : |∑ j, u j * x j| ≤ m * C * w := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ k, |u k * x k| ≤ ∑ _k : Fin m, w * C := by
+        refine Finset.sum_le_sum fun k _ ↦ ?_
+        rw [abs_mul]
+        by_cases hk : u k = 0
+        · rw [hk, abs_zero, zero_mul]; positivity
+        · exact mul_le_mul (hu k) (hx k hk) (abs_nonneg _) hw0
+    _ = m * C * w := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        ring
+
+/-- The shifts `±(j + 1)` of the index layer of Lemma A.8 (iii) are bounded by `n`. -/
+private lemma abs_index_shift_le {n : ℕ} {B : ℝ} (hB : (n : ℝ) ≤ B) (j : Fin n) (t : Fin 2) :
+    |![(j : ℝ) + 1, -((j : ℝ) + 1)] t| ≤ B := by
+  have : (j : ℝ) + 1 ≤ B := by
+    have : ((j : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast j.isLt
+    linarith
+  have hj0 : (0 : ℝ) ≤ (j : ℝ) := by positivity
+  fin_cases t <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] <;>
+    rw [abs_le] <;> constructor <;> linarith
+
 /-- Lemma A.8 (iii): row selection `(i, x) ↦ (W x)ᵢ` for a fixed matrix `W ∈ ℝ^{n×m}` lies in
 `𝓕_{m+1,1}(4 max {n, m}, 3, max {n, m C w*})`, for `x` with `|xⱼ| ≤ C` whenever `w_{i,j} ≠ 0`.
 Rows are indexed by `i = 1, …, n`, passed as the real number `i` in the first input
@@ -804,28 +866,20 @@ theorem exists_fnnClass_rowSelect {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) {C :
       ∀ (i : Fin n) (x : Fin m → ℝ), (∀ j, W i j ≠ 0 → |x j| ≤ C) →
         φ (Fin.cons (((i : ℕ) + 1 : ℕ) : ℝ) x) 0 = ∑ j, W i j * x j := by
   set w := ⨆ (i : Fin n) (j : Fin m), |W i j|
-  have hWw : ∀ i j, |W i j| ≤ w := fun i j ↦
-    (le_ciSup (Finite.bddAbove_range _) j).trans
-      (le_ciSup (f := fun i ↦ ⨆ j, |W i j|) (Finite.bddAbove_range _) i)
+  have hWw : ∀ i j, |W i j| ≤ w := abs_le_iSup_abs W
   have hw0 : 0 ≤ w := (abs_nonneg _).trans (hWw ⟨0, hn⟩ ⟨0, hm⟩)
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
   set B := max (n : ℝ) (m * C * w)
   set c := (m : ℝ) * C * w
-  have hB : 1 ≤ B := hn1.trans (le_max_left _ _)
+  have hB : 1 ≤ B := (by exact_mod_cast hn : (1 : ℝ) ≤ n).trans (le_max_left _ _)
   have hB0 : 0 ≤ B := by linarith
   have hc : 0 ≤ c := by positivity
   have hcB : c ≤ B := le_max_right _ _
-  have hwB : w ≤ B := by
-    have : w ≤ c := by
-      have : (1 : ℝ) ≤ m * C := by nlinarith
-      nlinarith
-    exact this.trans hcB
-  have hnm : n ≤ max n m := le_max_left _ _
-  have hmn : m ≤ max n m := le_max_right _ _
-  obtain ⟨G, hG, hGu⟩ := exists_netOn_rowSelect₂ (N := 4 * max n m) (by omega) (by omega) hB hc
+  have hwB : w ≤ B := (le_mul_of_one_le_left hw0 (by nlinarith : (1 : ℝ) ≤ m * C)).trans hcB
+  obtain ⟨G, hG, hGu⟩ := exists_netOn_rowSelect₂ (N := 4 * max n m)
+    (by have := le_max_left n m; omega) (by have := le_max_right n m; omega) hB hc
     hcB W (fun j k ↦ (hWw j k).trans hwB)
-  have h := netOn_cons (Equiv.refl (Fin (m + 1))) hG (by omega)
+  have h := netOn_cons (Equiv.refl (Fin (m + 1))) hG (by have := le_max_right n m; omega)
     (Sum.elim (fun p ↦ Pi.single 0 (![1, -1] p.2)) (fun q ↦ Pi.single q.1.succ (![1, -1] q.2)))
     (Sum.elim (fun p ↦ ![(p.1 : ℝ) + 1, -((p.1 : ℝ) + 1)] p.2) (fun _ ↦ 0)) ?_ ?_
   · refine ⟨_, fnnClass_of_netOn h, fun i x hx ↦ ?_⟩
@@ -837,14 +891,7 @@ theorem exists_fnnClass_rowSelect {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) {C :
     rw [Finset.sum_eq_single i]
     · simp only [sub_self, neg_add_cancel, Real.relu_zero, sub_zero]
       rw [Real.relu_of_nonneg zero_le_one]
-      refine gateFn_one ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
-      calc ∑ k, |W i k * x k| ≤ ∑ _k : Fin m, w * C := by
-            refine Finset.sum_le_sum fun k _ ↦ ?_
-            rw [abs_mul]
-            by_cases hk : W i k = 0
-            · rw [hk, abs_zero, zero_mul]; positivity
-            · exact mul_le_mul (hWw i k) (hx k hk) (abs_nonneg _) hw0
-        _ = c := by simp [c]; ring
+      exact gateFn_one (abs_sum_mul_le_of_support (by linarith) hw0 _ x (hWw i) hx)
     · intro j _ hji
       have hne : (i : ℕ) ≠ j := fun h ↦ hji (Fin.ext h).symm
       rcases lt_or_gt_of_ne hne with h' | h'
@@ -860,15 +907,7 @@ theorem exists_fnnClass_rowSelect {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) {C :
   · rintro (⟨j, t⟩ | ⟨k, t⟩) l <;>
       exact (abs_single_le _ _ _ (by fin_cases t <;> simp)).trans hB
   · rintro (⟨j, t⟩ | ⟨k, t⟩)
-    · have : (j : ℝ) + 1 ≤ B := by
-        have : ((j : ℕ) : ℝ) + 1 ≤ n := by exact_mod_cast j.isLt
-        linarith [le_max_left (n : ℝ) (m * C * w)]
-      have hj0 : (0 : ℝ) ≤ (j : ℝ) := by positivity
-      fin_cases t <;>
-        simp only [Nat.succ_eq_add_one, Nat.reduceAdd, neg_add_rev, Fin.zero_eta, Fin.mk_one,
-          Fin.isValue, Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, ge_iff_le] <;>
-        rw [abs_le] <;> constructor <;> linarith
+    · exact abs_index_shift_le (le_max_left _ _) j t
     · simp [hB0]
 
 end Papers.arxiv_2610_22693

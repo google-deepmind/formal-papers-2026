@@ -82,6 +82,33 @@ order exactly `m` satisfy `|∂^α f(x) - ∂^α f(y)| ≤ C ‖x - y‖_∞^{s 
         |multiIndexPartial α f (Set.Icc a b) x - multiIndexPartial α f (Set.Icc a b) y| /
           ‖x - y‖ ^ (s - ((⌈s⌉₊ - 1 : ℕ) : ℝ)) ≤ C)}
 
+section holderClass
+
+variable {D : ℕ} {s C : ℝ} {a b : Fin D → ℝ} {f : (Fin D → ℝ) → ℝ}
+
+/-- A member of `𝓗^s_C([a, b])` is `⌈s⌉ - 1` times continuously differentiable on `[a, b]`. -/
+theorem contDiffOn_of_mem_holderClass (hf : f ∈ holderClass s C a b) :
+    ContDiffOn ℝ (⌈s⌉₊ - 1 : ℕ) f (Set.Icc a b) :=
+  hf.1
+
+/-- The partial derivatives of order at most `⌈s⌉ - 1` of a member of `𝓗^s_C([a, b])` are
+bounded by `C` on `[a, b]`. -/
+theorem abs_partial_le_of_mem_holderClass (hf : f ∈ holderClass s C a b) (α : Fin D → ℕ)
+    (hα : multiIndexOrder α ≤ ⌈s⌉₊ - 1) (x : Fin D → ℝ) (hx : x ∈ Set.Icc a b) :
+    |multiIndexPartial α f (Set.Icc a b) x| ≤ C :=
+  hf.2.1 α hα x hx
+
+/-- The partial derivatives of order exactly `⌈s⌉ - 1` of a member of `𝓗^s_C([a, b])` are
+Hölder continuous with exponent `s - (⌈s⌉ - 1)` and constant `C` on `[a, b]`. -/
+theorem holder_of_mem_holderClass (hf : f ∈ holderClass s C a b) (α : Fin D → ℕ)
+    (hα : multiIndexOrder α = ⌈s⌉₊ - 1) (x : Fin D → ℝ) (hx : x ∈ Set.Icc a b)
+    (y : Fin D → ℝ) (hy : y ∈ Set.Icc a b) (hxy : x ≠ y) :
+    |multiIndexPartial α f (Set.Icc a b) x - multiIndexPartial α f (Set.Icc a b) y| /
+      ‖x - y‖ ^ (s - ((⌈s⌉₊ - 1 : ℕ) : ℝ)) ≤ C :=
+  hf.2.2 α hα x hx y hy hxy
+
+end holderClass
+
 /-- The unit cube `[0, 1]^D`. -/
 abbrev unitCube (D : ℕ) : Set (Fin D → ℝ) :=
   Set.Icc 0 1

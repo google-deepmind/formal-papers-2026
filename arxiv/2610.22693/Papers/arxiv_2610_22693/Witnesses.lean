@@ -41,10 +41,12 @@ Theorem 3.4 (`Papers.arxiv_2610_22693.regression`):
   for suitable `N ≥ 2`, `L ≥ 1` with `K = 8`, for every `n ≥ 1`;
 * `clippedNetFns_nonempty`, `exists_approxERM`, `exists_regression_estimator` : approximate
   empirical risk minimizers over the clipped network class exist;
-* `isProbabilityMeasure_sampleLaw`, `dirac_zero_unitCube_compl` : the sample law is a
-  probability measure, and a design law concentrated on `[0,1]^D` exists;
-* `regression_nonvacuous` : Theorem 3.4 applied to the witness `f₀(x) = x₀ / 2`, the design law
-  `δ₀`, and the networks and estimators above, so that all of its hypotheses hold jointly.
+* `isProbabilityMeasure_sampleLaw`, `isProbabilityMeasure_uniformCube`,
+  `uniformCube_unitCube_compl` : the sample law is a probability measure, and the uniform
+  distribution on `[0,1]^D` is a design law concentrated on `[0,1]^D`;
+* `regression_nonvacuous` : Theorem 3.4 applied to the witness `f₀(x) = x₀ / 2`, the uniform
+  design law on `[0,1]^D`, and the networks and estimators above, so that all of its hypotheses
+  hold jointly.
 -/
 
 public section
@@ -353,18 +355,23 @@ theorem isProbabilityMeasure_sampleLaw {D : ℕ} (P : Measure (Fin D → ℝ))
   unfold sampleLaw
   infer_instance
 
-/-- The design hypotheses of Theorem 3.4 are satisfiable: the point mass at `0`, a probability
-measure on `ℝ^D`, is concentrated on `[0,1]^D`. -/
-theorem dirac_zero_unitCube_compl (D : ℕ) : Measure.dirac (0 : Fin D → ℝ) (unitCube D)ᶜ = 0 := by
-  rw [Measure.dirac_apply' _ measurableSet_Icc.compl]
-  simp
+/-- The uniform distribution on `[0,1]^D` (Lebesgue measure restricted to the cube) is a
+probability measure. -/
+theorem isProbabilityMeasure_uniformCube (D : ℕ) :
+    IsProbabilityMeasure (volume.restrict (unitCube D)) :=
+  ⟨by simp [Real.volume_Icc_pi]⟩
+
+/-- The uniform distribution on `[0,1]^D` is concentrated on `[0,1]^D`. -/
+theorem uniformCube_unitCube_compl (D : ℕ) : volume.restrict (unitCube D) (unitCube D)ᶜ = 0 := by
+  rw [Measure.restrict_apply measurableSet_Icc.compl, Set.compl_inter_self, measure_empty]
 
 
 /-- **Non-vacuous instance of Theorem 3.4.** For every `s > 0` and `D ≥ 1` there is `A ≥ 1` such
 that for every noise level `γ` there is `C` with the following property: for every `n ≥ 1` there
 are `N ≥ 2`, `L ≥ 1` satisfying the balance condition with `K = 8`, and an approximate empirical
 risk minimizer `f̂` over `𝓖_n = clippedNetFns D (AN) (AL)`, such that for the non-constant Hölder
-function `f₀(x) = x₀ / 2` and the design law `δ₀` the conclusion of `regression` holds. -/
+function `f₀(x) = x₀ / 2` and the uniform design law on `[0,1]^D` the conclusion of `regression`
+holds. -/
 theorem regression_nonvacuous (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 ≤ D) :
     ∃ A : ℕ, 0 < A ∧ ∀ γ : ℝ≥0, ∃ C : ℝ, ∀ n : ℕ, 1 ≤ n →
       ∃ (N L : ℕ) (fhat : Sample D n → (Fin D → ℝ) → ℝ), 2 ≤ N ∧ 1 ≤ L ∧
@@ -372,9 +379,11 @@ theorem regression_nonvacuous (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 ≤ D) :
         (N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N ≤ 8 * (n : ℝ) ^ ((D : ℝ) / (2 * s + D)) ∧
         (∀ ω, fhat ω ∈ clippedNetFns D (A * N) (A * L)) ∧
         ∃ U : Sample D n → ℝ≥0∞, Measurable U ∧
-          (∀ᵐ ω ∂sampleLaw (Measure.dirac 0) (ProbabilityTheory.gaussianReal 0 (γ ^ 2)) n,
-            l2DistSq (Measure.dirac 0) (fhat ω) (fun x ↦ x ⟨0, hD⟩ / 2) ≤ U ω) ∧
-          ∫⁻ ω, U ω ∂sampleLaw (Measure.dirac 0) (ProbabilityTheory.gaussianReal 0 (γ ^ 2)) n ≤
+          (∀ᵐ ω ∂sampleLaw (volume.restrict (unitCube D))
+              (ProbabilityTheory.gaussianReal 0 (γ ^ 2)) n,
+            l2DistSq (volume.restrict (unitCube D)) (fhat ω) (fun x ↦ x ⟨0, hD⟩ / 2) ≤ U ω) ∧
+          ∫⁻ ω, U ω ∂sampleLaw (volume.restrict (unitCube D))
+              (ProbabilityTheory.gaussianReal 0 (γ ^ 2)) n ≤
             ENNReal.ofReal (C * regRate s D n ^ 2) := by
   obtain ⟨A, hA, h⟩ := regression s hs D hD
   refine ⟨A, hA, fun γ ↦ ?_⟩
@@ -383,8 +392,10 @@ theorem regression_nonvacuous (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 ≤ D) :
   obtain ⟨N, L, hN, hL, hlow, hup⟩ := exists_balanced s hs D n hn
   obtain ⟨fhat, hmem, herm⟩ := exists_regression_estimator s n (A * N) (A * L) hn
     (fun x : Fin D → ℝ ↦ x ⟨0, hD⟩ / 2)
-  exact ⟨N, L, fhat, hN, hL, hlow, hup, hmem, hC n N L hn hN hL hlow hup (Measure.dirac 0)
-    (dirac_zero_unitCube_compl D) _ (holderClass_nonconstant s D hD) fhat hmem
+  have := isProbabilityMeasure_uniformCube D
+  exact ⟨N, L, fhat, hN, hL, hlow, hup, hmem, hC n N L hn hN hL hlow hup
+    (volume.restrict (unitCube D)) (uniformCube_unitCube_compl D) _ (holderClass_nonconstant s D hD)
+    fhat hmem
     (ae_of_all _ herm)⟩
 
 end Papers.arxiv_2610_22693

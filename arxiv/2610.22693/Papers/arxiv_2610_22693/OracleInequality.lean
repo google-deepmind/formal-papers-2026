@@ -439,6 +439,263 @@ private lemma lintegral_ofReal_mul_sum_exp_le {Ω ι : Type*} [MeasurableSpace �
         Finset.sum_le_sum h1
     _ = F.card := by simp
 
+/-- `(f(x) - g(x))² ≤ a²` on the cube if `‖g - f‖_∞ ≤ a` there. -/
+private lemma sq_sub_le_of_cubeDist {D : ℕ} {f g : (Fin D → ℝ) → ℝ} {a : ℝ}
+    (h : cubeDist g f ≤ ENNReal.ofReal a) {x : Fin D → ℝ} (hx : x ∈ unitCube D) :
+    (f x - g x) ^ 2 ≤ a ^ 2 := by
+  have hA : max a 0 ^ 2 ≤ a ^ 2 := by
+    rcases le_total a 0 with h | h
+    · rw [max_eq_right h]
+      nlinarith [sq_nonneg a]
+    · rw [max_eq_left h]
+  have h1 := abs_le_of_cubeDist_le h hx
+  have h2 : (0 : ℝ) ≤ max a 0 := le_max_right _ _
+  nlinarith [abs_nonneg (g x - f x), sq_abs (g x - f x)]
+
+/-- `‖g - f₀‖²_{L₂(P)} ≤ 2 ‖J - f₀‖²_{L₂(P)} + 8 δ²` if `‖g - J‖_∞ ≤ 2 δ` on the cube. -/
+private lemma l2DistSq_le_of_cubeDist {D : ℕ} {P : Measure (Fin D → ℝ)} [IsProbabilityMeasure P]
+    (hcubeP : ∀ᵐ x ∂P, x ∈ unitCube D) {f₀ J g : (Fin D → ℝ) → ℝ} (hJm : Measurable J)
+    (hf₀m : Measurable f₀) (hJb : ∀ x ∈ unitCube D, |J x| ≤ 1)
+    (hf₀b : ∀ x ∈ unitCube D, |f₀ x| ≤ 1) {δ : ℝ} (hδ : 0 < δ)
+    (hJ : cubeDist g J ≤ ENNReal.ofReal (2 * δ)) :
+    l2DistSq P g f₀ ≤ ENNReal.ofReal (2 * ∫ x, (J x - f₀ x) ^ 2 ∂P + 8 * δ ^ 2) := by
+  have hJint : Integrable (fun x ↦ (J x - f₀ x) ^ 2) P := by
+    refine Integrable.mono' (integrable_const 4) (by fun_prop) (hcubeP.mono fun x hx ↦ ?_)
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+    have h1 := abs_le.1 (hJb x hx)
+    have h2 := abs_le.1 (hf₀b x hx)
+    nlinarith
+  have hQ : ∫ x, (2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2) ∂P =
+      2 * ∫ x, (J x - f₀ x) ^ 2 ∂P + 8 * δ ^ 2 := by
+    rw [integral_add (hJint.const_mul 2) (integrable_const _), integral_const_mul,
+      integral_const]
+    simp
+  have hint2 : Integrable (fun x ↦ 2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2) P :=
+    (hJint.const_mul 2).add (integrable_const _)
+  rw [← hQ, ofReal_integral_eq_lintegral_ofReal hint2
+    (ae_of_all _ fun x ↦ (by positivity : (0 : ℝ) ≤ 2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2))]
+  refine lintegral_mono_ae (hcubeP.mono fun x hx ↦ ENNReal.ofReal_le_ofReal ?_)
+  have h1 := abs_le_of_cubeDist_le hJ hx
+  rw [max_eq_left (by linarith)] at h1
+  have h2 : (g x - J x) ^ 2 ≤ 4 * δ ^ 2 := by
+    nlinarith [abs_nonneg (g x - J x), sq_abs (g x - J x)]
+  nlinarith [sq_nonneg ((J x - f₀ x) - (g x - J x))]
+
+/-- The empirical-risk inequality `R̂(g) ≤ R̂(g₀) + Δ` in terms of the noise. -/
+private lemma sum_sq_le_of_empRisk {D n : ℕ} (hn : 1 ≤ n) {f₀ g g₀ : (Fin D → ℝ) → ℝ} {Δ : ℝ}
+    {ω : Sample D n} (h : empRisk f₀ g ω ≤ empRisk f₀ g₀ ω + Δ) :
+    ∑ i, (ω.2 i - (g (ω.1 i) - f₀ (ω.1 i))) ^ 2 ≤
+      ∑ i, (ω.2 i + (f₀ (ω.1 i) - g₀ (ω.1 i))) ^ 2 + n * Δ := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  simp only [empRisk] at h
+  have e1 : ∑ i, (ω.2 i - (g (ω.1 i) - f₀ (ω.1 i))) ^ 2 =
+      ∑ i, (f₀ (ω.1 i) + ω.2 i - g (ω.1 i)) ^ 2 :=
+    Finset.sum_congr rfl fun i _ ↦ by ring
+  have e2 : ∑ i, (ω.2 i + (f₀ (ω.1 i) - g₀ (ω.1 i))) ^ 2 =
+      ∑ i, (f₀ (ω.1 i) + ω.2 i - g₀ (ω.1 i)) ^ 2 :=
+    Finset.sum_congr rfl fun i _ ↦ by ring
+  rw [e1, e2]
+  rw [div_le_iff₀ hn', add_mul, div_mul_cancel₀ _ hn'.ne'] at h
+  linarith
+
+/-- The exponent `Z_f` of the noise process in the proof of Theorem 5.1. -/
+private def noiseZ {D n : ℕ} (σ2 : ℝ≥0) (g₀ f : (Fin D → ℝ) → ℝ) (ω : Sample D n) : ℝ :=
+  ∑ i, (ω.2 i * (1 / (12 * ((σ2 : ℝ) + 1)) * (f (ω.1 i) - g₀ (ω.1 i))) -
+    σ2 * (1 / (12 * ((σ2 : ℝ) + 1)) * (f (ω.1 i) - g₀ (ω.1 i))) ^ 2 / 2)
+
+/-- The exponent `T_f` of the empirical-process term in the proof of Theorem 5.1. -/
+private def riskT {D n : ℕ} (P : Measure (Fin D → ℝ)) (f₀ f : (Fin D → ℝ) → ℝ)
+    (ω : Sample D n) : ℝ :=
+  ∑ i, ((∫ x, (f x - f₀ x) ^ 2 ∂P) / 16 - (f (ω.1 i) - f₀ (ω.1 i)) ^ 2 / 8)
+
+/-- The random majorant of `‖f̂ - f₀‖²_{L₂(P)}` in the proof of Theorem 5.1. -/
+private def oracleU {D n : ℕ} (P : Measure (Fin D → ℝ)) (σ2 : ℝ≥0) (f₀ g₀ : (Fin D → ℝ) → ℝ)
+    (F : Finset ((Fin D → ℝ) → ℝ)) (δ a Δ : ℝ) (ω : Sample D n) : ℝ≥0∞ :=
+  ENNReal.ofReal (56 * δ ^ 2 + 16 * a ^ 2 + 16 * Δ +
+      (256 * ((σ2 : ℝ) + 1) + 32) * Real.log F.card / n) +
+    ENNReal.ofReal (48 * δ / n * ∑ i, |ω.2 i|) +
+    ENNReal.ofReal (256 * ((σ2 : ℝ) + 1) / n / F.card * ∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω)) +
+    ENNReal.ofReal (32 / n / F.card * ∑ f ∈ F, Real.exp (riskT P f₀ f ω))
+
+private lemma measurable_noiseZ {D n : ℕ} (σ2 : ℝ≥0) {g₀ f : (Fin D → ℝ) → ℝ}
+    (hg₀ : Measurable g₀) (hf : Measurable f) :
+    Measurable (noiseZ σ2 g₀ f : Sample D n → ℝ) := by
+  unfold noiseZ
+  fun_prop
+
+private lemma measurable_riskT {D n : ℕ} (P : Measure (Fin D → ℝ)) {f₀ f : (Fin D → ℝ) → ℝ}
+    (hf₀ : Measurable f₀) (hf : Measurable f) :
+    Measurable (riskT P f₀ f : Sample D n → ℝ) := by
+  unfold riskT
+  fun_prop
+
+private lemma measurable_oracleU {D n : ℕ} (P : Measure (Fin D → ℝ)) (σ2 : ℝ≥0)
+    {f₀ g₀ : (Fin D → ℝ) → ℝ} {F : Finset ((Fin D → ℝ) → ℝ)} (hFm : ∀ f ∈ F, Measurable f)
+    (hf₀m : Measurable f₀) (hg₀m : Measurable g₀) (δ a Δ : ℝ) :
+    Measurable (oracleU (n := n) P σ2 f₀ g₀ F δ a Δ) := by
+  have hA : Measurable fun ω : Sample D n ↦ ENNReal.ofReal (48 * δ / n * ∑ i, |ω.2 i|) :=
+    (measurable_const.mul (by fun_prop)).ennreal_ofReal
+  have hB : Measurable fun ω : Sample D n ↦ ENNReal.ofReal
+      (256 * ((σ2 : ℝ) + 1) / n / F.card * ∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω)) :=
+    (measurable_const.mul (Finset.measurable_sum F fun f hf ↦
+      (measurable_noiseZ σ2 hg₀m (hFm f hf)).exp)).ennreal_ofReal
+  have hC : Measurable fun ω : Sample D n ↦ ENNReal.ofReal
+      (32 / n / F.card * ∑ f ∈ F, Real.exp (riskT P f₀ f ω)) :=
+    (measurable_const.mul (Finset.measurable_sum F fun f hf ↦
+      (measurable_riskT P hf₀m (hFm f hf)).exp)).ennreal_ofReal
+  exact ((measurable_const.add hA).add hB).add hC
+
+/-- Pointwise bound in the proof of Theorem 5.1: on the event where the design points lie in
+the cube and `g` is a `Δ`-approximate empirical risk minimizer, `‖g - f₀‖²_{L₂(P)}` is at most
+the random majorant. -/
+private lemma le_oracleU {D n : ℕ} (hn : 1 ≤ n) {P : Measure (Fin D → ℝ)}
+    [IsProbabilityMeasure P] (hcubeP : ∀ᵐ x ∂P, x ∈ unitCube D) (σ2 : ℝ≥0)
+    {f₀ g₀ g J : (Fin D → ℝ) → ℝ} {F : Finset ((Fin D → ℝ) → ℝ)} (hm1 : 1 ≤ F.card)
+    (hJF : J ∈ F) (hJm : Measurable J) (hJb : ∀ x ∈ unitCube D, |J x| ≤ 1)
+    (hf₀m : Measurable f₀) (hf₀b : ∀ x ∈ unitCube D, |f₀ x| ≤ 1) {δ a Δ : ℝ} (hδ : 0 < δ)
+    (hΔ : 0 ≤ Δ) (hJ : cubeDist g J ≤ ENNReal.ofReal (2 * δ))
+    (hg₀a : cubeDist g₀ f₀ ≤ ENNReal.ofReal a) {ω : Sample D n}
+    (hcube : ∀ i, ω.1 i ∈ unitCube D) (hω : empRisk f₀ g ω ≤ empRisk f₀ g₀ ω + Δ) :
+    l2DistSq P g f₀ ≤ oracleU P σ2 f₀ g₀ F δ a Δ ω := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hm' : (0 : ℝ) < F.card := by exact_mod_cast hm1
+  have hs : (0 : ℝ) ≤ σ2 := NNReal.coe_nonneg _
+  have hl2 := l2DistSq_le_of_cubeDist hcubeP hJm hf₀m hJb hf₀b hδ hJ
+  have hv : ∀ i, |J (ω.1 i) - g (ω.1 i)| ≤ 2 * δ := fun i ↦ by
+    have h1 := abs_le_of_cubeDist_le hJ (hcube i)
+    rw [max_eq_left (by linarith), abs_sub_comm] at h1
+    exact h1
+  have hZJ : noiseZ σ2 g₀ J ω ≤
+      Real.log F.card + (∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω)) / F.card :=
+    le_log_add_div_of_exp_le hm1 (Finset.single_le_sum
+      (f := fun f ↦ Real.exp (noiseZ σ2 g₀ f ω)) (fun f _ ↦ (Real.exp_pos _).le) hJF)
+  have hTJ : riskT P f₀ J ω ≤ Real.log F.card + (∑ f ∈ F, Real.exp (riskT P f₀ f ω)) / F.card :=
+    le_log_add_div_of_exp_le hm1 (Finset.single_le_sum
+      (f := fun f ↦ Real.exp (riskT P f₀ f ω)) (fun f _ ↦ (Real.exp_pos _).le) hJF)
+  have key := combined_ineq hn (Q := ∫ x, (J x - f₀ x) ^ 2 ∂P) (fun i ↦ ω.2 i)
+    (fun i ↦ g (ω.1 i) - f₀ (ω.1 i)) (fun i ↦ J (ω.1 i) - g (ω.1 i))
+    (fun i ↦ f₀ (ω.1 i) - g₀ (ω.1 i)) hδ.le hΔ hs hv
+    (fun i ↦ sq_sub_le_of_cubeDist hg₀a (hcube i)) (sum_sq_le_of_empRisk hn hω)
+    ((Finset.sum_congr rfl fun i _ ↦ by ring).trans_le hZJ)
+    ((Finset.sum_congr rfl fun i _ ↦ by ring).trans_le hTJ)
+  unfold oracleU
+  set c₀ : ℝ := 56 * δ ^ 2 + 16 * a ^ 2 + 16 * Δ +
+    (256 * ((σ2 : ℝ) + 1) + 32) * Real.log F.card / n with hc₀
+  set k₁ : ℝ := 48 * δ / n with hk₁
+  set k₂ : ℝ := 256 * ((σ2 : ℝ) + 1) / n / F.card with hk₂
+  set k₃ : ℝ := 32 / n / F.card with hk₃
+  have hR : 2 * (∫ x, (J x - f₀ x) ^ 2 ∂P) + 8 * δ ^ 2 ≤ c₀ + k₁ * ∑ i, |ω.2 i| +
+      k₂ * ∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω) + k₃ * ∑ f ∈ F, Real.exp (riskT P f₀ f ω) := by
+    have eq : c₀ + k₁ * ∑ i, |ω.2 i| + k₂ * ∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω) +
+        k₃ * ∑ f ∈ F, Real.exp (riskT P f₀ f ω) =
+        (32 * (Real.log F.card + (∑ f ∈ F, Real.exp (riskT P f₀ f ω)) / F.card) +
+          56 * n * δ ^ 2 + 16 * n * a ^ 2 + 16 * n * Δ + 48 * δ * ∑ i, |ω.2 i| +
+          256 * ((σ2 : ℝ) + 1) *
+            (Real.log F.card + (∑ f ∈ F, Real.exp (noiseZ σ2 g₀ f ω)) / F.card)) / n := by
+      rw [hc₀, hk₁, hk₂, hk₃]
+      field_simp
+      ring
+    rw [eq, le_div_iff₀ hn']
+    linarith
+  exact hl2.trans ((ENNReal.ofReal_le_ofReal hR).trans (ofReal_add4_le _ _ _ _))
+
+/-- Expectation of the noise term of the random majorant. -/
+private lemma lintegral_noise_abs_le {D n : ℕ} (hn : 1 ≤ n) (P : Measure (Fin D → ℝ))
+    [IsProbabilityMeasure P] {ν : Measure ℝ} [IsProbabilityMeasure ν] {σ2 : ℝ≥0}
+    (hν : HasSubgaussianMGF id σ2 ν) {δ : ℝ} (hδ : 0 < δ) :
+    ∫⁻ ω, ENNReal.ofReal (48 * δ / n * ∑ i, |ω.2 i|) ∂sampleLaw P ν n ≤
+      ENNReal.ofReal (288 * δ * (1 + Real.sqrt σ2)) := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  set k₁ : ℝ := 48 * δ / n with hk₁
+  have hk₁0 : 0 ≤ k₁ := by positivity
+  have hSm : Measurable fun ω : Sample D n ↦ ∑ i, |ω.2 i| := by fun_prop
+  have heq : ∀ ω : Sample D n, ENNReal.ofReal (k₁ * ∑ i, |ω.2 i|) =
+      ENNReal.ofReal k₁ * ENNReal.ofReal (∑ i, |ω.2 i|) := fun ω ↦ ENNReal.ofReal_mul hk₁0
+  rw [lintegral_congr heq, lintegral_const_mul _ hSm.ennreal_ofReal]
+  calc _ ≤ ENNReal.ofReal k₁ * (n * ENNReal.ofReal (6 * (1 + Real.sqrt σ2))) := by
+        gcongr
+        exact lintegral_sample_abs_le P hν
+    _ = ENNReal.ofReal (k₁ * (n * (6 * (1 + Real.sqrt σ2)))) := by
+        rw [ENNReal.ofReal_mul hk₁0, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+          ENNReal.ofReal_natCast]
+    _ = _ := by
+        congr 1
+        rw [hk₁]
+        field_simp
+        ring
+
+/-- Expectation of the empirical-process term of the random majorant. -/
+private lemma lintegral_riskT_le {D n : ℕ} (hn : 1 ≤ n) (P : Measure (Fin D → ℝ))
+    [IsProbabilityMeasure P] (hcubeP : ∀ᵐ x ∂P, x ∈ unitCube D) (ν : Measure ℝ)
+    [IsProbabilityMeasure ν] {f₀ : (Fin D → ℝ) → ℝ} {F : Finset ((Fin D → ℝ) → ℝ)}
+    (hm1 : 1 ≤ F.card) (hFm : ∀ f ∈ F, Measurable f)
+    (hFb : ∀ f ∈ F, ∀ x ∈ unitCube D, |f x| ≤ 1) (hf₀m : Measurable f₀)
+    (hf₀b : ∀ x ∈ unitCube D, |f₀ x| ≤ 1) :
+    ∫⁻ ω, ENNReal.ofReal (32 / n / F.card * ∑ f ∈ F, Real.exp (riskT P f₀ f ω))
+      ∂sampleLaw P ν n ≤ ENNReal.ofReal (32 / n) := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hm' : (0 : ℝ) < F.card := by exact_mod_cast hm1
+  refine (lintegral_ofReal_mul_sum_exp_le F (by positivity) _
+    (fun f hf ↦ measurable_riskT P hf₀m (hFm f hf)) fun f hf ↦ ?_).trans (le_of_eq ?_)
+  · have hfm := hFm f hf
+    refine lintegral_sample_chernoff_le P ν (g := fun x ↦ (f x - f₀ x) ^ 2) (by fun_prop)
+      (hcubeP.mono fun x hx ↦ ⟨sq_nonneg _, ?_⟩)
+    have h1 := abs_le.1 (hFb f hf x hx)
+    have h2 := abs_le.1 (hf₀b x hx)
+    nlinarith
+  · congr 1
+    field_simp
+
+/-- Expectation bound for the random majorant in the proof of Theorem 5.1. -/
+private lemma lintegral_oracleU_le {D n : ℕ} (hn : 1 ≤ n) (P : Measure (Fin D → ℝ))
+    [IsProbabilityMeasure P] (hcubeP : ∀ᵐ x ∂P, x ∈ unitCube D) {ν : Measure ℝ}
+    [IsProbabilityMeasure ν] {σ2 : ℝ≥0} (hν : HasSubgaussianMGF id σ2 ν)
+    {f₀ g₀ : (Fin D → ℝ) → ℝ} {F : Finset ((Fin D → ℝ) → ℝ)} (hm1 : 1 ≤ F.card) {M : ℕ}
+    (hFM : F.card ≤ M) (hFm : ∀ f ∈ F, Measurable f)
+    (hFb : ∀ f ∈ F, ∀ x ∈ unitCube D, |f x| ≤ 1) (hf₀m : Measurable f₀)
+    (hf₀b : ∀ x ∈ unitCube D, |f₀ x| ≤ 1) (hg₀m : Measurable g₀) {δ a Δ : ℝ} (hδ : 0 < δ)
+    (hδ1 : δ ≤ 1) (hΔ : 0 ≤ Δ) :
+    ∫⁻ ω, oracleU P σ2 f₀ g₀ F δ a Δ ω ∂sampleLaw P ν n ≤
+      ENNReal.ofReal (400 * (a ^ 2 + (1 + σ2) * (1 + Real.log M) / n +
+        (1 + Real.sqrt σ2) * δ + Δ)) := by
+  have : IsProbabilityMeasure (sampleLaw P ν n) := by
+    unfold sampleLaw
+    infer_instance
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hm' : (0 : ℝ) < F.card := by exact_mod_cast hm1
+  have hs : (0 : ℝ) ≤ σ2 := NNReal.coe_nonneg _
+  have hZm := fun f hf ↦ measurable_noiseZ (n := n) σ2 hg₀m (hFm f hf)
+  have hTm := fun f hf ↦ measurable_riskT (n := n) P hf₀m (hFm f hf)
+  unfold oracleU
+  set c₀ : ℝ := 56 * δ ^ 2 + 16 * a ^ 2 + 16 * Δ +
+    (256 * ((σ2 : ℝ) + 1) + 32) * Real.log F.card / n with hc₀
+  set k₂ : ℝ := 256 * ((σ2 : ℝ) + 1) / n / F.card with hk₂
+  have hk₂0 : 0 ≤ k₂ := by positivity
+  refine (lintegral_add4_le (ENNReal.ofReal c₀)
+    ((measurable_const.mul
+      (show Measurable fun ω : Sample D n ↦ ∑ i, |ω.2 i| by fun_prop)).ennreal_ofReal)
+    ((measurable_const.mul (Finset.measurable_sum F fun f hf ↦ (hZm f hf).exp)).ennreal_ofReal)
+    ((measurable_const.mul (Finset.measurable_sum F fun f hf ↦ (hTm f hf).exp)).ennreal_ofReal)
+    (lintegral_noise_abs_le hn P hν hδ)
+    (b := ENNReal.ofReal (256 * ((σ2 : ℝ) + 1) / n)) (d := ENNReal.ofReal (32 / n))
+    ?_ ?_).trans ?_
+  · refine (lintegral_ofReal_mul_sum_exp_le F hk₂0 _ hZm fun f _ ↦ ?_).trans (le_of_eq ?_)
+    · exact lintegral_noise_le P hν (fun X i ↦ 1 / (12 * ((σ2 : ℝ) + 1)) * (f (X i) - g₀ (X i)))
+    · congr 1
+      rw [hk₂]
+      field_simp
+  · exact lintegral_riskT_le hn P hcubeP ν hm1 hFm hFb hf₀m hf₀b
+  · have hlogm : 0 ≤ Real.log F.card := Real.log_nonneg (by exact_mod_cast hm1)
+    have hmM : (F.card : ℝ) ≤ M := by exact_mod_cast hFM
+    have hlogM : Real.log F.card ≤ Real.log M := Real.log_le_log hm' hmM
+    have hc₀0 : 0 ≤ c₀ := by positivity
+    rw [← ENNReal.ofReal_add hc₀0 (by positivity), ← ENNReal.ofReal_add (by positivity)
+      (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [hc₀]
+    exact final_arith hδ hδ1 hs (Real.sqrt_nonneg _) hn' hlogm hlogM hΔ
+
+
 /-- Oracle inequality for approximate empirical risk minimizers over a class `𝓖` of
 measurable functions bounded by `1` on `[0,1]^D`, with sub-Gaussian noise (variance proxy
 `σ²`) and a design distribution `P` concentrated on `[0,1]^D`. If `f̂` takes values in `𝓖` and
@@ -471,163 +728,14 @@ theorem oracleInequality :
   have hm1 : 1 ≤ F.card := by
     obtain ⟨f, hf, -⟩ := hFcov g₀ hg₀
     exact Finset.card_pos.2 ⟨f, hf⟩
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hm' : (0 : ℝ) < F.card := by exact_mod_cast hm1
-  have hs : (0 : ℝ) ≤ σ2 := NNReal.coe_nonneg _
   have hcubeP : ∀ᵐ x ∂P, x ∈ unitCube D := mem_ae_iff.2 hP
-  have hg₀m := hGm g₀ hg₀
-  have : IsProbabilityMeasure (sampleLaw P ν n) := by
-    unfold sampleLaw
-    infer_instance
-  -- the random quantities
-  set l : ℝ := 1 / (12 * ((σ2 : ℝ) + 1)) with hl
-  let Z : ((Fin D → ℝ) → ℝ) → Sample D n → ℝ := fun f ω ↦
-    ∑ i, (ω.2 i * (l * (f (ω.1 i) - g₀ (ω.1 i))) -
-      σ2 * (l * (f (ω.1 i) - g₀ (ω.1 i))) ^ 2 / 2)
-  let Q : ((Fin D → ℝ) → ℝ) → ℝ := fun f ↦ ∫ x, (f x - f₀ x) ^ 2 ∂P
-  let T : ((Fin D → ℝ) → ℝ) → Sample D n → ℝ := fun f ω ↦
-    ∑ i, (Q f / 16 - (f (ω.1 i) - f₀ (ω.1 i)) ^ 2 / 8)
-  set c₀ : ℝ := 56 * δ ^ 2 + 16 * a ^ 2 + 16 * Δ +
-    (256 * ((σ2 : ℝ) + 1) + 32) * Real.log F.card / n with hc₀
-  set k₁ : ℝ := 48 * δ / n with hk₁
-  set k₂ : ℝ := 256 * ((σ2 : ℝ) + 1) / n / F.card with hk₂
-  set k₃ : ℝ := 32 / n / F.card with hk₃
-  have hZm : ∀ f ∈ F, Measurable (Z f) := fun f hf ↦ by
-    have := hGm f (hFG f hf)
-    fun_prop
-  have hTm : ∀ f ∈ F, Measurable (T f) := fun f hf ↦ by
-    have := hGm f (hFG f hf)
-    fun_prop
-  have hSm : Measurable fun ω : Sample D n ↦ ∑ i, |ω.2 i| := by fun_prop
-  have hAm : Measurable fun ω : Sample D n ↦ ENNReal.ofReal (k₁ * ∑ i, |ω.2 i|) :=
-    (measurable_const.mul hSm).ennreal_ofReal
-  have hBm : Measurable fun ω ↦ ENNReal.ofReal (k₂ * ∑ f ∈ F, Real.exp (Z f ω)) :=
-    (measurable_const.mul (Finset.measurable_sum F fun f hf ↦ (hZm f hf).exp)).ennreal_ofReal
-  have hCm : Measurable fun ω ↦ ENNReal.ofReal (k₃ * ∑ f ∈ F, Real.exp (T f ω)) :=
-    (measurable_const.mul (Finset.measurable_sum F fun f hf ↦ (hTm f hf).exp)).ennreal_ofReal
-  refine ⟨fun ω ↦ ENNReal.ofReal c₀ + ENNReal.ofReal (k₁ * ∑ i, |ω.2 i|) +
-    ENNReal.ofReal (k₂ * ∑ f ∈ F, Real.exp (Z f ω)) +
-    ENNReal.ofReal (k₃ * ∑ f ∈ F, Real.exp (T f ω)), ((measurable_const.add hAm).add hBm).add hCm,
-    ?_, ?_⟩
-  · filter_upwards [ae_sample_mem_cube (n := n) P ν hP, herm] with ω hcube hω
-    obtain ⟨J, hJF, hJ⟩ := hFcov (fhat ω) (hfhat ω)
-    have hJG := hFG J hJF
-    have hJm := hGm J hJG
-    have hJint : Integrable (fun x ↦ (J x - f₀ x) ^ 2) P := by
-      refine Integrable.mono' (integrable_const 4) (by fun_prop) (hcubeP.mono fun x hx ↦ ?_)
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      have h1 := abs_le.1 (hGb J hJG x hx)
-      have h2 := abs_le.1 (hf₀b x hx)
-      nlinarith
-    have hl2 : l2DistSq P (fhat ω) f₀ ≤ ENNReal.ofReal (2 * Q J + 8 * δ ^ 2) := by
-      have hQ : ∫ x, (2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2) ∂P = 2 * Q J + 8 * δ ^ 2 := by
-        rw [integral_add (hJint.const_mul 2) (integrable_const _), integral_const_mul,
-          integral_const]
-        simp [Q]
-      have hint2 : Integrable (fun x ↦ 2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2) P :=
-        (hJint.const_mul 2).add (integrable_const _)
-      rw [← hQ, ofReal_integral_eq_lintegral_ofReal hint2
-        (ae_of_all _ fun x ↦ (by positivity : (0 : ℝ) ≤ 2 * (J x - f₀ x) ^ 2 + 8 * δ ^ 2))]
-      refine lintegral_mono_ae (hcubeP.mono fun x hx ↦ ENNReal.ofReal_le_ofReal ?_)
-      have h1 := abs_le_of_cubeDist_le hJ hx
-      rw [max_eq_left (by linarith)] at h1
-      have h2 : (fhat ω x - J x) ^ 2 ≤ 4 * δ ^ 2 := by
-        nlinarith [abs_nonneg (fhat ω x - J x), sq_abs (fhat ω x - J x)]
-      nlinarith [sq_nonneg ((J x - f₀ x) - (fhat ω x - J x))]
-    have hv : ∀ i, |J (ω.1 i) - fhat ω (ω.1 i)| ≤ 2 * δ := fun i ↦ by
-      have h1 := abs_le_of_cubeDist_le hJ (hcube i)
-      rw [max_eq_left (by linarith), abs_sub_comm] at h1
-      exact h1
-    have hA : max a 0 ^ 2 ≤ a ^ 2 := by
-      rcases le_total a 0 with h | h
-      · rw [max_eq_right h]
-        nlinarith [sq_nonneg a]
-      · rw [max_eq_left h]
-    have hw : ∀ i, (f₀ (ω.1 i) - g₀ (ω.1 i)) ^ 2 ≤ a ^ 2 := fun i ↦ by
-      have h1 := abs_le_of_cubeDist_le hg₀a (hcube i)
-      have h2 : (0 : ℝ) ≤ max a 0 := le_max_right _ _
-      nlinarith [abs_nonneg (g₀ (ω.1 i) - f₀ (ω.1 i)), sq_abs (g₀ (ω.1 i) - f₀ (ω.1 i))]
-    have herm' : ∑ i, (ω.2 i - (fhat ω (ω.1 i) - f₀ (ω.1 i))) ^ 2 ≤
-        ∑ i, (ω.2 i + (f₀ (ω.1 i) - g₀ (ω.1 i))) ^ 2 + n * Δ := by
-      have h := hω g₀ hg₀
-      simp only [empRisk] at h
-      have e1 : ∑ i, (ω.2 i - (fhat ω (ω.1 i) - f₀ (ω.1 i))) ^ 2 =
-          ∑ i, (f₀ (ω.1 i) + ω.2 i - fhat ω (ω.1 i)) ^ 2 :=
-        Finset.sum_congr rfl fun i _ ↦ by ring
-      have e2 : ∑ i, (ω.2 i + (f₀ (ω.1 i) - g₀ (ω.1 i))) ^ 2 =
-          ∑ i, (f₀ (ω.1 i) + ω.2 i - g₀ (ω.1 i)) ^ 2 :=
-        Finset.sum_congr rfl fun i _ ↦ by ring
-      rw [e1, e2]
-      rw [div_le_iff₀ hn', add_mul, div_mul_cancel₀ _ hn'.ne'] at h
-      linarith
-    have hZJ : Z J ω ≤ Real.log F.card + (∑ f ∈ F, Real.exp (Z f ω)) / F.card :=
-      le_log_add_div_of_exp_le hm1 (Finset.single_le_sum (f := fun f ↦ Real.exp (Z f ω))
-        (fun f _ ↦ (Real.exp_pos _).le) hJF)
-    have hTJ : T J ω ≤ Real.log F.card + (∑ f ∈ F, Real.exp (T f ω)) / F.card :=
-      le_log_add_div_of_exp_le hm1 (Finset.single_le_sum (f := fun f ↦ Real.exp (T f ω))
-        (fun f _ ↦ (Real.exp_pos _).le) hJF)
-    have key := combined_ineq hn (fun i ↦ ω.2 i) (fun i ↦ fhat ω (ω.1 i) - f₀ (ω.1 i))
-      (fun i ↦ J (ω.1 i) - fhat ω (ω.1 i)) (fun i ↦ f₀ (ω.1 i) - g₀ (ω.1 i)) hδ.le hΔ hs hv hw
-      herm' ((Finset.sum_congr rfl fun i _ ↦ by ring).trans_le hZJ)
-      ((Finset.sum_congr rfl fun i _ ↦ by ring).trans_le hTJ)
-    have hR : 2 * Q J + 8 * δ ^ 2 ≤ c₀ + k₁ * ∑ i, |ω.2 i| +
-        k₂ * ∑ f ∈ F, Real.exp (Z f ω) + k₃ * ∑ f ∈ F, Real.exp (T f ω) := by
-      have eq : c₀ + k₁ * ∑ i, |ω.2 i| + k₂ * ∑ f ∈ F, Real.exp (Z f ω) +
-          k₃ * ∑ f ∈ F, Real.exp (T f ω) =
-          (32 * (Real.log F.card + (∑ f ∈ F, Real.exp (T f ω)) / F.card) + 56 * n * δ ^ 2 +
-            16 * n * a ^ 2 + 16 * n * Δ + 48 * δ * ∑ i, |ω.2 i| + 256 * ((σ2 : ℝ) + 1) *
-            (Real.log F.card + (∑ f ∈ F, Real.exp (Z f ω)) / F.card)) / n := by
-        rw [hc₀, hk₁, hk₂, hk₃]
-        field_simp
-        ring
-      rw [eq, le_div_iff₀ hn']
-      linarith
-    refine hl2.trans ((ENNReal.ofReal_le_ofReal hR).trans ?_)
-    exact ofReal_add4_le _ _ _ _
-  · have hk₁0 : 0 ≤ k₁ := by positivity
-    have hk₂0 : 0 ≤ k₂ := by positivity
-    have hk₃0 : 0 ≤ k₃ := by positivity
-    refine (lintegral_add4_le (ENNReal.ofReal c₀) hAm hBm hCm
-      (a := ENNReal.ofReal (288 * δ * (1 + Real.sqrt σ2)))
-      (b := ENNReal.ofReal (256 * ((σ2 : ℝ) + 1) / n)) (d := ENNReal.ofReal (32 / n))
-      ?_ ?_ ?_).trans ?_
-    · have heq : ∀ ω : Sample D n, ENNReal.ofReal (k₁ * ∑ i, |ω.2 i|) =
-          ENNReal.ofReal k₁ * ENNReal.ofReal (∑ i, |ω.2 i|) := fun ω ↦ ENNReal.ofReal_mul hk₁0
-      rw [lintegral_congr heq, lintegral_const_mul _ hSm.ennreal_ofReal]
-      calc _ ≤ ENNReal.ofReal k₁ * (n * ENNReal.ofReal (6 * (1 + Real.sqrt σ2))) := by
-            gcongr
-            exact lintegral_sample_abs_le P hν
-        _ = ENNReal.ofReal (k₁ * (n * (6 * (1 + Real.sqrt σ2)))) := by
-            rw [ENNReal.ofReal_mul hk₁0, ENNReal.ofReal_mul (Nat.cast_nonneg _),
-              ENNReal.ofReal_natCast]
-        _ = _ := by
-            congr 1
-            rw [hk₁]
-            field_simp
-            ring
-    · refine (lintegral_ofReal_mul_sum_exp_le F hk₂0 Z hZm fun f _ ↦ ?_).trans (le_of_eq ?_)
-      · exact lintegral_noise_le P hν (fun X i ↦ l * (f (X i) - g₀ (X i)))
-      · congr 1
-        rw [hk₂]
-        field_simp
-    · refine (lintegral_ofReal_mul_sum_exp_le F hk₃0 T hTm fun f hf ↦ ?_).trans (le_of_eq ?_)
-      · have hfm := hGm f (hFG f hf)
-        refine lintegral_sample_chernoff_le P ν (g := fun x ↦ (f x - f₀ x) ^ 2) (by fun_prop)
-          (hcubeP.mono fun x hx ↦ ⟨sq_nonneg _, ?_⟩)
-        have h1 := abs_le.1 (hGb f (hFG f hf) x hx)
-        have h2 := abs_le.1 (hf₀b x hx)
-        nlinarith
-      · congr 1
-        rw [hk₃]
-        field_simp
-    · have hlogm : 0 ≤ Real.log F.card := Real.log_nonneg (by exact_mod_cast hm1)
-      have hmM : (F.card : ℝ) ≤ M := by exact_mod_cast hFM
-      have hlogM : Real.log F.card ≤ Real.log M := Real.log_le_log hm' hmM
-      have hc₀0 : 0 ≤ c₀ := by positivity
-      rw [← ENNReal.ofReal_add hc₀0 (by positivity), ← ENNReal.ofReal_add (by positivity)
-        (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      rw [hc₀]
-      exact final_arith hδ hδ1 hs (Real.sqrt_nonneg _) hn' hlogm hlogM hΔ
+  have hFm : ∀ f ∈ F, Measurable f := fun f hf ↦ hGm f (hFG f hf)
+  refine ⟨oracleU P σ2 f₀ g₀ F δ a Δ, measurable_oracleU P σ2 hFm hf₀m (hGm g₀ hg₀) δ a Δ, ?_,
+    lintegral_oracleU_le hn P hcubeP hν hm1 hFM hFm (fun f hf ↦ hGb f (hFG f hf)) hf₀m hf₀b
+      (hGm g₀ hg₀) hδ hδ1 hΔ⟩
+  filter_upwards [ae_sample_mem_cube (n := n) P ν hP, herm] with ω hcube hω
+  obtain ⟨J, hJF, hJ⟩ := hFcov (fhat ω) (hfhat ω)
+  exact le_oracleU hn hcubeP σ2 hm1 hJF (hFm J hJF) (hGb J (hFG J hJF)) hf₀m hf₀b hδ hΔ hJ
+    hg₀a hcube (hω g₀ hg₀)
 
 end Papers.arxiv_2610_22693

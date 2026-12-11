@@ -19,10 +19,12 @@ The layer-by-layer description `Rep` of `fnnClass` (with `fnnClass_eq_rep`, `rep
 stacking lemmas `fnnClass_mono_WB`, `fnnClass_le`, `parallel_mem_fnnClass` are shared with the
 later files.
 
-## Differences from the paper
+## Formalization notes
 
-Lemma A.1 (i) is stated for injective coordinate selections; without injectivity its weight
-bound fails (`not_fnnClass_parallel`).
+A coordinate projection `ℝ^d → ℝ^{d₁}` is written `x ↦ x ∘ π` with `π : Fin d₁ → Fin d`
+injective, i.e. selecting distinct coordinates. Injectivity is part of what "coordinate
+projection" means; `not_fnnClass_parallel` shows that the weight bound of Lemma A.1 (i) indeed
+fails for maps `π` that repeat a coordinate.
 -/
 
 
@@ -154,6 +156,12 @@ theorem fnnClass_eq_rep : ∀ (L d d' N : ℕ) (B : ℝ), fnnClass d d' N L B = 
         rw [eval_consParams]
         rfl
 
+/-- Depth-`0` networks: the affine map `x ↦ A x + b` with coefficients bounded by `B`. -/
+theorem affine_mem {d m : ℕ} (A : Matrix (Fin m) (Fin d) ℝ) (b : Fin m → ℝ) {B : ℝ}
+    (hA : ∀ i k, |A i k| ≤ B) (hb : ∀ i, |b i| ≤ B) :
+    (fun x ↦ A.mulVec x + b) ∈ fnnClass d m 0 0 B := by
+  rw [fnnClass_eq_rep, mem_rep_zero]
+  exact ⟨A, b, hA, hb, rfl⟩
 
 private lemma rep_mono {N N' : ℕ} {B B' : ℝ} (hN : N ≤ N') (hB : B ≤ B') :
     ∀ {L d d' : ℕ}, Rep L d d' N B ⊆ Rep L d d' N' B'
@@ -283,9 +291,10 @@ private lemma rep_diff {L d d' N : ℕ} {B : ℝ} {f : (Fin d → ℝ) → Fin d
 
 private lemma rep_id {d N : ℕ} {B : ℝ} (hB : 1 ≤ B) : (fun x ↦ x) ∈ Rep 0 d d N B := by
   rw [mem_rep_zero]
-  refine ⟨1, 0, fun i k ↦ ?_, fun i ↦ by simp; linarith, by funext x; simp⟩
+  refine ⟨1, 0, fun i k ↦ ?_, fun i ↦ by simp only [Pi.zero_apply, abs_zero]; linarith,
+      by funext x; simp⟩
   rw [Matrix.one_apply]
-  split_ifs <;> simp <;> linarith
+  split_ifs <;> simp only [abs_one, abs_zero] <;> linarith
 
 private lemma relu_sub_relu_neg_add (a v : ℝ) :
     Real.relu (a - -v) - Real.relu (-a - v) = a + v := by
@@ -318,6 +327,15 @@ private lemma rep_comp {d₁' d₂' N₁ N₂ L₂ : ℕ} {B : ℝ} {f₂ : (Fin
     exact ⟨n, A, s, f₂ ∘ g, hn.trans (le_trans (le_max_left _ _) (le_max_left _ _)), hA, hs,
       rep_comp hf₂ hg, rfl⟩
 
+/-- Scaling by `r^{-n}` with `r ≥ 1` and `n ≥ 1` turns a bound `B` into `B / r`. -/
+private lemma abs_inv_pow_mul_le {B r a : ℝ} {n : ℕ} (hr : 1 ≤ r) (hn : 1 ≤ n) (ha : |a| ≤ B) :
+    |(r ^ n)⁻¹ * a| ≤ B / r := by
+  have hr0 : 0 < r := by linarith
+  rw [abs_mul, abs_inv, abs_of_pos (pow_pos hr0 _), inv_mul_eq_div]
+  calc |a| / r ^ n ≤ |a| / r :=
+        div_le_div_of_nonneg_left (abs_nonneg _) hr0 (le_self_pow₀ hr (by omega))
+    _ ≤ B / r := div_le_div_of_nonneg_right ha hr0.le
+
 /-- Rescaling: `x ↦ r^{-(L+1+k)} f (r^k x)` has parameters bounded by `B / r`. -/
 private lemma rep_scale {d' N : ℕ} {B r : ℝ} (hr : 1 ≤ r) :
     ∀ {L d : ℕ} (k : ℕ) {f : (Fin d → ℝ) → Fin d' → ℝ}, f ∈ Rep L d d' N B →
@@ -326,17 +344,9 @@ private lemma rep_scale {d' N : ℕ} {B r : ℝ} (hr : 1 ≤ r) :
     rw [mem_rep_zero] at hf ⊢
     obtain ⟨A, v, hA, hv, rfl⟩ := hf
     have hr0 : 0 < r := by linarith
-    have hrk : r ≤ r ^ (0 + 1 + k) := by
-      calc r = r ^ 1 := (pow_one r).symm
-        _ ≤ r ^ (0 + 1 + k) := pow_le_pow_right₀ hr (by omega)
     refine ⟨r⁻¹ • A, (r ^ (0 + 1 + k))⁻¹ • v, fun i k ↦ ?_, fun i ↦ ?_, ?_⟩
-    · rw [Matrix.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hr0, inv_mul_eq_div]
-      exact div_le_div_of_nonneg_right (hA i k) hr0.le
-    · rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos (pow_pos hr0 _),
-        inv_mul_eq_div]
-      calc |v i| / r ^ (0 + 1 + k) ≤ |v i| / r :=
-            div_le_div_of_nonneg_left (abs_nonneg _) hr0 hrk
-        _ ≤ B / r := div_le_div_of_nonneg_right (hv i) hr0.le
+    · simpa using abs_inv_pow_mul_le (n := 1) hr le_rfl (hA i k)
+    · exact abs_inv_pow_mul_le hr (by omega) (hv i)
     · funext x
       simp only []
       rw [Matrix.mulVec_smul, Matrix.smul_mulVec, smul_add, smul_smul]
@@ -347,18 +357,10 @@ private lemma rep_scale {d' N : ℕ} {B r : ℝ} (hr : 1 ≤ r) :
     rw [mem_rep_succ] at hf ⊢
     obtain ⟨n, A, s, g, hn, hA, hs, hg, rfl⟩ := hf
     have hr0 : 0 < r := by linarith
-    have hrk : r ≤ r ^ (k + 1) := by
-      calc r = r ^ 1 := (pow_one r).symm
-        _ ≤ r ^ (k + 1) := pow_le_pow_right₀ hr (by omega)
     refine ⟨n, r⁻¹ • A, (r ^ (k + 1))⁻¹ • s, _, hn, fun i k ↦ ?_, fun i ↦ ?_,
       rep_scale hr (k + 1) hg, ?_⟩
-    · rw [Matrix.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hr0, inv_mul_eq_div]
-      exact div_le_div_of_nonneg_right (hA i k) hr0.le
-    · rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos (pow_pos hr0 _),
-        inv_mul_eq_div]
-      calc |s i| / r ^ (k + 1) ≤ |s i| / r :=
-            div_le_div_of_nonneg_left (abs_nonneg _) hr0 hrk
-        _ ≤ B / r := div_le_div_of_nonneg_right (hs i) hr0.le
+    · simpa using abs_inv_pow_mul_le (n := 1) hr le_rfl (hA i k)
+    · exact abs_inv_pow_mul_le hr (by omega) (hs i)
     · funext x
       have hpos : (0 : ℝ) < r ^ (k + 1) := pow_pos hr0 _
       have key : reluVec s (A *ᵥ (r ^ k • x)) =
@@ -403,9 +405,8 @@ private lemma sum_finProd {d' m : ℕ} (G : Fin (d' * m) → ℝ) :
 /-! ### Lemma A.1 (Network calculus) -/
 
 /-- Lemma A.1 (i), parallelization: networks of equal depth acting on coordinate projections
-`P₁ x = x ∘ π₁`, `P₂ x = x ∘ π₂` combine into one network with widths added. The selections
-`π₁`, `π₂` must be injective (the paper's "coordinate projections"); see
-`not_fnnClass_parallel` for why. -/
+`P₁ x = x ∘ π₁`, `P₂ x = x ∘ π₂` combine into one network with widths added. A coordinate
+projection selects distinct coordinates, so `π₁`, `π₂` are injective. -/
 theorem fnnClass_parallel {d d₁ d₁' d₂ d₂' N₁ N₂ L : ℕ} {B₁ B₂ : ℝ}
     (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂)
     {φ₁ : (Fin d₁ → ℝ) → Fin d₁' → ℝ} {φ₂ : (Fin d₂ → ℝ) → Fin d₂' → ℝ}
@@ -444,7 +445,9 @@ private lemma not_fnnClass_parallel :
   have e₀ := congrFun (congrFun hf (fun _ ↦ 0)) 0
   have happ : ∀ (u : Fin 1 → ℝ) (w : Fin 0 → ℝ), Fin.append u w 0 = u 0 :=
     fun u w ↦ Fin.append_left u w 0
-  simp [Matrix.mulVec, dotProduct, happ] at e₁ e₀
+  simp only [Fin.isValue, Function.comp_apply, Matrix.zero_empty, happ, Nat.add_zero, Pi.add_apply,
+      Matrix.mulVec, dotProduct, Finset.univ_unique, Fin.default_eq_zero, mul_one,
+      Finset.sum_singleton, add_zero, mul_zero, Finset.sum_const_zero, zero_add] at e₁ e₀
   have := hA 0 0
   rw [max_self, abs_le] at this
   linarith
@@ -533,6 +536,54 @@ theorem fnnClass_le {d d' W W' L L' : ℕ} {B B' : ℝ} (hW : W ≤ W') (hL : L 
     rw [Nat.add_sub_cancel' hL] at this
     exact fnnClass_mono_WB (max_le hW hd') hB this
 
+/-! ### Closure properties of scalar networks -/
+
+/-- A network `ℝ¹ → ℝ¹` realizing `g` maps the constant vector `x` to the constant vector
+`g x`. -/
+theorem scalarFnnClass_eval_const {φ : (Fin 1 → ℝ) → Fin 1 → ℝ} {g : ℝ → ℝ}
+    (h : ∀ x : ℝ, φ (fun _ ↦ x) 0 = g x) (x : ℝ) : φ (fun _ ↦ x) = fun _ ↦ g x := by
+  funext i
+  rw [Subsingleton.elim i 0, h]
+
+/-- Monotonicity of `scalarFnnClass` in the width and the magnitude bound. -/
+theorem scalarFnnClass_mono {W W' L : ℕ} {B B' : ℝ} (hW : W ≤ W') (hB : B ≤ B') {g : ℝ → ℝ}
+    (hg : g ∈ scalarFnnClass W L B) : g ∈ scalarFnnClass W' L B' := by
+  obtain ⟨φ, hφ, e⟩ := hg
+  exact ⟨φ, fnnClass_mono_WB hW hB hφ, e⟩
+
+/-- Monotonicity of `scalarFnnClass` in width, depth (by padding) and magnitude bound. -/
+theorem scalarFnnClass_le {W W' L L' : ℕ} {B B' : ℝ} (hW : W ≤ W') (hL : L ≤ L') (hB : B ≤ B')
+    (h2 : 2 ≤ W') (hB1 : 1 ≤ B) {g : ℝ → ℝ} (hg : g ∈ scalarFnnClass W L B) :
+    g ∈ scalarFnnClass W' L' B' := by
+  obtain ⟨φ, hφ, e⟩ := hg
+  exact ⟨φ, fnnClass_le hW hL hB (by omega) hB1 hφ, e⟩
+
+/-- Composition of scalar networks (Lemma A.1 (ii) for `ℝ¹ → ℝ¹`). -/
+theorem scalarFnnClass_comp {W₁ W₂ W L₁ L₂ : ℕ} {B₁ B₂ B : ℝ} (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂)
+    (hW₁ : W₁ ≤ W) (hW₂ : W₂ ≤ W) (hW : 2 ≤ W) (hB₁' : B₁ ≤ B) (hB₂' : B₂ ≤ B)
+    {g₁ g₂ : ℝ → ℝ} (h₁ : g₁ ∈ scalarFnnClass W₁ L₁ B₁) (h₂ : g₂ ∈ scalarFnnClass W₂ L₂ B₂) :
+    (fun x ↦ g₂ (g₁ x)) ∈ scalarFnnClass W (L₁ + L₂ + 1) B := by
+  obtain ⟨φ₁, hφ₁, e₁⟩ := h₁
+  obtain ⟨φ₂, hφ₂, e₂⟩ := h₂
+  refine scalarFnnClass_mono (W := max (max W₁ W₂) (2 * 1)) (B := max B₁ B₂)
+    (max_le (max_le hW₁ hW₂) (by omega)) (max_le hB₁' hB₂')
+    ⟨φ₂ ∘ φ₁, fnnClass_comp hB₁ hB₂ hφ₁ hφ₂, fun x ↦ ?_⟩
+  rw [Function.comp_apply, scalarFnnClass_eval_const e₁, e₂]
+
+/-- Affine combinations of scalar networks (Lemma A.1 (iv) for `ℝ¹ → ℝ¹`). -/
+theorem scalarFnnClass_affineComb {W₁ W₂ W L : ℕ} {B₁ B₂ B : ℝ} (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂)
+    (hW : W₁ + W₂ ≤ W) (hW4 : 4 ≤ W) (hB₁' : B₁ ≤ B) (hB₂' : B₂ ≤ B)
+    {g₁ g₂ : ℝ → ℝ} (h₁ : g₁ ∈ scalarFnnClass W₁ L B₁) (h₂ : g₂ ∈ scalarFnnClass W₂ L B₂)
+    (a₁ a₂ : ℝ) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B) :
+    (fun x ↦ a₁ * g₁ x + a₂ * g₂ x) ∈ scalarFnnClass W (L + 1) B := by
+  obtain ⟨φ₁, hφ₁, e₁⟩ := h₁
+  obtain ⟨φ₂, hφ₂, e₂⟩ := h₂
+  have hB0 : 0 ≤ B := by linarith
+  refine scalarFnnClass_mono (max_le hW (by omega))
+    (max_le (max_le hB₁' hB₂') (max_le (max_le ha₁ ha₂) (by rwa [abs_zero])))
+    ⟨_, fnnClass_affineComb hB₁ hB₂ hφ₁ hφ₂ a₁ a₂ 0, fun x ↦ ?_⟩
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, e₁, e₂, add_zero]
+
 /-- Stacking `n + 1` scalar networks `ψ₀, …, ψₙ ∈ 𝓕_{d,1}(W, L, B)` side by side gives the
 network `x ↦ (ψ₀(x), …, ψₙ(x)) ∈ 𝓕_{d,n+1}((n + 1) W, L, B)`. -/
 theorem parallel_mem_fnnClass {d W L : ℕ} {B : ℝ} (hB : 1 ≤ B) :
@@ -560,6 +611,54 @@ theorem parallel_mem_fnnClass {d W L : ℕ} {B : ℝ} (hB : 1 ≤ B) :
 
 /-! ### Lemma A.2 (Magnitude-to-width transfer) -/
 
+/-- The group `a` of `i = (a, b)` under `Fin (d' * m) ≃ Fin d' × Fin m`. -/
+private def grpIdx (d' m : ℕ) (i : Fin (d' * m)) : Fin d' := (finProdFinEquiv.symm i).1
+
+private lemma grpIdx_apply {d' m : ℕ} (a : Fin d') (b : Fin m) :
+    grpIdx d' m (finProdFinEquiv (a, b)) = a := by
+  simp only [grpIdx, Equiv.symm_apply_apply]
+
+/-- The block matrix with entries `B'` within each of the `d'` groups of size `m`. -/
+private def blockMat (d' m : ℕ) (B' : ℝ) : Matrix (Fin (d' * m)) (Fin (d' * m)) ℝ :=
+  Matrix.of fun i j ↦ if grpIdx d' m i = grpIdx d' m j then B' else 0
+
+/-- The read-out matrix summing each group, scaled by `c`. -/
+private def readMat (d' m : ℕ) (c : ℝ) : Matrix (Fin d') (Fin (d' * m)) ℝ :=
+  Matrix.of fun i j ↦ if grpIdx d' m j = i then c else 0
+
+private lemma blockMat_mulVec (d' m : ℕ) (B' : ℝ) (t : Fin d' → ℝ) :
+    blockMat d' m B' *ᵥ (t ∘ grpIdx d' m) = ((m * B') • t) ∘ grpIdx d' m := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, blockMat, Matrix.of_apply, Function.comp_apply]
+  rw [sum_finProd]
+  simp only [grpIdx_apply, ite_mul, zero_mul]
+  rw [Finset.sum_comm]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul]
+  ring
+
+private lemma readMat_mulVec (d' m : ℕ) (c : ℝ) (t : Fin d' → ℝ) :
+    readMat d' m c *ᵥ (t ∘ grpIdx d' m) = (m * c) • t := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, readMat, Matrix.of_apply, Function.comp_apply]
+  rw [sum_finProd]
+  simp only [grpIdx_apply, ite_mul, zero_mul]
+  rw [Finset.sum_comm]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- `k` applications of the block matrix followed by the read-out multiply by
+`m c (m B')^k`. -/
+private lemma iterLin_blockMat (d' m : ℕ) (B' c : ℝ) :
+    ∀ (k : ℕ) (t : Fin d' → ℝ), iterLin (readMat d' m c) (blockMat d' m B') k
+      (t ∘ grpIdx d' m) = (m * c * (m * B') ^ k) • t
+  | 0, t => by simp [iterLin, readMat_mulVec]
+  | k + 1, t => by
+    simp only [iterLin]
+    rw [blockMat_mulVec, iterLin_blockMat d' m B' c k, smul_smul, pow_succ]
+    ring_nf
+
 /-- Lemma A.2: large parameters can be traded for width,
 `𝓕_{d,d'}(W, L, B) ⊆ 𝓕_{d,d'}(max {W, 2 d' ⌈B / B'²⌉}, 2L + 1, B')`. -/
 theorem fnnClass_subset_magnitudeWidth {d d' W L : ℕ} {B B' : ℝ}
@@ -586,10 +685,7 @@ theorem fnnClass_subset_magnitudeWidth {d d' W L : ℕ} {B B' : ℝ}
       _ ≤ m * B' := mul_le_mul_of_nonneg_right h hB'.le
   have h1 := rep_scale hr 0 hf
   rw [hBr] at h1
-  let grp : Fin (d' * m) → Fin d' := fun i ↦ (finProdFinEquiv.symm i).1
-  have hgrp : ∀ a b, grp (finProdFinEquiv (a, b)) = a := fun a b ↦ by
-    simp only [grp, Equiv.symm_apply_apply]
-  have h2 := rep_postcomp grp h1
+  have h2 := rep_postcomp (grpIdx d' m) h1
   set c := r ^ (L + 1) / (m * (m * B') ^ L) with hc_def
   have hmB0 : 0 < (m : ℝ) * B' := mul_pos hm0 hB'
   have hc0 : 0 ≤ c := by positivity
@@ -597,41 +693,16 @@ theorem fnnClass_subset_magnitudeWidth {d d' W L : ℕ} {B B' : ℝ}
     rw [hc_def, div_le_iff₀ (by positivity)]
     calc r ^ (L + 1) ≤ (m * B') ^ (L + 1) := pow_le_pow_left₀ hr0.le hmB _
       _ = B' * (m * (m * B') ^ L) := by ring
-  classical
-  let D : Matrix (Fin (d' * m)) (Fin (d' * m)) ℝ :=
-    Matrix.of fun i j ↦ if grp i = grp j then B' else 0
-  let C : Matrix (Fin d') (Fin (d' * m)) ℝ := Matrix.of fun i j ↦ if grp j = i then c else 0
-  have hD : ∀ i k, |D i k| ≤ B' := fun i k ↦ by
-    simp only [D, Matrix.of_apply]; split_ifs <;> simp [abs_of_pos hB', hB'.le]
-  have hC : ∀ i k, |C i k| ≤ B' := fun i k ↦ by
-    simp only [C, Matrix.of_apply]; split_ifs <;> simp [abs_of_nonneg hc0, hcB, hB'.le]
-  have hDt : ∀ t : Fin d' → ℝ, D *ᵥ (t ∘ grp) = ((m * B') • t) ∘ grp := fun t ↦ by
-    funext i
-    simp only [Matrix.mulVec, dotProduct, D, Matrix.of_apply, Function.comp_apply]
-    rw [sum_finProd]
-    simp [hgrp]
-    ring
-  have hCt : ∀ t : Fin d' → ℝ, C *ᵥ (t ∘ grp) = (m * c) • t := fun t ↦ by
-    funext i
-    simp only [Matrix.mulVec, dotProduct, C, Matrix.of_apply, Function.comp_apply]
-    rw [sum_finProd]
-    simp [hgrp]
-    ring
-  have hit : ∀ (k : ℕ) (t : Fin d' → ℝ),
-      iterLin C D k (t ∘ grp) = (m * c * (m * B') ^ k) • t := by
-    intro k
-    induction k with
-    | zero => intro t; simp [iterLin, hCt]
-    | succ k ih =>
-      intro t
-      simp only [iterLin]
-      rw [hDt, ih, smul_smul, pow_succ]
-      ring_nf
+  have hD : ∀ i k, |blockMat d' m B' i k| ≤ B' := fun i k ↦ by
+    simp only [blockMat, Matrix.of_apply]; split_ifs <;> simp [abs_of_pos hB', hB'.le]
+  have hC : ∀ i k, |readMat d' m c i k| ≤ B' := fun i k ↦ by
+    simp only [readMat, Matrix.of_apply]; split_ifs <;> simp [abs_of_nonneg hc0, hcB, hB'.le]
   have h3 := rep_comp (rep_iterLin hB'.le hC hD L) h2
-  have key : (iterLin C D L ∘ fun x ↦ ((r ^ (L + 1 + 0))⁻¹ • f (r ^ 0 • x)) ∘ grp) = f := by
+  have key : (iterLin (readMat d' m c) (blockMat d' m B') L ∘
+      fun x ↦ ((r ^ (L + 1 + 0))⁻¹ • f (r ^ 0 • x)) ∘ grpIdx d' m) = f := by
     funext x
     simp only [Function.comp_apply, pow_zero, one_smul, add_zero]
-    rw [hit, smul_smul]
+    rw [iterLin_blockMat, smul_smul]
     have : (m : ℝ) * c * (m * B') ^ L = r ^ (L + 1) := by
       rw [hc_def]; field_simp
     rw [this, mul_inv_cancel₀ (pow_ne_zero _ hr0.ne'), one_smul]

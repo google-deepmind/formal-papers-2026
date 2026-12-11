@@ -142,9 +142,9 @@ private def cubeProj {D : ℕ} (x : Fin D → ℝ) : Fin D → ℝ :=
 
 private lemma cubeProj_mem {D : ℕ} (x : Fin D → ℝ) : cubeProj x ∈ unitCube D := by
   refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩
-  · change (0 : ℝ) ≤ min (max (x j) 0) 1
+  · dsimp only [cubeProj, clip, Pi.zero_apply]
     exact le_min (le_max_right _ _) zero_le_one
-  · change min (max (x j) 0) 1 ≤ 1
+  · dsimp only [cubeProj, clip, Pi.one_apply]
     exact min_le_right _ _
 
 private lemma cubeProj_of_mem {D : ℕ} {x : Fin D → ℝ} (hx : x ∈ unitCube D) :
@@ -152,7 +152,7 @@ private lemma cubeProj_of_mem {D : ℕ} {x : Fin D → ℝ} (hx : x ∈ unitCube
   funext j
   have h0 : (0 : ℝ) ≤ x j := hx.1 j
   have h1 : x j ≤ 1 := hx.2 j
-  change min (max (x j) 0) 1 = x j
+  dsimp only [cubeProj, clip]
   rw [max_eq_left h0, min_eq_left h1]
 
 private lemma continuous_cubeProj {D : ℕ} : Continuous (cubeProj (D := D)) := by
@@ -163,7 +163,7 @@ private lemma continuous_cubeProj {D : ℕ} : Continuous (cubeProj (D := D)) := 
 theorem abs_le_one_of_holder {s : ℝ} {D : ℕ} {f : (Fin D → ℝ) → ℝ}
     (hf : f ∈ holderClass s 1 (0 : Fin D → ℝ) 1) {x : Fin D → ℝ} (hx : x ∈ unitCube D) :
     |f x| ≤ 1 := by
-  have := hf.2.1 0 (by simp [multiIndexOrder]) x hx
+  have := abs_partial_le_of_mem_holderClass hf 0 (by simp [multiIndexOrder]) x hx
   rwa [multiIndexPartial_zero] at this
 
 /-! ### Almost-sure facts about the sample -/
@@ -292,6 +292,145 @@ private lemma entropy_bound_le {A N L : ℕ} {c s D x : ℝ} (hA : 1 ≤ A) (hN 
         gcongr
     _ = _ := by push_cast; ring
 
+private lemma cubeExt_props {s : ℝ} {D : ℕ} {f₀ : (Fin D → ℝ) → ℝ}
+    (hf₀ : f₀ ∈ holderClass s 1 (0 : Fin D → ℝ) 1) :
+    (∀ x ∈ unitCube D, f₀ x = f₀ (cubeProj x)) ∧ Measurable (fun x ↦ f₀ (cubeProj x)) ∧
+      ∀ x ∈ unitCube D, |f₀ (cubeProj x)| ≤ 1 :=
+  ⟨fun x hx ↦ by rw [cubeProj_of_mem hx],
+    ((contDiffOn_of_mem_holderClass hf₀).continuousOn.comp_continuous continuous_cubeProj
+      cubeProj_mem).measurable, fun x _ ↦ abs_le_one_of_holder hf₀ (cubeProj_mem x)⟩
+
+/-- A clipped network within `b` of `f₀` on the cube, from `approxError < b`. -/
+private lemma exists_clipped_approx {s : ℝ} {D A N L : ℕ} {f₀ f₁ : (Fin D → ℝ) → ℝ}
+    (hf₀ : f₀ ∈ holderClass s 1 (0 : Fin D → ℝ) 1) (hf₁eq : ∀ x ∈ unitCube D, f₀ x = f₁ x)
+    {b : ℝ} (hlt : approxError (holderClass s 1 (0 : Fin D → ℝ) 1)
+      (netFns D (A * N) (A * L) 1) < ENNReal.ofReal b) :
+    ∃ g₀ ∈ clippedNetFns D (A * N) (A * L), cubeDist g₀ f₁ ≤ ENNReal.ofReal b := by
+  obtain ⟨g, hg, hgd⟩ : ∃ g ∈ netFns D (A * N) (A * L) 1, cubeDist f₀ g < ENNReal.ofReal b := by
+    have h := (le_iSup₂ (f := fun f (_ : f ∈ holderClass s 1 (0 : Fin D → ℝ) 1) ↦
+      ⨅ g ∈ netFns D (A * N) (A * L) 1, cubeDist f g) f₀ hf₀).trans_lt hlt
+    obtain ⟨g, hg'⟩ := iInf_lt_iff.1 h
+    obtain ⟨hg, hgd⟩ := iInf_lt_iff.1 hg'
+    exact ⟨g, hg, hgd⟩
+  refine ⟨fun x ↦ clip (-1) 1 (g x), ⟨g, hg, rfl⟩, ?_⟩
+  refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
+  rw [← hf₁eq x hx, ← clip_of_abs_le (abs_le_one_of_holder hf₀ hx)]
+  refine (abs_clip_sub_clip_le _ _).trans ?_
+  have h1 : ENNReal.ofReal |f₀ x - g x| < ENNReal.ofReal b :=
+    (le_iSup₂ (f := fun x (_ : x ∈ unitCube D) ↦ ENNReal.ofReal |f₀ x - g x|) x hx).trans_lt
+      hgd
+  rw [abs_sub_comm]
+  exact ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (abs_nonneg _)).1 h1).le
+
+
+/-- A finite cover of the clipped networks at scale `δ = r_n² / 2` with
+`log M ≤ κ N² L² log N + 1`. -/
+private lemma exists_cover_clipped {s : ℝ} (hs : 0 < s) {D A N L n : ℕ} (hD : 1 ≤ D)
+    (hA1 : 1 ≤ A) (hN : 2 ≤ N) (hL : 1 ≤ L) (hn : 1 ≤ n) {c : ℝ} (hc : 0 < c)
+    (hent : ∀ (N L : ℕ) (B ε : ℝ), 2 ≤ N → 1 ≤ L → 1 ≤ B → 0 < ε → ε < 1 →
+      metricEntropy ε (netFns D N L B) ≤ ((c * ((N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log (N * B) +
+        (N : ℝ) ^ 2 * L * Real.log (1 / ε)) : ℝ) : EReal))
+    (hlow : (n : ℝ) ^ ((D : ℝ) / (2 * s + D)) ≤ (N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N) :
+    ∃ M : ℕ, coveringNumber (regRate s D n ^ 2 / 2) (clippedNetFns D (A * N) (A * L)) ≤ M ∧
+      Real.log M ≤ c * ((A : ℝ) ^ 4 * (2 * A + 1) + (A : ℝ) ^ 3 * (2 + 14 * s / D)) *
+        ((N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N) + 1 := by
+  have hD0 : (0 : ℝ) < D := by exact_mod_cast hD
+  set κ : ℝ := c * ((A : ℝ) ^ 4 * (2 * A + 1) + (A : ℝ) ^ 3 * (2 + 14 * s / D)) with hκ
+  set q : ℝ := (n : ℝ) ^ ((D : ℝ) / (2 * s + D)) with hq
+  set R : ℝ := (N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N with hR
+  set r : ℝ := regRate s D n with hr
+  have hq1 : 1 ≤ q := one_le_balance hs hn
+  have hr0 : 0 < r := regRate_pos hn
+  have hr1 : r ≤ 1 := regRate_le_one hs hn
+  set δ : ℝ := r ^ 2 / 2 with hδ
+  have hr2 : r ^ 2 ≤ 1 := pow_le_one₀ hr0.le hr1
+  have hδ0 : 0 < δ := by positivity
+  have hδ1 : δ < 1 := by linarith
+  have hlogδ : Real.log (1 / δ) ≤ Real.log 2 + 2 * s / D * Real.log R := by
+    have h1 : Real.log (1 / δ) = Real.log 2 - Real.log (r ^ 2) := by
+      rw [hδ, one_div_div, Real.log_div (by norm_num) (by positivity)]
+    rw [h1, hr, log_regRate_sq hs hD hn]
+    have h2 : Real.log q ≤ Real.log R := Real.log_le_log (by linarith) hlow
+    have h3 : 0 ≤ 2 * s / D := by positivity
+    have h4 := mul_le_mul_of_nonneg_left h2 h3
+    linarith
+  have hentG : metricEntropy δ (clippedNetFns D (A * N) (A * L)) ≤ ((κ * R : ℝ) : EReal) := by
+    refine (ENNReal.log_le_log (coveringNumber_clipped_le δ D (A * N) (A * L))).trans ?_
+    refine (hent (A * N) (A * L) 1 δ (by nlinarith) (by nlinarith) le_rfl hδ0 hδ1).trans ?_
+    exact EReal.coe_le_coe_iff.mpr (entropy_bound_le hA1 hN hL hc.le hs.le hD0 hlogδ)
+  have hR0 : 0 ≤ R := by linarith
+  exact exists_nat_cover hentG (mul_nonneg (by positivity) hR0)
+
+private lemma approxError_lt_of_rate {s : ℝ} {D A N L : ℕ} {C₁ r : ℝ}
+    (happ : approxError (holderClass s 1 (0 : Fin D → ℝ) 1) (netFns D (A * N) (A * L) 1) ≤
+      ENNReal.ofReal (C₁ * approxRate s D N L)) (hε0 : 0 ≤ approxRate s D N L)
+    (hrate : approxRate s D N L ≤ r) (hr0 : 0 < r) :
+    approxError (holderClass s 1 (0 : Fin D → ℝ) 1) (netFns D (A * N) (A * L) 1) <
+      ENNReal.ofReal ((|C₁| + 1) * r) := by
+  refine happ.trans_lt ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_)
+  calc C₁ * approxRate s D N L ≤ |C₁| * r :=
+        (mul_le_mul_of_nonneg_right (le_abs_self C₁) hε0).trans
+          (mul_le_mul_of_nonneg_left hrate (abs_nonneg C₁))
+    _ < (|C₁| + 1) * r := by nlinarith
+
+/-- The approximate-ERM property transfers to the extension `f₁` of `f₀`, which agrees with
+`f₀` on the cube. -/
+private lemma herm_cubeExt {D n : ℕ} {P : Measure (Fin D → ℝ)} [IsProbabilityMeasure P]
+    (hP : P (unitCube D)ᶜ = 0) {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {f₀ f₁ : (Fin D → ℝ) → ℝ} (hf₁eq : ∀ x ∈ unitCube D, f₀ x = f₁ x)
+    {G : Set ((Fin D → ℝ) → ℝ)} {fhat : Sample D n → (Fin D → ℝ) → ℝ} {Δ : ℝ}
+    (herm : ∀ᵐ ω ∂sampleLaw P ν n, ∀ g ∈ G, empRisk f₀ (fhat ω) ω ≤ empRisk f₀ g ω + Δ) :
+    ∀ᵐ ω ∂sampleLaw P ν n, ∀ g ∈ G, empRisk f₁ (fhat ω) ω ≤ empRisk f₁ g ω + Δ := by
+  filter_upwards [herm, ae_sample_mem_cube (n := n) P ν hP] with ω h hω g hg
+  have hω' : ∀ i, f₀ (ω.1 i) = f₁ (ω.1 i) := fun i ↦ hf₁eq _ (hω i)
+  rw [← empRisk_congr hω', ← empRisk_congr hω']
+  exact h g hg
+
+/-- The final arithmetic in the proof of Theorem 3.4. -/
+private lemma regression_final_arith {Ko C₂ g κ K r q R n : ℝ} {M : ℕ} (hKo : 0 < Ko)
+    (hκ0 : 0 ≤ κ) (hg : 0 ≤ g) (hn0 : 0 < n) (hq1 : 1 ≤ q) (hnr : n * r ^ 2 = q)
+    (hlow : q ≤ R) (hup : R ≤ K * q) (hlogM : Real.log M ≤ κ * R + 1) :
+    Ko * ((C₂ * r) ^ 2 + (1 + g ^ 2) * (1 + Real.log M) / n + (1 + g) * (r ^ 2 / 2) + r ^ 2) ≤
+      Ko * (C₂ ^ 2 + (1 + g ^ 2) * (2 + κ * |K|) + (1 + g) + 1) * r ^ 2 := by
+  have hK1 : 1 ≤ K := by
+    have h1 : q ≤ K * q := hlow.trans hup
+    by_contra h2
+    have h3 : K * q < 1 * q := mul_lt_mul_of_pos_right (not_le.1 h2) (by linarith)
+    linarith
+  rw [abs_of_pos (by linarith : (0 : ℝ) < K)]
+  have hlogM' : 1 + Real.log M ≤ (2 + κ * K) * (n * r ^ 2) := by
+    have h1 : κ * R ≤ κ * (K * q) := mul_le_mul_of_nonneg_left hup hκ0
+    rw [hnr]
+    have h2 : (2 + κ * K) * q = 2 * q + κ * (K * q) := by ring
+    linarith
+  have hfrac : (1 + Real.log M) / n ≤ (2 + κ * K) * r ^ 2 := by
+    rw [div_le_iff₀ hn0]
+    linarith
+  have hterm : (1 + g ^ 2) * (1 + Real.log M) / n ≤
+      (1 + g ^ 2) * ((2 + κ * K) * r ^ 2) := by
+    rw [mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left hfrac (by positivity)
+  have hδr : (1 + g) * (r ^ 2 / 2) ≤ (1 + g) * r ^ 2 :=
+    mul_le_mul_of_nonneg_left (by linarith [sq_nonneg r]) (by positivity)
+  calc Ko * ((C₂ * r) ^ 2 + (1 + g ^ 2) * (1 + Real.log M) / n + (1 + g) * (r ^ 2 / 2) + r ^ 2)
+      ≤ Ko * ((C₂ ^ 2 + (1 + g ^ 2) * (2 + κ * K) + (1 + g) + 1) * r ^ 2) := by
+        refine mul_le_mul_of_nonneg_left ?_ hKo.le
+        have h1 : (C₂ ^ 2 + (1 + g ^ 2) * (2 + κ * K) + (1 + g) + 1) * r ^ 2 =
+            (C₂ * r) ^ 2 + (1 + g ^ 2) * ((2 + κ * K) * r ^ 2) + (1 + g) * r ^ 2 + r ^ 2 := by
+          ring
+        linarith
+    _ = _ := by ring
+
+private lemma regression_final_arith' {Ko C₂ κ K r q R n : ℝ} {γ : ℝ≥0} {M : ℕ} (hKo : 0 < Ko)
+    (hκ0 : 0 ≤ κ) (hn0 : 0 < n) (hq1 : 1 ≤ q) (hnr : n * r ^ 2 = q) (hlow : q ≤ R)
+    (hup : R ≤ K * q) (hlogM : Real.log M ≤ κ * R + 1) :
+    Ko * ((C₂ * r) ^ 2 + (1 + ((γ ^ 2 : ℝ≥0) : ℝ)) * (1 + Real.log M) / n +
+        (1 + Real.sqrt ((γ ^ 2 : ℝ≥0) : ℝ)) * (r ^ 2 / 2) + r ^ 2) ≤
+      Ko * (C₂ ^ 2 + (1 + (γ : ℝ) ^ 2) * (2 + κ * |K|) + (1 + γ) + 1) * r ^ 2 := by
+  have hγ : ((γ ^ 2 : ℝ≥0) : ℝ) = (γ : ℝ) ^ 2 := by push_cast; ring
+  rw [hγ, Real.sqrt_sq γ.coe_nonneg]
+  exact regression_final_arith hKo hκ0 γ.coe_nonneg hn0 hq1 hnr hlow hup hlogM
+
 /-- Theorem 3.4 (optimal regression) for the network class `𝓕^{N,L} = 𝓕_{D,1}(AN, AL, 1)` of any
 constants `A ≥ 1` and `C₁` satisfying the approximation bound of Theorem 3.1,
 `sup_{f ∈ 𝓗₁^s([0,1]^D)} inf_{φ ∈ 𝓕^{N,L}} ‖f - φ‖_∞ ≤ C₁ ε_{N,L}` for all `N ≥ 2`, `L ≥ 1`.
@@ -322,122 +461,28 @@ theorem regression_of_approxError (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 ≤ D
   set κ : ℝ := c * ((A : ℝ) ^ 4 * (2 * A + 1) + (A : ℝ) ^ 3 * (2 + 14 * s / D)) with hκ
   refine ⟨Ko * (C₂ ^ 2 + (1 + (γ : ℝ) ^ 2) * (2 + κ * |K|) + (1 + γ) + 1), ?_⟩
   intro n N L hn hN hL hlow hup P _ hP f₀ hf₀ fhat hfhat herm
-  have hD0 : (0 : ℝ) < D := by exact_mod_cast hD
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  have hA1 : 1 ≤ A := hA
-  set q : ℝ := (n : ℝ) ^ ((D : ℝ) / (2 * s + D)) with hq
-  set R : ℝ := (N : ℝ) ^ 2 * (L : ℝ) ^ 2 * Real.log N with hR
   set r : ℝ := regRate s D n with hr
-  have hq1 : 1 ≤ q := one_le_balance hs hn
   have hr0 : 0 < r := regRate_pos hn
   have hr1 : r ≤ 1 := regRate_le_one hs hn
-  have hnr : (n : ℝ) * r ^ 2 = q := mul_regRate_sq hs hn
-  have hK1 : 1 ≤ K := by
-    have h1 : q ≤ K * q := hlow.trans hup
-    by_contra h2
-    have h3 : K * q < 1 * q := mul_lt_mul_of_pos_right (not_le.1 h2) (by linarith)
-    linarith
-  have hκ0 : 0 ≤ κ := by positivity
   -- the extension of `f₀` off the cube
   set f₁ : (Fin D → ℝ) → ℝ := fun x ↦ f₀ (cubeProj x) with hf₁
-  have hf₁eq : ∀ x ∈ unitCube D, f₀ x = f₁ x := fun x hx ↦ by
-    rw [hf₁]
-    dsimp only
-    rw [cubeProj_of_mem hx]
-  have hf₁meas : Measurable f₁ :=
-    (hf₀.1.continuousOn.comp_continuous continuous_cubeProj cubeProj_mem).measurable
-  have hf₁bd : ∀ x ∈ unitCube D, |f₁ x| ≤ 1 := fun x _ ↦
-    abs_le_one_of_holder hf₀ (cubeProj_mem x)
-  -- the approximant
-  have hrate := approxRate_le_regRate hs hD hn hlow
-  have hε0 : 0 ≤ approxRate s D N L := (approxRate_pos s D hN hL).le
-  have hlt : approxError (holderClass s 1 (0 : Fin D → ℝ) 1) (netFns D (A * N) (A * L) 1) <
-      ENNReal.ofReal (C₂ * r) := by
-    refine (happrox N L hN hL).trans_lt ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_)
-    calc C₁ * approxRate s D N L ≤ |C₁| * r :=
-          (mul_le_mul_of_nonneg_right (le_abs_self C₁) hε0).trans
-            (mul_le_mul_of_nonneg_left hrate (abs_nonneg C₁))
-      _ < C₂ * r := by rw [hC₂]; nlinarith
-  obtain ⟨g, hg, hgd⟩ : ∃ g ∈ netFns D (A * N) (A * L) 1,
-      cubeDist f₀ g < ENNReal.ofReal (C₂ * r) := by
-    have h := (le_iSup₂ (f := fun f (_ : f ∈ holderClass s 1 (0 : Fin D → ℝ) 1) ↦
-      ⨅ g ∈ netFns D (A * N) (A * L) 1, cubeDist f g) f₀ hf₀).trans_lt hlt
-    obtain ⟨g, hg'⟩ := iInf_lt_iff.1 h
-    obtain ⟨hg, hgd⟩ := iInf_lt_iff.1 hg'
-    exact ⟨g, hg, hgd⟩
-  set g₀ : (Fin D → ℝ) → ℝ := fun x ↦ clip (-1) 1 (g x) with hg₀
-  have hg₀G : g₀ ∈ clippedNetFns D (A * N) (A * L) := ⟨g, hg, rfl⟩
-  have hg₀d : cubeDist g₀ f₁ ≤ ENNReal.ofReal (C₂ * r) := by
-    refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
-    rw [← hf₁eq x hx, ← clip_of_abs_le (abs_le_one_of_holder hf₀ hx)]
-    refine (abs_clip_sub_clip_le _ _).trans ?_
-    have h1 : ENNReal.ofReal |f₀ x - g x| < ENNReal.ofReal (C₂ * r) :=
-      (le_iSup₂ (f := fun x (_ : x ∈ unitCube D) ↦ ENNReal.ofReal |f₀ x - g x|) x hx).trans_lt
-        hgd
-    rw [abs_sub_comm]
-    exact ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (abs_nonneg _)).1 h1).le
-  -- the cover
-  set δ : ℝ := r ^ 2 / 2 with hδ
-  have hr2 : r ^ 2 ≤ 1 := pow_le_one₀ hr0.le hr1
-  have hδ0 : 0 < δ := by positivity
-  have hδ1 : δ < 1 := by linarith
-  have hlogδ : Real.log (1 / δ) ≤ Real.log 2 + 2 * s / D * Real.log R := by
-    have h1 : Real.log (1 / δ) = Real.log 2 - Real.log (r ^ 2) := by
-      rw [hδ, one_div_div, Real.log_div (by norm_num) (by positivity)]
-    rw [h1, hr, log_regRate_sq hs hD hn]
-    have h2 : Real.log q ≤ Real.log R := Real.log_le_log (by linarith) hlow
-    have h3 : 0 ≤ 2 * s / D := by positivity
-    have h4 := mul_le_mul_of_nonneg_left h2 h3
-    linarith
-  have hentG : metricEntropy δ (clippedNetFns D (A * N) (A * L)) ≤ ((κ * R : ℝ) : EReal) := by
-    refine (ENNReal.log_le_log (coveringNumber_clipped_le δ D (A * N) (A * L))).trans ?_
-    refine (hent (A * N) (A * L) 1 δ (by nlinarith) (by nlinarith) le_rfl hδ0 hδ1).trans ?_
-    exact EReal.coe_le_coe_iff.mpr (entropy_bound_le hA1 hN hL hc.le hs.le hD0 hlogδ)
-  have hR0 : 0 ≤ R := by linarith
-  obtain ⟨M, hM, hlogM⟩ := exists_nat_cover hentG (mul_nonneg hκ0 hR0)
-  -- the oracle inequality
-  have herm' : ∀ᵐ ω ∂sampleLaw P (gaussianReal 0 (γ ^ 2)) n,
-      ∀ g ∈ clippedNetFns D (A * N) (A * L),
-        empRisk f₁ (fhat ω) ω ≤ empRisk f₁ g ω + r ^ 2 := by
-    filter_upwards [herm, ae_sample_mem_cube (n := n) P (gaussianReal 0 (γ ^ 2)) hP]
-      with ω h hω g hg
-    have hω' : ∀ i, f₀ (ω.1 i) = f₁ (ω.1 i) := fun i ↦ hf₁eq _ (hω i)
-    rw [← empRisk_congr hω', ← empRisk_congr hω']
-    exact h g hg
+  obtain ⟨hf₁eq, hf₁meas, hf₁bd⟩ := cubeExt_props hf₀
+  -- the approximant, the cover, and the oracle inequality
+  obtain ⟨g₀, hg₀G, hg₀d⟩ := exists_clipped_approx (f₁ := f₁) hf₀ hf₁eq
+    (approxError_lt_of_rate (happrox N L hN hL) (approxRate_pos s D hN hL).le
+      (approxRate_le_regRate hs hD hn hlow) hr0)
+  obtain ⟨M, hM, hlogM⟩ := exists_cover_clipped hs hD hA hN hL hn hc hent hlow
   obtain ⟨U, hUm, hUae, hUint⟩ := horacle D n hn P hP (gaussianReal 0 (γ ^ 2)) (γ ^ 2)
     (hasSubgaussianMGF_gaussianReal' γ) (clippedNetFns D (A * N) (A * L))
     (fun g hg ↦ measurable_of_mem_clipped hg)
-    (fun g hg x _ ↦ abs_le_one_of_mem_clipped hg x) f₁ hf₁meas hf₁bd δ hδ0 hδ1.le M hM
-    (C₂ * r) g₀ hg₀G hg₀d (r ^ 2) (sq_nonneg r) fhat hfhat herm'
+    (fun g hg x _ ↦ abs_le_one_of_mem_clipped hg x) f₁ hf₁meas hf₁bd (r ^ 2 / 2) (by positivity)
+    (by nlinarith) M hM (C₂ * r) g₀ hg₀G hg₀d (r ^ 2) (sq_nonneg r) fhat hfhat
+    (herm_cubeExt hP hf₁eq herm)
   refine ⟨U, hUm, ?_, hUint.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   · filter_upwards [hUae] with ω h
     rwa [l2DistSq_congr hP hf₁eq]
-  -- final arithmetic
-  have hγ : ((γ ^ 2 : ℝ≥0) : ℝ) = (γ : ℝ) ^ 2 := by push_cast; ring
-  rw [hγ, Real.sqrt_sq γ.coe_nonneg, abs_of_pos (by linarith : (0 : ℝ) < K)]
-  have hlogM' : 1 + Real.log M ≤ (2 + κ * K) * (n * r ^ 2) := by
-    have h1 : κ * R ≤ κ * (K * q) := mul_le_mul_of_nonneg_left hup hκ0
-    rw [hnr]
-    have h2 : (2 + κ * K) * q = 2 * q + κ * (K * q) := by ring
-    linarith
-  have hfrac : (1 + Real.log M) / n ≤ (2 + κ * K) * r ^ 2 := by
-    rw [div_le_iff₀ hn0]
-    linarith
-  have hγ0 : (0 : ℝ) ≤ γ := γ.coe_nonneg
-  have hterm : (1 + (γ : ℝ) ^ 2) * (1 + Real.log M) / n ≤
-      (1 + (γ : ℝ) ^ 2) * ((2 + κ * K) * r ^ 2) := by
-    rw [mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left hfrac (by positivity)
-  have hδr : (1 + (γ : ℝ)) * δ ≤ (1 + γ) * r ^ 2 :=
-    mul_le_mul_of_nonneg_left (by linarith [sq_nonneg r]) (by positivity)
-  calc Ko * ((C₂ * r) ^ 2 + (1 + (γ : ℝ) ^ 2) * (1 + Real.log M) / n + (1 + γ) * δ + r ^ 2)
-      ≤ Ko * ((C₂ ^ 2 + (1 + (γ : ℝ) ^ 2) * (2 + κ * K) + (1 + γ) + 1) * r ^ 2) := by
-        refine mul_le_mul_of_nonneg_left ?_ hKo.le
-        have h1 : (C₂ ^ 2 + (1 + (γ : ℝ) ^ 2) * (2 + κ * K) + (1 + γ) + 1) * r ^ 2 =
-            (C₂ * r) ^ 2 + (1 + (γ : ℝ) ^ 2) * ((2 + κ * K) * r ^ 2) + (1 + γ) * r ^ 2 + r ^ 2 := by
-          ring
-        linarith
-    _ = _ := by ring
+  exact regression_final_arith' hKo (by positivity) (by exact_mod_cast hn)
+    (one_le_balance hs hn) (mul_regRate_sq hs hn) hlow hup hlogM
 
 /-- Theorem 3.4 (optimal regression). There is `A`, depending only on `s` and `D`, such that
 for every noise level `γ` and every balance constant `K` there is `C` with the following

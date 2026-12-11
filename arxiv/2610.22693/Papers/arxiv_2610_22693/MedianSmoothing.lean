@@ -287,6 +287,42 @@ private lemma exists_fnnClass_clipShift {s : ℝ} (hs : |s| ≤ 1 / 2) :
   simp only [clip]
   rw [← min_add_add_right, ← max_add_add_right, neg_add_cancel, sub_add_cancel]
 
+private lemma D_mul_le_half {D K : ℕ} {δ : ℝ} (hK : 1 ≤ K) (hδ : 0 < δ)
+    (hδK : δ ≤ 1 / ((2 * D + 1) * K)) : (D : ℝ) * δ ≤ 1 / 2 := by
+  have h1 := two_D_add_one_mul_le hK hδK
+  have hK1 : (1 : ℝ) ≤ K := by exact_mod_cast hK
+  have : 1 / (K : ℝ) ≤ 1 := by rw [div_le_one (by positivity)]; exact hK1
+  nlinarith
+
+/-- A median of the values of `φ` at the `2D + 1` shifted points approximates `f x`: at most
+`D` of the points lie in the trifling region. -/
+private lemma abs_median_sub_le {D K : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K) {ε δ : ℝ} (hδ : 0 < δ)
+    (hδK : δ ≤ 1 / ((2 * D + 1) * K)) {f : (Fin D → ℝ) → ℝ} (hf : ContinuousOn f (unitCube D))
+    {φ : (Fin D → ℝ) → Fin 1 → ℝ}
+    (happrox : ∀ x ∈ unitCube D \ triflingRegion D K δ, |φ x 0 - f x| ≤ ε)
+    {x : Fin D → ℝ} (hx : x ∈ unitCube D) {t : ℝ}
+    (ht : IsMedian (fun i ↦ φ (diagPt D δ x i) 0) t) :
+    |t - f x| ≤ ε + modulusOfContinuity f (D * δ) := by
+  classical
+  set y : Fin (2 * D + 1) → ℝ := fun i ↦ φ (diagPt D δ x i) 0 with hy
+  let C := Finset.univ.filter fun i ↦ diagPt D δ x i ∉ triflingRegion D K δ
+  have hC : D + 1 ≤ C.card := by
+    have h1 := Finset.card_filter_add_card_filter_not (s := Finset.univ)
+      (fun i ↦ diagPt D δ x i ∈ triflingRegion D K δ)
+    have h2 := card_bad_le hD hK hδ hδK x
+    simp only [Finset.card_univ, Fintype.card_fin] at h1
+    have : C.card = (Finset.univ.filter fun i ↦ ¬diagPt D δ x i ∈ triflingRegion D K δ).card :=
+      rfl
+    omega
+  refine abs_sub_le_of_isMedian ht C hC fun i hi ↦ ?_
+  simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+  have h1 := happrox (diagPt D δ x i) ⟨diagPt_mem δ x i, hi⟩
+  have h2 := abs_sub_le_modulus (r := D * δ) hf (diagPt_mem δ x i) hx
+    (by rw [norm_sub_rev]; exact norm_sub_diagPt_le hδ.le hx i)
+  calc |y i - f x| = |(φ (diagPt D δ x i) 0 - f (diagPt D δ x i)) +
+        (f (diagPt D δ x i) - f x)| := by simp only [y]; ring_nf
+    _ ≤ _ := (abs_add_le _ _).trans (by linarith)
+
 /-- Proposition 4.8 (median smoothing). Let `ε > 0`, `K ≥ 1`,
 `δ ∈ (0, 1/((2D+1)K)]`, `f ∈ C([0,1]^D)`, and `φ ∈ 𝓕_{D,1}(N, L, B)` with `N ≥ 2D + 2`,
 `B ≥ D + 1`, and `|φ - f| ≤ ε` on `[0,1]^D \ Ω_{K,δ}`. Then there is
@@ -305,11 +341,7 @@ theorem medianSmoothing {D N L K : ℕ} (hD : 1 ≤ D) {B ε δ : ℝ} (hε : 0 
   have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
   have hB1 : (1 : ℝ) ≤ B := by linarith
   have hB0 : (0 : ℝ) ≤ B := by linarith
-  have hDδ : (D : ℝ) * δ ≤ 1 / 2 := by
-    have h1 := two_D_add_one_mul_le hK hδK
-    have hK1 : (1 : ℝ) ≤ K := by exact_mod_cast hK
-    have : 1 / (K : ℝ) ≤ 1 := by rw [div_le_one (by positivity)]; exact hK1
-    nlinarith
+  have hDδ := D_mul_le_half hK hδ hδK
   -- The three parts of the network.
   obtain ⟨med, hmed, hmedv⟩ := exists_fnnClass_median hD
   let e : Fin (2 * D + 1) × Fin D ≃ Fin ((2 * D + 1) * D) := finProdFinEquiv
@@ -344,22 +376,6 @@ theorem medianSmoothing {D N L K : ℕ} (hD : 1 ≤ D) {B ε δ : ℝ} (hε : 0 
     simp [hψv, diagPt]
   simp only [Function.comp_def] at hcomp ⊢
   rw [hcomp]
-  let C := Finset.univ.filter fun i ↦ diagPt D δ x i ∉ triflingRegion D K δ
-  have hC : D + 1 ≤ C.card := by
-    have h1 := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-      (fun i ↦ diagPt D δ x i ∈ triflingRegion D K δ)
-    have h2 := card_bad_le hD hK hδ hδK x
-    simp only [Finset.card_univ, Fintype.card_fin] at h1
-    have : C.card = (Finset.univ.filter fun i ↦ ¬diagPt D δ x i ∈ triflingRegion D K δ).card :=
-      rfl
-    omega
-  refine abs_sub_le_of_isMedian (hmedv y) C hC fun i hi ↦ ?_
-  simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-  have h1 := happrox (diagPt D δ x i) ⟨diagPt_mem δ x i, hi⟩
-  have h2 := abs_sub_le_modulus (r := D * δ) hf (diagPt_mem δ x i) hx
-    (by rw [norm_sub_rev]; exact norm_sub_diagPt_le hδ.le hx i)
-  calc |y i - f x| = |(φ (diagPt D δ x i) 0 - f (diagPt D δ x i)) +
-        (f (diagPt D δ x i) - f x)| := by simp only [y]; ring_nf
-    _ ≤ _ := (abs_add_le _ _).trans (by linarith)
+  exact abs_median_sub_le hD hK hδ hδK hf happrox hx (hmedv y)
 
 end Papers.arxiv_2610_22693

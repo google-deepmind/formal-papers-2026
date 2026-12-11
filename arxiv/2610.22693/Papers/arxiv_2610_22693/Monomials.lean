@@ -430,9 +430,11 @@ private lemma monNet_blockNet {c D d' N d₀ : ℕ} {B : ℝ} (q : ℕ) (hqB : 2
     intro ℓ
     have h := netOn_cons (Fintype.equivFin (Hid2 c D))
       (netOn_cons (Fintype.equivFin (Hid1 c (2 ^ q) D)) (ih (ℓ + 1))
-        (by simp; linarith) (A2 q ℓ) 0 (fun u k ↦ (abs_A2_le q ℓ u k).trans hqB)
-        (fun _ ↦ by simp; linarith))
-      (by simp; linarith) sel1 shift1 (fun u k ↦ (abs_sel1_le u k).trans h1)
+        (by simp only [Fintype.card_sum,
+            Fintype.card_fin]; linarith) (A2 q ℓ) 0 (fun u k ↦ (abs_A2_le q ℓ u k).trans hqB)
+        (fun _ ↦ by simp only [Pi.zero_apply, abs_zero]; linarith))
+      (by simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
+          Fintype.card_unique]; linarith) sel1 shift1 (fun u k ↦ (abs_sel1_le u k).trans h1)
       (fun u ↦ (abs_shift1_le u).trans h1)
     rw [show d₀ + 2 * (m + 1) = d₀ + 2 * m + 1 + 1 by ring]
     exact h
@@ -449,9 +451,12 @@ private lemma monNet_fullNet {ι : Type*} [Fintype ι] {d c D d' N d₀ : ℕ} {
   exact netOn_cons e
     (netOn_cons (Fintype.equivFin (Hid1 c (2 ^ q) D))
       (monNet_blockNet q hqB hN1 hN2 hK m 1)
-      (by simp; linarith) (A2 q 0) 0 (fun u k ↦ (abs_A2_le q 0 u k).trans hqB)
-      (fun _ ↦ by simp; linarith))
-    (by simp; linarith) _ shift1 (fun u k ↦ hP _ _) (fun u ↦ (abs_shift1_le u).trans h1)
+      (by simp only [Fintype.card_sum,
+          Fintype.card_fin]; linarith) (A2 q 0) 0 (fun u k ↦ (abs_A2_le q 0 u k).trans hqB)
+      (fun _ ↦ by simp only [Pi.zero_apply, abs_zero]; linarith))
+    (by simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
+        Fintype.card_unique]; linarith)
+      _ shift1 (fun u k ↦ hP _ _) (fun u ↦ (abs_shift1_le u).trans h1)
 
 /-! #### Semantics of the block network on `[0, 1]` -/
 
@@ -469,8 +474,11 @@ private lemma reluLayer_sel1 {c n D : ℕ} (s : Hid2 c D → ℝ) (h : Hid1 c n 
 private lemma sum_A2_a {c D : ℕ} (q ℓ : ℕ) (H : Hid1 c (2 ^ q) D → ℝ) (i : Fin c) :
     ∑ h, A2 q ℓ (.inl (.inl i)) h * H h =
       H (.inl (i, .inr ())) - (1 / 4 : ℝ) ^ (ℓ * q) * ∑ j, cF q j * H (.inl (i, .inl j)) := by
-  simp [A2, Fintype.sum_sum_type, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_add_distrib,
-    mul_assoc]
+  simp only [A2, one_div, inv_pow, Fintype.sum_sum_type, Fintype.sum_prod_type, ite_mul, neg_mul,
+      mul_assoc, zero_mul, Finset.sum_ite_irrel, Finset.sum_neg_distrib, Finset.sum_const_zero,
+      Finset.univ_unique, PUnit.default_eq_unit, one_mul, Finset.sum_singleton,
+      Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, add_zero,
+      Finset.mul_sum]
   ring
 
 private lemma sum_A2_y {c D : ℕ} (q ℓ : ℕ) (H : Hid1 c (2 ^ q) D → ℝ) (i : Fin c) :
@@ -659,7 +667,7 @@ private lemma monNet_clipK {D W : ℕ} {B : ℝ} (hB : 2 ≤ B) (hW : 2 + D ≤ 
     rcases h with i | k <;> simp only [Cout] <;> split_ifs <;> try fin_cases i
     all_goals norm_num [hB, hB0, hB1]
   · intro o; simp [hB0]
-  · simp; omega
+  · simp only [Fintype.card_sum, Fintype.card_fin]; omega
   · intro u h
     rcases u with i | k <;> rcases h with (i' | i') | k' <;> simp only [Aclip] <;> try split_ifs
     all_goals try fin_cases i'
@@ -833,8 +841,9 @@ private lemma chainFn_mem {D N L : ℕ} (hN : 2 ≤ N) (hL : 1 ≤ L) (i₁ : Fi
     have h1 : (1 : ℝ) ≤ ((4 * N : ℕ) : ℝ) := by
       have : (2 : ℝ) ≤ N := by exact_mod_cast hN
       push_cast; linarith
+    obtain ⟨-, -, -, hW⟩ := width_le (D := D) hN hq
     have h := fnnClass_comp h1 h1 (chainFn_mem hN hL i₁ l) (stepFn_mem hN hL j)
-    rw [max_self, max_self, max_eq_left (width_le (D := D) hN hq).2.2.2,
+    rw [max_self, max_self, max_eq_left hW,
       show l.length * (2 * L + 2) + (2 * L + 1) + 1 = (l.length + 1) * (2 * L + 2) by ring] at h
     exact h
 
@@ -890,10 +899,8 @@ theorem monomialApprox {D k : ℕ} (hD : 1 ≤ D) (hk : 1 ≤ k) {N L : ℕ} (hN
     have : (2 : ℝ) ≤ N := by exact_mod_cast hN
     push_cast; linarith
   have h1' : (1 : ℝ) ≤ 4 * N := by exact_mod_cast h1
-  have hW := (width_le (D := D) hN hq).2.2.2
+  obtain ⟨-, -, -, hW⟩ := width_le (D := D) hN hq
   have hW1 : 2 * 1 ≤ (D + 6) * N := by nlinarith
-  have hcube : ∀ x ∈ unitCube D, ∀ j, x j ∈ Set.Icc (0 : ℝ) 1 :=
-    fun x hx j ↦ ⟨hx.1 j, hx.2 j⟩
   have hlen := length_multiIndexDirs α
   have hprod := prod_map_multiIndexDirs α
   generalize multiIndexDirs α = l at hlen hprod
@@ -915,10 +922,10 @@ theorem monomialApprox {D k : ℕ} (hD : 1 ≤ D) (hk : 1 ≤ k) {N L : ℕ} (hN
         (fun o k ↦ by split_ifs <;> simp [h1']) (fun o ↦ by simp)
     have h := fnnClass_comp h1 h1 (chainFn_mem hN hL i₁ rest) hproj
     rw [max_self, max_self, max_eq_left hW] at h
-    have hlen' : rest.length + 1 ≤ k := by simp at hlen; omega
+    have hlen' : rest.length + 1 ≤ k := by simp only [List.length_cons] at hlen; omega
     have hdepth : rest.length * (2 * L + 2) + 0 + 1 ≤ 4 * k * L := by nlinarith
     refine ⟨_, fnnClass_le le_rfl hdepth le_rfl hW1 h1 h, fun x hx ↦ ?_⟩
-    obtain ⟨p, hp, hpeq, hperr⟩ := chainFn_spec q L hL i₁ (hcube x hx) rest
+    obtain ⟨p, hp, hpeq, hperr⟩ := chainFn_spec q L hL i₁ (fun j ↦ ⟨hx.1 j, hx.2 j⟩) rest
     have hpx : (projFn ∘ chainFn q L i₁ rest) x 0 = p := by
       simp [Function.comp_apply, hpeq, projFn]
     rw [hpx, ← hprod x]

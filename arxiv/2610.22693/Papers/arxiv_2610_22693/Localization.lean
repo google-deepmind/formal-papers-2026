@@ -28,52 +28,6 @@ namespace Papers.arxiv_2610_22693
 
 /-! ### Scalar network calculus -/
 
-private lemma scalar_eval_const {φ : (Fin 1 → ℝ) → Fin 1 → ℝ} {g : ℝ → ℝ}
-    (h : ∀ x : ℝ, φ (fun _ ↦ x) 0 = g x) (x : ℝ) : φ (fun _ ↦ x) = fun _ ↦ g x := by
-  funext i
-  rw [Subsingleton.elim i 0, h]
-
-private lemma scalar_mono {W W' L : ℕ} {B B' : ℝ} (hW : W ≤ W') (hB : B ≤ B') {g : ℝ → ℝ}
-    (hg : g ∈ scalarFnnClass W L B) : g ∈ scalarFnnClass W' L B' := by
-  obtain ⟨φ, ⟨p, h₀, h₁, θ, v, hp, hθ, hv, rfl⟩, hφ⟩ := hg
-  exact ⟨_, ⟨p, h₀, h₁, θ, v, fun i hi hi' ↦ (hp i hi hi').trans hW, hθ.mono hB,
-    fun i ↦ (hv i).trans hB, rfl⟩, hφ⟩
-
-private lemma scalar_pad {W W' L L' : ℕ} {B B' : ℝ} (hB1 : 1 ≤ B) (hW : W ≤ W') (h2 : 2 ≤ W')
-    (hL : L ≤ L') (hB : B ≤ B') {g : ℝ → ℝ} (hg : g ∈ scalarFnnClass W L B) :
-    g ∈ scalarFnnClass W' L' B' := by
-  rcases hL.eq_or_lt with rfl | hlt
-  · exact scalar_mono hW hB hg
-  · obtain ⟨φ, hφ, hφg⟩ := hg
-    have := fnnClass_pad (k := L' - L) hB1 (by omega) hφ
-    rw [Nat.add_sub_cancel' hL] at this
-    exact scalar_mono (max_le hW (by simpa using h2)) hB ⟨φ, this, hφg⟩
-
-private lemma scalar_comp {W₁ W₂ W L₁ L₂ : ℕ} {B₁ B₂ B : ℝ} (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂)
-    (hW₁ : W₁ ≤ W) (hW₂ : W₂ ≤ W) (hW : 2 ≤ W) (hB₁' : B₁ ≤ B) (hB₂' : B₂ ≤ B)
-    {g₁ g₂ : ℝ → ℝ} (h₁ : g₁ ∈ scalarFnnClass W₁ L₁ B₁) (h₂ : g₂ ∈ scalarFnnClass W₂ L₂ B₂) :
-    (fun x ↦ g₂ (g₁ x)) ∈ scalarFnnClass W (L₁ + L₂ + 1) B := by
-  obtain ⟨φ₁, hφ₁, e₁⟩ := h₁
-  obtain ⟨φ₂, hφ₂, e₂⟩ := h₂
-  refine scalar_mono (W := max (max W₁ W₂) (2 * 1)) (B := max B₁ B₂)
-    (max_le (max_le hW₁ hW₂) (by simpa using hW)) (max_le hB₁' hB₂')
-    ⟨φ₂ ∘ φ₁, fnnClass_comp hB₁ hB₂ hφ₁ hφ₂, fun x ↦ ?_⟩
-  simp only [Function.comp_apply]
-  rw [scalar_eval_const e₁, e₂]
-
-private lemma scalar_affine {W₁ W₂ W L : ℕ} {B₁ B₂ B : ℝ} (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂)
-    (hW : W₁ + W₂ ≤ W) (hW4 : 4 ≤ W) (hB₁' : B₁ ≤ B) (hB₂' : B₂ ≤ B)
-    {g₁ g₂ : ℝ → ℝ} (h₁ : g₁ ∈ scalarFnnClass W₁ L B₁) (h₂ : g₂ ∈ scalarFnnClass W₂ L B₂)
-    (a₁ a₂ : ℝ) (ha₁ : |a₁| ≤ B) (ha₂ : |a₂| ≤ B) :
-    (fun x ↦ a₁ * g₁ x + a₂ * g₂ x) ∈ scalarFnnClass W (L + 1) B := by
-  obtain ⟨φ₁, hφ₁, e₁⟩ := h₁
-  obtain ⟨φ₂, hφ₂, e₂⟩ := h₂
-  have hB0 : 0 ≤ B := by linarith
-  refine scalar_mono (max_le hW (by simpa using hW4))
-    (max_le (max_le hB₁' hB₂') (max_le (max_le ha₁ ha₂) (by simpa using hB0)))
-    ⟨_, fnnClass_affineComb hB₁ hB₂ hφ₁ hφ₂ a₁ a₂ 0, fun x ↦ ?_⟩
-  simp [e₁, e₂]
-
 /-! ### Direct staircases -/
 
 /-- `g` is a staircase with `K₀` steps and strips of width `δ₀`. -/
@@ -124,12 +78,12 @@ private lemma stair_of_interp {K₀ : ℕ} (hK₀ : 1 ≤ K₀) {δ₀ : ℝ} {g
     (hg : IsCPwLInterp (2 * K₀ - 1) (stairX K₀ δ₀) (stairY K₀) g) : IsStair K₀ δ₀ g := by
   intro k hk t ht1 ht2
   by_cases hk2 : k + 2 ≤ K₀
-  · have := hg.2.2 (2 * k + 1) (by omega) (by omega) t ⟨by rwa [stairX_odd], by
+  · have := hg.piece (2 * k + 1) (by omega) (by omega) t ⟨by rwa [stairX_odd], by
       rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, stairX_even]; push_cast; exact ht2 hk2⟩
     rw [this, show 2 * k + 1 + 1 = 2 * k + 2 by ring, stairY_odd, stairY_even]
     ring
   · obtain rfl : K₀ = k + 1 := by omega
-    have := hg.2.1 t (by rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, stairX_odd]; exact ht1)
+    have := hg.right t (by rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, stairX_odd]; exact ht1)
     rw [this, show 2 * (k + 1) - 1 = 2 * k + 1 by omega, stairY_odd]
 
 private lemma stairY_mem {K₀ : ℕ} (hK₀ : 1 ≤ K₀) {i : ℕ} (hi : i ≤ 2 * K₀ - 1) :
@@ -226,16 +180,12 @@ private lemma stair_nest {K₁ K₂ : ℕ} (hK₁ : 1 ≤ K₁) (hK₂ : 1 ≤ K
 
 /-! ### Assembling the network -/
 
-private lemma ceil_logb_le {N L K₁ : ℕ} (hN : 2 ≤ N) (hK₁ : 1 ≤ K₁) (hK₁' : K₁ ≤ N ^ 2 * L) :
-    ⌈Real.logb N K₁⌉₊ ≤ L + 2 := by
-  have hNR : (1 : ℝ) < N := by exact_mod_cast hN
-  have hK : (0 : ℝ) < K₁ := by exact_mod_cast hK₁
+private lemma ceil_logb_le_add_two {N L K₁ : ℕ} (hN : 2 ≤ N) (hK₁ : 1 ≤ K₁)
+    (hK₁' : K₁ ≤ N ^ 2 * L) : ⌈Real.logb N K₁⌉₊ ≤ L + 2 := by
   have hLN : L ≤ N ^ L := Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_left (by omega) L)
-  have hnat : K₁ ≤ N ^ (L + 2) := by
-    rw [pow_add, mul_comm]
-    exact hK₁'.trans (Nat.mul_le_mul_left _ hLN)
-  rw [Nat.ceil_le, Real.logb_le_iff_le_rpow hNR hK, Real.rpow_natCast]
-  exact_mod_cast hnat
+  refine ceil_logb_le_of_le_pow hN hK₁ ?_
+  rw [pow_add, mul_comm]
+  exact hK₁'.trans (Nat.mul_le_mul_left _ hLN)
 
 /-- Network realization of the nested staircase. -/
 private lemma stair_net {N L K₁ c : ℕ} (hN : 2 ≤ N) (hL : 1 ≤ L) (hc : 1 ≤ c) (hK₁ : 1 ≤ K₁)
@@ -257,25 +207,25 @@ private lemma stair_net {N L K₁ c : ℕ} (hN : 2 ≤ N) (hL : 1 ≤ L) (hc : 1
   have hid := exists_fnnClass_amplification hN (le_refl (1 : ℝ))
   rw [Real.logb_one, Nat.ceil_zero] at hid
   have hid' : (fun x : ℝ ↦ 1 * x) ∈ scalarFnnClass 2 (c * (2 * L)) ((2 * N : ℕ) : ℝ) :=
-    scalar_pad hNR le_rfl le_rfl (by nlinarith) hNB hid
+    scalarFnnClass_le le_rfl (by nlinarith) hNB le_rfl hNR hid
   -- `x ↦ x - S₁(x)`
-  have hu := scalar_affine (W₁ := 2) (W₂ := 4 * (2 * N)) (W := 4 * (2 * N) + 2) hB hB
+  have hu := scalarFnnClass_affineComb (W₁ := 2) (W₂ := 4 * (2 * N)) (W := 4 * (2 * N) + 2) hB hB
     (by omega) (by omega) le_rfl le_rfl hid' h₁ 1 (-1) h1B hm1B
   -- amplification by `K₁`
   have hamp := exists_fnnClass_amplification hN hK
-  have hua := scalar_comp (W := 4 * (2 * N) + 2) hB hNR le_rfl (by omega) (by omega) le_rfl hNB
-    hu hamp
-  have hS₂ := scalar_comp (W := 4 * (2 * N) + 2) hB hB le_rfl (by omega) (by omega) le_rfl le_rfl
-    hua h₂
+  have hua := scalarFnnClass_comp (W := 4 * (2 * N) + 2) hB hNR le_rfl (by omega) (by omega)
+    le_rfl hNB hu hamp
+  have hS₂ := scalarFnnClass_comp (W := 4 * (2 * N) + 2) hB hB le_rfl (by omega) (by omega)
+    le_rfl le_rfl hua h₂
   have hS₁ : g₁ ∈ scalarFnnClass (4 * (2 * N)) (c * (2 * L) + 1 +
       (2 + ⌈Real.logb N K₁⌉₊) + 1 + c * (2 * L) + 1) ((2 * N : ℕ) : ℝ) :=
-    scalar_pad hB le_rfl (by omega) (by omega) le_rfl h₁
-  have hS := scalar_affine (W := 4 * (2 * N) + (4 * (2 * N) + 2)) hB hB le_rfl (by omega) le_rfl
-    le_rfl hS₁ hS₂ 1 (1 / (K₁ : ℝ)) h1B hKB
-  have hlog := ceil_logb_le hN hK₁ hK₁'
-  have hfin := scalar_pad (W' := (4 * c + 17) * N) (L' := (4 * c + 17) * L)
-    (B' := (((4 * c + 17) * N : ℕ) : ℝ)) hB (by nlinarith) (by nlinarith) (by nlinarith)
-    (by push_cast; nlinarith) hS
+    scalarFnnClass_le le_rfl (by omega) le_rfl (by omega) hB h₁
+  have hS := scalarFnnClass_affineComb (W := 4 * (2 * N) + (4 * (2 * N) + 2)) hB hB le_rfl
+    (by omega) le_rfl le_rfl hS₁ hS₂ 1 (1 / (K₁ : ℝ)) h1B hKB
+  have hlog := ceil_logb_le_add_two hN hK₁ hK₁'
+  have hfin := scalarFnnClass_le (W' := (4 * c + 17) * N) (L' := (4 * c + 17) * L)
+    (B' := (((4 * c + 17) * N : ℕ) : ℝ)) (by nlinarith) (by nlinarith) (by push_cast; nlinarith)
+    (by nlinarith) hB hS
   convert hfin using 1
   funext x
   simp only [one_mul]

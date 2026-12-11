@@ -112,6 +112,31 @@ private lemma hermiteMap_bijective (h : ℕ) : Function.Bijective (hermiteMap h)
   simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin, Fintype.card_sum]
   ring
 
+/-- Derivatives of a polynomial of degree `< 2h` with bounded coefficients are bounded on
+`[0, 1]`. -/
+private lemma abs_eval_iterate_derivative_le {h : ℕ} {P : ℝ[X]} (hdeg : P.degree < ↑(2 * h))
+    {C : ℝ} (hcoeff : ∀ i, |P.coeff i| ≤ C) (k : ℕ) {u : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1) :
+    |(derivative^[k] P).eval u| ≤ C * ∑ i ∈ range (2 * h + 1), ((i + k).descFactorial k : ℝ) := by
+  have hC : 0 ≤ C := (abs_nonneg _).trans (hcoeff 0)
+  have hnat : (derivative^[k] P).natDegree < 2 * h + 1 := by
+    refine (natDegree_iterate_derivative _ k).trans_lt ?_
+    by_cases hP0 : P = 0
+    · simp [hP0]
+    · have := (natDegree_lt_iff_degree_lt hP0).mpr hdeg; omega
+  rw [eval_eq_sum_range' hnat]
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  have hu1 : |u| ≤ 1 := by rw [abs_le]; constructor <;> linarith [hu.1, hu.2]
+  calc ∑ i ∈ range (2 * h + 1), |(derivative^[k] P).coeff i * u ^ i|
+      ≤ ∑ i ∈ range (2 * h + 1), C * ((i + k).descFactorial k : ℝ) := by
+        refine sum_le_sum fun i _ ↦ ?_
+        rw [coeff_iterate_derivative, nsmul_eq_mul, abs_mul, abs_mul, abs_pow, Nat.abs_cast]
+        calc _ ≤ (((i + k).descFactorial k : ℝ) * C) * 1 := by
+              gcongr
+              · exact hcoeff _
+              · exact pow_le_one₀ (abs_nonneg _) hu1
+          _ = _ := by ring
+    _ = C * ∑ i ∈ range (2 * h + 1), ((i + k).descFactorial k : ℝ) := by rw [mul_sum]
+
 /-- Hermite bridges: for endpoint data `a, b` bounded by one there is a polynomial `P` of degree
 `≤ 2h - 1` with `P^{(j)}(0) = a j` and `P^{(j)}(1) = b j` for `j < h`, whose derivatives of
 order `≤ h` are bounded on `[0, 1]` by a constant depending only on `h`. -/
@@ -151,28 +176,10 @@ private lemma hermite_exists (h : ℕ) : ∃ c : ℝ, 0 ≤ c ∧ ∀ a b : ℕ 
   have hdata : hermiteMap h c = v := LinearEquiv.apply_symm_apply e v
   refine ⟨P, hdeg, fun j hj ↦ ⟨congrFun hdata (Sum.inl ⟨j, hj⟩),
     congrFun hdata (Sum.inr ⟨j, hj⟩)⟩, fun k hk u hu ↦ ?_⟩
-  have hnat : (derivative^[k] (P : ℝ[X])).natDegree < 2 * h + 1 := by
-    refine (natDegree_iterate_derivative _ k).trans_lt ?_
-    by_cases hP0 : (P : ℝ[X]) = 0
-    · simp [hP0]
-    · have := (natDegree_lt_iff_degree_lt hP0).mpr hdeg; omega
-  rw [eval_eq_sum_range' hnat]
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  have hu1 : |u| ≤ 1 := by rw [abs_le]; constructor <;> linarith [hu.1, hu.2]
-  calc ∑ i ∈ range (2 * h + 1), |(derivative^[k] (P : ℝ[X])).coeff i * u ^ i|
-      ≤ ∑ i ∈ range (2 * h + 1), ‖L‖ * ((i + k).descFactorial k : ℝ) := by
-        refine sum_le_sum fun i _ ↦ ?_
-        rw [coeff_iterate_derivative, nsmul_eq_mul, abs_mul, abs_mul, abs_pow, Nat.abs_cast]
-        calc _ ≤ (((i + k).descFactorial k : ℝ) * ‖L‖) * 1 := by
-              gcongr
-              · exact hcoeff _
-              · exact pow_le_one₀ (abs_nonneg _) hu1
-          _ = _ := by ring
-    _ = ‖L‖ * ∑ i ∈ range (2 * h + 1), ((i + k).descFactorial k : ℝ) := by rw [mul_sum]
-    _ ≤ _ := by
-        gcongr
-        exact single_le_sum (f := fun k ↦ ∑ i ∈ range (2 * h + 1), ((i + k).descFactorial k : ℝ))
-          (fun _ _ ↦ by positivity) (mem_range.mpr (by omega))
+  refine (abs_eval_iterate_derivative_le hdeg hcoeff k hu).trans ?_
+  gcongr
+  exact single_le_sum (f := fun k ↦ ∑ i ∈ range (2 * h + 1), ((i + k).descFactorial k : ℝ))
+    (fun _ _ ↦ by positivity) (mem_range.mpr (by omega))
 
 end Hermite
 
@@ -425,17 +432,23 @@ private lemma norm_cons_sub_cons_le {D' : ℕ} (c : Fin D' → ℝ) (u v : ℝ) 
   · simp [Real.norm_eq_abs]
   · simp
 
+/-- The properties of the row functions `t ↦ ∂^{α + m e₀} f(t, c)` used in Proposition 4.4:
+derivatives along the row, bounds, and the Hölder condition of the top derivative. -/
+private structure RowProps {D' : ℕ} (s : ℝ) (α : Fin (D' + 1) → ℕ)
+    (f : (Fin (D' + 1) → ℝ) → ℝ) (c : Fin D' → ℝ) : Prop where
+  deriv : ∀ m, m + 1 < ⌈s⌉₊ - multiIndexOrder α → ∀ x ∈ Set.Icc (0 : ℝ) 1,
+    HasDerivWithinAt (rowJet f α c m) (rowJet f α c (m + 1) x) (Set.Icc 0 1) x
+  bound : ∀ m < ⌈s⌉₊ - multiIndexOrder α, ∀ x ∈ Set.Icc (0 : ℝ) 1, |rowJet f α c m x| ≤ 1
+  holder : ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1,
+    |rowJet f α c (⌈s⌉₊ - multiIndexOrder α - 1) y -
+        rowJet f α c (⌈s⌉₊ - multiIndexOrder α - 1) x| ≤
+      1 * |y - x| ^ (s - ((⌈s⌉₊ - 1 : ℕ) : ℝ))
+
+/-- Every row `t ↦ f(t, c)` of a Hölder function satisfies `RowProps`. -/
 private lemma row_props {D' : ℕ} (s : ℝ) (α : Fin (D' + 1) → ℕ)
     (hα : (multiIndexOrder α : ℝ) < s) (f : (Fin (D' + 1) → ℝ) → ℝ)
     (hf : f ∈ holderClass s 1 (0 : Fin (D' + 1) → ℝ) 1) (c : Fin D' → ℝ)
-    (hc : c ∈ Set.Icc 0 1) :
-    (∀ m, m + 1 < ⌈s⌉₊ - multiIndexOrder α → ∀ x ∈ Set.Icc (0 : ℝ) 1,
-      HasDerivWithinAt (rowJet f α c m) (rowJet f α c (m + 1) x) (Set.Icc 0 1) x) ∧
-    (∀ m < ⌈s⌉₊ - multiIndexOrder α, ∀ x ∈ Set.Icc (0 : ℝ) 1, |rowJet f α c m x| ≤ 1) ∧
-    (∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1,
-      |rowJet f α c (⌈s⌉₊ - multiIndexOrder α - 1) y -
-          rowJet f α c (⌈s⌉₊ - multiIndexOrder α - 1) x| ≤
-        1 * |y - x| ^ (s - ((⌈s⌉₊ - 1 : ℕ) : ℝ))) := by
+    (hc : c ∈ Set.Icc 0 1) : RowProps s α f c := by
   obtain ⟨hcd, hbd, hhol⟩ := hf
   have hαN : multiIndexOrder α < ⌈s⌉₊ := Nat.lt_ceil.mpr hα
   have hθ : 0 < s - ((⌈s⌉₊ - 1 : ℕ) : ℝ) := by
@@ -444,7 +457,8 @@ private lemma row_props {D' : ℕ} (s : ℝ) (α : Fin (D' + 1) → ℕ)
   refine ⟨fun m hm x hx ↦ ?_, fun m hm x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
   · have := lpd_cons_hasDerivWithinAt f (⌈s⌉₊ - 1) hcd
       (List.replicate m 0 ++ multiIndexDirs α)
-      (by simp [length_multiIndexDirs]; omega) c hc x hx
+      (by simp only [List.length_append, List.length_replicate,
+          length_multiIndexDirs]; omega) c hc x hx
     exact this
   · rw [rowJet_eq]
     exact hbd _ (by rw [multiIndexOrder_add_single]; omega) _ (cons_mem_unitCube c hc x hx)
@@ -462,6 +476,225 @@ private lemma row_props {D' : ℕ} (s : ℝ) (α : Fin (D' + 1) → ℕ)
     rw [div_le_one (Real.rpow_pos_of_pos hpos _)] at h1
     exact h1.trans (Real.rpow_le_rpow (norm_nonneg _) (norm_cons_sub_cons_le c y x) hθ.le)
 
+
+/-- `0 < s - (⌈s⌉ - 1) ≤ 1`. -/
+private lemma ceil_theta {s : ℝ} (hs : 0 < s) :
+    0 < s - ((⌈s⌉₊ - 1 : ℕ) : ℝ) ∧ s - ((⌈s⌉₊ - 1 : ℕ) : ℝ) ≤ 1 := by
+  have hN1 : 1 ≤ ⌈s⌉₊ := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hs).ne'
+  rw [Nat.cast_sub hN1, Nat.cast_one]
+  exact ⟨by linarith [Nat.ceil_lt_add_one hs.le], by linarith [Nat.le_ceil s]⟩
+
+/-- A common bound `Cp ≥ 1` for finitely many nonnegative constants. -/
+private lemma exists_common_bound (c : ℕ → ℝ) (hc : ∀ j, 0 ≤ c j) (N : ℕ) :
+    ∃ Cp : ℝ, 1 ≤ Cp ∧ ∀ j ≤ N, c j ≤ Cp := by
+  refine ⟨1 + ∑ j ∈ range (N + 1), c j, ?_, fun j hj ↦ ?_⟩
+  · linarith [sum_nonneg fun j (_ : j ∈ range (N + 1)) ↦ hc j]
+  · linarith [single_le_sum (fun j _ ↦ hc j) (mem_range.mpr (Nat.lt_succ_of_le hj))]
+
+/-- The base-`K` digits `(⌊ν / K^j⌋ mod K) / K`, `j < D'`, of `ν`. -/
+private def digs (K D' ν : ℕ) : Fin D' → ℝ := fun j ↦ ((ν / K ^ (j : ℕ) % K : ℕ) : ℝ) / K
+
+private lemma digs_mem {K : ℕ} (hK : 1 ≤ K) (D' ν : ℕ) :
+    digs K D' ν ∈ Set.Icc (0 : Fin D' → ℝ) 1 := by
+  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+  refine ⟨fun j ↦ by simp only [digs, Pi.zero_apply]; positivity, fun j ↦ ?_⟩
+  have : ((ν / K ^ (j : ℕ) % K : ℕ) : ℝ) ≤ K := by exact_mod_cast (Nat.mod_lt _ hK).le
+  exact (div_le_one hKr).mpr this
+
+/-- Rows on the even unit intervals, Hermite bridges on the odd ones. -/
+private def jetPieces (row : ℕ → ℕ → ℝ → ℝ) (H : ℕ → Polynomial ℝ) (p m : ℕ) (u : ℝ) : ℝ :=
+  if p % 2 = 0 then row (p / 2) m u else (Polynomial.derivative^[m] (H (p / 2))).eval u
+
+private lemma jetPieces_even (row : ℕ → ℕ → ℝ → ℝ) (H : ℕ → Polynomial ℝ) (ν m : ℕ) :
+    jetPieces row H (2 * ν) m = row ν m := by
+  funext u
+  simp only [jetPieces, Nat.mul_mod_right, ite_true]
+  rw [Nat.mul_div_cancel_left _ two_pos]
+
+private lemma jetPieces_odd (row : ℕ → ℕ → ℝ → ℝ) (H : ℕ → Polynomial ℝ) (ν m : ℕ) :
+    jetPieces row H (2 * ν + 1) m = fun u ↦ (Polynomial.derivative^[m] (H ν)).eval u := by
+  funext u
+  simp only [jetPieces, show (2 * ν + 1) % 2 ≠ 0 by omega, ↓reduceIte]
+  rw [show (2 * ν + 1) / 2 = ν by omega]
+
+/-- The jet of order `h - 1` of a polynomial whose `h`-th derivative is bounded by `C` on
+`[0, 1]` is `θ`-Hölder there with constant `C`. -/
+private lemma poly_holder {P : Polynomial ℝ} {h : ℕ} (hh1 : 1 ≤ h) {C θ : ℝ} (hC : 0 ≤ C)
+    (hθ0 : 0 < θ) (hθ1 : θ ≤ 1)
+    (hbd : ∀ z ∈ Set.Icc (0 : ℝ) 1, |(Polynomial.derivative^[h] P).eval z| ≤ C)
+    {u v : ℝ} (hu : u ∈ Set.Icc (0 : ℝ) 1) (hv : v ∈ Set.Icc (0 : ℝ) 1) :
+    |(Polynomial.derivative^[h - 1] P).eval u - (Polynomial.derivative^[h - 1] P).eval v| ≤
+      C * |u - v| ^ θ := by
+  have hder : ∀ z, HasDerivAt (fun u ↦ (Polynomial.derivative^[h - 1] P).eval u)
+      ((Polynomial.derivative^[h] P).eval z) z := by
+    intro z
+    have := Polynomial.hasDerivAt (Polynomial.derivative^[h - 1] P) z
+    rwa [← Function.iterate_succ_apply' (f := Polynomial.derivative), Nat.succ_eq_add_one,
+      Nat.sub_add_cancel hh1] at this
+  have hmvt := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun z _ ↦ (hder z).hasDerivWithinAt)
+    (fun z hz ↦ by
+      rw [Real.norm_eq_abs]
+      exact hbd z hz) hv hu
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at hmvt
+  refine hmvt.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  have h1 : |u - v| ≤ 1 := by
+    rw [abs_le]; constructor <;> linarith [hu.1, hu.2, hv.1, hv.2]
+  calc |u - v| = |u - v| ^ (1 : ℝ) := (Real.rpow_one _).symm
+    _ ≤ |u - v| ^ θ := Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) h1 hθ0.le hθ1
+
+/-- The glued rows and bridges have matching jets of order `< h`, bounded by `Cp`, with a
+`θ`-Hölder jet of order `h - 1`. -/
+private lemma jetPieces_props {h : ℕ} (hh1 : 1 ≤ h) {θ Cp : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 1)
+    (hCp1 : 1 ≤ Cp) {row : ℕ → ℕ → ℝ → ℝ} {H : ℕ → Polynomial ℝ}
+    (hrd : ∀ ν m, m + 1 < h → ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      HasDerivWithinAt (row ν m) (row ν (m + 1) u) (Set.Icc 0 1) u)
+    (hrb : ∀ ν, ∀ m < h, ∀ u ∈ Set.Icc (0 : ℝ) 1, |row ν m u| ≤ 1)
+    (hrh : ∀ ν, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+      |row ν (h - 1) v - row ν (h - 1) u| ≤ 1 * |v - u| ^ θ)
+    (hHint : ∀ ν, ∀ m < h, (Polynomial.derivative^[m] (H ν)).eval 0 = row ν m 1 ∧
+      (Polynomial.derivative^[m] (H ν)).eval 1 = row (ν + 1) m 0)
+    (hHbd : ∀ ν, ∀ k ≤ h, ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      |(Polynomial.derivative^[k] (H ν)).eval u| ≤ Cp) :
+    (∀ m < h, ∀ p, jetPieces row H p m 1 = jetPieces row H (p + 1) m 0) ∧
+    (∀ m, m + 1 < h → ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt (jetPieces row H p m)
+      (jetPieces row H p (m + 1) u) (Set.Icc 0 1) u) ∧
+    (∀ m < h, ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, |jetPieces row H p m u| ≤ Cp) ∧
+    ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+      |jetPieces row H p (h - 1) u - jetPieces row H p (h - 1) v| ≤ Cp * |u - v| ^ θ := by
+  have hJe := jetPieces_even row H
+  have hJo := jetPieces_odd row H
+  have hpar : ∀ p : ℕ, ∃ ν, p = 2 * ν ∨ p = 2 * ν + 1 := fun p ↦ ⟨p / 2, by omega⟩
+  refine ⟨fun m hm p ↦ ?_, fun m hm p u hu ↦ ?_, fun m hm p u hu ↦ ?_, fun p u hu v hv ↦ ?_⟩ <;>
+    obtain ⟨ν, rfl | rfl⟩ := hpar p
+  · rw [hJe, hJo]
+    exact (hHint ν m hm).1.symm
+  · rw [hJo, show 2 * ν + 1 + 1 = 2 * (ν + 1) by ring, hJe]
+    exact (hHint ν m hm).2
+  · rw [hJe, hJe]
+    exact hrd ν m hm u hu
+  · rw [hJo, hJo, Function.iterate_succ_apply']
+    exact (Polynomial.hasDerivAt _ u).hasDerivWithinAt
+  · rw [hJe]
+    exact (hrb ν m hm u hu).trans hCp1
+  · rw [hJo]
+    exact hHbd ν m hm.le u hu
+  · rw [hJe]
+    exact (hrh ν v hv u hu).trans (mul_le_mul_of_nonneg_right hCp1 (by positivity))
+  · rw [hJo]
+    exact poly_holder hh1 (by linarith) hθ0 hθ1 (fun z hz ↦ hHbd ν h le_rfl z hz) hu hv
+
+/-- The `h`-th differences of the samples `G(i / K)` of the glued function `G = glue J 0`. -/
+private lemma glue_fwdDiff_top {J : ℕ → ℕ → ℝ → ℝ} {h K : ℕ} {Cp θ : ℝ} (hh1 : 1 ≤ h)
+    (hK : 1 ≤ K) (hθ0 : 0 < θ) (hm : ∀ p, J p (h - 1) 1 = J (p + 1) (h - 1) 0)
+    (hG1 : ∀ m, m + 1 < h → ∀ x, 0 ≤ x →
+      HasDerivWithinAt (glue J m) (glue J (m + 1) x) (Set.Ici 0) x)
+    (hholJ : ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+      |J p (h - 1) u - J p (h - 1) v| ≤ Cp * |u - v| ^ θ) (i : ℕ) :
+    |(shiftDiff (1 / (K : ℝ)))^[h] (glue J 0) ((i : ℝ) / K)| ≤
+      2 * Cp * (K : ℝ) ^ (-((h : ℝ) - 1 + θ)) := by
+  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+  have hδ : (0 : ℝ) ≤ 1 / K := by positivity
+  have hδ1 : (1 : ℝ) / K ≤ 1 := (div_le_one hKr).mpr (by exact_mod_cast hK)
+  have hx0 : (0 : ℝ) ≤ (i : ℝ) / K := by positivity
+  have hpowK : ∀ n : ℕ, ((1 : ℝ) / K) ^ n = (K : ℝ) ^ (-(n : ℝ)) := fun n ↦ by
+    rw [Real.rpow_neg hKr.le, Real.rpow_natCast, one_div, inv_pow]
+  have hsplit : (shiftDiff (1 / (K : ℝ)))^[h] (glue J 0) =
+      (shiftDiff (1 / (K : ℝ)))^[h - 1] (shiftDiff (1 / (K : ℝ)) (glue J 0)) := by
+    rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hh1]
+  have hmod : ∀ x, 0 ≤ x →
+      |shiftDiff (1 / (K : ℝ)) (glue J (h - 1)) x| ≤ 2 * Cp * (1 / (K : ℝ)) ^ θ := by
+    intro x hx
+    have := glue_holder J (h - 1) hm Cp θ hθ0.le hholJ hx
+      (y := x + 1 / K) (by linarith) (by linarith)
+    rwa [add_sub_cancel_left] at this
+  have := abs_shiftDiff_iter_le hδ (h - 1) (2 * Cp * (1 / (K : ℝ)) ^ θ)
+    (fun m ↦ shiftDiff (1 / (K : ℝ)) (glue J m))
+    (fun m hm x hx ↦ shiftDiff_hasDerivWithinAt hδ (fun z hz ↦ hG1 m (by omega) z hz) hx)
+    hmod _ hx0
+  rw [hsplit]
+  refine this.trans (le_of_eq ?_)
+  have e2 : ((1 : ℝ) / K) ^ θ = (K : ℝ) ^ (-θ) := by
+    rw [Real.rpow_neg hKr.le, one_div, Real.inv_rpow hKr.le]
+  have e3 : (K : ℝ) ^ (-((h : ℝ) - 1 + θ)) =
+      (K : ℝ) ^ (-((h - 1 : ℕ) : ℝ)) * (K : ℝ) ^ (-θ) := by
+    rw [← Real.rpow_add hKr, Nat.cast_sub hh1, Nat.cast_one]
+    congr 1
+    ring
+  rw [hpowK, e2, e3]
+  ring
+
+/-- Difference bounds for the samples `G(i / K)` of a glued function `G = glue J 0` whose
+pieces have matching jets of order `< h`, bounded by `Cp`, and a `θ`-Hölder jet of order
+`h - 1`. -/
+private lemma glue_fwdDiff_le {J : ℕ → ℕ → ℝ → ℝ} {h K : ℕ} {Cp θ : ℝ} (hh1 : 1 ≤ h)
+    (hK : 1 ≤ K) (hθ0 : 0 < θ) (hθ1 : θ ≤ 1) (hCp1 : 1 ≤ Cp)
+    (hmatch : ∀ m < h, ∀ p, J p m 1 = J (p + 1) m 0)
+    (hderJ : ∀ m, m + 1 < h → ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1,
+      HasDerivWithinAt (J p m) (J p (m + 1) u) (Set.Icc 0 1) u)
+    (hbdJ : ∀ m < h, ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, |J p m u| ≤ Cp)
+    (hholJ : ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
+      |J p (h - 1) u - J p (h - 1) v| ≤ Cp * |u - v| ^ θ) (ℓ : ℕ) (hℓ : ℓ ≤ h) (i : ℕ) :
+    |fwdDiffIter ℓ (fun i : ℕ ↦ glue J 0 ((i : ℝ) / K)) i| ≤
+      2 * Cp * (K : ℝ) ^ (-(min (ℓ : ℝ) ((h : ℝ) - 1 + θ))) := by
+  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+  have hδ : (0 : ℝ) ≤ 1 / K := by positivity
+  have hx0 : (0 : ℝ) ≤ (i : ℝ) / K := by positivity
+  have hpowK : ∀ n : ℕ, ((1 : ℝ) / K) ^ n = (K : ℝ) ^ (-(n : ℝ)) := fun n ↦ by
+    rw [Real.rpow_neg hKr.le, Real.rpow_natCast, one_div, inv_pow]
+  have hG1 : ∀ m, m + 1 < h → ∀ x, 0 ≤ x →
+      HasDerivWithinAt (glue J m) (glue J (m + 1) x) (Set.Ici 0) x :=
+    fun m hm x hx ↦ glue_hasDerivWithinAt J m (hmatch m (by omega)) (hmatch (m + 1) hm)
+      (hderJ m hm) hx
+  have hG2 : ∀ m < h, ∀ x, 0 ≤ x → |glue J m x| ≤ Cp :=
+    fun m hm x hx ↦ glue_bound J m Cp (hbdJ m hm) hx
+  rw [fwdDiffIter_eq_shiftDiff]
+  rcases lt_or_eq_of_le hℓ with hlt | heq
+  · -- `ℓ < h`: `|Δ^ℓ y_i| ≤ K^{-ℓ} ‖G^{(ℓ)}‖_∞`.
+      have := abs_shiftDiff_iter_le hδ ℓ Cp (glue J) (fun m hm x hx ↦ hG1 m (by omega) x hx)
+        (fun x hx ↦ hG2 ℓ hlt x hx) _ hx0
+      have hℓh : (ℓ : ℝ) + 1 ≤ h := by exact_mod_cast hlt
+      rw [min_eq_left (by linarith), ← hpowK]
+      nlinarith [pow_nonneg hδ ℓ]
+  · -- `ℓ = h`: leave the last difference unexpanded and use the Hölder modulus of `G^{(h-1)}`.
+    subst heq
+    rw [min_eq_right (by linarith)]
+    exact glue_fwdDiff_top hh1 hK hθ0 (hmatch _ (by omega)) hG1 hholJ i
+
+/-- The samples of the glued function at the flattened grid points are the values
+`∂^α f(β / K)`. -/
+private lemma glue_flatIndex {D' K : ℕ} (hK : 1 ≤ K) {f : (Fin (D' + 1) → ℝ) → ℝ}
+    {α : Fin (D' + 1) → ℕ} {J : ℕ → ℕ → ℝ → ℝ}
+    (hJe : ∀ ν, J (2 * ν) 0 = rowJet f α (digs K D' ν) 0) (β : Fin (D' + 1) → Fin K) :
+    glue J 0 (((flatIndex K β : ℕ) : ℝ) / K) =
+      multiIndexPartial α f (unitCube (D' + 1)) (gridPoint β) := by
+  have hKr : (0 : ℝ) < K := by exact_mod_cast hK
+  set β' : Fin D' → Fin K := fun j ↦ β j.succ with hβ'
+  set ν : ℕ := ∑ j : Fin D', (β' j : ℕ) * K ^ (j : ℕ) with hν
+  have hflat : flatIndex K β = (2 * ν) * K + β 0 := by
+    simp only [flatIndex, Fin.sum_univ_succ, Fin.val_zero, ite_true, one_mul, Fin.val_succ,
+      Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, hν, hβ']
+    rw [Finset.mul_sum, Finset.sum_mul, add_comm]
+    congr 1
+    exact sum_congr rfl fun j _ ↦ by ring
+  have hdigν : digs K D' ν = fun j ↦ ((β j.succ : ℕ) : ℝ) / K := by
+    funext j
+    have := finFunctionFinEquiv_symm_apply_val (finFunctionFinEquiv β') j
+    rw [Equiv.symm_apply_apply, finFunctionFinEquiv_apply, ← hν] at this
+    simp only [digs, ← this, hβ']
+  -- `κ(β)/K = 2ν + β₁/K`, so `y_{κ(β)} = F_ν(β₁/K)`.
+  have hx : ((flatIndex K β : ℕ) : ℝ) / K = ((2 * ν : ℕ) : ℝ) + ((β 0 : ℕ) : ℝ) / K := by
+    rw [hflat]
+    push_cast
+    field_simp
+  rw [hx, glue_natCast_add J 0 (2 * ν) (by positivity)
+    ((div_lt_one hKr).mpr (by exact_mod_cast (β 0).isLt)), hJe]
+  rw [rowJet_eq, hdigν, Pi.single_zero, add_zero]
+  congr 1
+  funext i
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · simp [gridPoint]
+  · simp [gridPoint]
 
 /-- Proposition 4.4 (smooth flattening of Taylor arrays). For `f ∈ 𝓗₁^s([0,1]^D)`, a
 multi-index `α` with `r = ‖α‖₁ < s`, `h = ⌈s⌉ - r`, and `M = 2K^D - K + 1`, there is a
@@ -482,189 +715,34 @@ theorem smoothFlattening (s : ℝ) (hs : 0 < s) :
   have hN1 : 1 ≤ N := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hs).ne'
   -- Hermite constants for all possible `h ≤ N`; `Cp` bounds the jets of rows and bridges.
   choose cH hcH0 hcH using hermite_exists
-  set Cp : ℝ := 1 + ∑ j ∈ range (N + 1), cH j with hCp
-  have hcHCp : ∀ j ≤ N, cH j ≤ Cp := fun j hj ↦ by
-    have := single_le_sum (fun j _ ↦ hcH0 j) (mem_range.mpr (Nat.lt_succ_of_le hj))
-    linarith
-  have hCp1 : 1 ≤ Cp := by
-    have := sum_nonneg fun j (_ : j ∈ range (N + 1)) ↦ hcH0 j
-    linarith
+  obtain ⟨Cp, hCp1, hcHCp⟩ := exists_common_bound cH hcH0 N
   refine ⟨2 * Cp, ?_⟩
   intro D hD K hK α hα f hf
   obtain ⟨D', rfl⟩ : ∃ D', D = D' + 1 := ⟨D - 1, by omega⟩
-  have hK0 : 0 < K := hK
-  have hKr : (0 : ℝ) < K := by exact_mod_cast hK0
   set r := multiIndexOrder α with hr
   have hrN : r < N := Nat.lt_ceil.mpr hα
   set h := N - r with hh
   have hh1 : 1 ≤ h := by omega
-  have hhN : h ≤ N := Nat.sub_le _ _
   set θ : ℝ := s - ((N - 1 : ℕ) : ℝ) with hθ
-  have hθ0 : 0 < θ := by
-    rw [hθ, Nat.cast_sub hN1, Nat.cast_one]
-    linarith [Nat.ceil_lt_add_one hs.le]
-  have hθ1 : θ ≤ 1 := by
-    rw [hθ, Nat.cast_sub hN1, Nat.cast_one]
-    linarith [Nat.le_ceil s]
+  obtain ⟨hθ0, hθ1⟩ := ceil_theta hs
   have ht : (h : ℝ) - 1 + θ = s - r := by
     rw [hθ, hh, Nat.cast_sub hrN.le, Nat.cast_sub hN1]
     ring
   -- Row `ν` is `F_ν(u) = ∂^α f(u, β̃(ν)/K)`, where `β̃(ν)` are the base-`K` digits of `ν`.
-  set dig : ℕ → Fin D' → ℝ := fun ν j ↦ ((ν / K ^ (j : ℕ) % K : ℕ) : ℝ) / K with hdig
-  have hdigc : ∀ ν, dig ν ∈ Set.Icc (0 : Fin D' → ℝ) 1 := by
-    intro ν
-    refine ⟨fun j ↦ by positivity, fun j ↦ ?_⟩
-    have : ((ν / K ^ (j : ℕ) % K : ℕ) : ℝ) ≤ K := by
-      exact_mod_cast (Nat.mod_lt _ hK0).le
-    exact (div_le_one hKr).mpr this
-  set row : ℕ → ℕ → ℝ → ℝ := fun ν ↦ rowJet f α (dig ν) with hrow
-  have hRP := fun ν ↦ row_props s α hα f hf (dig ν) (hdigc ν)
+  set row : ℕ → ℕ → ℝ → ℝ := fun ν ↦ rowJet f α (digs K D' ν) with hrow
+  have hRP := fun ν ↦ row_props s α hα f hf (digs K D' ν) (digs_mem hK D' ν)
   -- Bridge `ν` is the Hermite polynomial `H_ν` with `H_ν^{(m)}(0) = F_ν^{(m)}(1)` and
   -- `H_ν^{(m)}(1) = F_{ν+1}^{(m)}(0)` for `m < h`.
-  have ha : ∀ ν, ∀ m < h, |row ν m 1| ≤ 1 :=
-    fun ν m hm ↦ (hRP ν).2.1 m hm 1 ⟨zero_le_one, le_rfl⟩
-  have hb : ∀ ν, ∀ m < h, |row (ν + 1) m 0| ≤ 1 :=
-    fun ν m hm ↦ (hRP (ν + 1)).2.1 m hm 0 ⟨le_rfl, zero_le_one⟩
-  choose H _ hHint hHbd using fun ν ↦
-    hcH h (fun m ↦ row ν m 1) (fun m ↦ row (ν + 1) m 0) (ha ν) (hb ν)
-  -- Rows on the even unit intervals, bridges on the odd ones.
-  set J : ℕ → ℕ → ℝ → ℝ := fun p m u ↦
-    if p % 2 = 0 then row (p / 2) m u else (Polynomial.derivative^[m] (H (p / 2))).eval u
-    with hJ
-  have hJe : ∀ ν m, J (2 * ν) m = row ν m := fun ν m ↦ by
-    funext u
-    simp only [hJ, Nat.mul_mod_right, ite_true]
-    rw [Nat.mul_div_cancel_left _ two_pos]
-  have hJo : ∀ ν m, J (2 * ν + 1) m = fun u ↦ (Polynomial.derivative^[m] (H ν)).eval u :=
-    fun ν m ↦ by
-      funext u
-      simp only [hJ, show (2 * ν + 1) % 2 ≠ 0 by omega, ↓reduceIte]
-      rw [show (2 * ν + 1) / 2 = ν by omega]
-  have hpar : ∀ p : ℕ, ∃ ν, p = 2 * ν ∨ p = 2 * ν + 1 := fun p ↦ ⟨p / 2, by omega⟩
-  -- The endpoint conditions on `H_ν` make the pieces match at the junction points.
-  have hmatch : ∀ m < h, ∀ p, J p m 1 = J (p + 1) m 0 := by
-    intro m hm p
-    obtain ⟨ν, rfl | rfl⟩ := hpar p
-    · rw [hJe, hJo]
-      exact (hHint ν m hm).1.symm
-    · rw [hJo, show 2 * ν + 1 + 1 = 2 * (ν + 1) by ring, hJe]
-      exact (hHint ν m hm).2
-  have hderJ : ∀ m, m + 1 < h → ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1,
-      HasDerivWithinAt (J p m) (J p (m + 1) u) (Set.Icc 0 1) u := by
-    intro m hm p u hu
-    obtain ⟨ν, rfl | rfl⟩ := hpar p
-    · rw [hJe, hJe]
-      exact (hRP ν).1 m hm u hu
-    · rw [hJo, hJo, Function.iterate_succ_apply']
-      exact (Polynomial.hasDerivAt _ u).hasDerivWithinAt
-  have hbdJ : ∀ m < h, ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, |J p m u| ≤ Cp := by
-    intro m hm p u hu
-    obtain ⟨ν, rfl | rfl⟩ := hpar p
-    · rw [hJe]
-      exact ((hRP ν).2.1 m hm u hu).trans hCp1
-    · rw [hJo]
-      exact (hHbd ν m hm.le u hu).trans (hcHCp h hhN)
-  -- `G^{(h-1)}` is `θ`-Hölder on rows, and Lipschitz (hence `θ`-Hölder) on bridges.
-  have hholJ : ∀ p, ∀ u ∈ Set.Icc (0 : ℝ) 1, ∀ v ∈ Set.Icc (0 : ℝ) 1,
-      |J p (h - 1) u - J p (h - 1) v| ≤ Cp * |u - v| ^ θ := by
-    intro p u hu v hv
-    obtain ⟨ν, rfl | rfl⟩ := hpar p
-    · rw [hJe]
-      exact ((hRP ν).2.2 v hv u hu).trans (mul_le_mul_of_nonneg_right hCp1 (by positivity))
-    · rw [hJo]
-      have hder : ∀ z, HasDerivAt (fun u ↦ (Polynomial.derivative^[h - 1] (H ν)).eval u)
-          ((Polynomial.derivative^[h] (H ν)).eval z) z := by
-        intro z
-        have := Polynomial.hasDerivAt (Polynomial.derivative^[h - 1] (H ν)) z
-        rwa [← Function.iterate_succ_apply' (f := Polynomial.derivative), Nat.succ_eq_add_one,
-          Nat.sub_add_cancel hh1] at this
-      have hmvt := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
-        (fun z _ ↦ (hder z).hasDerivWithinAt)
-        (fun z hz ↦ by
-          rw [Real.norm_eq_abs]
-          exact (hHbd ν h le_rfl z hz).trans (hcHCp h hhN)) hv hu
-      rw [Real.norm_eq_abs, Real.norm_eq_abs] at hmvt
-      refine hmvt.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      have h1 : |u - v| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [hu.1, hu.2, hv.1, hv.2]
-      calc |u - v| = |u - v| ^ (1 : ℝ) := (Real.rpow_one _).symm
-        _ ≤ |u - v| ^ θ := Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) h1 hθ0.le hθ1
-  -- The glued function `G = glue J 0` with jets `G^{(m)} = glue J m`.
-  have hG1 : ∀ m, m + 1 < h → ∀ x, 0 ≤ x →
-      HasDerivWithinAt (glue J m) (glue J (m + 1) x) (Set.Ici 0) x :=
-    fun m hm x hx ↦ glue_hasDerivWithinAt J m (hmatch m (by omega)) (hmatch (m + 1) hm)
-      (hderJ m hm) hx
-  have hG2 : ∀ m < h, ∀ x, 0 ≤ x → |glue J m x| ≤ Cp :=
-    fun m hm x hx ↦ glue_bound J m Cp (hbdJ m hm) hx
-  refine ⟨fun i ↦ glue J 0 ((i : ℝ) / K), ?_, ?_⟩
-  · intro β
-    set β' : Fin D' → Fin K := fun j ↦ β j.succ with hβ'
-    set ν : ℕ := ∑ j : Fin D', (β' j : ℕ) * K ^ (j : ℕ) with hν
-    have hflat : flatIndex K β = (2 * ν) * K + β 0 := by
-      simp only [flatIndex, Fin.sum_univ_succ, Fin.val_zero, ite_true, one_mul, Fin.val_succ,
-        Nat.add_one_ne_zero, ite_false, Nat.add_sub_cancel, hν, hβ']
-      rw [Finset.mul_sum, Finset.sum_mul, add_comm]
-      congr 1
-      exact sum_congr rfl fun j _ ↦ by ring
-    have hdigν : dig ν = fun j ↦ ((β j.succ : ℕ) : ℝ) / K := by
-      funext j
-      have := finFunctionFinEquiv_symm_apply_val (finFunctionFinEquiv β') j
-      rw [Equiv.symm_apply_apply, finFunctionFinEquiv_apply, ← hν] at this
-      simp only [hdig, ← this, hβ']
-    -- `κ(β)/K = 2ν + β₁/K`, so `y_{κ(β)} = F_ν(β₁/K)`.
-    have hx : ((flatIndex K β : ℕ) : ℝ) / K = ((2 * ν : ℕ) : ℝ) + ((β 0 : ℕ) : ℝ) / K := by
-      rw [hflat]
-      push_cast
-      field_simp
-    change glue J 0 (((flatIndex K β : ℕ) : ℝ) / K) = _
-    rw [hx, glue_natCast_add J 0 (2 * ν) (by positivity)
-      ((div_lt_one hKr).mpr (by exact_mod_cast (β 0).isLt)), hJe]
-    change rowJet f α (dig ν) 0 _ = _
-    rw [rowJet_eq, hdigν, Pi.single_zero, add_zero]
-    congr 1
-    funext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [gridPoint]
-    · simp [gridPoint]
-  · intro ℓ hℓ i _
-    have hδ : (0 : ℝ) ≤ 1 / K := by positivity
-    have hδ1 : (1 : ℝ) / K ≤ 1 := (div_le_one hKr).mpr (by exact_mod_cast hK)
-    have hx0 : (0 : ℝ) ≤ (i : ℝ) / K := by positivity
-    have hpowK : ∀ n : ℕ, ((1 : ℝ) / K) ^ n = (K : ℝ) ^ (-(n : ℝ)) := fun n ↦ by
-      rw [Real.rpow_neg hKr.le, Real.rpow_natCast, one_div, inv_pow]
-    change |fwdDiffIter ℓ (fun i : ℕ ↦ glue J 0 ((i : ℝ) / (K : ℝ))) i| ≤ _
-    rw [fwdDiffIter_eq_shiftDiff]
-    rcases lt_or_eq_of_le hℓ with hlt | heq
-    · -- `ℓ < h`: `|Δ^ℓ y_i| ≤ K^{-ℓ} ‖G^{(ℓ)}‖_∞`.
-      have := abs_shiftDiff_iter_le hδ ℓ Cp (glue J) (fun m hm x hx ↦ hG1 m (by omega) x hx)
-        (fun x hx ↦ hG2 ℓ hlt x hx) _ hx0
-      have hℓh : (ℓ : ℝ) + 1 ≤ h := by exact_mod_cast hlt
-      rw [min_eq_left (by linarith), ← hpowK]
-      nlinarith [pow_nonneg hδ ℓ]
-    · -- `ℓ = h`: leave the last difference unexpanded and use the Hölder modulus of `G^{(h-1)}`.
-      subst heq
-      have hsplit : (shiftDiff (1 / (K : ℝ)))^[h] (glue J 0) =
-          (shiftDiff (1 / (K : ℝ)))^[h - 1] (shiftDiff (1 / (K : ℝ)) (glue J 0)) := by
-        rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hh1]
-      have hmod : ∀ x, 0 ≤ x →
-          |shiftDiff (1 / (K : ℝ)) (glue J (h - 1)) x| ≤ 2 * Cp * (1 / (K : ℝ)) ^ θ := by
-        intro x hx
-        have := glue_holder J (h - 1) (hmatch _ (by omega)) Cp θ hθ0.le hholJ hx
-          (y := x + 1 / K) (by linarith) (by linarith)
-        rwa [add_sub_cancel_left] at this
-      have := abs_shiftDiff_iter_le hδ (h - 1) (2 * Cp * (1 / (K : ℝ)) ^ θ)
-        (fun m ↦ shiftDiff (1 / (K : ℝ)) (glue J m))
-        (fun m hm x hx ↦ shiftDiff_hasDerivWithinAt hδ (fun z hz ↦ hG1 m (by omega) z hz) hx)
-        hmod _ hx0
-      rw [hsplit, min_eq_right (by linarith)]
-      refine this.trans (le_of_eq ?_)
-      have e2 : ((1 : ℝ) / K) ^ θ = (K : ℝ) ^ (-θ) := by
-        rw [Real.rpow_neg hKr.le, one_div, Real.inv_rpow hKr.le]
-      have e3 : (K : ℝ) ^ (-(s - r)) = (K : ℝ) ^ (-((h - 1 : ℕ) : ℝ)) * (K : ℝ) ^ (-θ) := by
-        rw [← Real.rpow_add hKr, ← ht, Nat.cast_sub hh1, Nat.cast_one]
-        congr 1
-        ring
-      rw [hpowK, e2, e3]
-      ring
+  choose H _ hHint hHbd using fun ν ↦ hcH h (fun m ↦ row ν m 1) (fun m ↦ row (ν + 1) m 0)
+    (fun m hm ↦ (hRP ν).bound m hm 1 ⟨zero_le_one, le_rfl⟩)
+    (fun m hm ↦ (hRP (ν + 1)).bound m hm 0 ⟨le_rfl, zero_le_one⟩)
+  -- Rows on the even unit intervals, bridges on the odd ones, glued to `G = glue J 0`.
+  obtain ⟨hmatch, hderJ, hbdJ, hholJ⟩ := jetPieces_props hh1 hθ0 hθ1 hCp1
+    (fun ν ↦ (hRP ν).deriv) (fun ν ↦ (hRP ν).bound) (fun ν ↦ (hRP ν).holder) hHint
+    (fun ν k hk u hu ↦ (hHbd ν k hk u hu).trans (hcHCp h (Nat.sub_le _ _)))
+  refine ⟨fun i ↦ glue (jetPieces row H) 0 ((i : ℝ) / K), fun β ↦ ?_, fun ℓ hℓ i _ ↦ ?_⟩
+  · exact glue_flatIndex hK (fun ν ↦ by rw [jetPieces_even]) β
+  · rw [← ht]
+    exact glue_fwdDiff_le hh1 hK hθ0 hθ1 hCp1 hmatch hderJ hbdJ hholJ ℓ hℓ i
 
 end Papers.arxiv_2610_22693

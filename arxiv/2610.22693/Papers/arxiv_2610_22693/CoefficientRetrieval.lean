@@ -27,26 +27,6 @@ namespace Papers.arxiv_2610_22693
 
 /-! ### Auxiliary lemmas -/
 
-private lemma affine_mem_fnnClass {d : ℕ} (w : Fin d → ℝ) (b B : ℝ)
-    (hw : ∀ j, |w j| ≤ B) (hb : |b| ≤ B) :
-    (fun x : Fin d → ℝ ↦ fun _ : Fin 1 ↦ ∑ j, w j * x j + b) ∈ fnnClass d 1 0 0 B := by
-  let p : Fin 2 → ℕ := ![d, 1]
-  have hp : ∀ j : Fin 1, p j.castSucc = d := fun j ↦ by
-    rw [Subsingleton.elim j 0]; rfl
-  let θ : Params 0 p :=
-    { weights := fun j ↦ Matrix.of fun _ k ↦ w (Fin.cast (hp j) k)
-      shifts := fun j ↦ j.elim0 }
-  refine ⟨p, rfl, rfl, θ, fun _ ↦ b, ?_, ⟨?_, ?_⟩, fun _ ↦ hb, ?_⟩
-  · intro i hi hi'
-    exfalso
-    fin_cases i <;> simp_all
-  · intro j i k; exact hw _
-  · intro j; exact j.elim0
-  · funext x i
-    simp only [Pi.add_apply, eval_zero]
-    simp [θ]
-    rfl
-
 /-- There is an injection from the multi-indices `α ∈ ℕ^D` of order `‖α‖₁ ≤ m` into
 `Fin (binom(D + m, m))`. -/
 theorem exists_multiIndex_injective (D m : ℕ) :
@@ -80,7 +60,7 @@ private lemma fwdDiffIter_shift_div (n : ℕ) (y : ℕ → ℝ) (c : ℝ) {i : �
   unfold fwdDiffIter
   rw [fwdDiff_iter_eq_sum_shift, fwdDiff_iter_eq_sum_shift, Finset.sum_div]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [show i + k • 1 - 1 = i - 1 + k • 1 by simp; omega]
+  rw [show i + k • 1 - 1 = i - 1 + k • 1 by simp only [smul_eq_mul, mul_one]; omega]
   simp only [zsmul_eq_mul]
   ring
 
@@ -144,6 +124,45 @@ private lemma abs_flatWeight_le {D K : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K) (j : F
   rw [abs_of_nonneg (by positivity), div_le_iff₀ hJ]
   exact_mod_cast hc
 
+/-- Differences of order `< ⌈s⌉ - r` of the normalized, shifted array `y_{j-1} / C₀` are at
+most `1` (hypothesis of Proposition 4.3). -/
+private lemma fwdDiff_shift_le_one {s C C₀ : ℝ} {K M r t : ℕ} (hK1 : (1 : ℝ) < K)
+    (hCC : C ≤ C₀) (hC₀ : 0 < C₀) (htr : t + 1 + r = ⌈s⌉₊) (hs' : (⌈s⌉₊ : ℝ) < s + 1)
+    {y : ℕ → ℝ}
+    (hy : ∀ ℓ, ℓ ≤ ⌈s⌉₊ - r → ∀ i, i + ℓ ≤ M →
+      |fwdDiffIter ℓ y i| ≤ C * (K : ℝ) ^ (-(min (ℓ : ℝ) (s - r))))
+    (r' : ℕ) (hr' : r' ≤ t + 1 - 1) (i : ℕ) (hi : 1 ≤ i) (hir : i + r' ≤ M + 1) :
+    |fwdDiffIter r' (fun j ↦ y (j - 1) / C₀) i| ≤ 1 := by
+  rw [fwdDiffIter_shift_div _ _ _ hi, abs_div, abs_of_pos hC₀, div_le_one hC₀]
+  have h := hy r' (by omega) (i - 1) (by omega)
+  have hmin : min (r' : ℝ) (s - r) = r' := by
+    apply min_eq_left
+    have : (r' : ℝ) + 1 + r ≤ ⌈s⌉₊ := by exact_mod_cast (by omega : r' + 1 + r ≤ ⌈s⌉₊)
+    linarith
+  rw [hmin] at h
+  have hx0 : 0 ≤ (K : ℝ) ^ (-(r' : ℝ)) := by positivity
+  have hx1 : (K : ℝ) ^ (-(r' : ℝ)) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hK1.le (by simp)
+  nlinarith
+
+/-- Differences of order `⌈s⌉ - r` of the normalized, shifted array `y_{j-1} / C₀` are at
+most `λ = K^{-(s - r)}` (hypothesis of Proposition 4.3). -/
+private lemma fwdDiff_shift_le_lam {s C C₀ : ℝ} {K M r t : ℕ} (hK1 : (1 : ℝ) < K)
+    (hCC : C ≤ C₀) (hC₀ : 0 < C₀) (htr : t + 1 + r = ⌈s⌉₊) (hs : s ≤ ⌈s⌉₊)
+    {y : ℕ → ℝ} (hy : ∀ ℓ, ℓ ≤ ⌈s⌉₊ - r → ∀ i, i + ℓ ≤ M →
+      |fwdDiffIter ℓ y i| ≤ C * (K : ℝ) ^ (-(min (ℓ : ℝ) (s - r))))
+    (i : ℕ) (hi : 1 ≤ i) (hir : i + (t + 1) ≤ M + 1) :
+    |fwdDiffIter (t + 1) (fun j ↦ y (j - 1) / C₀) i| ≤ (K : ℝ) ^ (-(s - r)) := by
+  rw [fwdDiffIter_shift_div _ _ _ hi, abs_div, abs_of_pos hC₀, div_le_iff₀ hC₀]
+  have h := hy (t + 1) (by omega) (i - 1) (by omega)
+  have htr' : (t : ℝ) + 1 + r = ⌈s⌉₊ := by exact_mod_cast htr
+  have hmin : min ((t + 1 : ℕ) : ℝ) (s - r) = s - r := by
+    apply min_eq_right
+    push_cast
+    linarith
+  rw [hmin] at h
+  have : 0 < (K : ℝ) ^ (-(s - r)) := by positivity
+  nlinarith
+
 /-- Point fitting of one normalized flattened Taylor array (proof of Proposition 4.5). -/
 private lemma exists_fit (s : ℝ) (hs : 0 < s) :
     ∃ (C₀ : ℝ) (A₀ : ℕ), 1 ≤ C₀ ∧ ∀ D : ℕ, 1 ≤ D → ∀ N K L : ℕ, 2 ≤ N → 2 ≤ K → 1 ≤ L →
@@ -185,32 +204,8 @@ private lemma exists_fit (s : ℝ) (hs : 0 < s) :
   have hq2 := Nat.log_anti_left (n := N) (by omega) hζt
   set J := 2 * K ^ D - K + 1 with hJ
   set y' : ℕ → ℝ := fun j ↦ y (j - 1) / C₀ with hy'
-  have hdiff1 : ∀ r', r' ≤ t + 1 - 1 → ∀ i, 1 ≤ i → i + r' ≤ J →
-      |fwdDiffIter r' y' i| ≤ 1 := by
-    intro r' hr' i hi hir
-    rw [hy', fwdDiffIter_shift_div _ _ _ hi, abs_div, abs_of_pos hC₀pos,
-      div_le_one hC₀pos]
-    have h := hy_bd r' (by omega) (i - 1) (by omega)
-    have hmin : min (r' : ℝ) (s - r) = r' := by
-      apply min_eq_left
-      have : (r' : ℝ) + 1 + r ≤ ⌈s⌉₊ := by exact_mod_cast (by omega : r' + 1 + r ≤ ⌈s⌉₊)
-      linarith
-    rw [hmin] at h
-    have hx0 : 0 ≤ (K : ℝ) ^ (-(r' : ℝ)) := by positivity
-    have hx1 : (K : ℝ) ^ (-(r' : ℝ)) ≤ 1 :=
-      Real.rpow_le_one_of_one_le_of_nonpos hK1.le (by simp)
-    nlinarith
-  have hdiff2 : ∀ i, 1 ≤ i → i + (t + 1) ≤ J → |fwdDiffIter (t + 1) y' i| ≤ lam := by
-    intro i hi hir
-    rw [hy', fwdDiffIter_shift_div _ _ _ hi, abs_div, abs_of_pos hC₀pos,
-      div_le_iff₀ hC₀pos]
-    have h := hy_bd (t + 1) (by omega) (i - 1) (by omega)
-    have hmin : min ((t + 1 : ℕ) : ℝ) (s - r) = s - r := by
-      apply min_eq_right
-      push_cast
-      linarith
-    rw [hmin] at h
-    nlinarith
+  have hdiff1 := fwdDiff_shift_le_one hK1 hCC hC₀pos htr hceil_lt hy_bd
+  have hdiff2 := fwdDiff_shift_le_lam hK1 hCC hC₀pos htr hle_ceil hy_bd
   obtain ⟨g, hg, hgbd⟩ := hPFf t lam N L _ J hlam_pos hlam_lt (by omega) hL
     hq1 hq2 (hζt.trans hζ) hM y' hdiff1 hdiff2
   refine ⟨Af t, hAf t, Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
@@ -219,6 +214,22 @@ private lemma exists_fit (s : ℝ) (hs : 0 < s) :
   have h := hgbd (flatIndex K β + 1) (by omega) (by omega)
   simp only [hy', Nat.add_sub_cancel, hy_eq] at h
   exact h
+
+/-- The flattening map `ρ_K(x) = ∑ⱼ wⱼ xⱼ + 1/J`, which sends the grid point `β` to
+`(flatIndex K β + 1) / J`, is a depth-`0` network with parameters bounded by `2`. -/
+private lemma flatMap_mem {D K : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K) :
+    (fun (x : Fin D → ℝ) (_ : Fin 1) ↦ ∑ j, flatWeight D K (2 * K ^ D - K + 1) j * x j +
+      1 / ((2 * K ^ D - K + 1 : ℕ) : ℝ)) ∈ fnnClass D 1 0 0 2 := by
+  set J := 2 * K ^ D - K + 1
+  have hJpos : (0 : ℝ) < J := by positivity
+  have hb : |1 / (J : ℝ)| ≤ 2 := by
+    rw [abs_of_pos (by positivity), div_le_iff₀ hJpos]
+    have : (1 : ℝ) ≤ J := by exact_mod_cast (by omega : 1 ≤ J)
+    linarith
+  convert affine_mem (Matrix.of fun (_ : Fin 1) j ↦ flatWeight D K J j) (fun _ ↦ 1 / (J : ℝ))
+    (fun _ j ↦ abs_flatWeight_le hD hK j) (fun _ ↦ hb) using 1
+  funext x i
+  simp only [Pi.add_apply, Matrix.mulVec, dotProduct, Matrix.of_apply]
 
 /-- Assembly of one output coordinate: `x ↦ a · g(ρ_K(x))`, padded to the target class. -/
 private lemma exists_scaled_comp {D K N L k A A₀ c : ℕ} (hD : 1 ≤ D) (hK : 1 ≤ K)
@@ -230,15 +241,7 @@ private lemma exists_scaled_comp {D K N L k A A₀ c : ℕ} (hD : 1 ≤ D) (hK :
       ∀ β : Fin D → Fin K, ψ (gridPoint β) 0 =
         a * g (((flatIndex K β + 1 : ℕ) : ℝ) / ((2 * K ^ D - K + 1 : ℕ) : ℝ)) := by
   obtain ⟨φg, hφg, hφg_eval⟩ := hg
-  set J := 2 * K ^ D - K + 1 with hJ
-  have hJpos : (0 : ℝ) < J := by positivity
-  set ρ : (Fin D → ℝ) → Fin 1 → ℝ := fun x _ ↦ ∑ j, flatWeight D K J j * x j + 1 / (J : ℝ)
-    with hρdef
-  have hρ : ρ ∈ fnnClass D 1 0 0 2 := by
-    refine affine_mem_fnnClass _ _ _ (fun j ↦ abs_flatWeight_le hD hK j) ?_
-    rw [abs_of_pos (by positivity), div_le_iff₀ hJpos]
-    have : (1 : ℝ) ≤ J := by exact_mod_cast (by omega : 1 ≤ J)
-    linarith
+  have hρ := flatMap_mem hD hK
   have hAN : 1 ≤ A * N := Nat.one_le_iff_ne_zero.mpr (by positivity)
   have hB₂ : (1 : ℝ) ≤ ((A * N : ℕ) : ℝ) := by exact_mod_cast hAN
   have hcomp := fnnClass_comp (by norm_num) hB₂ hρ hφg
@@ -246,8 +249,7 @@ private lemma exists_scaled_comp {D K N L k A A₀ c : ℕ} (hD : 1 ≤ D) (hK :
   have haff := fnnClass_affineComb hB hB hcomp hcomp a 0 0
   set A' := 2 * A₀ + c + 3 with hA'
   have hAA' : A ≤ A' := by omega
-  have hkA : A' * N ≤ k * A' * N := by
-    rw [mul_assoc]; exact Nat.le_mul_of_pos_left _ (by omega)
+  have hkA : A' * N ≤ k * A' * N := by rw [mul_assoc]; exact Nat.le_mul_of_pos_left _ (by omega)
   have h1 : A * N ≤ A' * N := Nat.mul_le_mul_right _ hAA'
   refine ⟨_, fnnClass_le ?_ ?_ ?_ ?_ (le_max_of_le_left (le_max_of_le_left hB)) haff, ?_⟩
   · have h0 : A * N ≤ A₀ * N := Nat.mul_le_mul_right _ hAA
@@ -277,7 +279,7 @@ private lemma exists_scaled_comp {D K N L k A A₀ c : ℕ} (hD : 1 ≤ D) (hK :
     rw [← hφg_eval]
     congr 2
     funext _
-    exact flatWeight_sum hK J β
+    exact flatWeight_sum hK _ β
 
 private lemma parallel_mem_fnnClass' {d W L n : ℕ} {B : ℝ} (hB : 1 ≤ B) (hn : 1 ≤ n)
     (ψ : Fin n → (Fin d → ℝ) → Fin 1 → ℝ) (hψ : ∀ i, ψ i ∈ fnnClass d 1 W L B) :

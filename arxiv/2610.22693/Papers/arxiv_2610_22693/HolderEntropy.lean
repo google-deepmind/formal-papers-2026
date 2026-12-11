@@ -41,6 +41,40 @@ private lemma abs_apply_single_le {D n : ℕ}
     Finset.prod_eq_one fun i _ ↦ by rw [Pi.norm_single, norm_one]
   rw [this, mul_one]
 
+/-- Interpolation of two bounds: if `a ≤ 2 b K^{-θ}` and `a ≤ b K^{1-θ} r` with `K ≥ 1`,
+`2 b ≤ 1`, `0 < θ ≤ 1` and `r > 0`, then `a ≤ r^θ` (use the first bound for `K r ≥ 1` and the
+second for `K r < 1`). -/
+private lemma le_rpow_of_two_bounds {a b K r θ : ℝ} (hK : 1 ≤ K) (hb : 0 ≤ b) (hb2 : 2 * b ≤ 1)
+    (hθ0 : 0 < θ) (hθ1 : θ ≤ 1) (hr : 0 < r) (h1 : a ≤ 2 * b * K ^ (-θ))
+    (h2 : a ≤ b * K ^ (1 - θ) * r) : a ≤ r ^ θ := by
+  have hK0 : 0 < K := by linarith
+  rcases le_or_gt 1 (K * r) with hKr | hKr
+  · have hinv : K⁻¹ ≤ r := by rw [inv_le_iff_one_le_mul₀ hK0]; linarith
+    have hpow : K ^ (-θ) ≤ r ^ θ := by
+      rw [Real.rpow_neg hK0.le, ← Real.inv_rpow hK0.le]
+      exact Real.rpow_le_rpow (inv_nonneg.mpr hK0.le) hinv hθ0.le
+    have hp0 : 0 ≤ K ^ (-θ) := Real.rpow_nonneg hK0.le _
+    nlinarith
+  · have hsplit : K ^ (1 - θ) * r = (K * r) ^ (1 - θ) * r ^ θ := by
+      rw [Real.mul_rpow hK0.le hr.le, mul_assoc, ← Real.rpow_add hr]
+      congr 1
+      rw [sub_add_cancel, Real.rpow_one]
+    have hle : (K * r) ^ (1 - θ) ≤ 1 := Real.rpow_le_one (by positivity) hKr.le (by linarith)
+    have hp0 : 0 ≤ r ^ θ := Real.rpow_nonneg hr.le _
+    rw [mul_assoc, hsplit] at h2
+    nlinarith [mul_le_mul_of_nonneg_right hle hp0]
+
+/-- Mean value inequality for the `m`-th derivative of a smooth function. -/
+private lemma norm_iteratedFDeriv_sub_le {D : ℕ} {f : (Fin D → ℝ) → ℝ} (hf : ContDiff ℝ ∞ f)
+    (m : ℕ) {c : ℝ} (hder : ∀ z, ‖iteratedFDeriv ℝ (m + 1) f z‖ ≤ c) (x y : Fin D → ℝ) :
+    ‖iteratedFDeriv ℝ m f x - iteratedFDeriv ℝ m f y‖ ≤ c * ‖x - y‖ := by
+  refine Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := iteratedFDeriv ℝ m f)
+    (s := Set.univ) (fun z _ ↦ (hf.differentiable_iteratedFDeriv
+      (by exact_mod_cast WithTop.coe_lt_top _)).differentiableAt)
+    (fun z _ ↦ ?_) convex_univ (Set.mem_univ y) (Set.mem_univ x)
+  rw [norm_fderiv_iteratedFDeriv]
+  exact hder z
+
 /-- A smooth function whose derivatives of order `k ≤ m + 1` are bounded by `b K^{k - s}`, with
 `K ≥ 1` and `2 b ≤ 1`, lies in the Hölder ball `𝓗₁^s([0,1]^D)`. -/
 private lemma holder_of_bounds {D : ℕ} {s : ℝ} (hs : 0 < s) {f : (Fin D → ℝ) → ℝ}
@@ -50,13 +84,8 @@ private lemma holder_of_bounds {D : ℕ} {s : ℝ} (hs : 0 < s) {f : (Fin D → 
   set m := ⌈s⌉₊ - 1 with hm
   have hceil : 0 < ⌈s⌉₊ := Nat.ceil_pos.mpr hs
   have hmR : (m : ℝ) = (⌈s⌉₊ : ℝ) - 1 := by rw [hm, Nat.cast_sub hceil, Nat.cast_one]
-  have hms : (m : ℝ) < s := by
-    have := Nat.ceil_lt_add_one hs.le
-    rw [hmR]; linarith
-  have hsm : s ≤ m + 1 := by
-    have := Nat.le_ceil s
-    rw [hmR]; linarith
-  have hK0 : 0 < K := by linarith
+  have hms : (m : ℝ) < s := by linarith [Nat.ceil_lt_add_one hs.le]
+  have hsm : s ≤ m + 1 := by linarith [Nat.le_ceil s]
   have hcd : ∀ n : ℕ, ∀ x, ContDiffAt ℝ n f x := fun n x ↦
     (hf.of_le (by exact_mod_cast le_top)).contDiffAt
   have hP : ∀ (α : Fin D → ℕ) (x : Fin D → ℝ), x ∈ unitCube D →
@@ -91,33 +120,9 @@ private lemma holder_of_bounds {D : ℕ} {s : ℝ} (hs : 0 < s) {f : (Fin D → 
         have hy' := hder m (by omega) y
         rw [ex] at hx' hy'
         linarith [norm_sub_le (iteratedFDeriv ℝ m f x) (iteratedFDeriv ℝ m f y)]
-      have h2 : ‖iteratedFDeriv ℝ m f x - iteratedFDeriv ℝ m f y‖ ≤
-          b * K ^ (1 - θ) * ‖x - y‖ := by
-        have ex : ((m + 1 : ℕ) : ℝ) - s = 1 - θ := by rw [hθ]; push_cast; ring
-        refine Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-          (f := iteratedFDeriv ℝ m f) (s := Set.univ)
-          (fun z _ ↦ (hf.differentiable_iteratedFDeriv
-            (by exact_mod_cast WithTop.coe_lt_top _)).differentiableAt)
-          (fun z _ ↦ ?_) convex_univ (Set.mem_univ y) (Set.mem_univ x)
-        rw [norm_fderiv_iteratedFDeriv, ← ex]
-        exact hder (m + 1) le_rfl z
-      rcases le_or_gt 1 (K * ‖x - y‖) with hKr | hKr
-      · have hinv : K⁻¹ ≤ ‖x - y‖ := by
-          rw [inv_le_iff_one_le_mul₀ hK0]; linarith
-        have hpow : K ^ (-θ) ≤ ‖x - y‖ ^ θ := by
-          rw [Real.rpow_neg hK0.le, ← Real.inv_rpow hK0.le]
-          exact Real.rpow_le_rpow (inv_nonneg.mpr hK0.le) hinv hθ0.le
-        have hp0 : 0 ≤ K ^ (-θ) := Real.rpow_nonneg hK0.le _
-        nlinarith
-      · have hsplit : K ^ (1 - θ) * ‖x - y‖ = (K * ‖x - y‖) ^ (1 - θ) * ‖x - y‖ ^ θ := by
-          rw [Real.mul_rpow hK0.le hr.le, mul_assoc, ← Real.rpow_add hr]
-          congr 1
-          rw [sub_add_cancel, Real.rpow_one]
-        have hle : (K * ‖x - y‖) ^ (1 - θ) ≤ 1 :=
-          Real.rpow_le_one (by positivity) hKr.le (by linarith)
-        have hp0 : 0 ≤ ‖x - y‖ ^ θ := Real.rpow_nonneg hr.le _
-        rw [mul_assoc, hsplit] at h2
-        nlinarith [mul_le_mul_of_nonneg_right hle hp0]
+      have ex : ((m + 1 : ℕ) : ℝ) - s = 1 - θ := by rw [hθ]; push_cast; ring
+      exact le_rpow_of_two_bounds hK hb hb2 hθ0 hθ1 hr h1
+        (norm_iteratedFDeriv_sub_le hf m (fun z ↦ ex ▸ hder (m + 1) le_rfl z) x y)
     have hlen : (multiIndexDirs α).length = m := by rw [length_multiIndexDirs, hα]
     rw [div_le_one (Real.rpow_pos_of_pos hr _)]
     exact (abs_apply_single_le _ _).trans (key _ hlen)
@@ -180,6 +185,7 @@ private lemma norm_iteratedFDeriv_bumpSum_le {D K : ℕ} {w : (Fin D → Fin K) 
       ∑ β, w β • iteratedFDeriv ℝ k (bump D) (y - cellVec β) := by
     have hterm : ∀ β : Fin D → Fin K, ContDiff ℝ ∞ (fun z ↦ bump D (z - cellVec β)) :=
       fun β ↦ (bump D).contDiff.comp (contDiff_id.sub contDiff_const)
+    -- unfold the bump sum
     change iteratedFDeriv ℝ k (fun z ↦ ∑ β, w β • bump D (z - cellVec β)) y = _
     rw [iteratedFDeriv_fun_sum_apply (f := fun β z ↦ w β • bump D (z - cellVec β))
       (fun β _ ↦ contDiffAt_of_smooth ((hterm β).const_smul (w β)) k y)]
@@ -388,6 +394,25 @@ private lemma log_two_le_metricEntropy {D : ℕ} (s : ℝ) {ε : ℝ} (hε0 : 0 
     revert hne
     cases b <;> cases b' <;> norm_num <;> linarith
 
+/-- For `ε > a / 2` the claimed lower bound is at most `log 2`. -/
+private lemma entropy_bound_le_log_two {D : ℕ} {s a ε : ℝ} (hs : 0 < s) (ha2 : 0 < a / 2)
+    (hbig : a / 2 < ε) :
+    Real.log 2 * (1 / 2) ^ D * (a / 2) ^ ((D : ℝ) / s) * ε ^ (-((D : ℝ) / s)) ≤
+      Real.log 2 := by
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hDs : 0 ≤ (D : ℝ) / s := by positivity
+  have h1 : ε ^ (-((D : ℝ) / s)) ≤ (a / 2) ^ (-((D : ℝ) / s)) :=
+    Real.rpow_le_rpow_of_nonpos ha2 hbig.le (by linarith)
+  have h2 : (a / 2) ^ ((D : ℝ) / s) * (a / 2) ^ (-((D : ℝ) / s)) = 1 := by
+    rw [Real.rpow_neg ha2.le, mul_inv_cancel₀ (Real.rpow_pos_of_pos ha2 _).ne']
+  have h3 : (1 / 2 : ℝ) ^ D ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hp : 0 ≤ (a / 2) ^ ((D : ℝ) / s) := Real.rpow_nonneg ha2.le _
+  calc Real.log 2 * (1 / 2) ^ D * (a / 2) ^ ((D : ℝ) / s) * ε ^ (-((D : ℝ) / s))
+      ≤ Real.log 2 * (1 / 2) ^ D * (a / 2) ^ ((D : ℝ) / s) * (a / 2) ^ (-((D : ℝ) / s)) := by
+        gcongr
+    _ = Real.log 2 * (1 / 2) ^ D := by rw [mul_assoc _ ((a / 2) ^ _), h2, mul_one]
+    _ ≤ Real.log 2 := by nlinarith
+
 /-- Lower entropy bound for the Hölder ball: for `s > 0` and `D ≥ 1` there is `c > 0` with
 `log 𝒩(ε, 𝓗₁^s([0,1]^D), ‖·‖_∞) ≥ c ε^{-D/s}` for all `ε ∈ (0, 1)`. -/
 theorem holderClass_metricEntropy_ge (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 ≤ D) :
@@ -402,18 +427,7 @@ theorem holderClass_metricEntropy_ge (s : ℝ) (hs : 0 < s) (D : ℕ) (hD : 1 �
   have hDs : 0 ≤ (D : ℝ) / s := by positivity
   rcases lt_or_ge (a / 2) ε with hbig | hsmall
   · refine le_trans ?_ (log_two_le_metricEntropy s hε0.le hε1)
-    refine EReal.coe_le_coe_iff.mpr ?_
-    have h1 : ε ^ (-((D : ℝ) / s)) ≤ (a / 2) ^ (-((D : ℝ) / s)) :=
-      Real.rpow_le_rpow_of_nonpos ha2 hbig.le (by linarith)
-    have h2 : (a / 2) ^ ((D : ℝ) / s) * (a / 2) ^ (-((D : ℝ) / s)) = 1 := by
-      rw [Real.rpow_neg ha2.le, mul_inv_cancel₀ (Real.rpow_pos_of_pos ha2 _).ne']
-    have h3 : (1 / 2 : ℝ) ^ D ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-    have hp : 0 ≤ (a / 2) ^ ((D : ℝ) / s) := Real.rpow_nonneg ha2.le _
-    calc Real.log 2 * (1 / 2) ^ D * (a / 2) ^ ((D : ℝ) / s) * ε ^ (-((D : ℝ) / s))
-        ≤ Real.log 2 * (1 / 2) ^ D * (a / 2) ^ ((D : ℝ) / s) * (a / 2) ^ (-((D : ℝ) / s)) := by
-          gcongr
-      _ = Real.log 2 * (1 / 2) ^ D := by rw [mul_assoc _ ((a / 2) ^ _), h2, mul_one]
-      _ ≤ Real.log 2 := by nlinarith
+    exact EReal.coe_le_coe_iff.mpr (entropy_bound_le_log_two hs ha2 hbig)
   · set t := (a / 2 / ε) ^ s⁻¹ with ht_def
     have hq : 1 ≤ a / 2 / ε := by rw [le_div_iff₀ hε0]; linarith
     have ht1 : 1 ≤ t := Real.one_le_rpow hq (by positivity)

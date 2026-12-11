@@ -30,33 +30,6 @@ namespace Papers.arxiv_2610_22693
 
 /-! ### Network calculus helpers -/
 
-/-- The parameters of the linear map `z ↦ A z` as a depth-`0` network. -/
-def linP {d m : ℕ} (A : Matrix (Fin m) (Fin d) ℝ) : Params 0 ![d, m] where
-  weights j := castMatrix
-    (show m = ![d, m] j.succ from by obtain rfl : j = 0 := Fin.eq_zero j; rfl)
-    (show d = ![d, m] j.castSucc from by obtain rfl : j = 0 := Fin.eq_zero j; rfl) A
-  shifts j := j.elim0
-
-/-- Evaluation of `linP`. -/
-theorem eval_linP {d m : ℕ} (A : Matrix (Fin m) (Fin d) ℝ) (z : Fin d → ℝ) :
-    eval (linP A) z = A.mulVec z := by
-  let z' : Fin (![d, m] 0) → ℝ := z
-  have hz : eval (linP A) z' = ((linP A).weights 0).mulVec z' := eval_zero (linP A) z'
-  exact hz
-
-/-- Affine maps with bounded coefficients are depth-`0` networks. -/
-theorem affine_mem {d m : ℕ} (A : Matrix (Fin m) (Fin d) ℝ) (b : Fin m → ℝ) {B : ℝ}
-    (hA : ∀ i k, |A i k| ≤ B) (hb : ∀ i, |b i| ≤ B) :
-    (fun x ↦ A.mulVec x + b) ∈ fnnClass d m 0 0 B := by
-  refine ⟨![d, m], rfl, rfl, linP A, b, ?_, ⟨?_, fun j ↦ j.elim0⟩, hb, ?_⟩
-  · intro i hi hi'
-    fin_cases i <;> simp_all
-  · intro j i k
-    obtain rfl : j = 0 := Fin.eq_zero j
-    exact hA _ _
-  · funext x
-    simp [eval_linP]
-
 /-- `IsNet N L a φ`: `φ` is a network of width `a N`, depth `a L`, magnitude `a N`. -/
 @[expose] def IsNet (N L : ℕ) {d d' : ℕ} (a : ℕ) (φ : (Fin d → ℝ) → Fin d' → ℝ) : Prop :=
   φ ∈ fnnClass d d' (a * N) (a * L) ((a * N : ℕ) : ℝ)
@@ -197,8 +170,10 @@ private lemma fnnClass_coordwise {W L : ℕ} {B : ℝ} (hB : 1 ≤ B) {g : ℝ �
       convert h using 1
       funext x j
       refine Fin.lastCases ?_ (fun i ↦ ?_) j
+      -- `Fin.last n` is `Fin.natAdd n 0` by definition
       · change _ = Fin.append _ _ (Fin.natAdd n (0 : Fin 1))
         rw [Fin.append_right]; rfl
+      -- `Fin.castSucc i` is `Fin.castAdd 1 i` by definition
       · change _ = Fin.append _ _ (Fin.castAdd 1 i)
         rw [Fin.append_left]; rfl
 
