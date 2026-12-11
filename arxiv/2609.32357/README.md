@@ -18,11 +18,11 @@ The finite-duality branch gives a deterministic solver with sensitivity at most 
 language's maximum arity. The other branch gives a uniform linear lower bound for
 all randomized exact solvers on satisfiable instances of unbounded sizes.
 
-Theorem 4.1(i) proves the logarithmic sensitivity bound for approximating every
-bounded-width language. Theorem 4.1(ii) is checked assuming Lemma 4.14, the
-existence of the systematic, bounded-degree locally testable codes used in the
-paper. The statement `stableApproximabilityDichotomy` combines the two directions
-with this hypothesis explicit. [`StableApproximability.lean`](Papers/arxiv_2609_32357/StableApproximability.lean)
+Theorem 4.1, the stable-approximability dichotomy, is proved as
+`Papers.arxiv_2609_32357.stableApproximabilityDichotomy_complete`. Its proof
+uses Lemma 4.14, which constructs the systematic, bounded-degree family of
+locally testable codes, and Proposition 4.11, which gives the parity lower bound.
+[`ApproximabilityDichotomy.lean`](Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean)
 
 Theorem 4.3 verifies the Horn and dual-Horn retention algorithm with sensitivity
 at most the maximum relation arity divided by the error tolerance.
@@ -46,8 +46,8 @@ logarithmic sensitivity bound. [`HornStability.lean`](Papers/arxiv_2609_32357/Ho
 | §4.2.1 and Figure 1, exponential shifts for 2-coloring | `ExponentialShifts`, `TwoColoringGeometry`, `TwoColoringStability`, `TwoColoringDeletion`: gap estimate, clustered assignment, and both guarantees. |
 | §4.2.2 and Figure 2, bijunctive approximation | `Implication`, `BijunctiveScores`, `BijunctiveApproximation`, `BijunctiveSensitivity`, `NestedRetentionLaw`, `NestedRetentionAveraging`: implication arcs, feasible roots, the sampling law, and both guarantees. |
 | §4.3.1, stochastic pp transfer | `PPTransferGadget`, `PPTransferIndex`, `PPTransferSampling`, `PPTransfer`, `PPTransferLower`, `ParityTransfer`: random auxiliary blocks, independent retention of gadget constraints, and the lower-bound transfer. |
-| §4.3.2, parity lower bound | `LocallyTestableCode`, `LTCNeighborDistance`, `Parity`, `ParitySensitivity`, `ParityDecoding`, `ParityLower`: testing and induced instances, Wasserstein distance for neighboring messages, and the parity lower bound conditional on the code family. |
-| §4.3.2, construction of the code family | `SystematicCoordinates`, `LinearTestNormalization`, `TernaryLTCConversion`, `LTCFamily`: a checked reduction from a bounded-degree binary linear code family to the systematic ternary family in Lemma 4.14. |
+| §4.3.2, parity lower bound | `LocallyTestableCode`, `LTCNeighborDistance`, `Parity`, `ParitySensitivity`, `ParityDecoding`, `ParityLower`, `ApproximabilityDichotomy`: testing and induced instances, Wasserstein distance for neighboring messages, and the parity lower bound. |
+| §4.3.2, construction of the code family | `SystematicCoordinates`, `LinearTestNormalization`, `TernaryLTCConversion`, `LTCFamily`, `ApproximabilityDichotomy`: systematic reindexing, parity checks on three distinct coordinates, and the existence claim in Lemma 4.14. |
 
 All module names in the table are under `Papers.arxiv_2609_32357`.
 
@@ -70,10 +70,12 @@ All module names in the table are under `Papers.arxiv_2609_32357`.
 - The bijunctive proof bounds changes in the feasible roots by telescoping the
   expected harmonic number of the positive-score roots. The resulting sensitivity
   bound is uniform in the error tolerance and instance size.
-- `HasSystematicParityLTCFamily` states the existence claim of Lemma 4.14. The
-  parity lower bound and Theorem 4.1(ii) take it as a hypothesis. The codeword set
-  is linear because positive soundness makes it exactly the kernel of the
-  homogeneous parity checks.
+- For Lemma 4.14, PaperLib supplies bounded-degree binary linear codes from the
+  left-right Cayley construction. The systematic parity reduction preserves
+  linearity because positive soundness makes the codeword set exactly the kernel
+  of the homogeneous parity checks.
+  [Dinur, Evra, Livne, Lubotzky and Mozes, *Good Locally Testable Codes*, §4](https://doi.org/10.4007/annals.2026.203.2.3)
+  · [Apache-2.0 proof and attribution](https://github.com/SkidanovAlex/leaneval-deepseek/blob/896822d055dbaee35de1ca04cf46c2bf203000c9/NOTICE)
 - The proofs use classical choice for finite witnesses, extremal assignments, and
   optimizers.
 

@@ -21,8 +21,8 @@ weak.linter.style.longFileDefValue = 1500
 
 [[require]]
 name = "PaperLib"
-git = "https://github.com/google-deepmind/formal-papers"
-rev = "v4.36.0"
+git = "https://github.com/wcysai/formal-papers.git"
+rev = "c6ea714b14a3019e9d7372e20eb26be5236076b7"
 
 [[lean_lib]]
 name = "Papers_arxiv_2609_32357"
