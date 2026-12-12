@@ -8,7 +8,6 @@ module
 public import Papers.arxiv_2609_32357.LTCReindex
 public import Papers.arxiv_2609_32357.LinearTestNormalization
 public import Papers.arxiv_2609_32357.TernaryLTCConversion
-public import PaperLib.InformationTheory.Coding.GoodLocallyTestableCode.UniformTester
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -28,13 +27,35 @@ public section
 
 open scoped BigOperators
 
-/-- A uniform bounded-query tester for a binary linear code. -/
-abbrev UniformBinaryLinearTester :=
-  @PaperLib.InformationTheory.GoodLocallyTestableCode.UniformBinaryLinearTester
+/-- A uniform bounded-query tester for a binary linear code. Occurrences are indexed
+separately even when their scopes or acceptance predicates coincide. -/
+structure UniformBinaryLinearTester {n : ℕ} (P : TauCeti.LinearCode (ZMod 2) (Fin n))
+    (m q D : ℕ) (κ : ℝ) where
+  /-- There is at least one occurrence to sample. -/
+  tests_pos : 0 < m
+  /-- Each occurrence reads a finite set of distinct coordinates. -/
+  scope : Fin m → Finset (Fin n)
+  /-- The local views accepted by each test. -/
+  allowed : (i : Fin m) → Finset (↥(scope i) → ZMod 2)
+  /-- The upper bound on queries in one occurrence. -/
+  query_count : ∀ i, (scope i).card ≤ q
+  /-- Each coordinate is read in at most `D` occurrences. -/
+  degree : ∀ j, (Finset.univ.filter fun i => j ∈ scope i).card ≤ D
+  /-- Every codeword passes every occurrence. -/
+  completeness : ∀ (x : P) (i : Fin m), (fun j : ↥(scope i) => x.val j.val) ∈ allowed i
+  /-- Rejection probability bounds the relative distance from the code. -/
+  soundness : ∀ w : Fin n → ZMod 2,
+    κ * (TauCeti.hammingDistInf w (P : Set (Fin n → ZMod 2)) : ℝ) / n ≤
+      ((Finset.univ.filter fun i => (fun j : ↥(scope i) => w j.val) ∉ allowed i).card : ℝ) / m
 
-/-- A family of good bounded-degree binary linear locally testable codes. -/
-abbrev HasGoodBoundedDegreeBinaryLTCFamily :=
-  PaperLib.InformationTheory.GoodLocallyTestableCode.HasGoodBoundedDegreeBinaryLTCFamily
+/-- Existence of binary linear LTCs of unbounded lengths with constant positive rate,
+relative distance and soundness, and bounded query count and coordinate degree. -/
+@[expose] def HasGoodBoundedDegreeBinaryLTCFamily : Prop :=
+  ∃ (r δ κ : ℝ) (q D : ℕ), 0 < r ∧ 0 < δ ∧ 0 < κ ∧ 0 < q ∧ 0 < D ∧
+    ∀ N : ℕ, ∃ (n m : ℕ) (P : TauCeti.LinearCode (ZMod 2) (Fin n)),
+      N ≤ n ∧ r * n ≤ Module.finrank (ZMod 2) P ∧
+        (∀ x y : P, x ≠ y → δ * n ≤ (hammingDist x.val y.val : ℝ)) ∧
+        Nonempty (UniformBinaryLinearTester P m q D κ)
 
 private theorem exists_noncode_of_distance {n k : ℕ} {δ : ℝ}
     (B : BinaryCode n k) (hd : 1 < δ * (n : ℝ))
