@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2602.17651"
+  description: "Lean 4 formalization of Chakraborty, Hulett, Khurana, and Tomer (2026), Non-Trivial Zero-Knowledge Implies One-Way Functions."
+  authors:
+    - "Formal Papers Contributors"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Non-Trivial Zero-Knowledge Implies One-Way Functions"
+    authors:
+      - "Suvradip Chakraborty"
+      - "James Hulett"
+      - "Dakshita Khurana"
+      - "Kabir Tomer"
+    id: "arxiv:2602.17651"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2602.17651v1"
+    source_category: "arxiv"
+    arxiv: "2602.17651"
+    arxiv_version: "v1"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_2602_17651.abs_expectation_sub_le_statDist"
+      file: "Papers/arxiv_2602_17651/Prelims.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.clm_bad_crs"
+      file: "Papers/arxiv_2602_17651/NIZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.thm_nizk_to_owf_wc"
+      file: "Papers/arxiv_2602_17651/NIZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.cor_nizk_to_owf"
+      file: "Papers/arxiv_2602_17651/NIZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.clm_zk_hyb_main"
+      file: "Papers/arxiv_2602_17651/ZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.zk_inductive_telescoping"
+      file: "Papers/arxiv_2602_17651/ZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.thm_zk_to_owf_wc"
+      file: "Papers/arxiv_2602_17651/ZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.cor_zk_to_owf"
+      file: "Papers/arxiv_2602_17651/ZKToOWF.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.cor_nizk_amp_stat"
+      file: "Papers/arxiv_2602_17651/AmplificationAndPrivateCoin.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.cor_zk_amp_stat"
+      file: "Papers/arxiv_2602_17651/AmplificationAndPrivateCoin.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.thm_private_to_public"
+      file: "Papers/arxiv_2602_17651/AmplificationAndPrivateCoin.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2602_17651.cor_private_to_public"
+      file: "Papers/arxiv_2602_17651/AmplificationAndPrivateCoin.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
