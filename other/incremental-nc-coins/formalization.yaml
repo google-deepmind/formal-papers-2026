@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright 2026 Marc Duponcheel and Luc Duponcheel.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+version: "v0.4"
+
+project:
+  name: "incremental-nc-coins"
+  description: >-
+    Formalization of incremental Latin squares representing non-empty
+    (n, q)-queens solutions for all 1 <= q <= n and n >= 4 (cyclic for all
+    n >= 4 with n != 4, 6 and non-cyclic for n in {4, 6}), built on top of
+    PaperLib.Combinatorics.LatinSquare.Basic.
+  authors:
+    - "Marc Duponcheel"
+    - "Luc Duponcheel"
+  license: "Apache-2.0"
+
+sources:
+  - id: "incremental-nc-coins"
+    title: "Incremental cyclic Latin squares representing non-empty (n,q)-queens solutions for 1 <= q <= n"
+    authors:
+      - "Marc Duponcheel"
+      - "Luc Duponcheel"
+    year: 2026
+    type: "other"
+    source_category: "other"
+    author_endorsement: "participated"
+    url: "https://github.com/NofanTasi/incremental-nc-coins-problem"
+    license: "Apache-2.0"
+    relationship: "formalizes"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/LucDuponcheelAtGitHub/incremental-nc-coins"
+    relationship: "adapts"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4"
+
+status:
+  scope: >-
+    Full formalization of Theorem 1 (sublevel-set representation), Lemma
+    (injective-majorization principle), Theorem 2 (cyclic existence for all
+    n >= 4 with n != 4, 6 via Families F1-F4 and small cases n in {8, 9, 15, 21}),
+    non-cyclic witnesses for n in {4, 6}, and Theorems 3-4 (combined existence
+    for all n >= 4).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "Papers.incremental_nc_coins.incremental_latinSquare_represents_nqQueens"
+      file: "Papers/incremental_nc_coins/Defs.lean"
+      sorry_count: 0
+    - declaration: "Papers.incremental_nc_coins.exists_cyclic_incremental_latinSquare"
+      file: "Papers/incremental_nc_coins/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.incremental_nc_coins.exists_incremental_latinSquare"
+      file: "Papers/incremental_nc_coins/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.incremental_nc_coins.exists_incremental_latinSquare_representing_nqQueens"
+      file: "Papers/incremental_nc_coins/Main.lean"
+      sorry_count: 0
+
+fidelity:
+  divergences: >-
+    Unbundled square functions Sqr n := (Fin n x Fin n) -> Fin n from the
+    original literate source are refactored to curried tables Fin n -> Fin n -> Fin n
+    and bundled LatinSquare (Fin n) from PaperLib.Combinatorics.LatinSquare.Basic,
+    identifying cyclic Latin squares with column-permuted isotopes of
+    LatinSquare.add (Fin n) (cyclicLatinSquare_eq_isotopicMap_add).
+
+review:
+  status: "agent-reviewed"
