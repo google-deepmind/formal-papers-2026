@@ -42,7 +42,7 @@ private theorem alive_bag (d : FormulaDraw n k l) (z : Assignment n) :
   rw [alive, Multiset.filter_singleton, mask]
   split <;> rfl
 
-private theorem endpoint_bag (d : FormulaDraw n k l) (z : Assignment n) {t : ℕ}
+theorem endpoint_bag (d : FormulaDraw n k l) (z : Assignment n) {t : ℕ}
     (us : Schedule n t) :
     endpoint z us (bag d) = glauberWalk (mask d z) z (List.ofFn us) := by
   have hs (c : RandomClause n k) : c ∈ bag d ↔ ∃ j ∈ univ, d j = c := by

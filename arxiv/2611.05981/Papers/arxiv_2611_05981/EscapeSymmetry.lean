@@ -28,12 +28,14 @@ open Finset Augmentation ConnectEvents Spread BooleanFunction
 
 variable {n k m t D : ℕ} {ρ η : ℝ}
 
-private def shift (a x : Assignment n) : Assignment n := fun i ↦ a i ^^ x i
+/-- Flip the coordinates in the Boolean mask. -/
+@[expose] def shift (a x : Assignment n) : Assignment n := fun i ↦ a i ^^ x i
 
-private def shiftDraw (a : Assignment n) (d : FormulaDraw n k m) : FormulaDraw n k m :=
+/-- Change all literal signs according to a Boolean mask. -/
+@[expose] def shiftDraw (a : Assignment n) (d : FormulaDraw n k m) : FormulaDraw n k m :=
   fun j ↦ ⟨(d j).1, fun i ↦ a i ^^ (d j).2 i⟩
 
-private theorem shiftDraw_involutive (a : Assignment n) :
+theorem shiftDraw_involutive (a : Assignment n) :
     Function.Involutive (shiftDraw (k := k) (m := m) a) := by
   intro d
   funext j
@@ -44,7 +46,7 @@ private theorem shift_flip (a x : Assignment n) (i : Fin n) :
   funext j
   by_cases h : j = i <;> simp [shift, flipCoord_apply, h]
 
-private theorem shift_sat (a x : Assignment n) (d : FormulaDraw n k m) (j : Fin m) :
+theorem shift_sat (a x : Assignment n) (d : FormulaDraw n k m) (j : Fin m) :
     sat (drawClause (shiftDraw a d j)) (shift a x) = sat (drawClause (d j)) x := by
   refine filter_congr fun i hi ↦ ?_
   change i ∈ (d j).1.val at hi
@@ -59,7 +61,7 @@ private theorem shift_step (a z x : Assignment n) (d : FormulaDraw n k m) (u : F
       shift a (multisetStep (bag d) z x u) := by
   simp only [multisetStep, bag_forall, shift_flip, shift_sat, apply_ite (shift a)]
 
-private theorem shift_endpoint (a z : Assignment n) (d : FormulaDraw n k m)
+theorem shift_endpoint (a z : Assignment n) (d : FormulaDraw n k m)
     (us : Schedule n t) :
     endpoint (shift a z) us (bag (shiftDraw a d)) = shift a (endpoint z us (bag d)) := by
   have aux (l : List (Fin n × Bool)) (x : Assignment n) :

@@ -62,7 +62,7 @@ theorem verifyPath_iff {F : Formula n m} {σ τ : Assignment n} {w : List (Fin n
 namespace ConnectAlgorithm
 
 /-- The flips in an endpoint walk, omitting stationary steps. -/
-def moves (S : Multiset (RandomClause n k)) (z : Assignment n) :
+@[expose] def moves (S : Multiset (RandomClause n k)) (z : Assignment n) :
     Assignment n → List (Fin n × Bool) → List (Fin n)
   | _, [] => []
   | x, u :: us =>

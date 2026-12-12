@@ -14,16 +14,17 @@ public import Papers.arxiv_2611_05981.EscapeActive
 public import Papers.arxiv_2611_05981.EscapeScale
 public import Papers.arxiv_2611_05981.EscapeRoot
 public import Papers.arxiv_2611_05981.EscapeFlow
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
 # Bounded local root scores
 
-The root observable in Section 4 only reads the truncated marked ball of
-clauses with one or two true literals. We formalize this property by fixing
-the marked ambient draw, then allowing any subset of its occurrences. This
-permits a direct application of Lemma 2.7 to an insertion, even for duplicate
-clauses.
+The root observable in Section 4 reads the truncated marked ball of
+clauses with one or two true literals. We also allow a radius-one test
+that reads only the active clauses incident to its root, even at high
+degrees. In that case one insertion affects at most the variables of the
+new occurrence. Both tests admit the same concentration bound.
 -/
 
 namespace Papers.arxiv_2611_05981.Escape
@@ -42,14 +43,19 @@ abbrev Scores (n k : ℕ) :=
 @[expose] noncomputable def total (g : Scores n k) (z : Assignment n)
     (S : Multiset (RandomClause n k)) : ℝ := ∑ i, g (alive S z) z i
 
-/-- Boundedness and dependence on the truncated marked ball of active clauses. -/
+/-- A bounded function of the truncated marked ball or just the active
+clauses incident to the root at radius one. -/
 structure MarkedScore (L : ℕ) (g : Scores n k) : Prop where
   unit : ∀ S z i, g S z i ∈ Set.Icc (0 : ℝ) 1
   local_read : ∀ (m : ℕ) (d : FormulaDraw n k m) (z : Assignment n),
-    ∃ f : Fin n → (Finset (Fin n) × Finset (Fin m)) → ℝ,
+    (∃ f : Fin n → (Finset (Fin n) × Finset (Fin m)) → ℝ,
       (∀ i B, f i B ∈ Set.Icc (0 : ℝ) 1) ∧
       ∀ I : Finset (Fin m), ∀ i, g (alive (∑ j ∈ I, {d j}) z) z i =
-        f i (truncatedBall (drawFormula d) (I.filter fun j ↦ active z (d j)) L (k ^ 4) i)
+        f i (truncatedBall (drawFormula d) (I.filter fun j ↦ active z (d j)) L (k ^ 4) i)) ∨
+    (L = 1 ∧ ∀ (I J : Finset (Fin m)) (i : Fin n),
+      incidentClauses (drawFormula d) (I.filter fun j ↦ active z (d j)) i =
+        incidentClauses (drawFormula d) (J.filter fun j ↦ active z (d j)) i →
+      g (alive (∑ j ∈ I, {d j}) z) z i = g (alive (∑ j ∈ J, {d j}) z) z i)
 
 variable {g : Scores n k}
 
@@ -73,7 +79,51 @@ theorem MarkedScore.insert (h : MarkedScore L g) (z : Assignment n)
       rw [show (∑ j, ({indexed S j} : Multiset (RandomClause n k))) = S from bag_indexed S]
     rw [← add_sum_erase _ _ (mem_univ 0)] at he
     exact add_left_cancel he
-  obtain ⟨f, hf, hread⟩ := h.local_read _ d z
+  have hw (j) : (drawFormula d j).vars.card ≤ k := (mem_powersetCard.mp (d j).1.property).2.le
+  have hinactive (hc : ¬active z c) :
+      (univ.filter fun j ↦ active z (d j)) = J.filter fun j ↦ active z (d j) := by
+    ext j
+    by_cases he : j = 0
+    · subst j
+      simp [d, hc]
+    · simp [J, he]
+  rcases h.local_read _ d z with ⟨f, hf, hread⟩ | ⟨_, hread⟩
+  case inr =>
+    have he (i : Fin n) (hi : ¬active z c ∨ i ∉ (drawClause c).vars) :
+        g (alive ({c} + S) z) z i = g (alive S z) z i := by
+      have heq : incidentClauses (drawFormula d) (univ.filter fun j ↦ active z (d j)) i =
+          incidentClauses (drawFormula d) (J.filter fun j ↦ active z (d j)) i := by
+        rcases hi with hc | hi
+        · rw [hinactive hc]
+        ext j
+        by_cases hj : j = 0
+        · subst j
+          simp [incidentClauses, J, drawFormula, d, hi]
+        · simp [incidentClauses, J, hj]
+      have hh := hread univ J i heq
+      rw [← add_sum_erase _ _ (mem_univ 0), hJ, show d 0 = c by simp [d]] at hh
+      exact hh
+    refine ⟨fun hc ↦ sum_congr rfl (fun i _ ↦ he i (Or.inl hc)), ?_⟩
+    unfold total
+    rw [← sum_sub_distrib]
+    apply (abs_sum_le_sum_abs _ _).trans
+    calc
+      _ ≤ ∑ i, if i ∈ (drawClause c).vars then (1 : ℝ) else 0 := by
+        refine sum_le_sum fun i _ ↦ ?_
+        split
+        · have ha := h.unit (alive ({c} + S) z) z i
+          have hb := h.unit (alive S z) z i
+          exact abs_le.mpr ⟨by linarith [ha.1, hb.2], by linarith [ha.2, hb.1]⟩
+        · next hi => rw [he i (Or.inr hi), sub_self, abs_zero]
+      _ ≤ _ := by
+        rw [sum_boole, filter_mem_eq_inter, univ_inter]
+        have hb : 1 ≤ ballBound k (k ^ 4) L := by
+          unfold ballBound
+          rw [sum_range_succ']
+          simp
+        have hc : (drawClause c).vars.card ≤ k := (mem_powersetCard.mp c.1.property).2.le
+        exact Nat.cast_le.mpr (hc.trans ((show k ≤ 2 * k by omega).trans
+          (Nat.le_mul_of_pos_right _ hb)))
   have hi (I : Finset (Fin (S.toList.length + 1))) :
       total g z (∑ j ∈ I, {d j}) =
         ∑ i, f i (truncatedBall (drawFormula d) (I.filter fun j ↦ active z (d j)) L (k ^ 4) i) :=
@@ -84,16 +134,9 @@ theorem MarkedScore.insert (h : MarkedScore L g) (z : Assignment n)
   rw [hJ] at hj
   rw [show d 0 = c by simp [d]] at hu
   rw [hu, hj]
-  have hw (j) : (drawFormula d j).vars.card ≤ k := (mem_powersetCard.mp (d j).1.property).2.le
   constructor
   · intro hc
-    have he : (univ.filter fun j ↦ active z (d j)) = J.filter fun j ↦ active z (d j) := by
-      ext j
-      by_cases he : j = 0
-      · subst j
-        simp [d, hc]
-      · simp [J, he]
-    rw [he]
+    rw [hinactive hc]
   · exact ballSensitivity_sum hw 0 (fun j hj ↦ by simp [J, hj]) L (k ^ 4) f hf
 
 /-- The pointwise root comparison needed from Lemma 4.11(i) on tree roots. -/

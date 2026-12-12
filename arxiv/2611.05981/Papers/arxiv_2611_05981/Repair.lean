@@ -43,7 +43,7 @@ structure PairMatching (F : Formula n m) (J : Finset (Fin m)) where
   unique : ∀ i ∈ J, ∀ j ∈ J, ∀ v ∈ pairs i, v ∈ pairs j → i = j
 
 /-- Matched variables `V(M)`. -/
-def PairMatching.variables (M : PairMatching F J) : Finset (Fin n) := J.biUnion M.pairs
+@[expose] def PairMatching.variables (M : PairMatching F J) : Finset (Fin n) := J.biUnion M.pairs
 
 /-- Terminal data for Lemma 7.4. Singletons must precede the tree variables
 that originally satisfied their clause. -/

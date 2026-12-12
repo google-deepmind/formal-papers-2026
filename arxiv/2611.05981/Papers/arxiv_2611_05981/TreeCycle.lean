@@ -79,8 +79,8 @@ private theorem levi_edge_bound (hw : ∀ j, (F j).vars.card = k)
   rw [Set.ncard_coe_finset]
   exact card_biUnion_le_card_mul J E k fun j _ ↦ card_image_le.trans (hw j).le
 
-private theorem levi_parity {a b : Fin n ⊕ Fin m}
-    (p : (restrictedFactorGraph F univ univ).leviGraph.Walk a b) :
+private theorem levi_parity {I : Finset (Fin m)} {a b : Fin n ⊕ Fin m}
+    (p : (restrictedFactorGraph F I univ).leviGraph.Walk a b) :
     p.length % 2 = if a.isLeft = b.isLeft then 0 else 1 := by
   induction p with
   | nil => simp
@@ -90,23 +90,28 @@ private theorem levi_parity {a b : Fin n ⊕ Fin m}
 
 /-- The distance to a clause is odd, leaving room in the ball for one more
 step to any variable in its scope. -/
-theorem factorBall_clauses_retained (F : Formula n m) (r : ℕ) (v : Fin n) :
-    (factorBall F univ r v).2 ⊆ retained F (factorBall F univ r v).1 := by
+theorem factorBall_clauses_retained_in (F : Formula n m) (I : Finset (Fin m)) (r : ℕ) (v : Fin n) :
+    (factorBall F I r v).2 ⊆ retained F (factorBall F I r v).1 := by
   intro j hj
   obtain ⟨p, hp⟩ := mem_factorBall_clauses.mp hj
   have hodd : p.length % 2 = 1 := by simpa using levi_parity p
   refine mem_retained.mpr fun u hu ↦ mem_factorBall_variables.mpr
-    ⟨p.concat (restrictedFactorGraph_adj.mpr ⟨mem_univ j, hu, mem_univ u⟩).symm, ?_⟩
+    ⟨p.concat (restrictedFactorGraph_adj.mpr
+      ⟨factorBall_clauses_subset hj, hu, mem_univ u⟩).symm, ?_⟩
   rw [Walk.length_concat]
   omega
 
+theorem factorBall_clauses_retained (F : Formula n m) (r : ℕ) (v : Fin n) :
+    (factorBall F univ r v).2 ⊆ retained F (factorBall F univ r v).1 := by
+  exact factorBall_clauses_retained_in F univ r v
+
 /-- In a formula of width `k`, a cyclic ball contains at most `k - 1` variables
 per clause occurrence retained on its variable set. -/
-theorem cyclic_ball_dense (hw : ∀ j, (F j).vars.card = k) (v : Fin n)
-    (hc : ¬ (restrictedFactorGraph F (factorBall F univ r v).2
-      (factorBall F univ r v).1).leviGraph.IsAcyclic) :
-    (factorBall F univ r v).1.card ≤ (k - 1) * (retained F (factorBall F univ r v).1).card := by
-  let B := factorBall F univ r v
+theorem cyclic_ball_dense_in {I : Finset (Fin m)} (hw : ∀ j, (F j).vars.card = k) (v : Fin n)
+    (hc : ¬ (restrictedFactorGraph F (factorBall F I r v).2
+      (factorBall F I r v).1).leviGraph.IsAcyclic) :
+    (factorBall F I r v).1.card ≤ (k - 1) * (retained F (factorBall F I r v).1).card := by
+  let B := factorBall F I r v
   have hsize : (B.1.disjSum B.2).card ≤ B.2.card * k := by
     refine (card_le_edges_of_cycle hc (.inl v) _ ?_).trans (levi_edge_bound hw _ _)
     intro a ha
@@ -121,10 +126,16 @@ theorem cyclic_ball_dense (hw : ∀ j, (F j).vars.card = k) (v : Fin n)
       exact ⟨p⟩
   rw [card_disjSum, Nat.mul_comm] at hsize
   refine le_trans ?_ (Nat.mul_le_mul_left (k - 1) (card_le_card
-    (factorBall_clauses_retained F r v)))
+    (factorBall_clauses_retained_in F I r v)))
   change B.1.card ≤ (k - 1) * B.2.card
   rw [Nat.sub_mul, one_mul]
   omega
+
+theorem cyclic_ball_dense (hw : ∀ j, (F j).vars.card = k) (v : Fin n)
+    (hc : ¬ (restrictedFactorGraph F (factorBall F univ r v).2
+      (factorBall F univ r v).1).leviGraph.IsAcyclic) :
+    (factorBall F univ r v).1.card ≤ (k - 1) * (retained F (factorBall F univ r v).1).card := by
+  exact cyclic_ball_dense_in hw v hc
 
 end
 

@@ -34,7 +34,9 @@ open scoped NNReal
 
 variable {n k m L D : ℕ}
 
-private theorem pad_bounded {C : Type} [Fintype C] {w v : C → ℝ} {r s : ℝ≥0}
+/-- Poisson padding preserves expectations of bounded scores unaffected
+by insertions outside the retained class. -/
+theorem pad_bounded {C : Type} [Fintype C] {w v : C → ℝ} {r s : ℝ≥0}
     {P : C → Prop} {F : Multiset C → ℝ} (hn : 0 < n)
     (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (hv : ∀ c, 0 ≤ v c) (hv' : ∑ c, v c = 1)
     (he : ∀ c, P c → (r : ℝ) * w c = (s : ℝ) * v c)
@@ -53,26 +55,23 @@ is one sixteenth of the planted flow target in Theorem 4.8. -/
 @[expose] def ScoreMean (hkn : k ≤ n) (m : ℕ) (g : Scores n k) : Prop :=
   ∀ z, 4 * treeTolerance k * n ≤ poissonMass (clauseWeight hkn) (total g z) m
 
-/-- Concentration sufficient for Lemma 7.9, from the mean alone for any
-bounded local observable satisfying the marked-ball condition. -/
-theorem eventual_score_tail :
+/-- Lower-tail concentration at any threshold separated from the mean by
+at least one `k`th of the number of variables. -/
+theorem eventual_score_tail_at :
     ∀ᶠ k : ℕ in atTop, ∀ᶠ n : ℕ in atTop, ∀ (hkn : k ≤ n) (m : ℕ), m ≤ 2 ^ k * n →
       ∀ (L : ℕ), L ≤ ⌈Real.log k ^ 6⌉₊ → ∀ g : Scores n k, MarkedScore L g →
-        ScoreMean hkn m g → ∀ z, poissonMass (clauseWeight hkn)
-          (fun S ↦ if total g z S < 3 * treeTolerance k * n then 1 else 0) m ≤
+        ∀ z b, b + 1 / (k : ℝ) * n ≤ poissonMass (clauseWeight hkn) (total g z) m →
+          poissonMass (clauseWeight hkn) (fun S ↦ if total g z S < b then 1 else 0) m ≤
             Real.exp (-10 * repairScale k ^ 8 * n) := by
-  filter_upwards [eventually_ge_atTop 128,
-    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 2]
-      with k hk hl
+  filter_upwards [eventually_ge_atTop 128] with k hk
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast (show 1 ≤ k by omega)
-  have hi := inverse_le_tolerance (by omega : 2 ≤ k) hl
   obtain ⟨hρ, _, hρ'⟩ := repairScale_bounds (k := k) (by omega)
   let ν : ℝ≥0 := (k : ℝ≥0) ^ 2 + 1
   have ht := padded_tail ν (one_le_inv₀ hρ |>.mpr hρ'.le)
     (by positivity : 0 < 1 / (k : ℝ)) (one_div_le_one_div_of_le (by norm_num) hk' |>.trans
       (by norm_num))
   filter_upwards [ht, score_rate hk, eventually_ge_atTop 1] with n ht' hr hn
-  intro hkn m hm L hL g hg hμ z
+  intro hkn m hm L hL g hg z b hμ
   obtain ⟨v, hv, hv', he⟩ := active_weights hn hkn hm z
   have he' : ∀ c, active z c → ((m : ℝ≥0) : ℝ) * clauseWeight hkn c =
       ((ν * n : ℝ≥0) : ℝ) * v c := by
@@ -81,13 +80,10 @@ theorem eventual_score_tail :
   have hw := fun c ↦ (clauseWeight_pos hkn c).le
   have hs := sum_clauseWeight hkn
   have hp := pad_bounded hn hw hs hv hv' he' (hg.bounds z) (fun S c ↦ (hg.insert z S c).1)
-  let b : ℝ := 3 * treeTolerance k * n
   have hmean : b + 1 / (k : ℝ) * n ≤ ∑' j, (poissonMeasure (ν * n)).real {j} *
       fixedMass v (total g z) j := by
     rw [← hp]
-    refine le_trans ?_ (hμ z)
-    unfold b
-    linarith only [mul_le_mul_of_nonneg_right hi (Nat.cast_nonneg n)]
+    exact hμ
   have htail := ht' v hv hv' (total g z) (hg.bounds z)
     (fun S c ↦ (hg.insert z S c).2.trans (score_cost (by omega) hL)) b hmean
   have htest := poisson_pad (F := fun S ↦ if total g z S < b then 1 else 0)
@@ -95,6 +91,22 @@ theorem eventual_score_tail :
     (fun S c hc ↦ by rw [(hg.insert z S c).1 hc])
   refine htest.le.trans (htail.trans ?_)
   simpa only [ν, NNReal.coe_add, NNReal.coe_pow, NNReal.coe_natCast, NNReal.coe_one] using hr
+
+/-- Concentration sufficient for Lemma 7.9, from the mean alone for any
+bounded local observable satisfying the marked-ball condition. -/
+theorem eventual_score_tail :
+    ∀ᶠ k : ℕ in atTop, ∀ᶠ n : ℕ in atTop, ∀ (hkn : k ≤ n) (m : ℕ), m ≤ 2 ^ k * n →
+      ∀ (L : ℕ), L ≤ ⌈Real.log k ^ 6⌉₊ → ∀ g : Scores n k, MarkedScore L g →
+        ScoreMean hkn m g → ∀ z, poissonMass (clauseWeight hkn)
+          (fun S ↦ if total g z S < 3 * treeTolerance k * n then 1 else 0) m ≤
+            Real.exp (-10 * repairScale k ^ 8 * n) := by
+  filter_upwards [eventual_score_tail_at, eventually_ge_atTop 2,
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 2]
+      with k h hk hl
+  filter_upwards [h] with n hn
+  intro hkn m hm L hL g hg hμ z
+  refine hn hkn m hm L hL g hg z _ (le_trans ?_ (hμ z))
+  linarith only [mul_le_mul_of_nonneg_right (inverse_le_tolerance hk hl) (Nat.cast_nonneg n)]
 
 /-- The local update and score properties sufficient for the escape estimate. -/
 @[expose] def FlowInput (hkn : k ≤ n) (m D : ℕ) : Prop :=

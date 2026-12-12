@@ -3,15 +3,24 @@
 > This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 **Partial formalization of [arXiv:2611.05981v1](https://arxiv.org/abs/2611.05981v1).**
-Theorem 1.1 is proved here in a sparse regime for its connectivity conclusion.
-For $32\le k\le n$ and $4m\le n$, with probability at least $1-1/(2n^4)$,
-the formula is satisfiable and every pair of solutions can be joined in at most
-$2n$ flips. The proof gives one common target for all pairs. For the full density
-range, Lean proves the overlap and regularity estimates and reduces the success
-and component claims to local update data and a repair guarantee.
-For $m/n\le 2^k\ln(k)/(2k^3)$, the walk estimates are proved unconditionally
-for sufficiently large $k$ and $n$, leaving the repair guarantee for the
-success and component conclusions. All four main theorems remain open in full.
+The strongest unconditional result for Theorem 1.1 is
+`Connectivity.eventual_unforced_run` in [ConnectivityUnforced](Papers/arxiv_2611_05981/ConnectivityUnforced.lean). For sufficiently
+large $k$ and then sufficiently large $n$, it proves both probability bounds,
+satisfiability and the giant-component conclusion when
+$$m/n\le (2^k/k)(\ln k-10\ln\ln k).$$
+
+[ConnectivityEndpoint](Papers/arxiv_2611_05981/ConnectivityEndpoint.lean) proves `Connectivity.eventual_below_endpoint` for
+the paper's $\gamma_*$. This covers a fraction $1-12\ln\ln k/\ln k$ of the
+stated endpoint. [ConnectivityAlgorithm](Papers/arxiv_2611_05981/ConnectivityAlgorithm.lean) proves that the relative loss tends
+to zero and gives a polynomial bound on the specified scans on **every**
+tape. [ConnectivityFraction](Papers/arxiv_2611_05981/ConnectivityFraction.lean) also gives the fixed-fraction statement
+with $m=\lfloor\alpha n\rfloor$ for each $0<\epsilon\le1$.
+The full endpoint and an end-to-end running time proof remain open. All four
+main theorems are incomplete in their full form.
+
+There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
+with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
+pair of solutions can be joined in at most $2n$ flips.
 
 ## Source & Attribution
 
@@ -29,46 +38,66 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
-| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. [ConnectivityFlow](Papers/arxiv_2611_05981/ConnectivityFlow.lean) proves `Connectivity.eventual_run_of_flow` for Algorithm 2 under the hypotheses below. | Construct and analyze the local updates and repairs, identify the critical constant, and prove the total runtime bound. |
-| Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Establish the soft-field threshold, local convergence, contraction and prediction bounds, and the ordered limits. |
+| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. The unforced-variable proof above gives the two nested probability guarantees with a fixed repair algorithm. | Establish the two local inputs below up to the full threshold and prove the runtime bound. |
+| Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
 | Theorem 1.3, looseness and rigidity | [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) gives legal flips in complete trees. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`, including a component size bound. | Obtain enough small forcing trees and prove the core-size and flippable-set estimates for a typical formula and solution. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
-### What remains for Theorem 1.1
+### Theorem 1.1 in Lean
+
+[ConnectivityExecute](Papers/arxiv_2611_05981/ConnectivityExecute.lean) defines `Connectivity.execute`. It takes an integer tree
+budget, a block count, the original and auxiliary clause draws, two endpoints
+and the shared update schedule. `execute_correct` gives a satisfying path on
+every successful return, even for a different integer budget. With the
+paper's budget $\lfloor(\ln k)^6\rfloor$, `runProbability_execute` identifies
+the success probability with that of this function.
+
+[ConnectivityCost](Papers/arxiv_2611_05981/ConnectivityCost.lean) proves that the counted evaluator agrees with `execute`.
+For schedules of length $Tn$, `counted_execution` bounds the walk and
+verification scans plus the allowances for all repair and routing calls by
+$C(k,b,T,\mathrm{limit})(n+m+1)^4$. This includes failure. The bound counts
+clause and coordinate scans, tree nodes, forcing tests and matching table
+entries. It omits sorting, set and list operations, completed-tree validity
+checks, path comparisons, arithmetic implementation and random sampling.
+These omissions matter for a proof of polynomial running time.
+
+For a fixed sufficiently large width, the walk multiplier $T$ and block count
+$b$ can be chosen independently of $n,m$. With probability at least $1-1/n$
+over the formula, the formula has a solution and the probability of success
+over two independent uniform solutions and the algorithm's randomness is at
+least $1-1/n$. The length budget is $(2T+2b)n$ for positive clause counts and
+$n$ for the empty formula. [GiantComponent](Papers/arxiv_2611_05981/GiantComponent.lean) and [TypicalConnectivity](Papers/arxiv_2611_05981/TypicalConnectivity.lean) give a
+connected ball of relative size at least $1-1/n$ and intrinsic diameter at most
+twice the length budget.
+
+### What remains at the full endpoint
 
 [ConnectivityReduction](Papers/arxiv_2611_05981/ConnectivityReduction.lean) and [ConnectivityRun](Papers/arxiv_2611_05981/ConnectivityRun.lean) reduce success to escape and
-repair. [ConnectivityFlow](Papers/arxiv_2611_05981/ConnectivityFlow.lean) goes further. For positive clause counts,
-`Connectivity.FlowAndRepair` requires the following two inputs.
+repair. [ConnectivityFlow](Papers/arxiv_2611_05981/ConnectivityFlow.lean) isolates the local update data. [ConnectivityPacking](Papers/arxiv_2611_05981/ConnectivityPacking.lean)
+and [ConnectivityComparison](Papers/arxiv_2611_05981/ConnectivityComparison.lean) then specialize to Algorithm 3. For positive
+clause counts, `Connectivity.eventual_run_of_comparison` takes two hypotheses.
 
-1. **Local updates and expected flow.** Supply symmetric substochastic
-   kernels supported on satisfying paths inside each truncated neighborhood.
-   At roots passing the tree test, the flow must dominate a score in $[0,1]$
-   that reads the marked ball of clauses with one or two true literals.
-   The radius must be at most $\lceil(\ln k)^6\rceil$. The expected sum of
-   scores on the retained formula must be at least $4\eta n$ for every
-   starting assignment. Here $\eta=(\ln k)^{10}/(64k)$. This is the
-   remaining use of the planted-tree analysis and the construction in Section 4.
-2. **Repair.** Implement Algorithm 3 and bound the Poisson probability of a
-   failed repair under the regularity and exceptional-clause tests by
-   $e^{-\rho^8n}$ (Lemma 7.4). The rule must work simultaneously for every
-   allowed initial set on the same draw.
+1. **Local updates and expected flow.** `Escape.FlowInput` calls for symmetric
+   substochastic kernels on satisfying paths in truncated neighborhoods.
+   On roots passing the tree test, their flow must dominate a local score
+   between zero and one. Its expected sum must be at least $4\eta n$ where
+   $\eta=(\ln k)^{10}/(64k)$. The unforced-variable score meets this condition
+   in the restricted range. The full range needs the planted-tree argument.
+2. **One-root comparison.** `LocalRepair.ForwardComparison` asks that the
+   probability of finding a small complete forcing tree in the finite draw
+   be at least the success probability of the forward branching procedure
+   minus $1/32$, for each root and each depth up to $26\ln k$. This is the
+   outstanding local-limit step on the repair side. The reduction needs no
+   independence assumption between different roots in the finite draw.
 
-[ConnectivityIsolated](Papers/arxiv_2611_05981/ConnectivityIsolated.lean) proves `Connectivity.eventual_run_of_repair` in the
-smaller density range above. The proof uses an explicit radius-one score.
-[ConnectivityExample](Papers/arxiv_2611_05981/ConnectivityExample.lean) proves `Connectivity.flow_repair_witness` with one
-clause on three variables, for every degree cutoff and walk multiplier and
-every $\gamma\ge1/2$. This example checks joint satisfiability of the two inputs.
-At that size the repair scale forces the allowed initial set to be empty.
-
-The full density endpoint still takes a parameter $\gamma\le1$. The proof chooses
-the degree cutoff $D$ before the walk multiplier $T$, then the block count
-$b$, all independently of $n$ and $m$. With the two inputs, the probability
-over formulas is at least $1-1/n$ that the success probability over a uniform
-solution pair and the algorithm's randomness is at least $1-1/n$. Returned
-paths have length at most $(2T+2b)n$ for positive clause counts. The zero-clause
-case uses a direct path of length at most $n$ without the inputs.
-[GiantComponent](Papers/arxiv_2611_05981/GiantComponent.lean) and [TypicalConnectivity](Papers/arxiv_2611_05981/TypicalConnectivity.lean) give a connected ball of relative
-size at least $1-1/n$ and intrinsic diameter at most twice the path budget.
+[SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) defines $\gamma_*$ as the infimum of the parameters
+with bounded mass iterates from the frozen boundary. `gammaStar_bounds`
+supplies the inequality $\gamma_*\le1$ needed by the reduction.
+`Connectivity.eventual_endpoint_of_local_inputs` in [ConnectivityEndpoint](Papers/arxiv_2611_05981/ConnectivityEndpoint.lean)
+uses this constant and retains the two hypotheses above. [ConnectivityJoint](Papers/arxiv_2611_05981/ConnectivityJoint.lean) checks the two hypotheses
+together for $m=n$ at sufficiently large $k,n$. [ConnectivityIsolated](Papers/arxiv_2611_05981/ConnectivityIsolated.lean) and
+[ConnectivityExample](Papers/arxiv_2611_05981/ConnectivityExample.lean) retain the earlier radius-one reduction and the
+three-variable example for `Connectivity.FlowAndRepair`.
 
 ## Section map
 
@@ -89,13 +118,18 @@ Declaration names below are relative to `Papers.arxiv_2611_05981`.
 | Appendix A, remaining pairs | [OverlapAgreement](Papers/arxiv_2611_05981/OverlapAgreement.lean) sums the Walsh expansion away from near agreement. [OverlapNear](Papers/arxiv_2611_05981/OverlapNear.lean) bounds the number of near pairs by a generating function. [OverlapDensity](Papers/arxiv_2611_05981/OverlapDensity.lean) verifies the density estimates. [OverlapBound](Papers/arxiv_2611_05981/OverlapBound.lean) proves the row-sum argument and the specialization `Weighted.connectivity_overlap` used in Theorem 1.1. |
 | Lemma 2.9 and Appendix A | [Transfer](Papers/arxiv_2611_05981/Transfer.lean) proves `uniformTransfer_moment`. [RandomFormula](Papers/arxiv_2611_05981/RandomFormula.lean) and [Pair](Papers/arxiv_2611_05981/Pair.lean) prove `fixedAssignmentTransfer`, `fixedPairTransfer`, `poissonAssignmentTransfer` and `poissonPairTransfer`, with `secondMoment_le` and `poisson_at_mean`. |
 | Definition 3.1 and Observation 3.2 | [Basic](Papers/arxiv_2611_05981/Basic.lean) defines `sat` and `Forces`. [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) defines `ForcingTree.Complete` and proves `ForcingTree.flip_complete_tree`. The pruning step in Lemma 3.3 is `ForcingTree.prune`. |
+| Lemma 3.3, recursion | [ForcingDriftScale](Papers/arxiv_2611_05981/ForcingDriftScale.lean), [ForcingDriftLog](Papers/arxiv_2611_05981/ForcingDriftLog.lean) and [ForcingDrift](Papers/arxiv_2611_05981/ForcingDrift.lean) bound the logarithmic update. [ForcingDriftDepth](Papers/arxiv_2611_05981/ForcingDriftDepth.lean) and [ForcingDriftSuccess](Papers/arxiv_2611_05981/ForcingDriftSuccess.lean) bound the depth to a large success probability. [ForcingDriftWeight](Papers/arxiv_2611_05981/ForcingDriftWeight.lean) and [ForcingDriftSize](Papers/arxiv_2611_05981/ForcingDriftSize.lean) prove `ForcingDrift.eventual_recurrence`. |
+| Lemma 3.3, forward tree | [ForwardForcing](Papers/arxiv_2611_05981/ForwardForcing.lean) formalizes first-success selection and the size moment. [ForwardForcingPoisson](Papers/arxiv_2611_05981/ForwardForcingPoisson.lean) gives the countable Poisson law and proves both recursions. [ForwardForcingSmall](Papers/arxiv_2611_05981/ForwardForcingSmall.lean) proves `ForwardForcing.eventual_small_tree`, with success probability at least $15/16$ and depth at most $26\ln k$. |
+| Lemma 3.3, finite neighborhoods | [RepairHighRoots](Papers/arxiv_2611_05981/RepairHighRoots.lean), [RepairHighMark](Papers/arxiv_2611_05981/RepairHighMark.lean), [RepairHighRate](Papers/arxiv_2611_05981/RepairHighRate.lean) and [RepairHighMean](Papers/arxiv_2611_05981/RepairHighMean.lean) bound the expected number of roots near high degrees by $n/64$. [RepairCycles](Papers/arxiv_2611_05981/RepairCycles.lean) counts cycles by dense sets in the original draw. [RepairLocalLimit](Papers/arxiv_2611_05981/RepairLocalLimit.lean) combines these charges to obtain `eventual_root_risk` with total cost at most $n/32$. |
+| Lemma 3.3, concentration and avoidance | [RepairAvoidScore](Papers/arxiv_2611_05981/RepairAvoidScore.lean) and [RepairAvoidTrees](Papers/arxiv_2611_05981/RepairAvoidTrees.lean) turn a one-true neighborhood score into a family of complete trees with bounded congestion. [RepairAvoidTail](Papers/arxiv_2611_05981/RepairAvoidTail.lean) proves the packing estimate from its mean. [RepairAvoidRoot](Papers/arxiv_2611_05981/RepairAvoidRoot.lean) and [RepairAvoidMean](Papers/arxiv_2611_05981/RepairAvoidMean.lean) reduce that mean to a fixed-root tree probability and the average structural error. [RepairAvoid](Papers/arxiv_2611_05981/RepairAvoid.lean) proves simultaneous set avoidance and preservation after arbitrary deletions. |
+| Lemma 3.3 applied in Section 7 | [RepairPacking](Papers/arxiv_2611_05981/RepairPacking.lean) compares the two exponential scales. [RepairMean](Papers/arxiv_2611_05981/RepairMean.lean) verifies the forcing mean and depth range. `LocalRepair.eventual_packing_of_comparison` in [RepairLocalLimit](Papers/arxiv_2611_05981/RepairLocalLimit.lean) requires the one-root comparison described above. |
 | Lemma 3.4 | [AveragingSigns](Papers/arxiv_2611_05981/AveragingSigns.lean) proves `averagingLiteralSigns_pinned` and `averagingLiteralSigns`. |
 
 For sufficiently large $k$ and then sufficiently large $n$, the overlap
 estimate holds uniformly for $m/n\le 2^k(\ln 2-1/\ln k)+1$. In particular,
 the uniform-pair mean of $e^{m|f|}-1$ is at most $1/(10n)$ throughout
-the density range of Lemma 2.8. Lemmas 2.4, 3.3 and 3.5 still require the
-local limit and the probabilistic forcing-tree arguments.
+the density range of Lemma 2.8. Lemma 2.4 and the corresponding finite-model
+comparison for Lemma 3.3 are incomplete. Lemma 3.5 remains open.
 
 ### Sections 4–6
 
@@ -103,8 +137,25 @@ local limit and the probabilistic forcing-tree arguments.
   child marginals, `TreeUpdate.mean_acceptance`, `TreeUpdate.accepted_degree`
   and `TreeUpdate.acceptance_hasSum` give the sign averages, the accepted Poisson
   degree and the mean acceptance probability $e^{-\lambda}$. The full distributional
-  iteration, Definition 4.2, Lemmas 4.3 and 4.5–4.7, Theorems 4.4 and 4.8, Algorithm 1
-  and Lemmas 4.9–4.11 remain open.
+  iteration, Lemmas 4.3 and 4.5–4.7, Theorem 4.8, Algorithm 1 and
+  Lemmas 4.9–4.11 remain open.
+- **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
+  $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
+  by a countable measure, with an explicit symmetry and finite exponential
+  moments. [SoftFieldPoisson](Papers/arxiv_2611_05981/SoftFieldPoisson.lean) normalizes the ordered Poisson samples, including
+  zero intensity. [SoftFieldUpdate](Papers/arxiv_2611_05981/SoftFieldUpdate.lean) and [SoftFieldMoment](Papers/arxiv_2611_05981/SoftFieldMoment.lean) prove preservation
+  of the moment conditions and both identities $m'=\beta e^h$, $u'=\beta e^u$.
+  This construction covers all iterates from the frozen boundary. The general
+  map on measures with arbitrary support is outside its scope.
+- **Theorem 4.4.** [SoftFieldBound](Papers/arxiv_2611_05981/SoftFieldBound.lean) and [SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) give the scalar
+  comparison and the lower bound below. [SoftFieldGap](Papers/arxiv_2611_05981/SoftFieldGap.lean) uses the exact
+  Laplace transform of the two independent shifts to prove
+  $m'-h'\ge\beta(1-c_0)$, where $c_0=2(\sqrt{2}-1)$.
+  [SoftFieldEscape](Papers/arxiv_2611_05981/SoftFieldEscape.lean) and [SoftFieldPhase](Papers/arxiv_2611_05981/SoftFieldPhase.lean) prove divergence of $m_r,h_r$ for
+  $\gamma<\gamma_*$ and the bounds
+  $$1+\ln c_0\le\gamma_*\le 1-e^{-1}(1-c_0)<1.$$
+  The sharper lower bound $c_0$, monotonicity, the entire bounded regime
+  and the limits at equality remain open.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
@@ -134,14 +185,27 @@ local limit and the probabilistic forcing-tree arguments.
 | Lemma 4.11 applied in Lemma 7.9 | [EscapeScore](Papers/arxiv_2611_05981/EscapeScore.lean) gives insertion sensitivity for local scores. [EscapeActive](Papers/arxiv_2611_05981/EscapeActive.lean), [EscapeThin](Papers/arxiv_2611_05981/EscapeThin.lean) and [EscapeConcentration](Papers/arxiv_2611_05981/EscapeConcentration.lean) reduce concentration to a fixed intensity per variable. [EscapeScale](Papers/arxiv_2611_05981/EscapeScale.lean) proves that the exponent suffices. [EscapeRoot](Papers/arxiv_2611_05981/EscapeRoot.lean) and [EscapeTail](Papers/arxiv_2611_05981/EscapeTail.lean) prove `Escape.eventual_escape_of_flow` under `Escape.FlowInput` for every $t\ge Tn$. |
 | Lemmas 7.9 and 7.7(ii), restricted density | [EscapeWitnessScore](Papers/arxiv_2611_05981/EscapeWitnessScore.lean) measures isolation in the active clauses. [EscapeWitnessTree](Papers/arxiv_2611_05981/EscapeWitnessTree.lean) transports the local tree test between enumerations. [EscapeWitnessKernel](Papers/arxiv_2611_05981/EscapeWitnessKernel.lean) proves the legal single-flip comparison. [EscapeIsolatedMass](Papers/arxiv_2611_05981/EscapeIsolatedMass.lean) computes the exact mean under the Poisson law. [EscapeIsolated](Papers/arxiv_2611_05981/EscapeIsolated.lean) proves `Escape.eventual_isolated_escape` for every $t\ge Tn$ and every exceptional-clause threshold $s>0$ when $m/n\le 2^k\ln(k)/(2k^3)$. |
 | Definition 7.10 and Algorithm 3 | [Repair](Papers/arxiv_2611_05981/Repair.lean) proves `PairMatching.allocation` and `RepairAllocation.isRepair`. These certify the path property of a valid terminal allocation. |
+| Algorithm 3, ordering and searches | [RepairEnumerate](Papers/arxiv_2611_05981/RepairEnumerate.lean) obtains a computable enumeration with multiplicities. [RepairOrder](Papers/arxiv_2611_05981/RepairOrder.lean) sorts by the clause key and transports the hypotheses along a permutation. [RepairSearch](Papers/arxiv_2611_05981/RepairSearch.lean) proves soundness and completeness of the reference enumeration. [RepairAugmentPath](Papers/arxiv_2611_05981/RepairAugmentPath.lean) and [RepairAugment](Papers/arxiv_2611_05981/RepairAugment.lean) compute shortest alternating paths by dynamic programming and cache the matching after each update. `firstPath_eq_enumeration` includes lexicographic ties and failure. |
+| Algorithm 3, tree search | [RepairGrow](Papers/arxiv_2611_05981/RepairGrow.lean) expands the first unresolved forcing clause using fresh children only. [RepairGrowPrefix](Papers/arxiv_2611_05981/RepairGrowPrefix.lean) and [RepairGrowProof](Papers/arxiv_2611_05981/RepairGrowProof.lean) prove `growTree_eq_findTree`, including the tree ordering and the avoided set. |
+| Algorithm 3, scan bound | [RepairGrowCost](Papers/arxiv_2611_05981/RepairGrowCost.lean) bounds the search width and forcing tests. [RepairMatchCost](Papers/arxiv_2611_05981/RepairMatchCost.lean) bounds the matching-table scans. [RepairLoopCost](Papers/arxiv_2611_05981/RepairLoopCost.lean) and [RepairCost](Papers/arxiv_2611_05981/RepairCost.lean) combine the two charges with the loop bound and prove `measuredRepair_eq` and `measuredRepair_polynomial`. |
+| Algorithm 3, transitions | [RepairState](Papers/arxiv_2611_05981/RepairState.lean), [RepairMove](Papers/arxiv_2611_05981/RepairMove.lean) and [RepairInvariant](Papers/arxiv_2611_05981/RepairInvariant.lean) define the state and prove its invariants. [RepairRemoval](Papers/arxiv_2611_05981/RepairRemoval.lean) bounds the cost in variables of a rematch. [RepairLoop](Papers/arxiv_2611_05981/RepairLoop.lean) proves termination in at most $n+\lfloor n/2\rfloor$ updates. [RepairTarget](Papers/arxiv_2611_05981/RepairTarget.lean) proves the target is a repair at completion. |
+| Lemma 7.11(i) | [RepairCounts](Papers/arxiv_2611_05981/RepairCounts.lean) gives the three small-set tests. [RepairBlockedMark](Papers/arxiv_2611_05981/RepairBlockedMark.lean), [RepairBlockedCount](Papers/arxiv_2611_05981/RepairBlockedCount.lean) and [RepairBlockedRate](Papers/arxiv_2611_05981/RepairBlockedRate.lean) estimate the clause marks and their tails. [RepairBlockedDeletion](Papers/arxiv_2611_05981/RepairBlockedDeletion.lean) proves the deletion inequality. [RepairBlocked](Papers/arxiv_2611_05981/RepairBlocked.lean) sums over avoided sets. [RepairBlockedForced](Papers/arxiv_2611_05981/RepairBlockedForced.lean) treats the isolated-root density. [RepairBlockedView](Papers/arxiv_2611_05981/RepairBlockedView.lean) and [RepairTreeView](Papers/arxiv_2611_05981/RepairTreeView.lean) relate the marks to a lack of singleton or general complete trees. |
+| Lemma 7.11(ii) | [RepairForcingBag](Papers/arxiv_2611_05981/RepairForcingBag.lean) counts occurrences. [RepairForcingCount](Papers/arxiv_2611_05981/RepairForcingCount.lean), [RepairForcingMoment](Papers/arxiv_2611_05981/RepairForcingMoment.lean) and [RepairForcingRate](Papers/arxiv_2611_05981/RepairForcingRate.lean) give the single-clause, exponential and scalar estimates. [RepairForcing](Papers/arxiv_2611_05981/RepairForcing.lean) proves the simultaneous bound for all sets in the specified size range. |
+| Lemma 7.11(iii) | [RepairLinkScore](Papers/arxiv_2611_05981/RepairLinkScore.lean) bounds each clause's contribution, allowing arbitrary new signs on omitted clauses. [RepairLinkMoment](Papers/arxiv_2611_05981/RepairLinkMoment.lean) and [RepairLinkUnion](Papers/arxiv_2611_05981/RepairLinkUnion.lean) give the moment and union bounds. These three tests are used directly on retagged draws. The separate independent superformula formulation in the paper is not required here. |
+| Lemma 7.12 | [RepairSize](Papers/arxiv_2611_05981/RepairSize.lean) supplies the eventual numerical estimates. [RepairCounting](Papers/arxiv_2611_05981/RepairCounting.lean) bounds the size of the working set. [RepairBudget](Papers/arxiv_2611_05981/RepairBudget.lean) rules out the failure branch under the three tests. [RepairAlgorithm](Papers/arxiv_2611_05981/RepairAlgorithm.lean) proves `repair_correct` and `repair_good` for the sorted algorithm. |
+| Lemma 7.4 | [RepairView](Papers/arxiv_2611_05981/RepairView.lean) and [RepairViewStationary](Papers/arxiv_2611_05981/RepairViewStationary.lean) show that retagging retained clauses at the walk endpoint and marking omitted clauses as false preserves the Poisson law. [RepairTransfer](Papers/arxiv_2611_05981/RepairTransfer.lean) and [RepairFailure](Papers/arxiv_2611_05981/RepairFailure.lean) transfer the counts through the actual repair procedure. [RepairThin](Papers/arxiv_2611_05981/RepairThin.lean) handles a vanishing fraction of unforced roots. `Connectivity.eventual_unforced_repair` holds in the restricted range. `LocalRepair.eventual_repair_of_comparison` covers the full repair range subject to the one-root comparison. |
+| Lemma 7.13 | [RepairDistance](Papers/arxiv_2611_05981/RepairDistance.lean) proves the simultaneous path length bound for nearby solutions. [RepairDistanceSupport](Papers/arxiv_2611_05981/RepairDistanceSupport.lean), [RepairDistanceMean](Papers/arxiv_2611_05981/RepairDistanceMean.lean), [RepairDistanceRisk](Papers/arxiv_2611_05981/RepairDistanceRisk.lean) and [RepairDistanceRate](Papers/arxiv_2611_05981/RepairDistanceRate.lean) transfer the small-set guarantee to a single uniform solution. [RepairDistanceLaw](Papers/arxiv_2611_05981/RepairDistanceLaw.lean) proves both probability bounds in the unforced range. [RepairDistancePacking](Papers/arxiv_2611_05981/RepairDistancePacking.lean) and [ConnectivityComparison](Papers/arxiv_2611_05981/ConnectivityComparison.lean) give conditional versions at higher densities. |
+| Unforced-root range | [EscapeUnforcedScore](Papers/arxiv_2611_05981/EscapeUnforcedScore.lean) checks whether a single flip is available. [EscapeUnforcedDensity](Papers/arxiv_2611_05981/EscapeUnforcedDensity.lean) and [EscapeUnforced](Papers/arxiv_2611_05981/EscapeUnforced.lean) establish the score mean, concentration and local update hypotheses for the larger restricted range. |
+| Lemma 3.3 in the unforced range | [RepairStarTree](Papers/arxiv_2611_05981/RepairStarTree.lean) chooses distinct unforced leaves for all clauses forcing a root. [RepairStarLoss](Papers/arxiv_2611_05981/RepairStarLoss.lean) charges failure to excessive root degree or to a clause with too few leaves. [RepairStarMass](Papers/arxiv_2611_05981/RepairStarMass.lean) and [RepairStarRate](Papers/arxiv_2611_05981/RepairStarRate.lean) bound the charge for a fresh occurrence. [RepairStarCharge](Papers/arxiv_2611_05981/RepairStarCharge.lean), [RepairStarMean](Papers/arxiv_2611_05981/RepairStarMean.lean) and [RepairStarPacking](Papers/arxiv_2611_05981/RepairStarPacking.lean) prove `eventual_star_packing` for the finite Poisson draw. |
+| Algorithm 2, scan bound | [ConnectCostScan](Papers/arxiv_2611_05981/ConnectCostScan.lean) and [ConnectCostVerify](Papers/arxiv_2611_05981/ConnectCostVerify.lean) count walks and verification. [ConnectCostTable](Papers/arxiv_2611_05981/ConnectCostTable.lean) and [ConnectCostJoin](Papers/arxiv_2611_05981/ConnectCostJoin.lean) cache the intermediate calls. [ConnectCost](Papers/arxiv_2611_05981/ConnectCost.lean) proves `counted_connect` with at most $2b$ repair and $b+1$ routing calls. [RouteCost](Papers/arxiv_2611_05981/RouteCost.lean) bounds the latter on success and failure. |
 | Algorithm 2 | [Connect](Papers/arxiv_2611_05981/Connect.lean) establishes path assembly. [ConnectAlgorithm](Papers/arxiv_2611_05981/ConnectAlgorithm.lean) implements `connect` with a repair parameter and proves `connect_correct`. [ConnectTransferWalks](Papers/arxiv_2611_05981/ConnectTransferWalks.lean) proves `ConnectEvents.connect_of_good`, including the sharper bound $2t+b\rho n$ on good runs. [ConnectProbability](Papers/arxiv_2611_05981/ConnectProbability.lean) relates verified returns to good runs. [ConnectAlgorithmWitness](Papers/arxiv_2611_05981/ConnectAlgorithmWitness.lean) exhibits a good run between distinct solutions with one clause. |
 | Proof of Theorem 1.1 | [ConnectTransferEvents](Papers/arxiv_2611_05981/ConnectTransferEvents.lean) and [ConnectTransferMean](Papers/arxiv_2611_05981/ConnectTransferMean.lean) separate original-draw failures from the Poisson terms. [ConnectTransferBound](Papers/arxiv_2611_05981/ConnectTransferBound.lean) and [ConnectTransfer](Papers/arxiv_2611_05981/ConnectTransfer.lean) bound the mean error. [ConnectAsymptoticRate](Papers/arxiv_2611_05981/ConnectAsymptoticRate.lean) and [ConnectAsymptotic](Papers/arxiv_2611_05981/ConnectAsymptotic.lean) prove `eventual_connectBound`. [ConnectivityDensity](Papers/arxiv_2611_05981/ConnectivityDensity.lean) proves `eventual_density` for each $\gamma\le1$. |
 
-Lemmas 7.4, 7.7(ii), 7.9 and 7.11–7.13 remain open as full statements.
-The repair argument still needs the ordered augmentation loop, its termination,
-and the probability estimate for its output. The joint stationarity identity
-uses a uniform independent starting assignment and fair stay-or-flip proposals
-for one chain.
+The full ranges of Lemmas 7.7(ii) and 7.9 still need the marked flow
+construction and mean estimate. The full ranges of Lemmas 7.4 and 7.13
+still need the forward exploration comparison. The proof follows a different
+probability argument for Lemma 7.11. It bounds simultaneous failures directly
+at the retagged endpoint of the walk.
 
 ### Section 8
 
@@ -193,12 +257,21 @@ probabilistic arguments for witnesses, expansion and solution mass.
   to an inactive clause. The resulting intensity is $(k^2+1)n$. This proves
   the tail needed in Section 7 conditional on a mean bound. The construction
   of the paper's score and the planted mean estimate remain open.
-- The restricted density proof counts roots untouched by any clause with one
+- The earlier isolated-root proof counts roots untouched by any clause with one
   or two true literals. Their expected number is at least $n\exp(-mk^3/(n2^k))$,
   by summing the incidence probabilities and applying a tangent bound to the
   exponential. At the stated density this is at least $n/\sqrt{k}$, which
   eventually exceeds $4\eta n$. The argument does not assume independence
   of the scores of different roots.
+- The unforced-root proof counts variables that are the unique true literal
+  of no clause. A flip there is legal. Their mean count is at least
+  $n(\ln k)^{10}/k$ in the stated range. Write $s=\lfloor(\ln k)^6\rfloor$.
+  A root with fewer than $s$ forcing clauses can use a distinct unforced
+  leaf in each if each clause contains at least $s$ such variables. The
+  expected loss on draws with enough unforced variables is at most $n/32$.
+  The lower-tail estimate and structural tests each cost at most another
+  $n/32$. This gives the $7n/8$ mean needed for the packing estimate without
+  assuming independence of trees at different roots.
 - The proof of `ConnectEvents.poisson_far_many` uses the Poisson recurrence
   and exchangeability. Deleting an omitted clause leaves the walk unchanged,
   which gives a factorial tail estimate without requiring a conditional law

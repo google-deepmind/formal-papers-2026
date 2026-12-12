@@ -10,12 +10,12 @@ module
 -/
 /- Released under Apache 2.0 license as described in the file LICENSE. -/
 
-public import Papers.arxiv_2611_05981.EscapeWitnessScore
+public import Papers.arxiv_2611_05981.EscapeUnforcedScore
 import Papers.arxiv_2611_05981.EscapeWitnessTree
 import Mathlib.Tactic.Positivity
 
 /-!
-# A single-flip witness for the isolated-root score
+# A single-flip witness for the unforced and isolated scores
 
 The update at a root exchanges two solutions differing at that coordinate
 when the root passes the tree test. This is a symmetric partial permutation.
@@ -79,34 +79,30 @@ private theorem exchange_rows (D : ℕ) (S : Multiset (RandomClause n k))
       next => exact ite_nonneg zero_le_one le_rfl
     _ = _ := by simp
 
-private theorem valid_isolated_flip (S : Multiset (RandomClause n k)) (z : Assignment n)
-    (i : Fin n) (hi : ¬ ∃ c ∈ alive S z, active z c ∧ i ∈ (drawClause c).vars) :
+private theorem valid_unforced_flip (S : Multiset (RandomClause n k)) (z : Assignment n)
+    (i : Fin n) (hi : ¬ ∃ c ∈ alive S z, Forces (drawClause c) z i) :
     Valid (alive S z) (flipCoord i z) := by
   rw [valid_alive]
   have hz : Satisfies (drawFormula (indexed S)) (kept S z) z :=
     fun j hj ↦ (mem_filter.mp hj).2
   rw [satisfies_flip_iff hz]
   intro j hj hf
-  have he : sat (drawClause (indexed S j)) z = {i} := hf
   have hc := (indexed_mem S _).mpr ⟨j, mem_univ _, rfl⟩
-  refine hi ⟨indexed S j, Multiset.mem_filter.mpr ⟨hc, (mem_filter.mp hj).2⟩, ?_, ?_⟩
-  · simp [active, he]
-  · exact (mem_sat.mp (he.symm ▸ mem_singleton_self i :
-      i ∈ sat (drawClause (indexed S j)) z)).1
+  exact hi ⟨indexed S j, Multiset.mem_filter.mpr ⟨hc, (mem_filter.mp hj).2⟩, hf⟩
 
 private theorem exchange_dominates (D : ℕ) :
-    Dominates D (exchange (n := n) (k := k) D) isolated := by
+    Dominates D (exchange (n := n) (k := k) D) unforcedScore := by
   intro S z i ht
   have hpos (y : Assignment n) (_ : y ∈ univ) :
       0 ≤ if z i ≠ y i then exchange D (alive S z) i z y / (hammingDist z y : ℝ) else 0 :=
     ite_nonneg (div_nonneg (exchange_nonneg _ _ _ _ _) (by positivity)) le_rfl
-  unfold isolated
+  unfold unforcedScore
   split
   · exact sum_nonneg hpos
   next hi =>
     have hz : Valid (alive S z) z := fun _ hc ↦ (Multiset.mem_filter.mp hc).2
     have hp : Permitted D (alive S z) i z (flipCoord i z) :=
-      ⟨rfl, hz, valid_isolated_flip S z i hi, S, z, rfl, ht⟩
+      ⟨rfl, hz, valid_unforced_flip S z i hi, S, z, rfl, ht⟩
     have hne : z i ≠ flipCoord i z i := by simp
     have hd : hammingDist z (flipCoord i z) = 1 := by
       simpa using (hammingDist_flip_of_ne hne).symm
@@ -129,10 +125,16 @@ private theorem exchange_updates (D : ℕ) :
   rw [truncatedBall, ite_eq_left hi]
   exact root_mem_ball _ _ _
 
+/-- Each qualifying unforced root can be flipped by a reversible unit move. -/
+public theorem unforced_updates (D : ℕ) :
+    ∃ K : Kernels n k, LocalUpdates D K ∧ Dominates D K unforcedScore :=
+  ⟨exchange D, exchange_updates D, exchange_dominates D⟩
+
 /-- The isolated-root observable admits symmetric local kernels with legal
 single-step paths and the required pointwise root-flow comparison. -/
 public theorem isolated_updates (D : ℕ) :
     ∃ K : Kernels n k, LocalUpdates D K ∧ Dominates D K isolated :=
-  ⟨exchange D, exchange_updates D, exchange_dominates D⟩
+  ⟨exchange D, exchange_updates D, fun S z i h ↦
+    (isolated_le_unforced _ _ _).trans (exchange_dominates D S z i h)⟩
 
 end Papers.arxiv_2611_05981.Escape

@@ -90,6 +90,7 @@ theorem isolated_marked : MarkedScore 1 (isolated (n := n) (k := k)) := by
     unfold isolated
     split <;> simp
   intro m d z
+  left
   refine ⟨fun i B ↦ if i ∈ B.1 ∧ B.2 = ∅ then 1 else 0, ?_, ?_⟩
   · intro i B
     dsimp only

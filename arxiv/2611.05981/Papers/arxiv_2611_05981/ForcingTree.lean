@@ -88,7 +88,7 @@ variable {F : Formula n m} {I : Finset (Fin m)} {x : Assignment n}
   (T : ForcingTree F I x)
 
 /-- Definition 3.1. No clause forcing a tree variable has been left out. -/
-def Complete : Prop :=
+@[expose] def Complete : Prop :=
   ∀ v ∈ T.vars, ∀ j ∈ I, Forces (F j) x v → j ∈ T.clauses
 
 /-- Definition 3.1. Count only the variable vertices. -/

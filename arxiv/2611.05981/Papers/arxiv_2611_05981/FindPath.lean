@@ -176,7 +176,7 @@ theorem mem_candidates (hz : Satisfies F I z) {i : Fin n} :
 
 /-- One branch of Algorithm 4. The fuel is the initial Hamming distance.
 Returning `none` detects an invalid input without picking a default coordinate. -/
-def greedyRoute (F : Formula n m) (I : Finset (Fin m)) (t : Assignment n) :
+@[expose] def greedyRoute (F : Formula n m) (I : Finset (Fin m)) (t : Assignment n) :
     ℕ → Assignment n → Option (List (Fin n))
   | 0, z => if z = t then some [] else none
   | d + 1, z =>
@@ -187,7 +187,7 @@ def greedyRoute (F : Formula n m) (I : Finset (Fin m)) (t : Assignment n) :
     else none
 
 /-- Algorithm 4 joins the route from `y` to `t` to the reversed route from `y'` to `t`. -/
-def findPath (F : Formula n m) (I : Finset (Fin m)) (y y' t : Assignment n) :
+@[expose] def findPath (F : Formula n m) (I : Finset (Fin m)) (y y' t : Assignment n) :
     Option (List (Fin n)) := do
   let a ← greedyRoute F I t (hammingDist y t) y
   let b ← greedyRoute F I t (hammingDist y' t) y'
@@ -333,7 +333,7 @@ operations on Lean's representation of finite sets.
 -/
 
 /-- Number of entries scanned in one iteration, before writing the next path vertex. -/
-def stepScans (F : Formula n m) (I : Finset (Fin m)) : ℕ :=
+@[expose] def stepScans (F : Formula n m) (I : Finset (Fin m)) : ℕ :=
   2 * n + ∑ j ∈ I, (1 + (F j).vars.card)
 
 /-- Execution of a single branch with its scan count. The last equality test scans

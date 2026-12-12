@@ -36,7 +36,7 @@ variable {n m b N : ℕ} {F : Formula n m} {I : Finset (Fin m)}
   {ρ : ℝ}
 
 /-- Initial set for the second round of repairs in Algorithm 2. -/
-def bridgeSet (x : ℕ → Assignment n) (U : ℕ → Finset (Fin n)) (i : ℕ) :
+@[expose] def bridgeSet (x : ℕ → Assignment n) (U : ℕ → Finset (Fin n)) (i : ℕ) :
     Finset (Fin n) :=
   U i ∪ U (i + 1) ∪ delta (x i) (x (i + 1))
 
@@ -68,7 +68,7 @@ theorem bridge_correct {i : ℕ}
   exact ⟨w, hw, hp, hl, hl.trans (Nat.mul_le_mul_left 2 hcard)⟩
 
 /-- Run the first `b` calls to Algorithm 4 in order, propagating failure. -/
-def connectBridges (F : Formula n m) (I : Finset (Fin m)) (y t : ℕ → Assignment n) :
+@[expose] def connectBridges (F : Formula n m) (I : Finset (Fin m)) (y t : ℕ → Assignment n) :
     ℕ → Option (List (Fin n))
   | 0 => some []
   | i + 1 => do
@@ -78,7 +78,7 @@ def connectBridges (F : Formula n m) (I : Finset (Fin m)) (y t : ℕ → Assignm
 
 /-- The final concatenation in Algorithm 2. Each walk is supplied in its original
 direction, from an input endpoint to a terminal assignment. -/
-def assemblePath (F : Formula n m) (I : Finset (Fin m)) (y t : ℕ → Assignment n)
+@[expose] def assemblePath (F : Formula n m) (I : Finset (Fin m)) (y t : ℕ → Assignment n)
     (b : ℕ) (left right : List (Fin n)) : Option (List (Fin n)) :=
   (connectBridges F I y t b).map fun path ↦ left ++ path ++ right.reverse
 
