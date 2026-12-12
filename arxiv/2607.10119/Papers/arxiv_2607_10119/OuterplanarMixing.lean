@@ -106,6 +106,24 @@ theorem wsk_mixingTime_outerplanar {q : ℕ} (hG : G.IsOuterplanar) (hq : 3 ≤ 
   simpa only [Fintype.card_fin, outerplanarMixingTimeBound] using
     wsk_mixingTime_le hqFin (acte_outerplanar hG hq)
 
+/-- An explicit bound on outerplanar WSK mixing at the strict threshold `1/4`. -/
+noncomputable def outerplanarStrictMixingTimeBound (n q : ℕ) : ℕ∞ :=
+  (Nat.ceil (Real.log (16 * (max 1 n : ℝ) * Real.log q) /
+    (2 / ((1 / (1 - Real.log 2)) * (q : ℝ) * ((q : ℝ) - 1)))) : ℕ∞)
+
+/-- Theorem 1.12 with the strict total variation threshold of Section 2.3. -/
+theorem wsk_strictMixingTime_outerplanar {q : ℕ} (hG : G.IsOuterplanar) (hq : 3 ≤ q) :
+    letI : Nonempty (G.Coloring (Fin q)) := outerplanar_colorable hG
+      (by simpa only [Fintype.card_fin] using hq)
+    strictMixingTime (wskMarkovChain G (C := Fin q) (by simpa only [Fintype.card_fin] using
+      (show 2 ≤ q by omega))) (uniformOfFintype (G.Coloring (Fin q))) (1 / 4) ≤
+      outerplanarStrictMixingTimeBound (Fintype.card V) q := by
+  let : Nonempty (G.Coloring (Fin q)) := outerplanar_colorable hG
+    (by simpa only [Fintype.card_fin] using hq)
+  have hqFin : 3 ≤ Fintype.card (Fin q) := by simpa only [Fintype.card_fin] using hq
+  simpa only [Fintype.card_fin, outerplanarStrictMixingTimeBound] using
+    wsk_strictMixingTime_le hqFin (acte_outerplanar hG hq)
+
 end
 
 end Papers.arxiv_2607_10119

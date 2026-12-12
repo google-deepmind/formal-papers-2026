@@ -10,7 +10,8 @@ Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 public import Cslib.Probability.PMF
 public import Papers.arxiv_2607_10119.Entropy
 public import Papers.arxiv_2607_10119.Localization
-public import Papers.arxiv_2607_10119.Pinning
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+import Papers.arxiv_2607_10119.Pinning
 
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring

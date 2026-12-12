@@ -199,6 +199,23 @@ theorem totalVariation_lower_bound_degenerate_counterexample :
   norm_num [variance, expectation, totalVariation_eq_sum, PMF.pure_apply, apply_ite ENNReal.toReal,
     ite_mul]
 
+/-- Lemma 5.1 also needs a nonnegative threshold. Two identical fair Bernoulli laws
+have positive variance for the Boolean indicator but fail the bound at `r = -1`. -/
+theorem totalVariation_lower_bound_negative_counterexample :
+    ∃ (μ ν : PMF Bool) (f : Bool → ℝ) (r : ℝ), r < 0 ∧
+      0 < variance μ f + variance ν f ∧
+      r * Real.sqrt ((variance μ f + variance ν f) / 2) ≤
+        |expectation μ f - expectation ν f| ∧
+      totalVariation μ ν < 1 - 4 / (4 + r ^ 2) := by
+  let μ := Cslib.Probability.PMF.uniformOfFintype Bool
+  let f : Bool → ℝ := fun x ↦ if x then 1 else 0
+  have hv : variance μ f = 1 / 4 := by
+    norm_num [variance, μ, f, expectation, Cslib.Probability.PMF.uniformOfFintype_apply,
+      Fintype.univ_bool]
+  refine ⟨μ, μ, f, -1, by norm_num, by norm_num [hv], ?_, ?_⟩
+  · exact (mul_nonpos_of_nonpos_of_nonneg (by norm_num) (Real.sqrt_nonneg _)).trans (abs_nonneg _)
+  · norm_num [totalVariation]
+
 -- A point mass and a fair Bernoulli law give a positive variance, mean gap, and distance.
 example : ∃ (μ ν : PMF Bool) (f : Bool → ℝ),
     0 < variance μ f + variance ν f ∧

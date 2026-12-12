@@ -113,11 +113,6 @@ private noncomputable def pathAppendColoringEquiv (n : ℕ) :
 
 variable [Fintype C]
 
-/-- Every path has a proper coloring when at least two colors are available. -/
-theorem pathColoring_nonempty (m : ℕ) (hq : 2 ≤ Fintype.card C) :
-    Nonempty ((pathGraph m).Coloring C) :=
-  ⟨(pathGraph m).recolorOfCardLE (by simpa using hq) (pathGraph.bicoloring m)⟩
-
 variable [DecidableEq C]
 
 theorem card_pathAvailableColors (c : C) :

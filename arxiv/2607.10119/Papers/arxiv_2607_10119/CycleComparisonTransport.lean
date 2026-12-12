@@ -166,6 +166,27 @@ theorem nonempty_edgePinnedCycle_of_iso (e : cycleGraph (n + 3) ≃g G) (huv : G
   obtain ⟨e', hu, hv⟩ := cycleGraph_exists_iso_pins e huv
   exact (nonempty_pinnedCycleColoring hq ξ ζ hne).map (pinnedCycleColoringAlongIso e' hu hv)
 
+/-- Lemma 4.7 in its reciprocal form, with the pinned coloring law constructed from the
+cycle and pin hypotheses. -/
+theorem entropy_le_refined_pinnedCycle_of_iso (e : cycleGraph (n + 3) ≃g G) (huv : G.Adj u v)
+    (hq : 3 ≤ Fintype.card C) (hne : ξ ≠ ζ)
+    (f : EdgePinnedColoring G u v ξ ζ → ℝ) (hf : ∀ x, 0 ≤ f x) :
+    let _ : Nonempty (EdgePinnedColoring G u v ξ ζ) :=
+      nonempty_edgePinnedCycle_of_iso e huv hq hne
+    let μ := uniformOfFintype (EdgePinnedColoring G u v ξ ζ)
+    entropy μ f ≤ 1 / (((Fintype.card C : ℝ) - 2) * (1 - Real.log 2)) *
+      ((∑ c, expectedConditionalEntropyWhen μ (fun σ ↦ σ.val.colorClass c) (· ≠ ∅) f) +
+      (1 - Real.log 2) * (∑ c, expectedConditionalEntropyWhen μ
+        (fun σ ↦ σ.val.colorClass c) (· = ∅) f)) := by
+  let : Nonempty (EdgePinnedColoring G u v ξ ζ) := nonempty_edgePinnedCycle_of_iso e huv hq hne
+  have hcard : (3 : ℝ) ≤ Fintype.card C := by exact_mod_cast hq
+  have hlog := Real.log_lt_sub_one_of_pos (x := 2) (by norm_num) (by norm_num)
+  have hpos : 0 < ((Fintype.card C : ℝ) - 2) * (1 - Real.log 2) :=
+    mul_pos (by linarith) (by linarith)
+  dsimp only
+  rw [one_div_mul_eq_div, le_div_iff₀ hpos, mul_comm (entropy _ f)]
+  exact refined_entropy_pinnedCycle_of_iso e huv hq hne f hf
+
 /-- Lemma 4.6 for an arbitrary ordered pinned edge of a cycle. -/
 theorem acse_pinnedCycle_of_iso (e : cycleGraph (n + 3) ≃g G) (huv : G.Adj u v)
     (hq : 3 ≤ Fintype.card C) (hne : ξ ≠ ζ) :

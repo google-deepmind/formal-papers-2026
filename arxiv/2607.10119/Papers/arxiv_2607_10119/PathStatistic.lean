@@ -96,6 +96,12 @@ section Path
 
 variable {n : ℕ}
 
+omit [DecidableEq C] in
+/-- Every path has a proper coloring when at least two colors are available. -/
+theorem pathColoring_nonempty (m : ℕ) (hq : 2 ≤ Fintype.card C) :
+    Nonempty ((pathGraph m).Coloring C) :=
+  ⟨(pathGraph m).recolorOfCardLE (by simpa using hq) (pathGraph.bicoloring m)⟩
+
 /-- The proportion of path edges whose endpoint colors form the specified pair. The path
 has `n + 2` vertices and `n + 1` edges. -/
 @[expose] noncomputable def pathEdgeColorFrequency (S : WSKColorPair C)

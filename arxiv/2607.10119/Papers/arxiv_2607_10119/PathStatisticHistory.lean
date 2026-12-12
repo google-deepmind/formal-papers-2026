@@ -5,7 +5,8 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.PathStatisticStep
+public import Papers.arxiv_2607_10119.PathStatistic
+import Papers.arxiv_2607_10119.PathStatisticStep
 import CslibFrontier.Probability.PMF.Expect
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith

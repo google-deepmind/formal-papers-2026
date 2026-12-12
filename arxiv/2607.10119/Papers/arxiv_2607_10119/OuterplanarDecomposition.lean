@@ -234,6 +234,41 @@ theorem outerplanar_structural_decomposition_sequence [Finite V] (hG : G.IsOuter
         simp only [le_refl, ite_true, Nat.not_succ_le_self, ite_false, hm]
         exact ⟨hTU.ssubset, hTU⟩
 
+/-- Corollary 2.4. Successive subgraphs are unions with an induced vertex, edge, or cycle
+piece. The intersection subgraph is empty, a singleton, or a single edge, respectively. -/
+theorem outerplanar_structural_decomposition_subgraphs [Finite V] (hG : G.IsOuterplanar) :
+    ∃ (m : ℕ) (F : ℕ → G.Subgraph), F 0 = ⊥ ∧ F m = ⊤ ∧
+      ∀ i < m, F i < F (i + 1) ∧ ∃ D : Set V,
+        F (i + 1) = F i ⊔ (⊤ : G.Subgraph).induce D ∧
+        ((∃ v, D = {v} ∧ F i ⊓ (⊤ : G.Subgraph).induce D = ⊥) ∨
+          (∃ v w, G.Adj v w ∧ D = {v, w} ∧
+            F i ⊓ (⊤ : G.Subgraph).induce D = G.singletonSubgraph w) ∨
+          ∃ n u v, ∃ huv : G.Adj u v, Nonempty (cycleGraph (n + 3) ≃g G.induce D) ∧
+            F i ⊓ (⊤ : G.Subgraph).induce D = G.subgraphOfAdj huv) := by
+  obtain ⟨m, S, h0, hm, hS⟩ := outerplanar_structural_decomposition_sequence hG
+  let F (i : ℕ) : G.Subgraph := (⊤ : G.Subgraph).induce (S i)
+  refine ⟨m, F, by simp [F, h0], ?_, ?_⟩
+  · change (⊤ : G.Subgraph).induce (S m) = ⊤
+    have hverts : (⊤ : G.Subgraph).verts = Set.univ := rfl
+    rw [hm, ← hverts, Subgraph.induce_self_verts]
+  intro i hi
+  obtain ⟨hstrict, hstep⟩ := hS i hi
+  have hsub : F i < F (i + 1) := by
+    refine lt_of_le_of_ne (Subgraph.induce_mono_right hstrict.le) ?_
+    intro heq
+    exact hstrict.ne (by simpa [F] using congrArg SimpleGraph.Subgraph.verts heq)
+  obtain ⟨D, hjoin, hshape⟩ := hstep.exists_piece
+  refine ⟨hsub, D, hjoin, ?_⟩
+  have hmeet : F i ⊓ (⊤ : G.Subgraph).induce D =
+      (⊤ : G.Subgraph).induce (S i ∩ D) :=
+    (Subgraph.induce_inter ..).symm
+  rcases hshape with ⟨v, hv, hA⟩ | ⟨v, w, hvw, hD, hA⟩ | ⟨n, u, v, huv, hcycle, hA⟩
+  · exact Or.inl ⟨v, hv, by rw [hmeet, hA, Subgraph.induce_empty]⟩
+  · exact Or.inr (Or.inl ⟨v, w, hvw, hD, by
+      rw [hmeet, hA, Subgraph.singletonSubgraph_eq_induce]⟩)
+  · exact Or.inr (Or.inr ⟨n, u, v, huv, hcycle, by
+      rw [hmeet, hA, Subgraph.subgraphOfAdj_eq_induce]⟩)
+
 end
 
 end Papers.arxiv_2607_10119

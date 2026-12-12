@@ -8,7 +8,7 @@ Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
 public import Papers.arxiv_2607_10119.Singleton
-public import Papers.arxiv_2607_10119.SingletonSimplex
+import Papers.arxiv_2607_10119.SingletonSimplex
 
 /-!
 # The sharp singleton entropy inequality
@@ -45,6 +45,25 @@ theorem acse_singleton_coloring_sharp {V C : Type*} {G : SimpleGraph V}
       (Real.log (Fintype.card C) / (((Fintype.card C : ℝ) - 1) *
         Real.log ((Fintype.card C : ℝ) - 1))) :=
   acse_singleton_coloring_of_simplexLog hcard (singletonSimplex_log hcard)
+
+/-- Any color gives a proper constant coloring on a graph with at most one vertex. -/
+theorem nonempty_singleton_coloring {V C : Type*} [Subsingleton V] {G : SimpleGraph V}
+    (hC : Nonempty C) : Nonempty (G.Coloring C) := by
+  obtain ⟨c⟩ := hC
+  exact ⟨SimpleGraph.Coloring.mk (fun _ ↦ c) (fun h ↦
+    False.elim (G.ne_of_adj h (Subsingleton.elim _ _)))⟩
+
+/-- Lemma 4.3 with the uniform coloring law constructed from the palette size. -/
+theorem acse_singleton_coloring_sharp_of_card {V C : Type*} {G : SimpleGraph V}
+    [Fintype V] [Subsingleton V] [Nonempty V] [Fintype C] (hcard : 3 ≤ Fintype.card C) :
+    let _ : Nonempty (G.Coloring C) := nonempty_singleton_coloring
+      (Fintype.card_pos_iff.mp (zero_lt_three.trans_le hcard))
+    ACSE (uniformOfFintype (G.Coloring C)) (fun x v ↦ x v)
+      (Real.log (Fintype.card C) / (((Fintype.card C : ℝ) - 1) *
+        Real.log ((Fintype.card C : ℝ) - 1))) := by
+  let : Nonempty (G.Coloring C) := nonempty_singleton_coloring
+    (Fintype.card_pos_iff.mp (zero_lt_three.trans_le hcard))
+  exact acse_singleton_coloring_sharp hcard
 
 end
 

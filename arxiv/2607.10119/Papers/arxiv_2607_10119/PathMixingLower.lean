@@ -5,9 +5,10 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
+public import Papers.arxiv_2607_10119.Concentration
 public import Papers.arxiv_2607_10119.PathHistoryMixing
-public import Papers.arxiv_2607_10119.PathHistoryVariance
-public import Papers.arxiv_2607_10119.PathStationaryVariance
+import Papers.arxiv_2607_10119.PathHistoryVariance
+import Papers.arxiv_2607_10119.PathStationaryVariance
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic
 
@@ -177,6 +178,17 @@ theorem wsk_path_mixingTime_log_lower (hq : 3 ≤ Fintype.card C) :
         apply (div_le_iff₀ (by positivity)).mpr
         linarith [hnlog.trans hmul]
   exact (ENat.natCast_le_natCast.mpr (Nat.ceil_le.mpr hct)).trans hmix.le
+
+/-- Theorem 1.13 with the strict total variation threshold of Section 2.3. -/
+theorem wsk_path_strictMixingTime_log_lower (hq : 3 ≤ Fintype.card C) :
+    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
+      letI : Nonempty ((pathGraph (n + 2)).Coloring C) :=
+        pathColoring_nonempty (n + 2) (by omega)
+      (⌈c * Real.log (n + 2)⌉₊ : ℕ∞) ≤
+        strictMixingTime (wskMarkovChain (C := C) (pathGraph (n + 2)) (by omega))
+          (uniformOfFintype ((pathGraph (n + 2)).Coloring C)) (1 / 4) := by
+  obtain ⟨c, hc, N, hN⟩ := wsk_path_mixingTime_log_lower hq
+  exact ⟨c, hc, N, fun n hn ↦ (hN n hn).trans (mixingTime_le_strictMixingTime _ _ _)⟩
 
 end
 

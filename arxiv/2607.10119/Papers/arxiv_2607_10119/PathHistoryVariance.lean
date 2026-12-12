@@ -5,9 +5,11 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.PathStatisticHistory
 public import Papers.arxiv_2607_10119.Concentration
+public import Papers.arxiv_2607_10119.PathStatisticHistory
+import Papers.arxiv_2607_10119.PathStatisticStep
 import Papers.arxiv_2607_10119.PathVariance
+import Papers.arxiv_2607_10119.PathVarianceAlgebra
 import Mathlib.Tactic
 
 /-!

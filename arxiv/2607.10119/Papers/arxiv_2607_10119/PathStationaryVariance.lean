@@ -5,8 +5,11 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.PathColoringExtend
-public import Papers.arxiv_2607_10119.PathVarianceAlgebra
+public import Cslib.Probability.PMF
+public import Papers.arxiv_2607_10119.Concentration
+public import Papers.arxiv_2607_10119.PathStatistic
+import Papers.arxiv_2607_10119.PathColoringExtend
+import Papers.arxiv_2607_10119.PathVarianceAlgebra
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic
 
