@@ -360,7 +360,11 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 
 /-- **Algorithm 7 (`alg:samp-route`, `Route`)**: parity-pairing randomized transport on
 tree-assignment pairs `(T, X)`, preserving `X` and flipping a uniformly random `c ∈ 𝒜(X, T)`
-when nonempty. -/
+when nonempty.
+
+**Modeling disclosure:** The query count `|T ∪ R(T)|` and the step count
+`(maxWidth + 1) * (maxDepDeg + 1) ^ 4 * |T| + 1` are closed-form charges, not counts of an
+explicit traversal computing `𝒜(X, T)`. -/
 @[expose] noncomputable def routePMF [DecidableEq V] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) (X : Assignment V Q) : CostedPMF (Finset C × Assignment V Q) :=

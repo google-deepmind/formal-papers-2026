@@ -702,7 +702,12 @@ private lemma card_filter_local_event (Φ : CSPFormula V Q C) {𝒞 T : Finset C
 
 /-- Outcome of Lines 1–6 of Algorithm 2 (`RandMargEst`) on sample `ω` with
 deferred-decision oracle query count and local step count
-(**Remark 5.2**, `remark:efficient-implementation`). -/
+(**Remark 5.2**, `remark:efficient-implementation`).
+
+**Modeling disclosure:** The step count `(maxWidth + 1) * ((maxDepDeg + 1) ^ 2 * |T| + 1)` is
+a closed-form worst-case charge, not a count of the operations of an explicit BFS over the
+dependency graph. The query count `|T| + |R| + |free^(1)(T)|` is likewise computed from the
+outcome rather than by running an oracle interaction. -/
 @[expose] noncomputable def selectTreeOutcome (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (ω : LocalSampleSpace V Q C) : CostedOutcome (Option (Finset C)) :=
   let S := violSetOfLocal Φ 𝒞 ω.localAssign

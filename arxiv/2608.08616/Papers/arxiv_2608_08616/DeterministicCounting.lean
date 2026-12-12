@@ -408,7 +408,9 @@ given a CSP formula `Φ` satisfying **Condition 1.1** (`cond:sym-counting-LLL`,
 deterministic oracle algorithm `detCountAlg Φ 𝒞 ε` outputs an estimate `Ẑ` satisfying
 `(1 - ε) Z(𝒞) ≤ Ẑ ≤ (1 + ε) Z(𝒞)`,
 using at most `1 + m * (q^(7 k D L) + 1)` worst-case oracle queries and steps
-(which is `(n D / ε)^{O(k D log q)}` since `m ≤ n (D + 1)` and `L = ⌈log_{1.1}(40 m / ε)⌉`). -/
+(which is `(n D / ε)^{O(k D log q)}` since `m ≤ n (D + 1)` and `L = ⌈log_{1.1}(40 m / ε)⌉`).
+Steps are those of the `OracleAlg` decision tree; building it (sorting `𝒞` and enumerating
+$2$-trees and `nonFreeList`) is not charged (see `detMargEstAlg`). -/
 theorem deterministic_approximate_counting [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) {𝒞 : Finset C}

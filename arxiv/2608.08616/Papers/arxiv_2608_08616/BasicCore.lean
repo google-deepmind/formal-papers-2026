@@ -16,7 +16,6 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pi
-public import PaperLib.Probability.Combinatorics.LocalLemmaDistribution
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Fintype.Card
@@ -27,6 +26,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.Probability.Combinatorics.LocalLemmaDistribution
 import PaperLib.Probability.Combinatorics.LovaszLocalLemma
 
 /-!

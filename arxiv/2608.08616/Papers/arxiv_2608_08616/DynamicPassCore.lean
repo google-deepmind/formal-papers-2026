@@ -812,7 +812,10 @@ lemma localCondDrawExpQueries_nonneg [∀ v, DecidableEq (Q v)]
 
 /-- Reverse local product redraw (Line 14 of **Algorithm 4**, `Update`, Section 6.2):
 redraw `vbl(T ∪ free^(1)(T))` uniformly from `ℙ`, charging `0` oracle queries and
-`(maxWidth + 1) * (maxDepDeg + 1) * |T| + 1` steps. -/
+`(maxWidth + 1) * (maxDepDeg + 1) * |T| + 1` steps.
+
+**Modeling disclosure:** The step count is a closed-form charge, not a count of the
+per-variable redraw operations. -/
 @[expose] noncomputable def localUnifRedrawPMF [∀ v, Nonempty (Q v)]
     (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C)
     (X : Assignment V Q) : CostedPMF (Assignment V Q) :=

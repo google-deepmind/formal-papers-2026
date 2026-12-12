@@ -11,14 +11,15 @@ module
 -/
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import PaperLib.Combinatorics.LabeledTree.Cayley
 public import Papers.arxiv_2608_08616.BasicCore
 
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.Combinatorics.LabeledTree.Cayley
 
 /-!
 # Preliminaries: CSPs, Dependency Graphs, 2-Trees, LLL, and Tree Enumeration

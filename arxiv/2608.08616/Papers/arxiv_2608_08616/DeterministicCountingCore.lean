@@ -571,7 +571,13 @@ lemma steps_sumAlg {Q_t : Type*} {A_t : Q_t → Type*}
     omega
 
 /-- Explicit recursive step-counted oracle algorithm `detMargEstAlg` implementing
-`truncMargEst Φ 𝒞 c₀ L` (Section 4.1, Eq. (21)). -/
+`truncMargEst Φ 𝒞 c₀ L` (Section 4.1, Eq. (21)).
+
+**Modeling disclosure:** `OracleAlg.steps` counts the oracle queries and explicit `step`
+charges of the decision tree, including the per-assignment checks in `evalCondProbAlg` and the
+combinations in `sumAlg` and `prodRecipAlg`. Values computed while building the decision tree
+are outside `OracleAlg` and are not charged: the list of $2$-trees of size `≤ L + 1`,
+`freeOne` and `nonFreeList`, and the sorted lists of constraints and local assignments. -/
 @[expose] noncomputable def detMargEstAlg [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
     [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
     ℕ → OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ
@@ -894,7 +900,9 @@ private lemma detMargEst_group_by_card_le [DecidableEq V] [Finite C] [DecidableE
 
 /-- **Lemma 4.1 (`lem:ratio-2-tree-efficiency`)**:
 for `q ≥ 2`, `k ≥ 2`, `D ≥ 1`, every invocation `detMargEstAlg Φ 𝒟 c L` uses at most
-`B^L ≤ q^(7 * k * D * L)` oracle queries and steps (`B = 32 * (D + 1)^4 * q^(2 * k * D)`). -/
+`B^L ≤ q^(7 * k * D * L)` oracle queries and steps (`B = 32 * (D + 1)^4 * q^(2 * k * D)`).
+The step bound excludes the uncharged $2$-tree and `nonFreeList` enumeration
+(see `detMargEstAlg`). -/
 theorem steps_detMargEstAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
     [Finite C] [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     {q k D : ℕ} (hq2 : 2 ≤ q) (hk2 : 2 ≤ k) (hD1 : 1 ≤ D)

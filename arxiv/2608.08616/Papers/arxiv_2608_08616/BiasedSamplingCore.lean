@@ -398,7 +398,12 @@ section Stage1Law
 variable [∀ v, DecidableEq (Q v)]
 
 /-- Stage 1 outcome of **Algorithm 5** (`Propose`, Section 6.3.1, `alg:samp-propose`):
-local-experiment $2$-tree generation and completion check. -/
+local-experiment $2$-tree generation and completion check.
+
+**Modeling disclosure:** The query count `2 * (|T| + |R|) + |free^(1)(T)|` (or `2`) and the
+step count `(maxWidth + 1) * ((maxDepDeg + 1) ^ 2 * |T| + 2)` are closed-form charges. They
+are not accumulated from runs of the local experiment `localExpPMF`, whose geometric query
+cost per constraint has expectation `2 / (1 + p_c) ≤ 2` (`localExpPMF_spec`). -/
 @[expose] noncomputable def initialPropOutcome (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (ω : LocalSampleSpace V Q C) : CostedOutcome (Option (Finset C)) :=
   let S := violSetOfLocal Φ 𝒞 ω.localAssign
@@ -416,7 +421,13 @@ local-experiment $2$-tree generation and completion check. -/
     ⟨none, 2, 2⟩
 
 /-- Cost-tracked Stage 1 distribution of **Algorithm 5** (`Propose`, Section 6.3.1,
-`alg:samp-propose`). -/
+`alg:samp-propose`).
+
+**Modeling disclosure:** This definition does **not** run `localExpPMF` along the lazy BFS of
+Algorithm 5. It draws all local configurations at once from the closed-form product law
+`biasedLocalPMF Φ`, whose per-constraint weight `localExpWeight` is the same formula as
+`localExpFinalDraw`, the output law of `localExpPMF`. No lemma connects `initialPropPMF` to
+runs of `localExpPMF`, and the costs are the closed-form charges of `initialPropOutcome`. -/
 @[expose] noncomputable def initialPropPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
     CostedPMF (Option (Finset C)) :=
   (biasedLocalPMF Φ).map (initialPropOutcome Φ 𝒞 c₀)
