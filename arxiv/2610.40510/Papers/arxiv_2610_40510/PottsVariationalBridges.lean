@@ -22,7 +22,8 @@ Companion to `VariationalBridges.lean`, formalizing:
    Corollary 4.23 for proper `q`-colorings at `d, q ≥ 3`).
 
 External literature results encapsulated as explicit `: Prop` hypotheses:
-* `CojaOghlanBipartitePottsHyp` (Lemma A.4, citing Coja-Oghlan et al. 2020);
+* `CojaOghlanBipartitePottsHyp` (Lemma A.4, citing Coja-Oghlan, Hahn-Klimroth, Loick, Müller,
+  Panagiotou, and Pasch, arXiv:2007.07494, conference version STACS 2021);
 * `AyreCojaOghlanGreenhill2022Hyp` (Lemma 4.25, citing Ayre–Coja-Oghlan–Greenhill 2022).
 -/
 
@@ -181,7 +182,9 @@ Appendix A.4). -/
         Real.log (ζ * cavityEdgeFactor (pottsKernel d q) β p.1 p.2)
       ∂((ν : Measure (Simplex (Fin q))).prod (ν : Measure (Simplex (Fin q)))))
 
-/-- **External literature hypothesis (Lemma A.4, citing Coja-Oghlan et al. 2020)**:
+/-- **External literature hypothesis (Lemma A.4, citing Lemma 16.1 and Theorem 17.2 of
+A. Coja-Oghlan, M. Hahn-Klimroth, P. Loick, N. Müller, K. Panagiotou, and M. Pasch, *Inference and
+mutual information on random factor graphs*, arXiv:2007.07494; conference version STACS 2021)**:
 for `d ≥ 3`, `q ≥ 2`, and `β ∈ (0, 1)`, if there exists `ν ∈ 𝒫_{U_q}` with
 `ℬ_bip(ν) > φ_{d,q}(β)`, then the quenched Potts free energy under the loop-free
 configuration-model law `cmLoopFreeMeasure d n` stays strictly below `φ_{d,q}(β)`. -/
