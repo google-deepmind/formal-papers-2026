@@ -1,7 +1,7 @@
 module
 
 public import Papers.arxiv_2610_40510.RevealedEntropyVertexDecomp
-public import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite
 
 /-!
 # Revealed Entropy — Vertex Degree-Split Asymptotics and Size-Biased Identities

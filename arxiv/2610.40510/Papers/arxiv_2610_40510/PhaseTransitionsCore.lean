@@ -187,7 +187,8 @@ private lemma marginal2_uniform {n q : ℕ} (hq : 1 ≤ q) {u v : Fin n} (huv : 
   rw [hpow]; field_simp [hq0, pow_ne_zero (n - 2) hq0]
 
 /-- **Trivial Potts endpoint `β = 1` (geometric RS)**: for all `d ≥ 3, q ≥ 2`, the Potts model at
-`β = 1` has identically zero pairwise TV correlation and is geometrically replica symmetric. -/
+`β = 1` has `𝒵_G(1) = 1` and identically zero pairwise TV correlation, so it is geometrically
+replica symmetric. -/
 theorem potts_isReplicaSymmetric_one {d q : ℕ} (hq : 2 ≤ q) :
     IsReplicaSymmetric (pottsKernel d q) d 1 := by
   have hzero : ∀ n : ℕ, avgPairTV (pottsKernel d q) d n 1 = 0 := fun n => by
@@ -212,9 +213,11 @@ theorem potts_isReplicaSymmetric_one {d q : ℕ} (hq : 2 ≤ q) :
       Finset.sum_eq_zero fun u _ => Finset.sum_eq_zero fun v hv => by
         simp [htv u v (Finset.mem_filter.mp hv).2]
     rw [hsum, mul_zero]
-  unfold IsReplicaSymmetric
-  simp_rw [hzero]
-  exact tendsto_const_nhds
+  refine ⟨partitionFnPosWHP_of_eventually_forall _ 1 (Filter.Eventually.of_forall fun _ G => ?_),
+    by simp_rw [hzero]; exact tendsto_const_nhds⟩
+  rw [Complex.ofReal_one, (normConfigWeight_and_normPartitionFn_potts_one d (by omega) G).2,
+    Complex.one_re]
+  exact one_pos
 
 /-- **Trivial Potts endpoint `β = 1` (thermodynamic RS)**: for all `d, q ≥ 2`, the canonical
 Potts partition function at `β = 1` is identically `q^n`, giving `IsThermoRS` unconditionally. -/
@@ -630,7 +633,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and gives the sharp three-way
 phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {d : ℕ} (hd : 3 ≤ d)
     (hConv : ∀ β : ℝ, (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β →
       β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β) :

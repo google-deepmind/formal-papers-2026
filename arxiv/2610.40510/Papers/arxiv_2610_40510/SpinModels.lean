@@ -804,10 +804,20 @@ section ReplicaSymmetryAndBethe
   (1 / ((n : ℝ) ^ 2)) * ∑ u : Fin n, ∑ v ∈ Finset.univ.filter (fun v : Fin n => u < v),
     ∫ G, pairCorrelationTV (gibbsProb bk G t) u v ∂rrgMeasure d n
 
-/-- **Geometric replica symmetry (Def. 1.1, Eq. 1)**: `avgPairTV bk d n t → 0`. -/
+/-- `Re 𝒵_G(t) > 0` with high probability under `𝒢_{n,d}`, i.e. `gibbsProb bk G t` is the Gibbs
+measure `μ_G` rather than its uniform fallback for most graphs. -/
+@[expose] def PartitionFnPosWHP {Ω : Type*} [Fintype Ω] (bk : BetheKernel Ω) (d : ℕ) (t : ℝ) :
+    Prop :=
+  Tendsto (fun n => (rrgMeasure d n).real
+    {G : SimpleGraph (Fin n) | 0 < (normPartitionFn bk G (t : ℂ)).re}) (admissibleFilter d) (𝓝 1)
+
+/-- **Geometric replica symmetry (Def. 1.1, Eq. 1)**: `Re 𝒵_G(t) > 0` w.h.p. and
+`avgPairTV bk d n t → 0`. The positivity conjunct follows Definition 1.1's requirement that `μ_G`
+be defined w.h.p. (colorability w.h.p. for proper colorings), so the predicate cannot hold through
+the uniform fallback of `gibbsProb` on graphs with `𝒵_G(t) = 0`. -/
 @[expose] def IsReplicaSymmetric {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
     (bk : BetheKernel Ω) (d : ℕ) (t : ℝ) : Prop :=
-  Tendsto (fun n => avgPairTV bk d n t) (admissibleFilter d) (𝓝 0)
+  PartitionFnPosWHP bk d t ∧ Tendsto (fun n => avgPairTV bk d n t) (admissibleFilter d) (𝓝 0)
 
 /-- **Thermodynamic replica symmetry (Def. 2.6)**: `n^{-1} log Z_G(t) →_p φ(t)` under `𝒢_{n,d}`. -/
 @[expose] def IsThermoRS {Ω : Type*} [Fintype Ω] (bk : BetheKernel Ω) (d : ℕ) (t : ℝ) : Prop :=

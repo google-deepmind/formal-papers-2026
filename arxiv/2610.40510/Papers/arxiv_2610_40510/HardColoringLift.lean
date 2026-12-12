@@ -5,8 +5,8 @@ Formalization of:
   Zejia Chen, Chunyang Wang, Xinyuan Zhang,
   "Zero-freeness for Random Regular Graphs up to the Replica Symmetry Breaking Threshold"
   (arXiv:2610.40510v2, 2026), https://arxiv.org/abs/2610.40510.
-Source sections: Appendix B (Lemma B.1 `lem:global-entropy-coercivity`, Steps 2--3 of Lemma 4.22)
-and Section 4 (`lem:coloring-pointwise-rs-free-energy`).
+Source sections: Appendix B (Lemma B.1 `lem:global-entropy-coercivity` and the permutation lift
+used in Steps 2--3 of the proof of Lemma 4.22).
 -/
 
 public import Papers.arxiv_2610_40510.HardColoringProfile
@@ -16,22 +16,24 @@ import Mathlib.Data.Fintype.Perm
 import Mathlib.Topology.Algebra.Monoid
 
 /-!
-# Global Entropy Coercivity, KL Chain Rule, and Proper-Coloring Free Energy (Lemma 4.22)
+# Global Entropy Coercivity Interface and Permutation Lift (Appendix B)
 
-Formalization of the remaining parts of Appendix B and Lemma 4.22
-(`lem:coloring-pointwise-rs-free-energy`) of Chen--Wang--Zhang (arXiv:2610.40510v2):
+Formalization of the Lemma B.1 interface and the permutation lift of Appendix B of
+Chen--Wang--Zhang (arXiv:2610.40510v2):
 1. **Lemma B.1 (`lem:global-entropy-coercivity`)**: product-of-symmetric-groups expectation,
    entropy, restriction events (`card_restrictionEvent`), conditional `L²` norm, transposition
-   Dirichlet form, and the literature coercivity interface `GlobalEntropyCoercivityHyp`.
-2. **Step 2 of Lemma 4.22**: canonical permutation lift `M_lift`, constant fiber size,
-   restriction-event fiber bound, vertex-permutation averaging, and global conditional `L²`
-   bounds for every retained color profile.
-3. **Step 3 of Lemma 4.22**: exact transposition-to-switch identity, cancellation of `P_col(τ)`
-   in the weighted Dirichlet form, coercivity deduction, and the KL chain rule
-   (`klDivQuenchedPlanted_div_n_tendsto_zero`).
-4. **Lemma 4.22 (`coloring_pointwise_rs_free_energy`)**: conditional quenched free-energy limit
-   and `IsThermoRS (pottsKernel d q) d 0` from `IsColorableWHP`, `IsReplicaSymmetric`, and
-   `GlobalEntropyCoercivityHyp`.
+   Dirichlet form, and the hypothesis `GlobalEntropyCoercivityHyp` stating Lemma B.1.
+2. **Step 2 of the proof of Lemma 4.22**: canonical permutation lift `liftPairing`, constant
+   fiber size (`card_liftPairing_fiber`), restriction-event fiber bound
+   (`card_liftPairing_restriction_le`), and vertex-permutation averaging
+   (`color_stabilizer_avg_le_perm_avg`).
+3. **Step 3 of the proof of Lemma 4.22**: exact transposition-to-switch identity
+   (`liftPairing_update_swap`).
+
+The global conditional `L²` bounds of Step 2 and the Dirichlet-form cancellation of Step 3 are in
+`HardColoringCoercivity.lean` (`step2_condL2_sq_bound`, `step3_profile_dirichlet_le`). The KL
+chain rule (`klDivQuenchedPlanted_div_n_tendsto_zero`) and Lemma 4.22
+(`coloring_pointwise_rs_free_energy`) are in `HardColoringEntropy.lean`.
 -/
 
 public section
@@ -168,7 +170,9 @@ theorem card_restrictionEvent {b : ℕ} {N : Fin b → ℕ}
       if x ≠ y then (g (Function.update ω a (ω a * Equiv.swap x y)) - g ω) ^ 2 else 0
 
 /-- **Lemma B.1 (`lem:global-entropy-coercivity`)**: global-density entropy coercivity on products
-of symmetric groups (external literature result from Keevash--Lifshitz--Minzer). -/
+of symmetric groups. The source proves it in Appendix B from the sharp hypercontractivity theorems
+of Keevash and Lifshitz (arXiv:2307.15030, Theorem 1.10) and Keller, Lifshitz, and Marcus
+(J. Eur. Math. Soc. 2026, Theorem 4.10 of arXiv:2307.01356v2). It is not proved here. -/
 @[expose] def GlobalEntropyCoercivityHyp : Prop :=
   ∀ (b : ℕ), 1 ≤ b → ∀ (c₀ C₀ L A K δ : ℝ),
     0 < c₀ → 0 < C₀ → 0 < L → 1 ≤ A → 0 ≤ K → 0 < δ →

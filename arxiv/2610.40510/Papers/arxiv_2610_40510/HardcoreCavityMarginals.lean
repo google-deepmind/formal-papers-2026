@@ -729,7 +729,7 @@ private lemma hc_cavity_marginal_est2 {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα :
   have hpair_tendsto : Tendsto (fun n : ℕ =>
       ∫ G, avgPairTVOf (gibbsProb (hardcoreKernel d) G α) ∂rrgMeasure d n)
       (admissibleFilter d) (𝓝 0) :=
-    (isReplicaSymmetric_iff_hasPairwiseDecorrelation (hardcoreKernel d) d α).mp hrs
+    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation (hardcoreKernel d) d α).mp hrs).2
   let D : ℕ := 1 + d + d ^ 2 + d ^ 3
   have hlim2 : Tendsto (fun n : ℕ =>
       (4 * (D : ℝ) * M2 + 4 * M2) / (n : ℝ) +

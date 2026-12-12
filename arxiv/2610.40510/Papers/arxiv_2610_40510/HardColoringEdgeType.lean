@@ -260,7 +260,7 @@ theorem vertexSpinCount_l2_tendsto_zero {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q
   have ht1 : Tendsto (fun n : ℕ ↦ (1 : ℝ) / (n : ℝ)) (admissibleFilter d) (𝓝 0) :=
     (tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop).mono_left inf_le_left
   exact squeeze_zero' (Eventually.of_forall hnn) hub
-    (by simpa using ht1.add (by simpa using hrs.const_mul 8))
+    (by simpa using ht1.add (by simpa using hrs.2.const_mul 8))
 
 end VertexConcentration
 

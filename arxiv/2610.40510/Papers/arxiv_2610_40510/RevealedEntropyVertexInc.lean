@@ -1,7 +1,7 @@
 module
 
 public import Papers.arxiv_2610_40510.RevealedEntropyVertexProb
-public import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite
 
 /-!
 # Revealed Entropy — Vertex-Addition Increment and Binomial Smoothing Tools (Step 2(b))

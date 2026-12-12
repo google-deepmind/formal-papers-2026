@@ -59,9 +59,12 @@ private lemma SafeBetheKernel.M_im {Ω : Type*} [Fintype Ω] {bk : BetheKernel �
   rw [BetheKernel.M, hR _ (hk.P_real a b), hR _ (hk.π_im a), hR _ (hk.π_im b),
     ← Complex.ofReal_mul, ← Complex.ofReal_div, Complex.ofReal_im]
 
-private lemma SafeBetheKernel.normConfigWeight_re_nonneg {V Ω : Type*} [Fintype V] [Fintype Ω]
+private lemma SafeBetheKernel.normConfigWeight_re_eq {V Ω : Type*} [Fintype V] [Fintype Ω]
     {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t) (G : SimpleGraph V) (σ : V → Ω) :
-    0 ≤ (normConfigWeight bk G (t : ℂ) σ).re := by
+    ∃ s : Finset (Sym2 V), (normConfigWeight bk G (t : ℂ) σ).re =
+      (∏ v : V, (bk.π (t : ℂ) (σ v)).re) *
+        ∏ e ∈ s, Sym2.lift
+          ⟨fun u v => (bk.M (t : ℂ) (σ u) (σ v)).re, fun _ _ => hk.M_symm _ _⟩ e := by
   have hR : ∀ z : ℂ, z.im = 0 → z = (z.re : ℂ) := fun z hz => Complex.ext rfl hz
   have hπeq : (∏ v : V, bk.π (t : ℂ) (σ v)) =
       ((∏ v : V, (bk.π (t : ℂ) (σ v)).re : ℝ) : ℂ) := by
@@ -77,10 +80,31 @@ private lemma SafeBetheKernel.normConfigWeight_re_nonneg {V Ω : Type*} [Fintype
     exact Finset.prod_congr rfl fun e _ => by
       induction e using Sym2.ind with | _ u v => exact hR _ (hk.M_im (σ u) (σ v))
   unfold normConfigWeight
-  rw [hπeq, hMeq, ← Complex.ofReal_mul, Complex.ofReal_re]
+  exact ⟨_, by rw [hπeq, hMeq, ← Complex.ofReal_mul, Complex.ofReal_re]⟩
+
+private lemma SafeBetheKernel.normConfigWeight_re_nonneg {V Ω : Type*} [Fintype V] [Fintype Ω]
+    {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t) (G : SimpleGraph V) (σ : V → Ω) :
+    0 ≤ (normConfigWeight bk G (t : ℂ) σ).re := by
+  obtain ⟨s, hs⟩ := hk.normConfigWeight_re_eq G σ
+  rw [hs]
   exact mul_nonneg (Finset.prod_nonneg fun v _ => hk.π_nonneg (σ v))
     (Finset.prod_nonneg fun e _ => by
       induction e using Sym2.ind with | _ u v => exact hk.M_nonneg (σ u) (σ v))
+
+/-- Under `SafeBetheKernel bk t`, `Re 𝒵_G(t) > 0` on every graph `G`: the constant configuration
+at the safe spin `a₀` has positive weight and every other weight is nonnegative. -/
+theorem SafeBetheKernel.normPartitionFn_re_pos {V Ω : Type*} [Fintype V] [DecidableEq V]
+    [Fintype Ω] {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t) (G : SimpleGraph V) :
+    0 < (normPartitionFn bk G (t : ℂ)).re := by
+  obtain ⟨a₀, ha₀⟩ := hk.exists_safe_spin
+  obtain ⟨s, hs⟩ := hk.normConfigWeight_re_eq G (fun _ => a₀)
+  have hw : 0 < (normConfigWeight bk G (t : ℂ) (fun _ => a₀)).re := by
+    rw [hs]
+    exact mul_pos (Finset.prod_pos fun _ _ => hk.π_pos a₀)
+      (Finset.prod_pos fun e _ => by induction e using Sym2.ind with | _ _ _ => exact ha₀ a₀)
+  rw [normPartitionFn, Complex.re_sum]
+  exact hw.trans_le (Finset.single_le_sum (fun σ _ => hk.normConfigWeight_re_nonneg G σ)
+    (Finset.mem_univ _))
 
 private lemma SafeBetheKernel.partialFirstMoment_pos {d n : ℕ} (heven : Even (d * n))
     {Ω : Type*} [Fintype Ω] {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t) :
@@ -804,6 +828,8 @@ theorem variational_rs_converse_of_entropy_and_overlap {d : ℕ} (hd : 3 ≤ d)
     have : Nonempty Ω := hk.nonempty
     refine isReplicaSymmetric_of_overlap_concentration bk hd t
       (Eventually.of_forall fun _ G σ => hk.normConfigWeight_re_nonneg G σ)
+      (partitionFnPosWHP_of_eventually_forall bk t
+        (Eventually.of_forall fun _ G => hk.normPartitionFn_re_pos G))
       (fun a b => (bk.π (t : ℂ) a).re * (bk.π (t : ℂ) b).re) fun ε hε => ?_
     obtain ⟨c_ov, hc_ov, hcm_ev⟩ := hcm_overlap ε hε
     have hupper : Tendsto (fun n : ℕ => p₀⁻¹ * Real.exp (-c_ov * (n : ℝ)))

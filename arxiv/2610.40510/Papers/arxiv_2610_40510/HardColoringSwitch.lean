@@ -1439,7 +1439,7 @@ theorem plantedDirichletForm_tendsto_zero {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤
       ((tendsto_sub_atTop_nat 1).comp ((Filter.tendsto_atTop_atTop).mpr fun b ↦
         ⟨b, fun n hn ↦ by nlinarith⟩)))).mono_left inf_le_left
   exact squeeze_zero' (Eventually.of_forall hnonneg) hub_ev
-    (by simpa using hterm1.add (by simpa using hrs.const_mul (32 * (q : ℝ))))
+    (by simpa using hterm1.add (by simpa using hrs.2.const_mul (32 * (q : ℝ))))
 
 end SwitchKernel
 

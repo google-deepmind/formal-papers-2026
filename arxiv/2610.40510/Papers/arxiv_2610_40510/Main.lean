@@ -31,7 +31,7 @@ arXiv:2610.40510v2 (2026).
   - `cor_potts_counting`, `cor_coloring_counting`, `cor_potts_and_coloring_counting`
     (Corollary 1.5, unconditional)
   - `cor_ising_zero_free`, `cor_ising_counting` (Corollaries 1.6–1.7, under
-    `CojaOghlanNoeverPerkins2022IsingHyp`)
+    `CojaOghlanLoickMezeiSorkin2022IsingHyp`)
   - `thm_variational_zero_free` (Theorem 5.1, unconditional)
 * **Section 1.1.2 & Section 4** (`PhaseTransitions`):
   - `thm_hardcore_three_characterizations`,
@@ -134,9 +134,9 @@ theorem witness_potts_headline_d3_q3 :
     cor_potts_counting hd hq hδ_pos hδ_lt⟩
 
 /-- Non-degeneracy witness for **Corollaries 1.6 and 1.7** (antiferromagnetic Ising model,
-`d = 3`, `q = 2`) under `CojaOghlanNoeverPerkins2022IsingHyp`, with explicit
+`d = 3`, `q = 2`) under `CojaOghlanLoickMezeiSorkin2022IsingHyp`, with explicit
 `δ = 1 / (√2 + 1) ∈ (0, 2 / (√2 + 1))`. -/
-theorem witness_ising_headline_d3 (hIsing : CojaOghlanNoeverPerkins2022IsingHyp) :
+theorem witness_ising_headline_d3 (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) :
     let δ : ℝ := 1 / (Real.sqrt ((3 : ℝ) - 1) + 1)
     (0 < δ ∧ δ < 2 / (Real.sqrt ((3 : ℝ) - 1) + 1)) ∧
     (∃ η > 0, Tendsto (fun n ↦ (rrgMeasure 3 n).real

@@ -1348,11 +1348,28 @@ theorem avgPairTV_eq_integral_avgPairTVOf {Ω : Type*} [Fintype Ω] [DecidableEq
   rw [integral_finsetSum _ fun _ _ => Integrable.of_finite]
   exact Finset.sum_congr rfl fun _ _ => (integral_finsetSum _ fun _ _ => Integrable.of_finite).symm
 
-/-- `IsReplicaSymmetric` is equivalent to `HasPairwiseDecorrelation` for `gibbsProb` under
-`rrgMeasure d n` along `admissibleFilter d`. -/
+/-- If `Re 𝒵_G(t) > 0` for every graph, eventually along `admissibleFilter d`, then
+`PartitionFnPosWHP bk d t`. -/
+theorem partitionFnPosWHP_of_eventually_forall {Ω : Type*} [Fintype Ω] (bk : BetheKernel Ω)
+    {d : ℕ} (t : ℝ)
+    (hpos : ∀ᶠ n in admissibleFilter d, ∀ G : SimpleGraph (Fin n),
+      0 < (normPartitionFn bk G (t : ℂ)).re) :
+    PartitionFnPosWHP bk d t := by
+  by_cases hd : 3 ≤ d
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hpos, eventually_isProbabilityMeasure_rrgMeasure hd] with n hn _
+    rw [show {G : SimpleGraph (Fin n) | 0 < (normPartitionFn bk G (t : ℂ)).re} = Set.univ from
+      Set.eq_univ_of_forall hn, probReal_univ]
+  · have hadm : ∀ᶠ n in admissibleFilter d, AdmissibleN d n :=
+      Filter.mem_inf_of_right (Filter.mem_principal_self _)
+    rw [PartitionFnPosWHP, Filter.eventually_false_iff_eq_bot.mp (hadm.mono fun _ h => hd h.1)]
+    exact Filter.tendsto_bot
+
+/-- `IsReplicaSymmetric` is equivalent to `PartitionFnPosWHP` together with
+`HasPairwiseDecorrelation` for `gibbsProb` under `rrgMeasure d n` along `admissibleFilter d`. -/
 theorem isReplicaSymmetric_iff_hasPairwiseDecorrelation {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
     (bk : BetheKernel Ω) (d : ℕ) (t : ℝ) :
-    IsReplicaSymmetric bk d t ↔
+    IsReplicaSymmetric bk d t ↔ PartitionFnPosWHP bk d t ∧
       HasPairwiseDecorrelation (fun n => rrgMeasure d n) (fun _ G => gibbsProb bk G t)
         (admissibleFilter d) := by
   simp only [IsReplicaSymmetric, HasPairwiseDecorrelation, avgPairTV_eq_integral_avgPairTVOf]
@@ -1361,14 +1378,15 @@ section GibbsRS
 variable {Ω : Type*} [Fintype Ω] [DecidableEq Ω] [Nonempty Ω]
 
 /-- **Lemma 4.18 (Gibbs specialization, Frobenius equivalence)**: `IsReplicaSymmetric bk d t` holds
-iff `𝔼_{G ∼ 𝒢_{n,d}}[‖Σ_{μ_G}‖_F² / n²] → 0` along `admissibleFilter d`. -/
+iff `PartitionFnPosWHP bk d t` and `𝔼_{G ∼ 𝒢_{n,d}}[‖Σ_{μ_G}‖_F² / n²] → 0` along
+`admissibleFilter d`. -/
 theorem isReplicaSymmetric_iff_covFrobSq (bk : BetheKernel Ω) {d : ℕ} (hd : 3 ≤ d) (t : ℝ)
     (hw : ∀ᶠ n in admissibleFilter d, ∀ (G : SimpleGraph (Fin n)) (σ : Fin n → Ω),
       0 ≤ (normConfigWeight bk G (t : ℂ) σ).re) :
-    IsReplicaSymmetric bk d t ↔
+    IsReplicaSymmetric bk d t ↔ PartitionFnPosWHP bk d t ∧
       Tendsto (fun n => ∫ G, covFrobSq (gibbsProb bk G t) / ((n : ℝ) ^ 2) ∂rrgMeasure d n)
         (admissibleFilter d) (𝓝 0) :=
-  (isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).trans
+  (isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).trans <| and_congr_right fun _ =>
     (rs_overlap_characterization (fun n => rrgMeasure d n) (fun _ G => gibbsProb bk G t)
       inf_le_left (eventually_isProbabilityMeasure_rrgMeasure hd)
       (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _)
@@ -1385,23 +1403,24 @@ theorem isReplicaSymmetric_implies_covOpNorm (bk : BetheKernel Ω) {d : ℕ} (hd
     inf_le_left (eventually_isProbabilityMeasure_rrgMeasure hd)
     (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _)
     (hw.mono fun _ h G => isSpinPMF_gibbsProb bk G t (h G))).2.1
-    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs)
+    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs).2
 
-/-- **Lemma 4.18 (Gibbs specialization, overlap concentration ⇒ RS)**: if the two-replica Gibbs
-overlap concentrates in probability around a deterministic matrix `R` under `rrgMeasure d n`,
-then `IsReplicaSymmetric bk d t`. -/
+/-- **Lemma 4.18 (Gibbs specialization, overlap concentration ⇒ RS)**: if `Re 𝒵_G(t) > 0` w.h.p.
+and the two-replica Gibbs overlap concentrates in probability around a deterministic matrix `R`
+under `rrgMeasure d n`, then `IsReplicaSymmetric bk d t`. -/
 theorem isReplicaSymmetric_of_overlap_concentration (bk : BetheKernel Ω) {d : ℕ} (hd : 3 ≤ d)
     (t : ℝ) (hw : ∀ᶠ n in admissibleFilter d, ∀ (G : SimpleGraph (Fin n)) (σ : Fin n → Ω),
-      0 ≤ (normConfigWeight bk G (t : ℂ) σ).re) (R : Ω → Ω → ℝ)
+      0 ≤ (normConfigWeight bk G (t : ℂ) σ).re) (hpos : PartitionFnPosWHP bk d t)
+    (R : Ω → Ω → ℝ)
     (hconc : ∀ ε > 0, Tendsto (fun n => ∫ G, (∑ σ : Fin n → Ω, ∑ τ : Fin n → Ω,
       if ∃ a b : Ω, ε ≤ |empiricalOverlap σ τ a b - R a b| then
         gibbsProb bk G t σ * gibbsProb bk G t τ else 0) ∂rrgMeasure d n)
       (admissibleFilter d) (𝓝 0)) : IsReplicaSymmetric bk d t :=
-  (isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mpr
-    ((rs_overlap_characterization (fun n => rrgMeasure d n) (fun _ G => gibbsProb bk G t)
+  (isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mpr ⟨hpos,
+    (rs_overlap_characterization (fun n => rrgMeasure d n) (fun _ G => gibbsProb bk G t)
       inf_le_left (eventually_isProbabilityMeasure_rrgMeasure hd)
       (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _)
-      (hw.mono fun _ h G => isSpinPMF_gibbsProb bk G t (h G))).2.2 R hconc)
+      (hw.mono fun _ h G => isSpinPMF_gibbsProb bk G t (h G))).2.2 R hconc⟩
 
 /-- **Lemma A.1(i) (Gibbs specialization)**: `IsReplicaSymmetric bk d t` implies `k`-point
 factorization `𝔼_{G ∼ 𝒢_{n,d}}[avgKPointTV (gibbsProb bk G t) k] → 0` for every `k ≥ 1`. -/
@@ -1415,7 +1434,7 @@ theorem isReplicaSymmetric_kPoint_factorization (bk : BetheKernel Ω) {d : ℕ} 
     inf_le_left (eventually_isProbabilityMeasure_rrgMeasure hd)
     (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _)
     (hw.mono fun _ h G => isSpinPMF_gibbsProb bk G t (h G))
-    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs)).1 k hk
+    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs).2).1 k hk
 
 /-- **Lemma A.1(ii) (Gibbs specialization)**: under `IsReplicaSymmetric bk d t`, any random spin PMF
 `ν' n G` with bounded density `ν' n G σ ≤ C * gibbsProb bk G t σ` (`1 ≤ C`) has single-site
@@ -1435,7 +1454,7 @@ theorem isReplicaSymmetric_tilt_stability (bk : BetheKernel Ω) {d : ℕ} (hd : 
     inf_le_left (eventually_isProbabilityMeasure_rrgMeasure hd)
     (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _)
     (hw.mono fun _ h G => isSpinPMF_gibbsProb bk G t (h G))
-    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs)).2 C ν' hC
+    ((isReplicaSymmetric_iff_hasPairwiseDecorrelation bk d t).mp hrs).2).2 C ν' hC
     (Filter.Eventually.of_forall fun _ _ => measurable_of_countable _) hν'_pmf hle
 
 end GibbsRS

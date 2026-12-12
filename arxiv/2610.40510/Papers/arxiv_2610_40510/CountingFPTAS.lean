@@ -1299,12 +1299,12 @@ theorem coloring_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 
           (admissibleFilter d) (𝓝 1) :=
   potts_whp_fptas_of_zero_free_sleeve hd (by omega) le_rfl zero_le_one hη hZF
 
-/-- **Corollary 1.6 reduction (`cor:ising-zero`)**: under `CojaOghlanNoeverPerkins2022IsingHyp`,
+/-- **Corollary 1.6 reduction (`cor:ising-zero`)**: under `CojaOghlanLoickMezeiSorkin2022IsingHyp`,
 combining `ising_betaRSB_eq` (Eq. 5) with a `q = 2` Potts zero-free sleeve on
 `complexNbhd (realIccC (betaRSB d 2 + δ) 1) η` gives zero-freeness of `isingPartitionFn` on
 `complexNbhd (realIccC ((√(d - 1) - 1) / (√(d - 1) + 1) + δ) 1) η`. -/
 theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hPotts : ∀ δ' : ℝ, 0 < δ' → δ' < 1 - betaRSB d 2 →
       ∃ η > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
@@ -1327,13 +1327,14 @@ theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
   rw [heq] at hlim
   exact ⟨η, hη, hlim⟩
 
-/-- **Corollary 1.7 reduction (`cor:ising-counting`)**: under `CojaOghlanNoeverPerkins2022IsingHyp`,
-combining `ising_betaRSB_eq` (Eq. 5) with a `q = 2` Potts zero-free sleeve yields a deterministic
-polynomial-time algorithm `pottsCountAlg d 2 β η` with uniform `(C, k)` depending only on
-`(d, δ, η)` approximating `(isingPartitionFn G β).re` within `1 ± ε` with probability `→ 1` under
-`rrgMeasure d n` for every rational `β ∈ [(√(d - 1) - 1) / (√(d - 1) + 1) + δ, 1]`. -/
+/-- **Corollary 1.7 reduction (`cor:ising-counting`)**: under
+`CojaOghlanLoickMezeiSorkin2022IsingHyp`, combining `ising_betaRSB_eq` (Eq. 5) with a `q = 2`
+Potts zero-free sleeve yields a deterministic polynomial-time algorithm `pottsCountAlg d 2 β η`
+with uniform `(C, k)` depending only on `(d, δ, η)` approximating `(isingPartitionFn G β).re`
+within `1 ± ε` with probability `→ 1` under `rrgMeasure d n` for every rational
+`β ∈ [(√(d - 1) - 1) / (√(d - 1) + 1) + δ, 1]`. -/
 theorem ising_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ η : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) (hη : 0 < η)
     (hZF : Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |

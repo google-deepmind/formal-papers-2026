@@ -19,7 +19,8 @@ import TauCeti.Probability.Distributions.Uniform.Finite
 
 Formalizes **Lemma 5.5(3)** (`eq:common-cycle-moments`), the paired Kronecker determinant
 factorization, the log-determinant series identity, and the truncation-transfer lemmas
-(`.source/arXiv_v2.tex` lines 2390–2415, 2477, and 4678–4758) of Zejia Chen, Chunyang Wang,
+(Lemma 5.5 with Eq. (39), the proof of Theorem 5.1 in Section 5.3, and the proof of
+Lemma 5.5(2)–(3) in Appendix D.3 with Eq. (65)) of Zejia Chen, Chunyang Wang,
 and Xinyuan Zhang, *Zero-freeness for Random Regular Graphs up to the Replica Symmetry Breaking
 Threshold* (arXiv:2610.40510v2):
 
@@ -410,7 +411,7 @@ theorem det_one_sub_kronecker_realCenteredKernel_pos {Ω : Type*} [Fintype Ω] [
   linarith [(abs_lt.mp (symmCenteredKernel_eig_prod_abs_lt_one hd hP_eq hπ hπsum hP_symm hrow
     hKS p)).2]
 
-/-- **Log-Determinant Series Identity (Appendix D.3, lines 4694–4701)**:
+/-- **Log-Determinant Series Identity (Appendix D.3, proof of Lemma 5.5(3) from Eq. (65))**:
 under `StrictKS bk d s` (`d ≥ 2`),
 `-1/2 * log det(I - (d - 1)(R_s ⊗ₖ R_s)) = ∑' ℓ, λ_{ℓ+1} * (Re δ_{ℓ+1}(s))²`. -/
 theorem neg_half_log_det_one_sub_kronecker_eq_tsum_cycleFactorDelta {Ω : Type*} [Fintype Ω]
@@ -457,7 +458,7 @@ theorem neg_half_log_det_one_sub_kronecker_eq_tsum_cycleFactorDelta {Ω : Type*}
   rw [hlhs, hfn] at hsum_all
   exact hsum_all.tsum_eq.symm
 
-/-- **Exponential Log-Determinant Identity (`(B4)`, Appendix D.3, lines 4694–4701)**:
+/-- **Exponential Log-Determinant Identity (`(B4)`, Appendix D.3, proof of Lemma 5.5(3))**:
 under `StrictKS bk d s` (`d ≥ 2`),
 `(√det(I - (d - 1)(R_s ⊗ₖ R_s)))⁻¹ = exp(∑' ℓ, λ_{ℓ+1} * (Re δ_{ℓ+1}(s))²)`. -/
 theorem inv_sqrt_det_one_sub_kronecker_eq_exp_tsum_cycleFactorDelta {Ω : Type*} [Fintype Ω]
@@ -1263,7 +1264,7 @@ private lemma tendsto_poly_mul_exp_neg_admissible {d : ℕ} (C γ : ℝ) (hγ : 
   rw [Real.rpow_natCast]; push_cast; ring
 
 open scoped Classical in
-/-- **Real Truncation Transfer for `(B2)` (Section 5.3, line 2477)**:
+/-- **Real Truncation Transfer for `(B2)` (Section 5.3, proof of Theorem 5.1)**:
 if `normPartitionFnPairing bk g (s : ℂ)` is real nonnegative and satisfies the weighted short-cycle
 joint factorial-moment limit, and the truncation events `E n` satisfy exponential missing-mass decay
 `𝔼[Re(𝒵_G(s)) 1_{E_n^c}] / Re(a_n(s)) ≤ C_tail * exp(-γ n)`, then the truncated partition function
@@ -1384,7 +1385,7 @@ theorem truncated_short_cycle_factorial_moments_real {Ω : Type*} [Fintype Ω]
   rw [div_div_div_cancel_right₀ hn.ne']
 
 open scoped Classical in
-/-- **Complex Truncation Transfer for `(B2)` (Section 5.3, line 2477)**:
+/-- **Complex Truncation Transfer for `(B2)` (Section 5.3, proof of Theorem 5.1)**:
 complex-valued form of `truncated_short_cycle_factorial_moments_real`, matching
 `TruncatedRSSCData.hB2` verbatim. -/
 theorem truncated_short_cycle_factorial_moments_complex {Ω : Type*} [Fintype Ω] [DecidableEq Ω]

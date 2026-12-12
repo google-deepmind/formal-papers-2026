@@ -1177,7 +1177,9 @@ theorem coloring_rs_and_colorable_of_truncated_ssc {d q : ℕ} (hd : 3 ≤ d) (h
     rw [hc_eq, Complex.re_ofReal_mul] at hGpos
     exact (mul_pos_iff_of_pos_left hc_pos).mp hGpos
   · exact isReplicaSymmetric_of_overlap_concentration (pottsKernel d q) hd 0
-      (Eventually.of_forall hw_graph) (fun _ _ ↦ 1 / ((q : ℝ) ^ 2)) fun ε hε ↦
+      (Eventually.of_forall hw_graph)
+      (pos_and_overlap_concentration_of_truncated_ssc hd hw_graph hw_pair (hdata 1 zero_lt_one)).1
+      (fun _ _ ↦ 1 / ((q : ℝ) ^ 2)) fun ε hε ↦
         (pos_and_overlap_concentration_of_truncated_ssc hd hw_graph hw_pair (hdata ε hε)).2
 
 end ColoringJansonSSC
@@ -1381,9 +1383,9 @@ theorem coloring_counting_of_pointwise_variational {d q : ℕ} (hd : 3 ≤ d) (h
   exact ⟨η, C, k, hη, hF⟩
 
 /-- **Corollary 1.6 (`cor:ising-zero`)** from pointwise variational zero-freeness at `q = 2` and
-`CojaOghlanNoeverPerkins2022IsingHyp`. -/
+`CojaOghlanLoickMezeiSorkin2022IsingHyp`. -/
 theorem ising_zero_free_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hpt : ∀ β : ℝ, 0 < β → β < 1 →
       UniqueVariationalMaximizer (pottsKernel d 2) d β →
@@ -1402,9 +1404,9 @@ theorem ising_zero_free_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
     potts_zero_free_of_pointwise_variational hd (le_refl 2) hδ' hδ'_lt hpt
 
 /-- **Corollary 1.7 (`cor:ising-counting`)** from pointwise variational zero-freeness at `q = 2` and
-`CojaOghlanNoeverPerkins2022IsingHyp`. -/
+`CojaOghlanLoickMezeiSorkin2022IsingHyp`. -/
 theorem ising_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hpt : ∀ β : ℝ, 0 < β → β < 1 →
       UniqueVariationalMaximizer (pottsKernel d 2) d β →

@@ -11,7 +11,7 @@ import TauCeti.Probability.Distributions.Uniform.Finite
 /-!
 # Conditional Short-Cycle Factorial Moments in the Configuration Model (Appendix D.3)
 
-Combinatorial core of **Lemma 5.5(3)** (`.source/arXiv_v2.tex` lines 4702–4743) of Zejia Chen,
+Combinatorial core of **Lemma 5.5(3)** (proof in Appendix D.3) of Zejia Chen,
 Chunyang Wang, and Xinyuan Zhang, *Zero-freeness for Random Regular Graphs up to the Replica
 Symmetry Breaking Threshold* (arXiv:2610.40510v2):
 
@@ -37,12 +37,12 @@ open PaperLib.Probability.Combinatorics.BollobasWormaldShortCycles
 open scoped BigOperators ENNReal Finset Matrix Nat ProbabilityTheory
 
 /-- Joint falling-factorial product of short-cycle counts
-`C_{L,n}(g) = ∏_{ℓ=1}^L (X_{ℓ,n}(g))_{j_ℓ}` (Appendix D.3, line 4703). -/
+`C_{L,n}(g) = ∏_{ℓ=1}^L (X_{ℓ,n}(g))_{j_ℓ}` (Appendix D.3, proof of Lemma 5.5(3)). -/
 @[expose] def shortCycleFallProd (d n L : ℕ) (j : Fin L → ℕ) (g : RegPairing d n) : ℕ :=
   ∏ ℓ : Fin L, (shortCycleCount d n (ℓ.1 + 1) g).descFactorial (j ℓ)
 
 /-- Transition kernel `K_{ρ, Q} = diag(ρ)⁻¹ Q` associated with an empirical profile `(ρ, Q)`
-(Appendix D.3, line 4732). -/
+(Appendix D.3, planted cycle moments in the proof of Lemma 5.5(3)). -/
 @[expose] noncomputable def profileTransMat {m : ℕ} (ρ : Fin m → ℝ) (Q : Fin m → Fin m → ℝ) :
     Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun a b ↦ Q a b / ρ a
@@ -1082,7 +1082,7 @@ private lemma cond_disjointTuples_sum_approx {d m L : ℕ} (hd : 1 ≤ d) (j : F
         add_le_add hsum_O_diff hstep2
     _ = K / (n : ℝ) := by dsimp only [K]; ring
 
-/-- **Conditional Profile Short-Cycle Factorial Moment Asymptotic (Appendix D.3, lines 4722–4743)**:
+/-- **Conditional Profile Short-Cycle Factorial Moment Asymptotic (Appendix D.3, Lemma 5.5(3))**:
 for fixed `d ≥ 1`, `m`, `L`, `j : Fin L → ℕ`, and `c₀ > 0`, there exists `C ≥ 0` such that
 uniformly over all `n ≥ 1`, spin assignments `σ : Fin n → Fin m`, and feasible edge-count matrices
 `E` whose vertex densities satisfy `ρ_a ≥ c₀` for all `a`,

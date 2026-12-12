@@ -8,6 +8,7 @@ public import Papers.arxiv_2610_40510.RevealedEntropyVertexInc
 public import Papers.arxiv_2610_40510.RevealedEntropyVar
 
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Probability.Distributions.Uniform.Finite
 
 /-!
 # Revealed Entropy — Empirical Cavity Law, Finite Pinning Bridge, and Cavity Functional

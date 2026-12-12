@@ -168,7 +168,7 @@ Appendix A.4). -/
 @[expose] noncomputable def cmLoopFreeMeasure (d n : ℕ) : Measure (RegPairing d n) :=
   (cmMeasure d n)[|{σ : RegPairing d n | IsLoopFreePairing σ}]
 
-/-- Bipartite factor-graph Potts Bethe functional `ℬ_bip(ν)` (Appendix A.4, Eq. 3860). -/
+/-- Bipartite factor-graph Potts Bethe functional `ℬ_bip(ν)` (Appendix A.4, Eq. (44)). -/
 @[expose] noncomputable def pottsBipBetheFunctional (d q : ℕ) (β : ℝ)
     (ν : ProbabilityMeasure (Simplex (Fin q))) : ℝ :=
   let ζ : ℝ := ((q : ℝ) - 1 + β) / (q : ℝ)
@@ -193,7 +193,7 @@ configuration-model law `cmLoopFreeMeasure d n` stays strictly below `φ_{d,q}(�
       (1 / (n : ℝ)) * ∫ g, Real.log (pottsPartitionFnPairing g q (β : ℂ)).re
         ∂cmLoopFreeMeasure d n ≤ (pottsPhi d q (β : ℂ)).re - δ
 
-/-- **Bipartite-to-marked Potts Bethe identity (Appendix A.4, lines 3877–3884)**:
+/-- **Bipartite-to-marked Potts Bethe identity (Appendix A.4, proof of Lemma A.3)**:
 for `q ≥ 2`, `β ∈ [0, 1]`, and `ν ∈ 𝒫_{U_q}`, `ℬ_bip(ν) = φ_{d,q}(β) + ℬ_{d,β}(ν)`. -/
 theorem pottsBipBetheFunctional_eq {d q : ℕ} (hq : 2 ≤ q) {β : ℝ}
     (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {ν : ProbabilityMeasure (Simplex (Fin q))}

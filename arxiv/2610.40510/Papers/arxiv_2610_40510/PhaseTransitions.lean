@@ -176,7 +176,7 @@ theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and establishes the complete
 three-way phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {d : ℕ} (hd : 3 ≤ d) :
     let β_KS := (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1)
     (betaRSB d 2 = β_KS ∧ 0 < β_KS ∧ β_KS < 1) ∧
@@ -302,7 +302,7 @@ theorem rem_potts_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
 at the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)` is zero-free for
 `isingPartitionFn G` with non-vanishing probability. -/
 theorem rem_ising_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp) {d : ℕ} (hd : 3 ≤ d) {r : ℝ} (hr : 0 < r) :
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) {d : ℕ} (hd : 3 ≤ d) {r : ℝ} (hr : 0 < r) :
     Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball
         (((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) : ℝ) : ℂ) r,

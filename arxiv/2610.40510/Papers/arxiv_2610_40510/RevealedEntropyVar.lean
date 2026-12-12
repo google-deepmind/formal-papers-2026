@@ -46,8 +46,8 @@ open scoped BigOperators ENNReal Finset ProbabilityTheory
 
 section VariationalCompactness
 
-/-- The probability simplex `Simplex Ω` is compact. -/
-instance instCompactSpaceSimplex {Ω : Type*} [Fintype Ω] : CompactSpace (Simplex Ω) := by
+/-- The probability simplex `Simplex Ω` is compact (scoped to this paper's namespace). -/
+scoped instance instCompactSpaceSimplex {Ω : Type*} [Fintype Ω] : CompactSpace (Simplex Ω) := by
   have hsub : {μ : Ω → ℝ | (∀ a, 0 ≤ μ a) ∧ ∑ a, μ a = 1} ⊆
       Set.univ.pi fun _ : Ω => Set.Icc (0 : ℝ) 1 := fun μ ⟨hnn, hsum⟩ a _ =>
     ⟨hnn a, (Finset.single_le_sum (fun b _ => hnn b) (Finset.mem_univ a)).trans_eq hsum⟩
@@ -62,8 +62,9 @@ instance instCompactSpaceSimplex {Ω : Type*} [Fintype Ω] : CompactSpace (Simpl
     (isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset hclosed hsub
   exact isCompact_iff_compactSpace.mp hcpt
 
-/-- The space of probability measures on `Simplex Ω` is compact in the weak topology. -/
-instance instCompactSpaceProbabilityMeasureSimplex {Ω : Type*} [Fintype Ω] :
+/-- The space of probability measures on `Simplex Ω` is compact in the weak topology (scoped to
+this paper's namespace). -/
+scoped instance instCompactSpaceProbabilityMeasureSimplex {Ω : Type*} [Fintype Ω] :
     CompactSpace (ProbabilityMeasure (Simplex Ω)) := by
   have htight : IsTightMeasureSet
       {((ν : ProbabilityMeasure (Simplex Ω)) : Measure (Simplex Ω)) | ν ∈ (Set.univ : Set _)} := by

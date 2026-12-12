@@ -27,7 +27,7 @@ Regular Graphs up to the Replica Symmetry Breaking Threshold* (arXiv:2610.40510v
   `cor_potts_and_coloring_counting` (100% unconditional).
 * **Corollary 1.6 (`cor:ising-zero`) & Corollary 1.7 (`cor:ising-counting`)**:
   `cor_ising_zero_free` and `cor_ising_counting` under the cited external literature hypothesis
-  `CojaOghlanNoeverPerkins2022IsingHyp`.
+  `CojaOghlanLoickMezeiSorkin2022IsingHyp`.
 -/
 
 public section
@@ -277,11 +277,11 @@ end PottsAndColoringMainResults
 section IsingMainResults
 
 /-- **Corollary 1.6 (`cor:ising-zero`)**: under the cited external literature input
-`CojaOghlanNoeverPerkins2022IsingHyp` identifying `betaRSB d 2 = (√(d-1) - 1) / (√(d-1) + 1)`,
+`CojaOghlanLoickMezeiSorkin2022IsingHyp` identifying `betaRSB d 2 = (√(d-1) - 1) / (√(d-1) + 1)`,
 the antiferromagnetic Ising partition function `isingPartitionFn G` is w.h.p. zero-free on a
 complex neighborhood of `[(√(d-1) - 1)/(√(d-1) + 1) + δ, 1]`. -/
 theorem cor_ising_zero_free {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) :
     ∃ η > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
@@ -293,11 +293,11 @@ theorem cor_ising_zero_free {d : ℕ} (hd : 3 ≤ d)
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_potts hd (le_refl 2) hβ0 hβ1 hUVM hKS
 
 /-- **Corollary 1.7 (`cor:ising-counting`)**: under the cited external literature input
-`CojaOghlanNoeverPerkins2022IsingHyp`, gives a deterministic polynomial-time approximation algorithm
-(`pottsCountAlg d 2`) for `isingPartitionFn G β` succeeding w.h.p. for all rational
+`CojaOghlanLoickMezeiSorkin2022IsingHyp`, gives a deterministic polynomial-time approximation
+algorithm (`pottsCountAlg d 2`) for `isingPartitionFn G β` succeeding w.h.p. for all rational
 `β ∈ [(√(d-1) - 1)/(√(d-1) + 1) + δ, 1]`. -/
 theorem cor_ising_counting {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanNoeverPerkins2022IsingHyp)
+    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) :
     ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
       ∀ (β : ℚ),
