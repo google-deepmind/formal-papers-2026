@@ -131,7 +131,7 @@ separates the RS phase `(β_RSB(d, q), 1]` (including `β = 1`) from the RSB pha
 `(0, β_RSB(d, q))`, all four characterizations are pairwise equivalent away from `β_RSB(d, q)`,
 and whenever `β_RSB(d, q) > 0` no zero-free disk extends across `β_RSB(d, q)`. -/
 theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) :
+    (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) :
     (0 ≤ betaRSB d q ∧ betaRSB d q < 1) ∧
       (∀ β : ℝ, betaRSB d q < β → β ≤ 1 →
         IsReplicaSymmetric (pottsKernel d q) d β ∧
@@ -169,14 +169,14 @@ theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
             {G : SimpleGraph (Fin n) |
               ∀ z ∈ Metric.ball (betaRSB d q : ℂ) r, pottsPartitionFn G q z ≠ 0})
           (admissibleFilter d) (𝓝 0)) :=
-  potts_three_characterizations_of_converse hCP hCKPZ hd hq
+  potts_three_characterizations_of_converse hCP hBip hd hq
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
 
 /-- **Antiferromagnetic Ising (`q = 2`) specialization of Theorem 4.2 & Remark 4.4**:
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and establishes the complete
 three-way phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
+    (hBip : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {d : ℕ} (hd : 3 ≤ d) :
     let β_KS := (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1)
     (betaRSB d 2 = β_KS ∧ 0 < β_KS ∧ β_KS < 1) ∧
@@ -198,7 +198,7 @@ theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
         Tendsto (fun n => (rrgMeasure d n).real
             {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball (β_KS : ℂ) r, isingPartitionFn G z ≠ 0})
           (admissibleFilter d) (𝓝 0)) :=
-  ising_three_characterizations_of_converse hCP hCKPZ hIsing hd
+  ising_three_characterizations_of_converse hCP hBip hIsing hd
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd (by omega)
       (by rwa [ising_betaRSB_eq hd hIsing]) hβ1).1)
 
@@ -289,26 +289,26 @@ theorem rem_hardcore_zero_free_sharpness (hLO : LelargeOulamara2018Hyp)
 and every `r > 0`, no disk `B(β_RSB(d, q), r)` is zero-free for `pottsPartitionFn G q` with
 non-vanishing probability (needs only `CojaOghlanBipartitePottsHyp`; the RS-side `IsThermoRS` is
 discharged unconditionally by `potts_rs_of_betaRSB_lt`). -/
-theorem rem_potts_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem rem_potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) (hβ_pos : 0 < betaRSB d q) {r : ℝ} (hr : 0 < r) :
     Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ Metric.ball (betaRSB d q : ℂ) r, pottsPartitionFn G q z ≠ 0})
       (admissibleFilter d) (𝓝 0) :=
-  potts_zero_free_sharpness hCKPZ hd hq hβ_pos
+  potts_zero_free_sharpness hBip hd hq hβ_pos
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).2) hr
 
 /-- **Remark 4.4 (Ising zero-free sharpness)**: for every `d ≥ 3` and `r > 0`, no disk centered
 at the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)` is zero-free for
 `isingPartitionFn G` with non-vanishing probability. -/
-theorem rem_ising_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem rem_ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
     (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) {d : ℕ} (hd : 3 ≤ d) {r : ℝ} (hr : 0 < r) :
     Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball
         (((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) : ℝ) : ℂ) r,
         isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 0) :=
-  ising_zero_free_sharpness hCKPZ hIsing hd
+  ising_zero_free_sharpness hBip hIsing hd
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd (by omega)
       (by rwa [ising_betaRSB_eq hd hIsing]) hβ1).2) hr
 

@@ -1381,7 +1381,7 @@ threshold `(√(d - 1) - 1) / (√(d - 1) + 1)` and below `1`, the antiferromagn
 threshold implies `CojaOghlanLoickMezeiSorkin2022IsingHyp` via
 `thermodynamic_implies_variational_potts`. -/
 theorem cojaOghlanLoickMezeiSorkin2022IsingHyp_of_thermoRS
-    (hCKPZ : CojaOghlanBipartitePottsHyp)
+    (hBip : CojaOghlanBipartitePottsHyp)
     (hTRS : ∀ d : ℕ, 3 ≤ d → ∀ β : ℝ,
       (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
         IsThermoRS (pottsKernel d 2) d β) :
@@ -1391,7 +1391,7 @@ theorem cojaOghlanLoickMezeiSorkin2022IsingHyp_of_thermoRS
     conv_lhs => rw [← Real.sqrt_one]
     exact Real.sqrt_lt_sqrt zero_le_one (by linarith)
   have hβ0 : 0 < β := lt_of_le_of_lt (div_nonneg (by linarith) (by linarith)) hβ_lo
-  exact thermodynamic_implies_variational_potts hCKPZ hd (le_refl 2) hβ0 hβ1.le
+  exact thermodynamic_implies_variational_potts hBip hd (le_refl 2) hβ0 hβ1.le
     (hTRS d hd β hβ_lo hβ1)
 
 /-- **Antiferromagnetic Ising RSB threshold (Eq. 5)**: for every `d ≥ 3`, under

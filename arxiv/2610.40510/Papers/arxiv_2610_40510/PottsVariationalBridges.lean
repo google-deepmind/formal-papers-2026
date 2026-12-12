@@ -296,7 +296,7 @@ theorem pottsBipBetheFunctional_eq {d q : ℕ} (hq : 2 ≤ q) {β : ℝ}
 /-- **Lemma A.3 (Potts free-energy criterion)**: if `ℬ_{d,β}(ν) > 0` for some `ν ∈ 𝒫_{U_q}`
 at `β ∈ (0, 1)`, then under `CojaOghlanBipartitePottsHyp` the quenched Potts free energy under
 `𝒢_{n,d}` stays strictly below `φ_{d,q}(β)`. -/
-theorem local_potts_free_energy_criterion (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem local_potts_free_energy_criterion (hBip : CojaOghlanBipartitePottsHyp)
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re))
@@ -306,7 +306,7 @@ theorem local_potts_free_energy_criterion (hCKPZ : CojaOghlanBipartitePottsHyp)
         (pottsPhi d q (β : ℂ)).re - δ := by
   have hbip_gt : (pottsPhi d q (β : ℂ)).re < pottsBipBetheFunctional d q β ν := by
     rw [pottsBipBetheFunctional_eq hq hβ0.le hβ1.le hν]; linarith
-  obtain ⟨δ, hδ, hbip_ev⟩ := hCKPZ d q hd hq β hβ0 hβ1 ⟨ν, hν, hbip_gt⟩
+  obtain ⟨δ, hδ, hbip_ev⟩ := hBip d q hd hq β hβ0 hβ1 ⟨ν, hν, hbip_gt⟩
   obtain ⟨p₀, hp₀, hsimp⟩ := simplicity_prob_lower hd
   obtain ⟨c, hc, htail⟩ :=
     (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos hβ0 hβ1.ne).2
@@ -377,7 +377,7 @@ theorem local_potts_free_energy_criterion (hCKPZ : CojaOghlanBipartitePottsHyp)
 for some `ν ∈ 𝒫_{U_q}` at `β ∈ (0, 1)`, then under `CojaOghlanBipartitePottsHyp` there exists
 `ε > 0` such that both `ℙ_{𝒢_{n,d}}(n⁻¹ log Z_{G,q}(β) ≤ φ_{d,q}(β) - ε) → 1` and
 `n⁻¹ 𝔼[log Z_{G,q}(β)] ≤ φ_{d,q}(β) - ε` eventually. -/
-theorem strict_free_energy_gap_potts (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem strict_free_energy_gap_potts (hBip : CojaOghlanBipartitePottsHyp)
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re))
@@ -389,7 +389,7 @@ theorem strict_free_energy_gap_potts (hCKPZ : CojaOghlanBipartitePottsHyp)
       ∀ᶠ (n : ℕ) in admissibleFilter d,
         (1 / (n : ℝ)) * ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n ≤
           (pottsPhi d q (β : ℂ)).re - ε := by
-  obtain ⟨δ, hδ, hexp⟩ := local_potts_free_energy_criterion hCKPZ hd hq hβ0 hβ1 hν hpos
+  obtain ⟨δ, hδ, hexp⟩ := local_potts_free_energy_criterion hBip hd hq hβ0 hβ1 hν hpos
   obtain ⟨c, hc, htail⟩ :=
     (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos hβ0 hβ1.ne).2
   have hexp2 : ∀ᶠ (n : ℕ) in admissibleFilter d,
@@ -425,7 +425,7 @@ theorem betheFunctional_potts_one (d : ℕ) {q : ℕ} (hq : 2 ≤ q) (r : ℝ)
 
 /-- **Corollary 4.14 (Antiferromagnetic Potts)**: thermodynamic replica symmetry implies
 variational replica symmetry at every `β ∈ (0, 1]` (assuming `CojaOghlanBipartitePottsHyp`). -/
-theorem thermodynamic_implies_variational_potts (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem thermodynamic_implies_variational_potts (hBip : CojaOghlanBipartitePottsHyp)
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1)
     (hTRS : IsThermoRS (pottsKernel d q) d β) :
     IsVariationalRS (pottsKernel d q) (d : ℝ) β := by
@@ -435,7 +435,7 @@ theorem thermodynamic_implies_variational_potts (hCKPZ : CojaOghlanBipartitePott
   · rw [betheFunctional_natCast]
     by_contra hlt
     push Not at hlt
-    obtain ⟨ε, hε, hgap, _⟩ := strict_free_energy_gap_potts hCKPZ hd hq hβ0 hβlt hν hlt
+    obtain ⟨ε, hε, hgap, _⟩ := strict_free_energy_gap_potts hBip hd hq hβ0 hβlt hν hlt
     have hgap' := tendsto_rrg_of_subset hd
       (B := fun n => {G : SimpleGraph (Fin n) | (pottsPartitionFn G q (β : ℂ)).re = 0 ∨
         Real.log (pottsPartitionFn G q (β : ℂ)).re / (n : ℝ) ≤ (pottsPhi d q (β : ℂ)).re - ε})

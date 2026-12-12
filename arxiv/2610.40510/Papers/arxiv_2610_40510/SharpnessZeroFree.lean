@@ -973,7 +973,7 @@ theorem hardcore_zero_free_sharpness (hLO : LelargeOulamara2018Hyp) {d : ℕ} (h
 `0 < betaRSB d q`, and every `r > 0`, under `CojaOghlanBipartitePottsHyp` and thermodynamic replica
 symmetry on `(betaRSB d q, 1)`, the probability under `rrgMeasure d n` that `pottsPartitionFn G q`
 is zero-free on `Metric.ball (betaRSB d q : ℂ) r` tends to `0` along `admissibleFilter d`. -/
-theorem potts_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : ℕ}
+theorem potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ}
     (hd : 3 ≤ d) (hq : 2 ≤ q) (hβ_pos : 0 < betaRSB d q)
     (hTRS : ∀ β : ℝ, betaRSB d q < β → β < 1 → IsThermoRS (pottsKernel d q) d β)
     {r : ℝ} (hr : 0 < r) :
@@ -1133,7 +1133,7 @@ theorem potts_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : �
     constructor <;> dsimp only [t₁] <;> linarith
   obtain ⟨_, _, ν, hν, hν_pos⟩ := potts_mem_witnessSet_of_lt_betaRSB hd hq ht₁_pos ht₁_lt
   obtain ⟨ε₁, hε₁, hRSB, _⟩ :=
-    strict_free_energy_gap_potts hCKPZ hd hq ht₁_pos (ht₁_lt.trans hβ_lt1) hν hν_pos
+    strict_free_energy_gap_potts hBip hd hq ht₁_pos (ht₁_lt.trans hβ_lt1) hν hν_pos
   have hRS : ∀ k : ℕ, ∀ ε > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | 0 < (pottsPartitionFn G q (ts k : ℂ)).re ∧
         |Real.log (pottsPartitionFn G q (ts k : ℂ)).re / (n : ℝ) -
@@ -1160,7 +1160,7 @@ theorem potts_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : �
 thermodynamic replica symmetry above the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)`,
 the probability that `isingPartitionFn G` is zero-free on the disk of radius `r` around the
 Kesten–Stigum threshold tends to `0`. -/
-theorem ising_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
+theorem ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
     (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) {d : ℕ} (hd : 3 ≤ d)
     (hTRS : ∀ β : ℝ,
       (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
@@ -1181,7 +1181,7 @@ theorem ising_zero_free_sharpness (hCKPZ : CojaOghlanBipartitePottsHyp)
   have hTRS' : ∀ β : ℝ, betaRSB d 2 < β → β < 1 → IsThermoRS (pottsKernel d 2) d β := by
     rw [heq]; exact hTRS
   simpa only [heq, isingPartitionFn] using
-    potts_zero_free_sharpness hCKPZ hd (le_refl 2) hβ_pos hTRS' hr
+    potts_zero_free_sharpness hBip hd (le_refl 2) hβ_pos hTRS' hr
 
 end ModelSharpness
 

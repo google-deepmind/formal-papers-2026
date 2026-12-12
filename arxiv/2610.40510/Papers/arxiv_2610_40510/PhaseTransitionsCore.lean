@@ -508,7 +508,7 @@ section PottsPhaseTransition
 /-- On the Potts RSB side `β ∈ (0, β_RSB(d, q))`, all three notions of replica symmetry (and the
 quenched free-energy identity) fail and a strict free-energy gap holds. -/
 theorem potts_rsb_side_failure (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
+    (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {β : ℝ} (hβ0 : 0 < β) (hβ_lt : β < betaRSB d q) :
     ¬ IsReplicaSymmetric (pottsKernel d q) d β ∧
       ¬ IsVariationalRS (pottsKernel d q) (d : ℝ) β ∧
@@ -532,10 +532,10 @@ theorem potts_rsb_side_failure (hCP : CojaOghlanPerkins2019Hyp)
     rw [betheFunctional_natCast] at hle
     linarith
   have hnotTRS : ¬ IsThermoRS (pottsKernel d q) d β := fun hT =>
-    hnotVar (thermodynamic_implies_variational_potts hCKPZ hd hq hβ0 hβ1.le hT)
+    hnotVar (thermodynamic_implies_variational_potts hBip hd hq hβ0 hβ1.le hT)
   have hnotRS : ¬ IsReplicaSymmetric (pottsKernel d q) d β := fun hR =>
     hnotTRS (potts_pointwise_rs_free_energy hCP hd hq hβ0 hβ1.le hR).1
-  have hgap := strict_free_energy_gap_potts hCKPZ hd hq hβ0 hβ1 hν hpos
+  have hgap := strict_free_energy_gap_potts hBip hd hq hβ0 hβ1 hν hpos
   rcases hgap with ⟨ε, hε, hgap_prob, hgap_mean⟩
   have : (admissibleFilter d).NeBot := neBot_admissibleFilter hd
   have hnotMean : ¬ Tendsto (fun n : ℕ => (1 / (n : ℝ)) *
@@ -552,7 +552,7 @@ on `(β_RSB(d, q), 1]` (including `β = 1`), fail (with strict gap) on `(0, β_R
 pairwise equivalent away from `β_RSB(d, q)`, and whenever `β_RSB(d, q) > 0` no zero-free disk
 extends across `β_RSB(d, q)`. -/
 theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
+    (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     (hConv : ∀ β : ℝ, betaRSB d q < β → β < 1 → IsReplicaSymmetric (pottsKernel d q) d β) :
     (0 ≤ betaRSB d q ∧ betaRSB d q < 1) ∧
       (∀ β : ℝ, betaRSB d q < β → β ≤ 1 →
@@ -605,7 +605,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
       exact ⟨hrs, potts_isVariationalRS_of_betaRSB_lt hq hβ hβ1, hT.1, hT.2⟩
     · exact potts_all_rs_at_one hd hq
   have hRSB : ∀ β : ℝ, 0 < β → β < betaRSB d q → _ :=
-    fun β hβ0 hβ_lt => potts_rsb_side_failure hCP hCKPZ hd hq hβ0 hβ_lt
+    fun β hβ0 hβ_lt => potts_rsb_side_failure hCP hBip hd hq hβ0 hβ_lt
   have hIff : ∀ β : ℝ, 0 < β → β ≤ 1 → β ≠ betaRSB d q →
       (IsReplicaSymmetric (pottsKernel d q) d β ↔
         IsVariationalRS (pottsKernel d q) (d : ℝ) β) ∧
@@ -625,7 +625,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
           {G : SimpleGraph (Fin n) |
             ∀ z ∈ Metric.ball (betaRSB d q : ℂ) r, pottsPartitionFn G q z ≠ 0})
         (admissibleFilter d) (𝓝 0) := fun hpos r hr =>
-    potts_zero_free_sharpness hCKPZ hd hq hpos
+    potts_zero_free_sharpness hBip hd hq hpos
       (fun β hβ hβ1 => (hRS β hβ hβ1.le).2.2.1) hr
   exact ⟨⟨betaRSB_nonneg d q, betaRSB_lt_one hd hq⟩, hRS, hRSB, hIff, hSharp⟩
 
@@ -633,7 +633,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and gives the sharp three-way
 phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hCKPZ : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
+    (hBip : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {d : ℕ} (hd : 3 ≤ d)
     (hConv : ∀ β : ℝ, (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β →
       β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β) :
@@ -670,13 +670,13 @@ theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
   have hConv' : ∀ β : ℝ, betaRSB d 2 < β → β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β :=
     fun β hβ hβ1 => hConv β (by rw [hβeq] at hβ; exact hβ) hβ1
   obtain ⟨_, hRS, hRSB, _, _⟩ :=
-    potts_three_characterizations_of_converse hCP hCKPZ hd (by omega) hConv'
+    potts_three_characterizations_of_converse hCP hBip hd (by omega) hConv'
   have hTRS : ∀ β : ℝ, β_KS < β → β < 1 → IsThermoRS (pottsKernel d 2) d β :=
     fun β hβ hβ1 => (hRS β (by rwa [hβeq]) hβ1.le).2.2.1
   refine ⟨⟨hβeq, hβ_pos, hβ_lt1⟩,
     fun β hβ hβ1 => hRS β (by rwa [hβeq]) hβ1,
     fun β hβ0 hβ => ?_,
-    fun r hr => ising_zero_free_sharpness hCKPZ hIsing hd hTRS hr⟩
+    fun r hr => ising_zero_free_sharpness hBip hIsing hd hTRS hr⟩
   obtain ⟨h1, h2, h3, h4, _⟩ := hRSB β hβ0 (by rwa [hβeq])
   exact ⟨h1, h2, h3, h4⟩
 
