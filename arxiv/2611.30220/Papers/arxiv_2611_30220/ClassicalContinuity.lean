@@ -31,7 +31,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 /-- A maximal coupling turns the subentropy difference into two conditional
 subentropies of the same joint law. Either orientation has the same guessing error. -/
 theorem classical_continuity_bound (m : ℕ) (hn : Fintype.card X = m + 2)
-    (p q : X → ℝ) (hp : p ∈ probabilitySimplex X) (hq : q ∈ probabilitySimplex X) :
+    (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
+    (hq : q ∈ Set.range (simplexCoordinates X)) :
     |classicalSubentropy p - classicalSubentropy q| ≤ modulus m (totalVariation p q) := by
   obtain ⟨J, hJ, hr, hc, hdiag, he⟩ := exists_maximal_coupling p q hp hq
   let w := fun u : X × X ↦ J u.1 u.2
@@ -69,7 +70,7 @@ theorem extremal_totalVariation (m : ℕ) {u : ℝ} (hu : 0 ≤ u) :
 modulus. Their actual distance stops at the uniform endpoint. -/
 theorem classical_modulus_attained (m : ℕ) (hn : Fintype.card X = m + 2)
     {δ : ℝ} (hδ : 0 ≤ δ) :
-    ∃ p q : X → ℝ, p ∈ probabilitySimplex X ∧ q ∈ probabilitySimplex X ∧
+    ∃ p q : X → ℝ, p ∈ Set.range (simplexCoordinates X) ∧ q ∈ Set.range (simplexCoordinates X) ∧
       totalVariation p q = min δ (uniformError m) ∧
       |classicalSubentropy p - classicalSubentropy q| = modulus m δ := by
   let u := min δ (uniformError m)
@@ -94,7 +95,8 @@ theorem classical_modulus_attained (m : ℕ) (hn : Fintype.card X = m + 2)
 /-- The least upper bound is a maximum, including at zero radius and on the plateau. -/
 theorem classical_modulus_isGreatest (m : ℕ) (hn : Fintype.card X = m + 2)
     {δ : ℝ} (hδ : 0 ≤ δ) :
-    IsGreatest {v : ℝ | ∃ p q : X → ℝ, p ∈ probabilitySimplex X ∧ q ∈ probabilitySimplex X ∧
+    IsGreatest {v : ℝ | ∃ p q : X → ℝ,
+      p ∈ Set.range (simplexCoordinates X) ∧ q ∈ Set.range (simplexCoordinates X) ∧
       totalVariation p q ≤ δ ∧ v = |classicalSubentropy p - classicalSubentropy q|}
       (modulus m δ) := by
   obtain ⟨p, q, hp, hq, he, hv⟩ := classical_modulus_attained m hn hδ

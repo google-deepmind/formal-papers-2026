@@ -38,7 +38,7 @@ theorem extremal_uniform (m : ℕ) :
     ring
 
 theorem fin_subentropy_le_uniform (k : ℕ) (p : Fin (k + 1) → ℝ)
-    (hp : p ∈ probabilitySimplex (Fin (k + 1))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Fin (k + 1)))) :
     classicalSubentropy p ≤ classicalSubentropy (fun _ : Fin (k + 1) ↦
       (1 : ℝ) / (k + 1 : ℕ)) := by
   have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
@@ -52,7 +52,7 @@ theorem fin_subentropy_le_uniform (k : ℕ) (p : Fin (k + 1) → ℝ)
       Equiv.coe_addRight, ← Finset.mul_sum]
     have hsum := Equiv.sum_comp (Equiv.addLeft i) p
     simp only [Equiv.coe_addLeft] at hsum
-    rw [hsum, hp.2]
+    rw [hsum, (mem_simplexWeights.mp hp).2]
     simp [one_div]
   have h := (classical_subentropy_concave (0 : Fin (k + 1))).le_map_sum
     (t := Finset.univ) (w := fun _ : Fin (k + 1) ↦ ((k + 1 : ℕ) : ℝ)⁻¹)
@@ -64,7 +64,7 @@ theorem fin_subentropy_le_uniform (k : ℕ) (p : Fin (k + 1) → ℝ)
   simpa only [mul_inv_cancel_left₀ hk] using h
 
 theorem subentropy_le_uniform (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
-    (hp : p ∈ probabilitySimplex (Option (Fin (m + 1)))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1))))) :
     classicalSubentropy p ≤ classicalSubentropy
       (fun _ : Option (Fin (m + 1)) ↦ (1 : ℝ) / (m + 2 : ℕ)) := by
   let e : Fin (m + 2) ≃ Option (Fin (m + 1)) := Fintype.equivOfCardEq (by simp [Nat.add_assoc])
@@ -135,7 +135,7 @@ theorem phi_continuous (m : ℕ) : ContinuousOn (phi m) (Icc (0 : ℝ) 1) := by
 
 theorem extremal_probability_admissible (m : ℕ) {e : ℝ}
     (he : e ∈ Icc 0 (uniformError m)) :
-    extremalVector m e ∈ probabilitySimplex (Option (Fin (m + 1))) :=
+    extremalVector m e ∈ Set.range (simplexCoordinates (Option (Fin (m + 1)))) :=
   extremal_probability m ⟨he.1, he.2.trans (uniformError_mem m).2⟩
 
 theorem extremal_none_largest (m : ℕ) {e : ℝ} (he : e ∈ Icc 0 (uniformError m))

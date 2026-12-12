@@ -89,7 +89,7 @@ theorem matrix_strong_concavity (hd : 2 ≤ Fintype.card D)
 /-- Diagonal specialization, in ordinary Euclidean coordinates. -/
 theorem posterior_strong_concavity (hd : 2 ≤ Fintype.card D)
     (w : J → ℝ) (hw : ∀ j, 0 ≤ w j) (hs : ∑ j, w j = 1)
-    (p : J → D → ℝ) (hp : ∀ j, p j ∈ probabilitySimplex D) :
+    (p : J → D → ℝ) (hp : ∀ j, p j ∈ Set.range (simplexCoordinates D)) :
     let m := ∑ j, w j • p j
     mu (Fintype.card D) / 2 * (∑ j, w j * energy (p j - m)) ≤
       classicalSubentropy m - ∑ j, w j * classicalSubentropy (p j) := by

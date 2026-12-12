@@ -26,13 +26,15 @@ variable {X D : Type*} [Fintype X] [DecidableEq X] [Fintype D] [DecidableEq D]
 @[expose] def spectralBlocks (U : Matrix.unitaryGroup D ℂ) (p : X → D → ℝ) (x : X) : Matrix D D ℂ :=
   Unitary.conjStarAlgAut ℂ _ U (diagonal fun j ↦ (p x j : ℂ))
 
-omit [DecidableEq X] in
+omit [Fintype X] [DecidableEq X] in
 theorem spectralBlocks_posSemidef (U : Matrix.unitaryGroup D ℂ) (p : X → D → ℝ)
-    (hp : (fun z : D × X ↦ p z.2 z.1) ∈ probabilitySimplex (D × X)) (x : X) :
+    (hp : (fun z : D × X ↦ p z.2 z.1) ∈ Set.range (simplexCoordinates (D × X))) (x : X) :
     (spectralBlocks U p x).PosSemidef := by
   apply Matrix.nonneg_iff_posSemidef.mp
   apply map_nonneg (Unitary.conjStarAlgAut ℂ _ U)
-  exact (PosSemidef.diagonal fun j ↦ Complex.zero_le_real.mpr (hp.1 (j, x))).nonneg
+  obtain ⟨w, hw⟩ := hp
+  exact (PosSemidef.diagonal fun j ↦ Complex.zero_le_real.mpr <|
+    (w.nonneg (j, x)).trans_eq (congrFun hw (j, x))).nonneg
 
 omit [DecidableEq X] in
 theorem spectralBlocks_sum (U : Matrix.unitaryGroup D ℂ) (p : X → D → ℝ) :
@@ -49,11 +51,11 @@ theorem spectralBlocks_sum (U : Matrix.unitaryGroup D ℂ) (p : X → D → ℝ)
 
 omit [DecidableEq X] in
 theorem spectralBlocks_trace (U : Matrix.unitaryGroup D ℂ) (p : X → D → ℝ)
-    (hp : (fun z : D × X ↦ p z.2 z.1) ∈ probabilitySimplex (D × X)) :
+    (hp : (fun z : D × X ↦ p z.2 z.1) ∈ Set.range (simplexCoordinates (D × X))) :
     (∑ x, spectralBlocks U p x).trace = 1 := by
   rw [spectralBlocks_sum, Unitary.conjStarAlgAut_apply, trace_mul_cycle]
   simp only [Unitary.coe_star_mul_self, one_mul, trace_diagonal]
-  have h := hp.2
+  have h := (mem_simplexWeights.mp hp).2
   rw [Fintype.sum_prod_type] at h
   simp only [← Complex.ofReal_sum, h, Complex.ofReal_one]
 

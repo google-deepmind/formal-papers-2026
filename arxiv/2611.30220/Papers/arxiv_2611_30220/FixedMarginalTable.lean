@@ -49,9 +49,13 @@ theorem splitTable_column (a b : X) (hab : a ≠ b) (w : D → ℝ) (i : D) (e :
   rw [sum_on_pair a b hab _ (fun x ha hb ↦ by simp [splitTable, ha, hb])]
   by_cases h : j = i <;> simp [splitTable, hab.symm, h]
 
-theorem splitPrior_probability (a b : X) (hab : a ≠ b) {w : D → ℝ}
-    (hw : w ∈ probabilitySimplex D) (i : D) {e : ℝ} (he : e ∈ Icc 0 (w i)) :
-    splitPrior a b w i e ∈ probabilitySimplex (D × X) := by
+omit [Fintype X] [Fintype D] in
+theorem splitPrior_probability [Finite X] [Finite D] (a b : X) (hab : a ≠ b) {w : D → ℝ}
+    (hw : w ∈ Set.range (simplexCoordinates D)) (i : D) {e : ℝ} (he : e ∈ Icc 0 (w i)) :
+    splitPrior a b w i e ∈ Set.range (simplexCoordinates (D × X)) := by
+  let := Fintype.ofFinite X
+  let := Fintype.ofFinite D
+  rw [mem_simplexWeights] at hw ⊢
   constructor
   · rintro ⟨j,x⟩
     by_cases hj : j = i
@@ -100,10 +104,11 @@ theorem diagonal_integrand (p : D → ℝ) (t : ℝ) :
 
 /-- Exact subentropy increment after splitting an eigenvalue; no full-rank assumption is needed. -/
 theorem splitPrior_increment (a b : X) (hab : a ≠ b) {w : D → ℝ}
-    (hw : w ∈ probabilitySimplex D) (i : D) {e : ℝ} (he : e ∈ Icc 0 (w i)) :
+    (hw : w ∈ Set.range (simplexCoordinates D)) (i : D) {e : ℝ} (he : e ∈ Icc 0 (w i)) :
     classicalSubentropy (splitPrior a b w i e) - classicalSubentropy (splitPrior a b w i 0) =
       e * ∫ t in Ioi (0 : ℝ), (w i-e) / ((1+t*(w i-e))*(1+t*e)) * ∏ j, (1+t*w j)⁻¹ := by
-  have h0 := diagonal_density (splitPrior_probability a b hab hw i (e := 0) ⟨le_rfl, hw.1 i⟩)
+  have hw₀ := (mem_simplexWeights.mp hw).1
+  have h0 := diagonal_density (splitPrior_probability a b hab hw i (e := 0) ⟨le_rfl, hw₀ i⟩)
   have h1 := diagonal_density (splitPrior_probability a b hab hw i he)
   obtain ⟨hi0, hq0⟩ := reciprocal_determinant_integral _ h0.1 h0.2
   obtain ⟨hi1, hq1⟩ := reciprocal_determinant_integral _ h1.1 h1.2
@@ -116,7 +121,7 @@ theorem splitPrior_increment (a b : X) (hab : a ≠ b) {w : D → ℝ}
   rw [← Finset.prod_erase_mul _ (fun j ↦ (1+t*w j)⁻¹) (Finset.mem_univ i)]
   have h₁ : 0 < 1+t*(w i-e) := by nlinarith [mul_nonneg ht.le (sub_nonneg.mpr he.2)]
   have h₂ : 0 < 1+t*e := by nlinarith [mul_nonneg ht.le he.1]
-  have h₃ : 0 < 1+t*w i := by nlinarith [mul_nonneg ht.le (hw.1 i)]
+  have h₃ : 0 < 1+t*w i := by nlinarith [mul_nonneg ht.le (hw₀ i)]
   have h₄ : 0 < 1+t := by linarith [show 0 < t from ht]
   generalize (∏ j ∈ Finset.univ.erase i, (1+t*w j)⁻¹) = k
   field_simp [h₁.ne', h₂.ne', h₃.ne', h₄.ne', ht.ne']

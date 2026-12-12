@@ -25,7 +25,7 @@ variable {X D : Type*} [Fintype X] [DecidableEq X] [Fintype D] [DecidableEq D]
   conditionalQ (fun i ↦ A i ⊗ₖ uniformMatrix (Fin (k+1)))
 
 theorem uniform_range (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (S : X → Matrix D D ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (S : X → Matrix D D ℂ)
     (hs : ∀ i, (S i).PosSemidef ∧ (S i).trace = 1) (k : ℕ) :
     extendedQ (signalBlocks p S) k ∈ calibratedCurveRange (uniformMatrix (Fin (k+1))) m := by
   obtain ⟨ha, ht⟩ := blocks_density p hp S hs
@@ -37,7 +37,7 @@ theorem uniform_range (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
 
 /-- The calibrated inverse at the actually observed extended conditional subentropy. -/
 @[expose] def ensembleCalibratedInverse (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (S : X → Matrix D D ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (S : X → Matrix D D ℂ)
     (hs : ∀ i, (S i).PosSemidef ∧ (S i).trace = 1) (k : ℕ) :=
   calibratedPhiInverse (uniformMatrix (Fin (k+1))) (uniformMatrix_density _).1
     (uniformMatrix_density _).2 m _ (uniform_range m hn p hp S hs k)
@@ -45,7 +45,7 @@ theorem uniform_range (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
 /-- For each normalized ensemble the scaled statistic and the calibrated inverse converge,
 including pure and singular endpoint states. The bound at each dimension has sharp slope. -/
 theorem uniform_ancilla_corollary (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (S : X → Matrix D D ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (S : X → Matrix D D ℂ)
     (hs : ∀ i, (S i).PosSemidef ∧ (S i).trace = 1) :
     let A := signalBlocks p S
     let e := 1 - guessingProbability A
@@ -87,12 +87,14 @@ also at zero prior and unit overlap. -/
 theorem binary_pure_calibrated_inverse_helstrom {p : ℝ} (hp : p ∈ Icc 0 1) (v w : D → ℂ)
     (hv : amplitude v v = 1) (hw : amplitude w w = 1) :
     Tendsto (ensembleCalibratedInverse 0 (by decide : Fintype.card (Fin 2) = 0 + 2)
-      (Helstrom.binaryPrior p) ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩
+      (Helstrom.binaryPrior p) (mem_simplexWeights.mpr
+        ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩)
       (Helstrom.purePair v w) (Helstrom.purePair_density v w hv hw)) atTop
       (𝓝 (1 - guessingProbability (Helstrom.binaryBlocks p v w))) := by
   obtain ⟨_, _, _, hinverse⟩ :=
     uniform_ancilla_corollary 0 (by decide : Fintype.card (Fin 2) = 0 + 2)
-      (Helstrom.binaryPrior p) ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩
+      (Helstrom.binaryPrior p) (mem_simplexWeights.mpr
+        ⟨Helstrom.binary_prior_nonneg hp, Helstrom.binary_prior_sum p⟩)
       (Helstrom.purePair v w) (Helstrom.purePair_density v w hv hw)
   exact (Helstrom.binary_pure_quadratic_exact hp v w hv hw).2.1 ▸ hinverse
 

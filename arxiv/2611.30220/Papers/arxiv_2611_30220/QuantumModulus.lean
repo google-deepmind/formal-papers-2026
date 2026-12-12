@@ -28,7 +28,7 @@ variable {D : Type*} [Fintype D] [DecidableEq D]
 
 /-- Reordering the eigenvalues preserves their mass and their subentropy. -/
 theorem ordered_spectrum_law {A : Matrix D D ℂ} (hA : A.PosSemidef) (ht : A.trace = 1) :
-    hA.isHermitian.eigenvalues₀ ∈ probabilitySimplex (Fin (Fintype.card D)) ∧
+    hA.isHermitian.eigenvalues₀ ∈ Set.range (simplexCoordinates (Fin (Fintype.card D))) ∧
       matrixSubentropy A = classicalSubentropy hA.isHermitian.eigenvalues₀ := by
   let e : Fin (Fintype.card D) ≃ D := Fintype.equivOfCardEq (Fintype.card_fin _)
   have h : hA.isHermitian.eigenvalues ∘ e = hA.isHermitian.eigenvalues₀ := by
@@ -36,7 +36,7 @@ theorem ordered_spectrum_law {A : Matrix D D ℂ} (hA : A.PosSemidef) (ht : A.tr
     change hA.isHermitian.eigenvalues₀ (e.symm (e i)) = _
     rw [e.symm_apply_apply]
   rw [← h]
-  exact ⟨simplex_reindex _ (spectral_prob hA ht) e,
+  exact ⟨simplex_reindex _ (spectral_mem_simplexWeights hA ht) e,
     (subentropy_of_spectrum hA.isHermitian).trans (classical_subentropy_reindex _ e).symm⟩
 
 /-- Absolute value and trace distance of real diagonal matrices require no ordering

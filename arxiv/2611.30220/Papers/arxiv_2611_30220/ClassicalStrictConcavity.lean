@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.ClassicalErrorCurve
 import Papers.arxiv_2611_30220.Subadditivity
+import Mathlib.Analysis.Convex.StdSimplex
 
 /-!
 # Strict concavity of classical subentropy and the error curve
@@ -88,10 +89,12 @@ private theorem classical_kernel_strict {ι : Type*} [Fintype ι] [DecidableEq �
   nlinarith only [h, hc]
 
 theorem classical_subentropy_strictConcave {ι : Type*} [Fintype ι] [DecidableEq ι] :
-    StrictConcaveOn ℝ (probabilitySimplex ι) classicalSubentropy := by
-  refine ⟨simplex_convex ι, ?_⟩
+    StrictConcaveOn ℝ (Set.range (simplexCoordinates ι)) classicalSubentropy := by
+  refine ⟨(simplexCoordinates ι).convex_range, ?_⟩
   intro p hp q hq hpq a b ha hb hab
-  have hmix := simplex_convex ι hp hq ha.le hb.le hab
+  have hmix := (simplexCoordinates ι).convex_range hp hq ha.le hb.le hab
+  have hp₀ := (mem_simplexWeights.mp hp).1
+  have hq₀ := (mem_simplexWeights.mp hq).1
   have hdP := diagonal_density hp
   have hdQ := diagonal_density hq
   have hdM := diagonal_density hmix
@@ -99,7 +102,7 @@ theorem classical_subentropy_strictConcave {ι : Type*} [Fintype ι] [DecidableE
     (((integrable_subentropy_kernel hdP.1 hdP.2).const_mul a).add
       ((integrable_subentropy_kernel hdQ.1 hdQ.2).const_mul b))
     (integrable_subentropy_kernel hdM.1 hdM.2)
-    (fun t ht ↦ classical_kernel_strict p q hp.1 hq.1 hpq a b ha hb hab ht)
+    (fun t ht ↦ classical_kernel_strict p q hp₀ hq₀ hpq a b ha hb hab ht)
   simp only [Pi.add_apply] at h
   rw [integral_add ((integrable_subentropy_kernel hdP.1 hdP.2).const_mul a)
     ((integrable_subentropy_kernel hdQ.1 hdQ.2).const_mul b),

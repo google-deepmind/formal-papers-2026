@@ -41,7 +41,8 @@ theorem calibrated_gap_le_labelMass (ν : Matrix C C ℂ)
     refine ⟨Matrix.posSemidef_vecMulVec_self_star _, ?_⟩
     change (∑ a, v j a * star (v j a)) = 1
     simpa only [amplitude, dotProduct, Pi.star_apply, mul_comm] using hv j
-  have hp (j) : labelMass (R j) ∈ probabilitySimplex X := by
+  have hp (j) : labelMass (R j) ∈ Set.range (simplexCoordinates X) := by
+    apply mem_simplexWeights.mpr
     refine ⟨labelMass_nonneg _ (hR j).1, ?_⟩
     rw [sum_labelMass, mass, (hR j).2, Complex.one_re]
   have hg := (calibrated_gap_laws ν hν htrν i₀).1.map_sum_le (t := Finset.univ) (w := w) (p := R)

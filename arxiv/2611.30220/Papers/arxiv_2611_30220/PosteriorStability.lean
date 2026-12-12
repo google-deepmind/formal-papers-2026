@@ -65,9 +65,10 @@ theorem measurement_posterior_stability (m : ℕ) (hn : Fintype.card X = m + 2)
     rw [Finset.sum_coe_sort]
     exact (Finset.sum_filter_of_ne (fun y _ hy ↦ lt_of_le_of_ne (hq y) (Ne.symm hy))).trans
       (sum_outcomes A ht F hF)
-  have hpost (y : S) : b y ∈ probabilitySimplex X := by
-    change posterior A (F y) ∈ probabilitySimplex X
+  have hpost (y : S) : b y ∈ Set.range (simplexCoordinates X) := by
+    change posterior A (F y) ∈ Set.range (simplexCoordinates X)
     rw [← posterior_effect A hA]
+    apply mem_simplexWeights.mpr
     exact labelPosterior_probability _ (hG y) ((mass_effect A hA _).symm ▸
       (show 0 < outcome A (F y) from (Finset.mem_filter.mp y.property).2))
   have herr : ∑ y : S, q y * (1 - b y (selected y)) = e :=

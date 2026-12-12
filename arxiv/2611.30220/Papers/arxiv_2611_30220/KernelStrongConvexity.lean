@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.CurvatureEstimate
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.Convex.StdSimplex
 
 /-!
 # The kernel bound along a simplex chord
@@ -26,11 +27,14 @@ open scoped BigOperators
 variable {D : Type*} [Fintype D]
 
 theorem laplace_chord (hd : 2 ≤ Fintype.card D) {t : ℝ} (ht : 0 ≤ t)
-    {p q : D → ℝ} (hp : p ∈ probabilitySimplex D) (hq : q ∈ probabilitySimplex D)
+    {p q : D → ℝ} (hp : p ∈ Set.range (simplexCoordinates D))
+    (hq : q ∈ Set.range (simplexCoordinates D))
     {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     laplace t (a • p + b • q) + (a * b / 2 * energy (q - p)) *
         (t ^ 2 * Real.exp (-(rate (Fintype.card D) * t))) ≤
       a * laplace t p + b * laplace t q := by
+  have hpSum := (mem_simplexWeights.mp hp).2
+  have hqSum := (mem_simplexWeights.mp hq).2
   let h := q - p
   let P (x : ℝ) (i : D) := p i + x * h i
   let L (x : ℝ) := laplace t (P x)
@@ -38,14 +42,16 @@ theorem laplace_chord (hd : 2 ≤ Fintype.card D) {t : ℝ} (ht : 0 ≤ t)
   let V (x : ℝ) := ∑ i, v x i
   let W (x : ℝ) := ∑ i, (v x i) ^ 2
   let k := t ^ 2 * Real.exp (-(rate (Fintype.card D) * t)) * energy h
-  have hsum : ∑ i, h i = 0 := by simp [h, Finset.sum_sub_distrib, hp.2, hq.2]
-  have hP {x : ℝ} (hx : x ∈ Icc 0 1) : P x ∈ probabilitySimplex D := by
+  have hsum : ∑ i, h i = 0 := by simp [h, Finset.sum_sub_distrib, hpSum, hqSum]
+  have hP {x : ℝ} (hx : x ∈ Icc 0 1) : P x ∈ Set.range (simplexCoordinates D) := by
     have he : P x = (1 - x) • p + x • q := by
       funext i; change p i + x * (q i - p i) = (1 - x) * p i + x * q i; ring
-    rw [he]; exact (simplex_convex D) hp hq (sub_nonneg.mpr hx.2) hx.1 (by ring)
+    rw [he]; exact (simplexCoordinates D).convex_range hp hq (sub_nonneg.mpr hx.2) hx.1 (by ring)
   have derivatives {x : ℝ} (hx : x ∈ Icc 0 1) :
       HasDerivAt L (L x * -(V x)) x ∧ HasDerivAt V (-W x) x := by
-    have hden (i : D) : 0 < 1 + t * P x i := by have := (hP hx).1 i; positivity
+    have hden (i : D) : 0 < 1 + t * P x i := by
+      have := (mem_simplexWeights.mp (hP hx)).1 i
+      positivity
     have hd₁ (i : D) : HasDerivAt (fun z ↦ 1 + t * P z i) (t * h i) x := by
       simpa [P] using
         (((hasDerivAt_id x).mul_const (h i)).const_add (p i) |>.const_mul t |>.const_add 1)

@@ -21,8 +21,8 @@ open Papers.arxiv_2611_30220.ConditionalContinuity (splitSlope splitPrior splitT
 open Representations
 
 private theorem uniform_simplex (C : Type*) [Fintype C] [Nonempty C] :
-    (fun _ : C ↦ 1 / (Fintype.card C : ℝ)) ∈ probabilitySimplex C := by
-  exact ⟨fun _ ↦ by positivity, by simp [Fintype.card_ne_zero]⟩
+    (fun _ : C ↦ 1 / (Fintype.card C : ℝ)) ∈ Set.range (simplexCoordinates C) := by
+  exact mem_simplexWeights.mpr ⟨fun _ ↦ by positivity, by simp [Fintype.card_ne_zero]⟩
 
 /-- At a uniform ancillary prior, splitting off mass from any one coordinate gives the same
 increment. Concavity bounds it above by the increment of the average product table. -/
@@ -38,9 +38,10 @@ theorem uniform_split_le_product (C : Type*) [Fintype C] [DecidableEq C] [Nonemp
   let wt (_ : C × Fin (m + 1)) := 1 / (Fintype.card (C × Fin (m + 1)) : ℝ)
   let p (u : C × Fin (m + 1)) := splitPrior none (some u.2) w u.1 e
   let prodP (r : ℝ) (z : C × Option (Fin (m + 1))) := extremalVector m r z.2 * w z.1
-  have hw : w ∈ probabilitySimplex C := uniform_simplex C
-  have hwt : wt ∈ probabilitySimplex (C × Fin (m + 1)) := uniform_simplex _
-  have hp (u : C × Fin (m + 1)) : p u ∈ probabilitySimplex (C × Option (Fin (m + 1))) :=
+  have hw : w ∈ Set.range (simplexCoordinates C) := uniform_simplex C
+  have hwt : wt ∈ Set.range (simplexCoordinates (C × Fin (m + 1))) := uniform_simplex _
+  obtain ⟨hwt_nonneg, hwt_sum⟩ := mem_simplexWeights.mp hwt
+  have hp (u : C × Fin (m + 1)) : p u ∈ Set.range (simplexCoordinates (C × Option (Fin (m + 1)))) :=
     splitPrior_probability none (some u.2) (by simp) hw u.1 he
   have hbase (u : C × Fin (m + 1)) : splitPrior none (some u.2) w u.1 0 = prodP 0 := by
     funext ⟨j, x⟩
@@ -52,11 +53,11 @@ theorem uniform_split_le_product (C : Type*) [Fintype C] [DecidableEq C] [Nonemp
     change classicalSubentropy (p u) - classicalSubentropy (prodP 0) = e * splitSlope w i₀ e at h
     linarith
   have hj := (classical_subentropy_concave (i₀, (none : Option (Fin (m + 1))))).le_map_sum
-    (t := Finset.univ) (w := wt) (p := p) (fun u _ ↦ hwt.1 u) hwt.2 (fun u _ ↦ hp u)
+    (t := Finset.univ) (w := wt) (p := p) (fun u _ ↦ hwt_nonneg u) hwt_sum (fun u _ ↦ hp u)
   have havg : (∑ u, wt u • p u) = prodP e := uniform_split_table_average C m e
   rw [havg] at hj
   simp_rw [hval, smul_eq_mul] at hj
-  rw [← Finset.sum_mul, hwt.2, one_mul] at hj
+  rw [← Finset.sum_mul, hwt_sum, one_mul] at hj
   change e * splitSlope w i₀ e ≤ classicalSubentropy (prodP e) - classicalSubentropy (prodP 0)
   linarith
 

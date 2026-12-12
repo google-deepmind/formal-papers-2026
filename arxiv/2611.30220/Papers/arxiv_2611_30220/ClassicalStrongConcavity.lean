@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.KernelStrongConvexity
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.Convex.StdSimplex
 
 /-!
 # Strong concavity on the probability simplex
@@ -47,24 +48,26 @@ private theorem density_integral {d : ℕ} (hd : 2 ≤ d) :
     integral_comp_rpow_Ioi g (by norm_num : (-1 : ℝ) ≠ 0)]
   exact hv
 
-private theorem kernel_laplace {p : D → ℝ} (hp : p ∈ probabilitySimplex D) {s : ℝ} (hs : 0 < s) :
+private theorem kernel_laplace {p : D → ℝ}
+    (hp : p ∈ Set.range (simplexCoordinates D)) {s : ℝ} (hs : 0 < s) :
     K p s = s / (1 + s) - laplace s⁻¹ p := by
   rw [K, kernel_diagonal _ _ hs.ne', laplace, Real.exp_neg, Real.exp_sum, ← Finset.prod_inv_distrib]
   congr 1
   apply Finset.prod_congr rfl
   intro i _
-  have hden : 0 < 1 + s⁻¹ * p i := by have := hp.1 i; positivity
+  have hden : 0 < 1 + s⁻¹ * p i := by have := (mem_simplexWeights.mp hp).1 i; positivity
   rw [Real.exp_log hden, show 1 + s⁻¹ * p i = (s + p i) / s by field_simp]
   simp
 
 theorem classical_chord (hd : 2 ≤ Fintype.card D) {p q : D → ℝ}
-    (hp : p ∈ probabilitySimplex D) (hq : q ∈ probabilitySimplex D)
+    (hp : p ∈ Set.range (simplexCoordinates D)) (hq : q ∈ Set.range (simplexCoordinates D))
     {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     a * classicalSubentropy p + b * classicalSubentropy q +
       mu (Fintype.card D) / 2 * a * b * energy (q - p) ≤ classicalSubentropy (a • p + b • q) := by
   let r := a • p + b • q
-  have hr : r ∈ probabilitySimplex D := simplex_convex D hp hq ha hb hab
-  have hK {v : D → ℝ} (hv : v ∈ probabilitySimplex D) : IntegrableOn (K v) (Ioi 0) :=
+  have hr : r ∈ Set.range (simplexCoordinates D) :=
+    (simplexCoordinates D).convex_range hp hq ha hb hab
+  have hK {v : D → ℝ} (hv : v ∈ Set.range (simplexCoordinates D)) : IntegrableOn (K v) (Ioi 0) :=
     integrable_subentropy_kernel (diagonal_density hv).1 (diagonal_density hv).2
   obtain ⟨hi, hv⟩ := density_integral hd
   let c := a * b / 2 * energy (q - p)
@@ -96,8 +99,8 @@ theorem classical_chord (hd : 2 ≤ Fintype.card D) {p q : D → ℝ}
 @[expose] def corrected (p : D → ℝ) := classicalSubentropy p + mu (Fintype.card D) / 2 * energy p
 
 theorem corrected_concave (hd : 2 ≤ Fintype.card D) :
-    ConcaveOn ℝ (probabilitySimplex D) corrected := by
-  refine ⟨simplex_convex D, ?_⟩
+    ConcaveOn ℝ (Set.range (simplexCoordinates D)) corrected := by
+  refine ⟨(simplexCoordinates D).convex_range, ?_⟩
   intro p hp q hq a b ha hb hab
   have h := classical_chord hd hp hq ha hb hab
   have hid : energy (a • p + b • q) + a * b * energy (q - p) = a * energy p + b * energy q := by

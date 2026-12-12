@@ -30,8 +30,9 @@ is a maximum, including when several labels are tied. -/
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
 
 theorem classical_error_bound (m : ℕ) (hn : Fintype.card X = m + 2) (b : X → ℝ)
-    (hb : b ∈ probabilitySimplex X) :
+    (hb : b ∈ Set.range (simplexCoordinates X)) :
     classicalSubentropy b ≤ phi m (mapError b) ∧ mapError b ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨hbNonneg, hbSum⟩ := mem_simplexWeights.mp hb
   have : Nonempty X := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ b Finset.univ_nonempty
   have hmax : IsGreatest (range b) (b i) := by
@@ -40,17 +41,18 @@ theorem classical_error_bound (m : ℕ) (hn : Fintype.card X = m + 2) (b : X →
     exact hi j (Finset.mem_univ j)
   rw [mapError, hmax.csSup_eq]
   refine ⟨classical_coordinate_bound_finite m hn b hb i, sub_nonneg.mpr ?_, ?_⟩
-  · rw [← hb.2]
-    exact Finset.single_le_sum (fun j _ ↦ hb.1 j) (Finset.mem_univ i)
-  · linarith [hb.1 i]
+  · rw [← hbSum]
+    exact Finset.single_le_sum (fun j _ ↦ hbNonneg j) (Finset.mem_univ i)
+  · linarith [hbNonneg i]
 
 open scoped Classical in
 /-- Jensen's inequality for the posteriors of positive-probability outcomes. -/
 theorem posterior_error_bound (m : ℕ) (hn : Fintype.card X = m + 2)
-    (q : Y → ℝ) (hq : q ∈ probabilitySimplex Y) (b : Y → X → ℝ)
-    (hb : ∀ y, 0 < q y → b y ∈ probabilitySimplex X) :
+    (q : Y → ℝ) (hq : q ∈ Set.range (simplexCoordinates Y)) (b : Y → X → ℝ)
+    (hb : ∀ y, 0 < q y → b y ∈ Set.range (simplexCoordinates X)) :
     (∑ y ∈ Finset.univ.filter (fun y ↦ 0 < q y), q y * classicalSubentropy (b y)) ≤
       phi m (∑ y ∈ Finset.univ.filter (fun y ↦ 0 < q y), q y * mapError (b y)) := by
+  rw [mem_simplexWeights] at hq
   let S := Finset.univ.filter (fun y ↦ 0 < q y)
   have hs : ∑ y ∈ S, q y = 1 :=
     (Finset.sum_filter_of_ne (fun y _ hy ↦ lt_of_le_of_ne (hq.1 y) (Ne.symm hy))).trans hq.2
@@ -64,10 +66,10 @@ open scoped Classical in
 /-- Lemma 8. The single-vector error bound, concavity on the whole unit interval, and the
 posterior bound for MAP error. Posteriors are required only at positive weights. -/
 theorem lemma_eight (m : ℕ) (hn : Fintype.card X = m + 2) :
-    (∀ b ∈ probabilitySimplex X, classicalSubentropy b ≤ phi m (mapError b)) ∧
+    (∀ b ∈ Set.range (simplexCoordinates X), classicalSubentropy b ≤ phi m (mapError b)) ∧
       ConcaveOn ℝ (Icc (0 : ℝ) 1) (phi m) ∧
-      ∀ (Y : Type*) [Fintype Y] (q : Y → ℝ), q ∈ probabilitySimplex Y →
-        ∀ b : Y → X → ℝ, (∀ y, 0 < q y → b y ∈ probabilitySimplex X) →
+      ∀ (Y : Type*) [Fintype Y] (q : Y → ℝ), q ∈ Set.range (simplexCoordinates Y) →
+        ∀ b : Y → X → ℝ, (∀ y, 0 < q y → b y ∈ Set.range (simplexCoordinates X)) →
           (∑ y ∈ Finset.univ.filter (fun y ↦ 0 < q y), q y * classicalSubentropy (b y)) ≤
             phi m (∑ y ∈ Finset.univ.filter (fun y ↦ 0 < q y), q y * mapError (b y)) := by
   exact ⟨fun b hb ↦ (classical_error_bound m hn b hb).1, phi_concave m,
@@ -85,9 +87,11 @@ theorem measurement_posterior_error_bound {B : Type*} [Fintype B] [DecidableEq B
   have hq y : 0 ≤ outcome A (M y) := by
     rw [← mass_effect A hA]
     exact Quadratic.mass_nonneg _ (hG y)
-  apply posterior_error_bound m hn (fun y ↦ outcome A (M y)) ⟨hq, sum_outcomes A ht M hM⟩
+  apply posterior_error_bound m hn (fun y ↦ outcome A (M y))
+    (mem_simplexWeights.mpr ⟨hq, sum_outcomes A ht M hM⟩)
   intro y hy
   rw [← posterior_effect A hA]
+  apply mem_simplexWeights.mpr
   exact Quadratic.labelPosterior_probability _ (hG y) ((mass_effect A hA _).symm ▸ hy)
 
 end Papers.arxiv_2611_30220.ClassicalCurve

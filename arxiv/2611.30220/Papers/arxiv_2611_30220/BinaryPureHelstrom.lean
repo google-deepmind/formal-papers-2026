@@ -67,7 +67,8 @@ theorem binary_pure_quadratic_exact {p : ℝ} (hp : p ∈ Icc 0 1) (v w : D → 
       1 - guessingProbability A = (1 - Real.sqrt (1-4*c))/2 := by
   let A := binaryBlocks p v w
   let c := p*(1-p)*‖amplitude v w‖^2
-  obtain ⟨ha, ht⟩ := blocks_density (binaryPrior p) ⟨binary_prior_nonneg hp, binary_prior_sum p⟩
+  obtain ⟨ha, ht⟩ := blocks_density (binaryPrior p)
+    (mem_simplexWeights.mpr ⟨binary_prior_nonneg hp, binary_prior_sum p⟩)
     (purePair v w) (purePair_density v w hv hw)
   have hH := (ha 0).isHermitian.sub (ha 1).isHermitian
   let t := ∑ i, |hH.eigenvalues i|

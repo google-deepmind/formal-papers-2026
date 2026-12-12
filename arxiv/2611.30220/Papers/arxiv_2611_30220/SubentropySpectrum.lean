@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.SubentropyIntegral
+public import Mathlib.Geometry.Convex.ConvexSpace.Module
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -28,21 +29,41 @@ namespace Papers.arxiv_2611_30220.Representations
 open Matrix MeasureTheory Set Filter Polynomial
 open scoped BigOperators Topology ComplexOrder
 
-/-- Nonnegative weights on a finite index set that sum to one. -/
-@[expose] def probabilitySimplex (ι : Type*) [Fintype ι] : Set (ι → ℝ) :=
-  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}
+open Convexity in
+/-- The affine map sending a point of the real standard simplex to its coordinate weights. -/
+@[expose] def simplexCoordinates (ι : Type*) :
+    ConvexSpace.AffineMap ℝ (StdSimplex ℝ ι) (ι → ℝ) where
+  toFun w := w.weights
+  isAffineMap_toFun.map_sConvexComb w := by
+    change (⇑w.sConvexComb.weights : ι → ℝ) = iConvexComb w (fun p ↦ (p.weights : ι → ℝ))
+    rw [StdSimplex.weights_sConvexComb, iConvexComb_eq_sum]
+    ext i
+    simp [Finsupp.sum, Finset.sum_apply]
+
+/-- The coordinate functions in the standard simplex are the normalized nonnegative weights. -/
+theorem mem_simplexWeights {ι : Type*} [Fintype ι] {p : ι → ℝ} :
+    p ∈ Set.range (simplexCoordinates ι) ↔ (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1 := by
+  change p ∈ Set.range (fun w : Convexity.StdSimplex ℝ ι ↦ (w.weights : ι → ℝ)) ↔ _
+  rw [Convexity.StdSimplex.range_toFun_comp_weights]
+  simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+
+/-- The spectrum of a density matrix belongs to the coordinate image of the standard simplex. -/
+theorem spectral_mem_simplexWeights {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A : Matrix ι ι ℂ} (hA : A.PosSemidef) (ht : A.trace = 1) :
+    hA.isHermitian.eigenvalues ∈ Set.range (simplexCoordinates ι) :=
+  mem_simplexWeights.mpr (spectral_prob hA ht)
 
 /-- The subentropy of the diagonal matrix with entries `p`. -/
 @[expose] def classicalSubentropy {ι : Type*} [Fintype ι] [DecidableEq ι]
     (p : ι → ℝ) : ℝ := matrixSubentropy (diagonal (fun i ↦ (p i : ℂ)))
 
 theorem diagonal_density {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {p : ι → ℝ} (hp : p ∈ probabilitySimplex ι) :
+    {p : ι → ℝ} (hp : p ∈ Set.range (simplexCoordinates ι)) :
     (diagonal (fun i ↦ (p i : ℂ))).PosSemidef ∧
       (diagonal (fun i ↦ (p i : ℂ))).trace = 1 := by
   refine ⟨Matrix.PosSemidef.diagonal (fun i ↦ by
-    simpa [Complex.le_def] using hp.1 i), ?_⟩
-  rw [Matrix.trace_diagonal, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
+    simpa [Complex.le_def] using (mem_simplexWeights.mp hp).1 i), ?_⟩
+  rw [Matrix.trace_diagonal, ← Complex.ofReal_sum, (mem_simplexWeights.mp hp).2, Complex.ofReal_one]
 
 /-- The residue coefficient in the simple-spectrum subentropy formula. -/
 def spectralCoefficient {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -217,13 +238,14 @@ private theorem positive_simple_spectrum [Nonempty D] : (simpleSpectra D).Nonemp
 omit [DecidableEq D] in
 /-- Every normalized spectrum is approached by strictly positive spectra
 with pairwise distinct entries, including at the boundary of the simplex. -/
-theorem mem_closure_simple_spectra (p : D → ℝ) (hp : p ∈ probabilitySimplex D) :
+theorem mem_closure_simple_spectra (p : D → ℝ) (hp : p ∈ Set.range (simplexCoordinates D)) :
     p ∈ closure (simpleSpectra D) := by
   classical
+  obtain ⟨hp₀, hp₁⟩ := mem_simplexWeights.mp hp
   have : Nonempty D := by
     by_contra! he
     have : IsEmpty D := he
-    simpa using hp.2
+    simp at hp₁
   obtain ⟨q, hqpos, hqsum, hqinj⟩ := positive_simple_spectrum (D := D)
   let v (t : ℝ) (i : D) := (1 - t) * p i + t * q i
   have hc : Continuous v := by unfold v; fun_prop
@@ -246,20 +268,21 @@ theorem mem_closure_simple_spectra (p : D → ℝ) (hp : p ∈ probabilitySimple
   have hsmall : Iio (1 : ℝ) ∈ 𝓝[>] (0 : ℝ) :=
     mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds zero_lt_one)
   filter_upwards [self_mem_nhdsWithin, hsmall, hall] with t ht hlt hsep'
-  refine ⟨fun i ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr hlt.le) (hp.1 i))
+  refine ⟨fun i ↦ add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr hlt.le) (hp₀ i))
     (mul_pos ht (hqpos i)), ?_, ?_⟩
-  · simp [v, Finset.sum_add_distrib, ← Finset.mul_sum, hp.2, hqsum]
+  · simp [v, Finset.sum_add_distrib, ← Finset.mul_sum, hp₁, hqsum]
   · intro i j he
     exact of_not_not fun h ↦ hsep' i j h he
 
-theorem spectral_expression_extension (p : D → ℝ) (hp : p ∈ probabilitySimplex D) :
+theorem spectral_expression_extension (p : D → ℝ) (hp : p ∈ Set.range (simplexCoordinates D)) :
     p ∈ closure (simpleSpectra D) ∧
       Tendsto spectralExpression (𝓝[simpleSpectra D] p) (𝓝 (classicalSubentropy p)) := by
   refine ⟨mem_closure_simple_spectra p hp, ?_⟩
   have hd : Continuous (fun q : D → ℝ ↦ diagonal (fun i ↦ (q i : ℂ))) := by fun_prop
-  have hc : ContinuousOn (classicalSubentropy (ι := D)) (probabilitySimplex D) :=
+  have hc : ContinuousOn (classicalSubentropy (ι := D)) (Set.range (simplexCoordinates D)) :=
     continuousOn_matrixSubentropy.comp hd.continuousOn (fun _ hq ↦ diagonal_density hq)
-  have hs : simpleSpectra D ⊆ probabilitySimplex D := fun q hq ↦ ⟨fun i ↦ (hq.1 i).le, hq.2.1⟩
+  have hs : simpleSpectra D ⊆ Set.range (simplexCoordinates D) :=
+    fun q hq ↦ mem_simplexWeights.mpr ⟨fun i ↦ (hq.1 i).le, hq.2.1⟩
   apply ((hc p hp).mono hs).congr'
   filter_upwards [self_mem_nhdsWithin] with q hq
   exact matrixSubentropy_diagonal_eq_distinct_formula q hq.1 hq.2.1 hq.2.2
@@ -274,6 +297,6 @@ theorem spectral_expression_at_state {A : Matrix D D ℂ} (hA : A.PosSemidef) (h
       Tendsto spectralExpression (𝓝[simpleSpectra D] hA.isHermitian.eigenvalues)
         (𝓝 (matrixSubentropy A)) := by
   rw [subentropy_of_spectrum hA.isHermitian]
-  exact spectral_expression_extension _ (spectral_prob hA ht)
+  exact spectral_expression_extension _ (spectral_mem_simplexWeights hA ht)
 
 end Papers.arxiv_2611_30220.Representations

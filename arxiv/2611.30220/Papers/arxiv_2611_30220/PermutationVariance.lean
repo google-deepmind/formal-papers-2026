@@ -40,7 +40,7 @@ private theorem extremal_mean {Y : Type*} [Fintype Y] (m : ℕ)
 may depend on the outcome, and need not have a unique maximum. -/
 theorem classical_posterior_stability {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y]
     (m : ℕ) (hn : Fintype.card X = m + 2) (q : Y → ℝ) (hq : ∀ y, 0 ≤ q y)
-    (hs : ∑ y, q y = 1) (b : Y → X → ℝ) (hb : ∀ y, b y ∈ probabilitySimplex X)
+    (hs : ∑ y, q y = 1) (b : Y → X → ℝ) (hb : ∀ y, b y ∈ Set.range (simplexCoordinates X))
     (selected : Y → X) (e : ℝ) (he : ∑ y, q y * (1 - b y (selected y)) = e) :
     mu (Fintype.card X) / 2 * (∑ y, q y * energy (b y - target m (selected y) e)) ≤
       phi m e - ∑ y, q y * classicalSubentropy (b y) := by
@@ -64,7 +64,7 @@ theorem classical_posterior_stability {X Y : Type*} [Fintype X] [DecidableEq X] 
     rw [← Finset.sum_mul, ← Finset.mul_sum, hc, mul_one]
   have hw : ∑ z, w z = 1 := by
     simpa only [mul_one] using (sumW (fun _ ↦ 1)).trans (by simpa only [mul_one] using hs)
-  have hp (z : Y × Fin (m + 1)) : P z ∈ probabilitySimplex D :=
+  have hp (z : Y × Fin (m + 1)) : P z ∈ Set.range (simplexCoordinates D) :=
     simplex_reindex _ (hb z.1) (perm z.1 z.2)
   have havg (y : Y) : ∑ j : Fin (m + 1), c • P (y, j) =
       extremalVector m (1 - b y (selected y)) := by

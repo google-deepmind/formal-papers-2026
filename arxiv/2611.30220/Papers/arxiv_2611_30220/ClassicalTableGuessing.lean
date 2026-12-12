@@ -26,17 +26,18 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- Guessing the observed coordinate succeeds with the diagonal mass of the joint law. -/
 theorem classical_joint_guessing (m : ℕ) (hn : Fintype.card X = m + 2)
-    (p q : X → ℝ) (hp : p ∈ probabilitySimplex X) (J : X → X → ℝ)
+    (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X)) (J : X → X → ℝ)
     (hJ : ∀ i j, 0 ≤ J i j) (hr : ∀ i, ∑ j, J i j = p i) (hc : ∀ j, ∑ i, J i j = q j) :
     let gap := classicalSubentropy (fun u : X × X ↦ J u.1 u.2) - classicalSubentropy q
     0 ≤ gap ∧ gap ≤ phi m (1 - ∑ i, J i i) := by
   classical
+  have hsumP := (mem_simplexWeights.mp hp).2
   let A i := diagonal (fun j ↦ (J i j : ℂ))
   let F (i : X) := diagonal (fun j ↦ if j = i then (1 : ℂ) else 0)
   have hA i : (A i).PosSemidef := PosSemidef.diagonal fun j ↦ by
     simpa [Complex.le_def] using hJ i j
   have ht : (∑ i, A i).trace = 1 := by
-    simp only [A, Matrix.trace_sum, trace_diagonal, ← Complex.ofReal_sum, hr, hp.2,
+    simp only [A, Matrix.trace_sum, trace_diagonal, ← Complex.ofReal_sum, hr, hsumP,
       Complex.ofReal_one]
   have hF : QuantumCounterexample.IsPOVM F := by
     constructor
@@ -61,13 +62,14 @@ theorem classical_joint_guessing (m : ℕ) (hn : Fintype.card X = m + 2)
     simp [F, A, diagonal_mul_diagonal, trace_diagonal, ite_mul]
   have ho i : outcome A (F i) = q i := by
     simp [outcome, hsum, F, diagonal_mul_diagonal, trace_diagonal, ite_mul]
-  have hq : q ∈ probabilitySimplex X :=
+  have hq : (∀ j, 0 ≤ q j) ∧ ∑ j, q j = 1 :=
     ⟨fun j ↦ hc j ▸ Finset.sum_nonneg fun i _ ↦ hJ i j,
-      by simp_rw [← hc]; rw [Finset.sum_comm]; simpa only [hr] using hp.2⟩
+      by simp_rw [← hc]; rw [Finset.sum_comm]; simpa only [hr] using hsumP⟩
   let S := Finset.univ.filter (fun i ↦ 0 < q i)
   have hw : ∑ i ∈ S, q i = 1 :=
     (Finset.sum_filter_of_ne (fun i _ hi ↦ lt_of_le_of_ne (hq.1 i) (Ne.symm hi))).trans hq.2
-  have hb i (hi : i ∈ S) : posterior A (F i) ∈ probabilitySimplex X := by
+  have hb i (hi : i ∈ S) : posterior A (F i) ∈ Set.range (simplexCoordinates X) := by
+    apply mem_simplexWeights.mpr
     have hpos : 0 < outcome A (F i) := (ho i).symm ▸ (Finset.mem_filter.mp hi).2
     rw [← posterior_effect A hA]
     exact Quadratic.labelPosterior_probability _
@@ -87,7 +89,7 @@ theorem classical_joint_guessing (m : ℕ) (hn : Fintype.card X = m + 2)
       Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left
         (classical_coordinate_bound_finite m hn _ (hb i hi) i) (hq.1 i)
     _ ≤ _ := (phi_concave m).le_map_sum (fun i _ ↦ hq.1 i) hw fun i hi ↦ by
-      have h := hb i hi
+      have h := mem_simplexWeights.mp (hb i hi)
       refine ⟨sub_nonneg.mpr ?_, by linarith [h.1 i]⟩
       rw [← h.2]
       exact Finset.single_le_sum (fun j _ ↦ h.1 j) (Finset.mem_univ i)

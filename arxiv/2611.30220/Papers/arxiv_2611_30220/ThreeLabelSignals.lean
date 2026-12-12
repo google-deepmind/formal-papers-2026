@@ -43,7 +43,7 @@ theorem signal_normalized {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) (x : Fin 
 
 /-- The ensemble at perturbation parameter `ε`, including both endpoints. -/
 @[expose] def ensemble {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) : Ensemble (Fin 3) (Fin 3) :=
-  (⟨prior, prior_nonneg, prior_sum⟩, state he)
+  (⟨prior, mem_simplexWeights.mpr ⟨prior_nonneg, prior_sum⟩⟩, state he)
 
 /-- The three prior-weighted signal matrices. -/
 @[expose] def weightedBlocks {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) := blocks (ensemble he)

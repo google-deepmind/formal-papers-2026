@@ -118,7 +118,8 @@ theorem blockMass_eq_norm_sq (v : D → ℂ) (x : X) :
 
 omit [DecidableEq X] in
 theorem blockMass_probability (v : D → ℂ) (hv : amplitude v v = 1) :
-    blockMass R v ∈ probabilitySimplex X := by
+    blockMass R v ∈ Set.range (simplexCoordinates X) := by
+  apply mem_simplexWeights.mpr
   refine ⟨fun x ↦ Finset.sum_nonneg (fun _ _ ↦ Complex.normSq_nonneg _), ?_⟩
   have hcoord (x : X) (j : D) : (embedding R *ᵥ v) (x,j) = (R.P x *ᵥ v) j := rfl
   have h := (embedding_inner R v v).trans hv

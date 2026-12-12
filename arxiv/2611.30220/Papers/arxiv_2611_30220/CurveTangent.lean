@@ -89,7 +89,7 @@ theorem phi_div_error_tendsto_one (m : ℕ) :
   have hbound : ∀ᶠ e in 𝓝[>] 0, ∀ᵐ t ∂μ, ‖F e t‖ ≤ g t := by
     filter_upwards [hnear] with e he
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    have hp := extremal_probability m ⟨he.1.le, he.2.le⟩
+    have hp := mem_simplexWeights.mp (extremal_probability m ⟨he.1.le, he.2.le⟩)
     have h := classical_kernel_bounds (extremalVector m e) hp.1 hp.2 none t ht
     change 0 ≤ curveKernel m t e ∧ curveKernel m t e ≤ (1 - (1 - e)) / (1 + t)^2 at h
     rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg h.1 he.1.le)]

@@ -99,7 +99,7 @@ theorem uniform_closeness (m : ℕ) (hn : Fintype.card X = m + 2) {a ε : ℝ} (
 /-- At fixed label count and signal dimension, vanishing deficit above an eventual
 positive error floor forces the distance to the positive-error equality set to vanish. -/
 theorem fixed_dimension_stability (m : ℕ) (hn : Fintype.card X = m + 2)
-    (p : ℕ → X → ℝ) (hp : ∀ k, p k ∈ probabilitySimplex X) (ρ : ℕ → X → Matrix B B ℂ)
+    (p : ℕ → X → ℝ) (hp : ∀ k, p k ∈ Set.range (simplexCoordinates X)) (ρ : ℕ → X → Matrix B B ℂ)
     (hρ : ∀ k x, (ρ k x).PosSemidef ∧ (ρ k x).trace = 1) {a : ℝ} (ha : 0 < a)
     (herr : ∀ᶠ k in atTop, a ≤ 1 - guessingProbability (signalBlocks (p k) (ρ k)))
     (hlim : Tendsto (fun k ↦ phi m (1 - guessingProbability (signalBlocks (p k) (ρ k))) -

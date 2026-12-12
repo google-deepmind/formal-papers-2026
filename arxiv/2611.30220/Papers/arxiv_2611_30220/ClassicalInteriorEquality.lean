@@ -25,7 +25,7 @@ open scoped BigOperators MatrixOrder ComplexOrder
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-private theorem table_ensemble (p q : X → ℝ) (hp : p ∈ probabilitySimplex X)
+private theorem table_ensemble (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
     (J : X → X → ℝ) (hJ : ∀ i j, 0 ≤ J i j) (hr : ∀ i, ∑ j, J i j = p i)
     (hc : ∀ j, ∑ i, J i j = q j) :
     ∃ ρ : X → Matrix X X ℂ, (∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) ∧
@@ -35,10 +35,11 @@ private theorem table_ensemble (p q : X → ℝ) (hp : p ∈ probabilitySimplex 
       ∑ i, J i i ≤ guessingProbability (signalBlocks p ρ) := by
   classical
   let b i j := if p i = 0 then p j else J i j / p i
-  have hb i : b i ∈ probabilitySimplex X := by
+  have hb i : b i ∈ Set.range (simplexCoordinates X) := by
     by_cases hz : p i = 0
     · simpa [b, hz] using hp
-    · refine ⟨fun j ↦ by simp [b, hz, div_nonneg (hJ i j) (hp.1 i)], ?_⟩
+    · apply mem_simplexWeights.mpr
+      refine ⟨fun j ↦ by simp [b, hz, div_nonneg (hJ i j) ((mem_simplexWeights.mp hp).1 i)], ?_⟩
       simp [b, hz, ← Finset.sum_div, hr]
   have hab i j : p i * b i j = J i j := by
     by_cases hz : p i = 0
@@ -86,7 +87,8 @@ private theorem table_ensemble (p q : X → ℝ) (hp : p ∈ probabilitySimplex 
 /-- Oriented equality at an interior radius forces the smaller entropy to vanish
 and the larger law to have the distinguished coordinate and equal tail of Theorem 13. -/
 theorem classical_interior_equality (m : ℕ) (hn : Fintype.card X = m + 2)
-    (p q : X → ℝ) (hp : p ∈ probabilitySimplex X) (hq : q ∈ probabilitySimplex X)
+    (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
+    (hq : q ∈ Set.range (simplexCoordinates X))
     {δ : ℝ} (h0 : 0 < δ) (hu : δ < uniformError m) (ht : totalVariation p q ≤ δ)
     (he : classicalSubentropy p - classicalSubentropy q = phi m δ) :
     classicalSubentropy q = 0 ∧ ∃ i, p i = 1 - δ ∧ ∀ j, j ≠ i → p j = δ / (m + 1 : ℕ) := by
@@ -116,7 +118,7 @@ theorem classical_interior_equality (m : ℕ) (hn : Fintype.card X = m + 2)
   rw [hEq] at H
   obtain ⟨i, u, hv, hcommon, hi, hj⟩ := H
   have hsum : (∑ x, signalBlocks p ρ x) = projector u := by
-    simp only [signalBlocks, hcommon, ← Finset.sum_smul, hp.2, one_smul]
+    simp only [signalBlocks, hcommon, ← Finset.sum_smul, (mem_simplexWeights.mp hp).2, one_smul]
   have hz : matrixSubentropy (projector u) = 0 := matrixSubentropy_pure _ hv
   rw [hsum, hz] at havg
   exact ⟨havg.symm, i, hi, hj⟩

@@ -27,7 +27,8 @@ open scoped BigOperators MatrixOrder ComplexOrder Topology
 @[expose] def priors (e : ℝ) : Fin 2 → ℝ := ![1 - e, e]
 
 private theorem priors_probability {e : ℝ} (he : e ∈ Ioo 0 (1 / 2)) :
-    priors e ∈ probabilitySimplex (Fin 2) := by
+    priors e ∈ Set.range (simplexCoordinates (Fin 2)) := by
+  apply mem_simplexWeights.mpr
   constructor
   · intro x
     fin_cases x <;> simp only [priors, Fin.zero_eta, Fin.isValue, cons_val_zero, sub_nonneg,
@@ -76,7 +77,7 @@ theorem deficit_tendsto_zero : Tendsto deficit (𝓝[>] 0) (𝓝 0) := by
 strictly positive optimal error. Their priors are free to vary. -/
 @[expose] def positiveEqualityRecords : Set (Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) :=
   {R | ∃ (q : Fin 2 → ℝ) (σ : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ),
-    q ∈ probabilitySimplex (Fin 2) ∧ (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧
+    q ∈ Set.range (simplexCoordinates (Fin 2)) ∧ (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧
     let A := signalBlocks q σ
     0 < 1 - guessingProbability A ∧ conditionalQ A = phi 0 (1 - guessingProbability A) ∧
       R = jointState A}

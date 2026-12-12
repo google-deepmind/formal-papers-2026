@@ -33,7 +33,7 @@ variable {X B : Type*} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
 /-- Optimal errors attained on these spaces at a prescribed conditional subentropy. -/
 @[expose] def errorsAt (X B : Type*) [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
     (q : ℝ) : Set ℝ :=
-  {r | ∃ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ probabilitySimplex X ∧
+  {r | ∃ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ Set.range (simplexCoordinates X) ∧
     (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧ conditionalQ (signalBlocks w σ) = q ∧
     1 - guessingProbability (signalBlocks w σ) = r}
 
@@ -59,7 +59,7 @@ theorem inverse_isLeast [Nonempty B] (m : ℕ) (hn : Fintype.card X = m + 2)
 /-- No smaller constant bounds conditional subentropy by a multiple of optimal error,
 even with both the label space and the signal dimension fixed. -/
 theorem optimal_linear_coefficient [Nonempty B] (m : ℕ) (hn : Fintype.card X = m + 2) (c : ℝ) :
-    (∀ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ probabilitySimplex X →
+    (∀ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ Set.range (simplexCoordinates X) →
       (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) →
       conditionalQ (signalBlocks w σ) ≤ c * (1 - guessingProbability (signalBlocks w σ))) ↔
       1 ≤ c := by
@@ -89,14 +89,14 @@ structure SharpGuessingConclusion (m : ℕ) (p : X → ℝ) (ρ : X → Matrix B
   bounds : 0 ≤ q ∧ q ≤ phi m e ∧ phi m e ≤ e ∧
     e ≤ -Real.log (guessingProbability (signalBlocks p ρ))
   attainable : ∀ r ∈ Icc 0 (uniformError m), ∃ (w : X → ℝ) (σ : X → Matrix B B ℂ),
-    w ∈ probabilitySimplex X ∧ (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧
+    w ∈ Set.range (simplexCoordinates X) ∧ (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) ∧
     1 - guessingProbability (signalBlocks w σ) = r ∧ conditionalQ (signalBlocks w σ) = phi m r
   positive_equality : 0 < e → (q = phi m e ↔ extremalPure m p ρ e)
   zero_conditional : q = 0 ↔ e = 0
   zero_error : e = 0 ↔ orthogonalSupports p ρ
   strict_tangent : 0 < e → phi m e < e
   optimal_coefficient : ∀ c : ℝ,
-    (∀ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ probabilitySimplex X →
+    (∀ (w : X → ℝ) (σ : X → Matrix B B ℂ), w ∈ Set.range (simplexCoordinates X) →
       (∀ x, (σ x).PosSemidef ∧ (σ x).trace = 1) →
       conditionalQ (signalBlocks w σ) ≤ c * (1 - guessingProbability (signalBlocks w σ))) ↔ 1 ≤ c
   increasing : StrictMonoOn (phi m) (Icc 0 (uniformError m))
@@ -107,7 +107,8 @@ structure SharpGuessingConclusion (m : ℕ) (p : X → ℝ) (ρ : X → Matrix B
   optimal_inverse : ∀ s (hs : s ∈ curveRange m), IsLeast (errorsAt X B s) (phiInverse m s hs)
 
 /-- Theorem 1 for an arbitrary finite normalized ensemble, including the one-label case. -/
-theorem sharp_guessing_bound (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem sharp_guessing_bound (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     let n := Fintype.card X
     let A := signalBlocks p ρ

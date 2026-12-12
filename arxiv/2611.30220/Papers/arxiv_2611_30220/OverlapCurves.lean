@@ -44,7 +44,8 @@ theorem conditionalCurve_mem (s : Icc (0 : ℝ) 1) : conditionalCurve s ∈ curv
   have h := (ensemble_curves v w hv hw).1
   rw [hs] at h
   rw [← h]
-  have hp : halfPrior ∈ probabilitySimplex (Fin 2) := ⟨halfPrior_nonneg, halfPrior_sum⟩
+  have hp : halfPrior ∈ Set.range (simplexCoordinates (Fin 2)) :=
+    mem_simplexWeights.mpr ⟨halfPrior_nonneg, halfPrior_sum⟩
   have hS := purePair_density v w hv hw
   have hb := optimal_discrimination_bound 0 (by decide) halfPrior hp (purePair v w) hS
   have hr := optimal_error_range 0 (by decide) halfPrior hp (purePair v w) hS
@@ -59,7 +60,8 @@ theorem bound_nonneg_le_error (s : Icc (0 : ℝ) 1) :
   obtain ⟨v,w,hv,hw,hs⟩ := realize_overlap s.property
   obtain ⟨hq,he⟩ := ensemble_curves v w hv hw
   rw [hs] at hq he
-  have hp : halfPrior ∈ probabilitySimplex (Fin 2) := ⟨halfPrior_nonneg, halfPrior_sum⟩
+  have hp : halfPrior ∈ Set.range (simplexCoordinates (Fin 2)) :=
+    mem_simplexWeights.mpr ⟨halfPrior_nonneg, halfPrior_sum⟩
   have hS := purePair_density v w hv hw
   have hb := optimal_discrimination_bound 0 (by decide) halfPrior hp (purePair v w) hS
   have hr := optimal_error_range 0 (by decide) halfPrior hp (purePair v w) hS

@@ -23,7 +23,7 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 private def kernel (w : I → ℝ) (t : ℝ) :=
   subentropyKernel (diagonal (fun i ↦ (w i : ℂ))) t
 
-private theorem kernel_integrable {w : I → ℝ} (hw : w ∈ probabilitySimplex I) :
+private theorem kernel_integrable {w : I → ℝ} (hw : w ∈ Set.range (simplexCoordinates I)) :
     IntegrableOn (kernel w) (Ioi 0) := by
   obtain ⟨hp,ht⟩ := diagonal_density hw
   exact integrable_subentropy_kernel hp ht
@@ -60,16 +60,17 @@ theorem uniform_tangent_expansion (v : I → ℝ) (hv : ∑ i, v i = 0) (c : ℝ
   obtain ⟨C,δ,hC,hδ,hR⟩ := reciprocal_product_remainder v hv
   have hsmall : ∀ᶠ h : ℝ in 𝓝 0, |h| < δ*c :=
     continuous_abs.continuousAt.eventually_lt_const (by simpa using mul_pos hδ hc)
-  have hprob : ∀ᶠ h : ℝ in 𝓝 0, (fun i ↦ c+h*v i) ∈ probabilitySimplex I := by
+  have hprob : ∀ᶠ h : ℝ in 𝓝 0, (fun i ↦ c+h*v i) ∈ Set.range (simplexCoordinates I) := by
     have hh : ∀ᶠ h : ℝ in 𝓝 0, ∀ i, 0 < c+h*v i := eventually_all.mpr fun i ↦
       (by fun_prop : Continuous (fun h : ℝ ↦ c+h*v i)).continuousAt.eventually_const_lt (by simpa)
     filter_upwards [hh] with h hh
+    apply mem_simplexWeights.mpr
     exact ⟨fun i ↦ (hh i).le,by simp [Finset.sum_add_distrib,← Finset.mul_sum,hv,hnorm]⟩
   refine isBigO_iff.mpr ⟨C/c*W,?_⟩
   filter_upwards [hsmall,hprob] with h hh hprob
   let G := fun t ↦ kernel (fun _ : I ↦ c) t - kernel (fun i ↦ c+h*v i) t
-  have hi₀ := kernel_integrable (show (fun _ : I ↦ c) ∈ probabilitySimplex I from
-    ⟨fun _ ↦ hc.le,hnorm⟩)
+  have hi₀ := kernel_integrable (show (fun _ : I ↦ c) ∈ Set.range (simplexCoordinates I) from
+    mem_simplexWeights.mpr ⟨fun _ ↦ hc.le,hnorm⟩)
   have hi₁ := kernel_integrable hprob
   have hG : Integrable G μ := hi₀.sub hi₁
   have hbound : ∀ᵐ t ∂μ, ‖G t - (a*h^2)*w t‖ ≤ (C/c*|h|^3)*w t := by

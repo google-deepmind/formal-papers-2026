@@ -53,10 +53,9 @@ theorem test_le_half_trace_abs {D : Type*} [Fintype D] [DecidableEq D]
 
 private def weights (p : Fin 2 → ℝ) := diagonal (fun x ↦ (p x : ℂ))
 
-private theorem weights_density {p : Fin 2 → ℝ} (hp : p ∈ probabilitySimplex (Fin 2)) :
-    (weights p).PosSemidef ∧ (weights p).trace = 1 := by
-  refine ⟨Matrix.PosSemidef.diagonal (fun x ↦ by simpa [Complex.le_def] using hp.1 x), ?_⟩
-  rw [weights, Matrix.trace_diagonal, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
+private theorem weights_density {p : Fin 2 → ℝ} (hp : p ∈ Set.range (simplexCoordinates (Fin 2))) :
+    (weights p).PosSemidef ∧ (weights p).trace = 1 :=
+  diagonal_density hp
 
 /-- A classical record with prior `p` and the same qubit signal at each label. -/
 @[expose] def record (p : Fin 2 → ℝ) (σ : Matrix (Fin 2) (Fin 2) ℂ) :=
@@ -90,7 +89,8 @@ theorem mixed_ne_projector {v : Fin 2 → ℂ} (hv : amplitude v v = 1) :
 /-- Every common pure-signal record, including one with different priors, is at least half
 a unit of trace distance from the mixed-signal record. -/
 theorem mixed_pure_distance_lower {p q : Fin 2 → ℝ}
-    (hp : p ∈ probabilitySimplex (Fin 2)) (hq : q ∈ probabilitySimplex (Fin 2))
+    (hp : p ∈ Set.range (simplexCoordinates (Fin 2)))
+    (hq : q ∈ Set.range (simplexCoordinates (Fin 2)))
     {v : Fin 2 → ℂ} (hv : amplitude v v = 1) :
     1 / 2 ≤ traceDistance (record p mixedQubit) (record q (projector v)) := by
   let P := projector v
@@ -162,7 +162,7 @@ theorem mixed_projector_distance {v : Fin 2 → ℂ} (hv : amplitude v v = 1) :
   rw [habs, mixed_density.2, Complex.one_re]
 
 /-- With matching priors every common pure signal realizes distance exactly one half. -/
-theorem mixed_pure_distance {p : Fin 2 → ℝ} (hp : p ∈ probabilitySimplex (Fin 2))
+theorem mixed_pure_distance {p : Fin 2 → ℝ} (hp : p ∈ Set.range (simplexCoordinates (Fin 2)))
     {v : Fin 2 → ℂ} (hv : amplitude v v = 1) :
     traceDistance (record p mixedQubit) (record p (projector v)) = 1 / 2 := by
   let P := projector v

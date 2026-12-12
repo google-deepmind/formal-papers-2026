@@ -54,9 +54,9 @@ private theorem interior_necessity (hn : Fintype.card D = m + 2) {δ : ℝ}
   have ht := native_spectral_distance hS.isHermitian hR.isHermitian
   rw [traceDistance_comm S R] at ht
   rw [subentropy_of_spectrum hS.isHermitian, subentropy_of_spectrum hR.isHermitian] at hg
-  obtain ⟨hz, shape⟩ := classical_interior_equality m hn p q (spectral_prob hS hst)
-    (spectral_prob hR hrt) h0 hu (ht.trans hd) hg
-  have hpt := (classical_zero q (spectral_prob hR hrt)).2.mp hz
+  obtain ⟨hz, shape⟩ := classical_interior_equality m hn p q (spectral_mem_simplexWeights hS hst)
+    (spectral_mem_simplexWeights hR hrt) h0 hu (ht.trans hd) hg
+  have hpt := (classical_zero q (spectral_mem_simplexWeights hR hrt)).2.mp hz
   have hrank := (DeterminantComparison.rank_one_iff_point_spectrum hR hrt).mpr hpt
   obtain ⟨f, V, heR⟩ := pure_spectral_basis hR hrt hn hrank
   have hr2 : R * R = R := heR ▸ (conjugate_projection V f).2.1

@@ -28,8 +28,9 @@ open Papers.arxiv_2611_30220.ConditionalContinuity (diagonal_integrand)
 @[expose] def alpha : ℝ := (256*Real.log 2-150)/27
 
 theorem spectrum_probability {e : ℝ} (he : |e| ≤
-    1 / 6) : spectrum e ∈ probabilitySimplex (Fin 3) := by
+    1 / 6) : spectrum e ∈ Set.range (simplexCoordinates (Fin 3)) := by
   obtain ⟨lo,hi⟩ := abs_le.mp he
+  apply mem_simplexWeights.mpr
   constructor
   · intro i
     fin_cases i <;> simp only [spectrum, one_div, Fin.zero_eta, Fin.isValue, cons_val_zero,

@@ -36,8 +36,9 @@ theorem conditional_zero_of_perfect (i : X) (A : X → Matrix B B ℂ) (hA : ∀
     apply Finset.sum_eq_zero
     intro x hx
     have hq := (Finset.mem_filter.mp hx).2
-    have hp : posterior A (M x) ∈ probabilitySimplex X := by
+    have hp : posterior A (M x) ∈ Set.range (simplexCoordinates X) := by
       rw [← posterior_effect A hA]
+      apply mem_simplexWeights.mpr
       exact labelPosterior_probability _ ((hM.1 x).conjTranspose_mul_mul_same _)
         ((mass_effect A hA _).symm ▸ hq)
     have hpost : posterior A (M x) x = 1 := by
@@ -49,27 +50,29 @@ theorem conditional_zero_of_perfect (i : X) (A : X → Matrix B B ℂ) (hA : ∀
 
 /-- Corollary 7. Zero conditional subentropy, optimal guessing probability one, and orthogonality
 of the supports of all distinct positive-prior signals are equivalent. -/
-theorem corollary_seven (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem corollary_seven (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     let A := fun x ↦ p x • ρ x
     (conditionalQ A = 0 ↔ guessingProbability A = 1) ∧
       (guessingProbability A = 1 ↔ orthogonalSupports p ρ) ∧
       (conditionalQ A = 0 ↔ orthogonalSupports p ρ) := by
   let A x := p x • ρ x
-  have hA x : (A x).PosSemidef := (hρ x).1.smul (hp.1 x)
+  obtain ⟨hp_nonneg, hp_sum⟩ := mem_simplexWeights.mp hp
+  have hA x : (A x).PosSemidef := (hρ x).1.smul (hp_nonneg x)
   have ht : (∑ x, A x).trace = 1 := by
     simp only [A, Matrix.trace_sum, Matrix.trace_smul, fun x ↦ (hρ x).2, Complex.real_smul,
-      mul_one, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
+      mul_one, ← Complex.ofReal_sum, hp_sum, Complex.ofReal_one]
   have hX : Nonempty X := by
     by_contra! he
     have : IsEmpty X := he
-    have hs := hp.2
-    simp at hs
+    simp at hp_sum
   let i := Classical.choice hX
   have a := orthogonal_of_zero p hp ρ hρ
   have b (ho : orthogonalSupports p ρ) : guessingProbability A = 1 := by
     obtain ⟨M, hM, hsum, hs⟩ :=
-      perfect_projective_measurement_of_orthogonal_supports p hp.1 hp.2 ρ (fun x ↦ (hρ x).2) ho
+      perfect_projective_measurement_of_orthogonal_supports p hp_nonneg hp_sum ρ
+        (fun x ↦ (hρ x).2) ho
     exact (perfect_iff_attained i A hA ht).2 ⟨M, ⟨fun x ↦ (hM x).nonneg.posSemidef, hsum⟩, hs⟩
   have c := conditional_zero_of_perfect i A hA ht
   exact ⟨⟨b ∘ a, c⟩, ⟨a ∘ c, b⟩, ⟨a, c ∘ b⟩⟩

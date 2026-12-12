@@ -38,13 +38,13 @@ theorem segment_rank_gt_one_of_ne (M N : Matrix D D ℂ) (hm : M.PosSemidef) (hn
   have nonneg (Z : Matrix D D ℂ) (h : Z.PosSemidef) (ht : Z.trace = 1) :
       0 ≤ matrixSubentropy Z := by
     rw [subentropy_of_spectrum h.isHermitian]
-    exact (classical_zero _ (spectral_prob h ht)).1
+    exact (classical_zero _ (spectral_mem_simplexWeights h ht)).1
   have hpos : 0 < matrixSubentropy C :=
     (add_nonneg (mul_nonneg hs₁.le (nonneg M hm htm))
       (mul_nonneg hs₀.le (nonneg N hn htn))).trans_lt hsQ
   have hnotone : C.rank ≠ 1 := by
     intro hRank
-    have hzero := (classical_zero _ (spectral_prob hC htC)).2.mpr
+    have hzero := (classical_zero _ (spectral_mem_simplexWeights hC htC)).2.mpr
       ((DeterminantComparison.rank_one_iff_point_spectrum hC htC).mp hRank)
     exact hpos.ne' ((subentropy_of_spectrum hC.isHermitian).trans hzero)
   have hp : 0 < C.rank := by

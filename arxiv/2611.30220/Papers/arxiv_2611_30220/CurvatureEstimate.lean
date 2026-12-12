@@ -79,8 +79,10 @@ theorem coordinate_energy (hd : 2 ≤ Fintype.card D) {h : D → ℝ} (hh : ∑ 
   apply (le_div_iff₀ (show 0 < (Fintype.card D : ℝ) by linarith)).mpr
   nlinarith only [hcauchy]
 
-private theorem laplace_lower {t : ℝ} (ht : 0 ≤ t) {p : D → ℝ} (hp : p ∈ probabilitySimplex D) :
+private theorem laplace_lower {t : ℝ} (ht : 0 ≤ t) {p : D → ℝ}
+    (hp : p ∈ Set.range (simplexCoordinates D)) :
     Real.exp (-t) ≤ laplace t p := by
+  rw [mem_simplexWeights] at hp
   apply Real.exp_le_exp.mpr
   have hi (i : D) : Real.log (1 + t * p i) ≤ t * p i := by
     linarith [Real.log_le_sub_one_of_pos (show 0 < 1 + t * p i by
@@ -99,15 +101,16 @@ private theorem coordinate_factor {x : ℝ} (hx : 0 ≤ x) :
 /-- A lower bound for the part of the second derivative containing the
 sum of squares. The omitted square of the log derivative is nonnegative. -/
 theorem laplace_curvature_lower (hd : 2 ≤ Fintype.card D) {t : ℝ} (ht : 0 ≤ t)
-    {p h : D → ℝ} (hp : p ∈ probabilitySimplex D) (hh : ∑ i, h i = 0) :
+    {p h : D → ℝ} (hp : p ∈ Set.range (simplexCoordinates D)) (hh : ∑ i, h i = 0) :
     t ^ 2 * Real.exp (-(rate (Fintype.card D) * t)) * energy h ≤
       laplace t p * (∑ i, (t * h i / (1 + t * p i)) ^ 2) := by
+  obtain ⟨hp₀, hp₁⟩ := mem_simplexWeights.mp hp
   let c := fraction (Fintype.card D)
   let a := energy h
   have hmean : ∑ i, p i * h i ^ 2 ≤ c * a := by
     calc _ ≤ ∑ i, p i * (c * a) := Finset.sum_le_sum fun i _ ↦
-                mul_le_mul_of_nonneg_left (coordinate_energy hd hh i) (hp.1 i)
-         _ = _ := by rw [← Finset.sum_mul, hp.2, one_mul]
+                mul_le_mul_of_nonneg_left (coordinate_energy hd hh i) (hp₀ i)
+         _ = _ := by rw [← Finset.sum_mul, hp₁, one_mul]
   have htan (i : D) : Real.exp (-(2 * t * c)) * (1 + 2 * t * (c - p i)) ≤
       Real.exp (-(2 * (t * p i))) := by
     rw [show -(2 * (t * p i)) = -(2 * t * c) + 2 * t * (c - p i) by ring, Real.exp_add]
@@ -115,7 +118,7 @@ theorem laplace_curvature_lower (hd : 2 ≤ Fintype.card D) {t : ℝ} (ht : 0 �
     linarith [Real.add_one_le_exp (2 * t * (c - p i))]
   have hi (i : D) : Real.exp (-(2 * t * c)) * (h i ^ 2 + 2 * t * (c * h i ^ 2 - p i * h i ^ 2)) ≤
       h i ^ 2 / (1 + t * p i) ^ 2 := by
-    have hx := (htan i).trans (coordinate_factor (mul_nonneg ht (hp.1 i)))
+    have hx := (htan i).trans (coordinate_factor (mul_nonneg ht (hp₀ i)))
     calc _ = h i ^ 2 * (Real.exp (-(2 * t * c)) * (1 + 2 * t * (c - p i))) := by ring
          _ ≤ _ := by simpa only [mul_one_div] using mul_le_mul_of_nonneg_left hx (sq_nonneg _)
   have hsum := Finset.sum_le_sum (s := Finset.univ) (fun i _ ↦ hi i)

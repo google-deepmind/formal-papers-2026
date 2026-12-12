@@ -74,8 +74,9 @@ theorem cq_lipschitz_sharp_near_zero (hx : 2 ≤ Fintype.card X) (hd : 1 ≤ Fin
     rw [show jointState A = _ from joint_identical p _, show jointState B =
       _ from joint_identical q _,
       traceDistance_product_right _ _ _ hP ht, diagonal_traceDistance, hdδ]
-  rw [hdist, show conditionalQ A = _ from conditional_identical p hp.2 v hvv,
-    show conditionalQ B = _ from conditional_identical q hq.2 v hvv, hv]
+  rw [hdist,
+    show conditionalQ A = _ from conditional_identical p (mem_simplexWeights.mp hp).2 v hvv,
+    show conditionalQ B = _ from conditional_identical q (mem_simplexWeights.mp hq).2 v hvv, hv]
   exact ⟨⟨hδ.1, hδ.2.trans_le (min_le_left ..)⟩, (lt_div_iff₀ hδ.1).mp hratio⟩
 
 end Papers.arxiv_2611_30220.ConditionalContinuity

@@ -28,11 +28,12 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 /-- At one outcome, the centered tail has zero sum, so the cross term vanishes.
 The reference error `e` is arbitrary. -/
 theorem posterior_deviation_at_label (m : ℕ) (hn : Fintype.card X = m + 2)
-    (b : X → ℝ) (hb : b ∈ probabilitySimplex X) (i : X) (e : ℝ) :
+    (b : X → ℝ) (hb : b ∈ Set.range (simplexCoordinates X)) (i : X) (e : ℝ) :
     let n := (Fintype.card X : ℝ)
     let err := 1 - b i
     energy (b - target m i e) =
       (∑ x ∈ Finset.univ.erase i, (b x - err / (n - 1)) ^ 2) + n / (n - 1) * (err - e) ^ 2 := by
+  rw [mem_simplexWeights] at hb
   let T := Finset.univ.erase i
   let k : ℝ := (m + 1 : ℕ)
   let err := 1 - b i
@@ -108,8 +109,9 @@ theorem measurement_posterior_variance (m : ℕ) (hn : Fintype.card X = m + 2)
   apply Finset.sum_congr rfl
   intro y hy
   have hpos : 0 < outcome A (F y) := (Finset.mem_filter.mp hy).2
-  have hb : posterior A (F y) ∈ probabilitySimplex X := by
+  have hb : posterior A (F y) ∈ Set.range (simplexCoordinates X) := by
     rw [← posterior_effect A hA]
+    apply mem_simplexWeights.mpr
     exact labelPosterior_probability _ ((hF.1 y).conjTranspose_mul_mul_same _)
       ((mass_effect A hA _).symm ▸ hpos)
   rw [posterior_deviation_at_label m hn _ hb (j y) (posteriorDecisionError A F j)]

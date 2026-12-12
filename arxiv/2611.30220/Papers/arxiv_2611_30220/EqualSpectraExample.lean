@@ -31,7 +31,8 @@ theorem prior_nonnegative (x : Fin 3) : 0 ≤ prior x := by
 theorem prior_normalized : ∑ x, prior x = 1 := by norm_num [Fin.sum_univ_succ,prior]
 
 theorem row_probability (swap : Bool) (x : Fin 3) :
-    (fun i ↦ table swap x i / prior x) ∈ probabilitySimplex (Fin 2) := by
+    (fun i ↦ table swap x i / prior x) ∈ Set.range (simplexCoordinates (Fin 2)) := by
+  apply mem_simplexWeights.mpr
   constructor
   · intro i
     cases swap <;> fin_cases x <;> fin_cases i <;> norm_num [table, prior]

@@ -114,7 +114,7 @@ variable {X B : Type*} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
 lower bound on the original optimal guessing error. -/
 theorem ancilla_inverse_discrimination_bound (ν : Matrix C C ℂ) (hν : ν.PosSemidef)
     (htν : ν.trace = 1) (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     let A := signalBlocks p ρ
     let q := conditionalQ (fun x ↦ A x ⊗ₖ ν)

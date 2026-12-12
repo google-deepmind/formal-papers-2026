@@ -56,15 +56,17 @@ theorem offDiagonal_of_zero_gain (i₀ : X × B) (G : Matrix (X × B) (X × B) �
 
 /-- Orthogonality follows for the positive-prior signals without imposing any condition on the
 states assigned prior zero. -/
-theorem orthogonal_of_zero (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem orthogonal_of_zero (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1)
     (hz : conditionalQ (fun x ↦ p x • ρ x) = 0) : orthogonalSupports p ρ := by
   let A x := p x • ρ x
   let R x := signalRoot (A x)
-  have hA x : (A x).PosSemidef := (hρ x).1.smul (hp.1 x)
+  obtain ⟨hp_nonneg, hp_sum⟩ := mem_simplexWeights.mp hp
+  have hA x : (A x).PosSemidef := (hρ x).1.smul (hp_nonneg x)
   have ht : (∑ x, A x).trace = 1 := by
     simp only [A, Matrix.trace_sum, Matrix.trace_smul, fun x ↦ (hρ x).2, Complex.real_smul,
-      mul_one, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
+      mul_one, ← Complex.ofReal_sum, hp_sum, Complex.ofReal_one]
   let G := (rowRoot A).conjTranspose * rowRoot A
   have htG : G.trace = 1 := by
     dsimp only [G]

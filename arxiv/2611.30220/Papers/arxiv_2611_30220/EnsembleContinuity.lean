@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.MixedQubitExample
 public import Papers.arxiv_2611_30220.ErrorCurveMonotonicity
+import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 
 /-!
 # Compactness and continuity on the space of finite ensembles
@@ -24,23 +25,10 @@ open Matrix Set Representations ClassicalCurve Measurement
 open scoped BigOperators MatrixOrder ComplexOrder Kronecker
 
 /-- Normalized ensembles on the two fixed finite registers. -/
-abbrev Ensemble (X B : Type*) [Fintype X] [Fintype B] :=
-  ↥(probabilitySimplex X) × (X → {A : Matrix B B ℂ // A.PosSemidef ∧ A.trace = 1})
+abbrev Ensemble (X B : Type*) [Fintype B] :=
+  ↥(Set.range (simplexCoordinates X)) × (X → {A : Matrix B B ℂ // A.PosSemidef ∧ A.trace = 1})
 
 variable {X B : Type*} [Fintype X] [Fintype B]
-
-private theorem compact_priors (X : Type*) [Fintype X] : IsCompact (probabilitySimplex X) := by
-  have box := isCompact_pi_infinite (fun _ : X ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1))
-  apply box.of_isClosed_subset
-  · change IsClosed ({p : X → ℝ | ∀ i, 0 ≤ p i} ∩ {p | ∑ i, p i = 1})
-    apply IsClosed.inter
-    · rw [Set.ofPred_forall]
-      exact isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_apply i)
-    · exact isClosed_eq (by fun_prop) continuous_const
-  · intro p hp i
-    refine ⟨hp.1 i, ?_⟩
-    rw [← hp.2]
-    exact Finset.single_le_sum (fun j _ ↦ hp.1 j) (Finset.mem_univ i)
 
 private theorem compact_signals (B : Type*) [Fintype B] :
     IsCompact {A : Matrix B B ℂ | A.PosSemidef ∧ A.trace = 1} := by
@@ -69,8 +57,12 @@ private theorem compact_signals (B : Type*) [Fintype B] :
       hA.isHermitian.spectral_theorem] at h
     exact sub_nonneg.mp h
 
-theorem compact_ensembles : CompactSpace (Ensemble X B) := by
-  let : CompactSpace ↥(probabilitySimplex X) := isCompact_iff_compactSpace.mp (compact_priors X)
+omit [Fintype X] in
+theorem compact_ensembles [Finite X] : CompactSpace (Ensemble X B) := by
+  let := Fintype.ofFinite X
+  let : CompactSpace ↥(Set.range (simplexCoordinates X)) :=
+    isCompact_iff_compactSpace.mp (isCompact_range
+      (Convexity.StdSimplex.isEmbedding_toFun_comp_weights ℝ X).continuous)
   let : CompactSpace {A : Matrix B B ℂ // A.PosSemidef ∧ A.trace = 1} :=
     isCompact_iff_compactSpace.mp (compact_signals B)
   infer_instance
@@ -78,6 +70,7 @@ theorem compact_ensembles : CompactSpace (Ensemble X B) := by
 /-- Subnormalized signal matrices of the ensemble. -/
 @[expose] def blocks (E : Ensemble X B) := signalBlocks E.1.val (fun x ↦ (E.2 x).val)
 
+omit [Fintype X] in
 private theorem blocks_continuous (x : X) : Continuous (fun E : Ensemble X B ↦ blocks E x) := by
   exact ((continuous_apply x).comp (continuous_subtype_val.comp continuous_fst)).smul
     (continuous_subtype_val.comp ((continuous_apply x).comp continuous_snd))
@@ -103,7 +96,7 @@ variable [DecidableEq X]
 /-- Difference between the sharp curve and the conditional subentropy of the ensemble. -/
 @[expose] def gap (m : ℕ) (E : Ensemble X B) := phi m (error E) - conditionalQ (blocks E)
 
-omit [DecidableEq B] in
+omit [DecidableEq B] [Fintype X] in
 theorem record_continuous : Continuous (fun E : Ensemble X B ↦ jointState (blocks E)) := by
   apply continuous_pi
   intro i

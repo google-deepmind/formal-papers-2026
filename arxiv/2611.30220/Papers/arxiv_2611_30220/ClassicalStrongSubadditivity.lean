@@ -132,43 +132,48 @@ theorem kernel_identity {D : Type*} [Fintype D] [DecidableEq D] (p : D → ℝ)
 
 /-- The diagonal subentropy kernel is integrable for weights in the probability simplex. -/
 theorem kernel_integrable {D : Type*} [Fintype D] [DecidableEq D] {p : D → ℝ}
-    (hp : p ∈ probabilitySimplex D) : IntegrableOn (densityKernel p) (Ioi 0) :=
+    (hp : p ∈ Set.range (simplexCoordinates D)) : IntegrableOn (densityKernel p) (Ioi 0) :=
   integrable_subentropy_kernel (diagonal_density hp).1 (diagonal_density hp).2
 
 variable [DecidableEq A] [DecidableEq B] [DecidableEq C]
 
 /-- Theorem 22. Equality in classical strong subadditivity holds exactly when one fixed
 outer label is a function of the middle label on the support of the distribution. -/
-theorem classical_strong_subadditivity (p : A × B × C → ℝ) (hp : p ∈ probabilitySimplex _) :
+theorem classical_strong_subadditivity (p : A × B × C → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates _)) :
     classicalSubentropy (marginalB p) + classicalSubentropy p ≤
         classicalSubentropy (marginalAB p) + classicalSubentropy (marginalBC p) ∧
     (classicalSubentropy (marginalB p) + classicalSubentropy p =
         classicalSubentropy (marginalAB p) + classicalSubentropy (marginalBC p) ↔
       determined p) := by
   classical
+  obtain ⟨hp₀, hp₁⟩ := mem_simplexWeights.mp hp
   let ab := marginalAB p
   let bc := marginalBC p
   let b := marginalB p
-  have ht := hp.2
+  have ht := hp₁
   simp only [Fintype.sum_prod_type] at ht
-  have hab : ab ∈ probabilitySimplex _ := by
-    refine ⟨fun u ↦ Finset.sum_nonneg (fun k _ ↦ hp.1 (u.1, u.2, k)), ?_⟩
+  have hab : ab ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
+    refine ⟨fun u ↦ Finset.sum_nonneg (fun k _ ↦ hp₀ (u.1, u.2, k)), ?_⟩
     simpa only [ab, marginalAB, Fintype.sum_prod_type] using ht
-  have hbc : bc ∈ probabilitySimplex _ := by
-    refine ⟨fun u ↦ Finset.sum_nonneg (fun i _ ↦ hp.1 (i, u.1, u.2)), ?_⟩
+  have hbc : bc ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
+    refine ⟨fun u ↦ Finset.sum_nonneg (fun i _ ↦ hp₀ (i, u.1, u.2)), ?_⟩
     change (∑ u : B × C, ∑ i, p (i, u)) = 1
     rw [Finset.sum_comm, ← Fintype.sum_prod_type]
-    exact hp.2
-  have hb : b ∈ probabilitySimplex _ := by
+    exact hp₁
+  have hb : b ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
     refine ⟨fun j ↦ Finset.sum_nonneg (fun i _ ↦
-      Finset.sum_nonneg (fun k _ ↦ hp.1 (i, j, k))), ?_⟩
+      Finset.sum_nonneg (fun k _ ↦ hp₀ (i, j, k))), ?_⟩
     change (∑ j, ∑ i, ∑ k, p (i, j, k)) = 1
     rw [Finset.sum_comm]
     exact ht
   have hlabels : Nonempty (A × B × C) := by
     by_contra hn
     have := not_nonempty_iff.mp hn
-    have hz := hp.2
+    have hz := hp₁
     simp at hz
   obtain ⟨⟨i, _, k⟩⟩ := hlabels
   have : Nonempty A := ⟨i⟩
@@ -180,8 +185,8 @@ theorem classical_strong_subadditivity (p : A × B × C → ℝ) (hp : p ∈ pro
   have hpoint (s : ℝ) (hs : s ∈ Ioi (0 : ℝ)) : f s ≤ g s ∧ (f s = g s ↔ determined p) := by
     dsimp only [f, g, b, ab, bc]
     rw [kernel_identity _ hs, kernel_identity _ hs, kernel_identity _ hs, kernel_identity _ hs]
-    have h := classical_ssa_kernel p hp.1 (inv_pos.mpr hs).le
-    have he := classical_ssa_kernel_eq_iff p hp.1 (inv_pos.mpr hs)
+    have h := classical_ssa_kernel p hp₀ (inv_pos.mpr hs).le
+    have he := classical_ssa_kernel_eq_iff p hp₀ (inv_pos.mpr hs)
     refine ⟨by linarith only [h], ?_⟩
     constructor
     · intro eq

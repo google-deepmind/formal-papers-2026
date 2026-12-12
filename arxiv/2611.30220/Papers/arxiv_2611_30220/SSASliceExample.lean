@@ -25,11 +25,12 @@ def alternating (u : Fin 2 × Fin 2 × Fin 2) : ℝ :=
 
 /-- The joint mass is normalized and its two slices factor conditionally on B. -/
 theorem alternating_probability :
-    alternating ∈ probabilitySimplex _ ∧
+    alternating ∈ Set.range (simplexCoordinates _) ∧
     ∀ i j k, alternating (i, j, k) * marginalB alternating j =
       marginalAB alternating (i, j) * marginalBC alternating (j, k) := by
   constructor
-  · constructor
+  · apply mem_simplexWeights.mpr
+    constructor
     · intro u
       unfold alternating
       split <;> norm_num
@@ -106,22 +107,26 @@ theorem alternating_subentropy_deficit :
         25 / 12 - 3 * Real.log 2 ∧ 0 < 25 / 12 - 3 * Real.log 2 := by
   refine ⟨?_, by linarith [Real.log_two_lt_d9]⟩
   have hpos {D : Type} [Fintype D] [DecidableEq D] (p : D → ℝ)
-      (hp : p ∈ probabilitySimplex _) := kernel_integrable hp
-  have hab : marginalAB alternating ∈ probabilitySimplex _ := by
+      (hp : p ∈ Set.range (simplexCoordinates _)) := kernel_integrable hp
+  have hnonneg := (mem_simplexWeights.mp alternating_probability.1).1
+  have hab : marginalAB alternating ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
     constructor
     · intro ⟨i,j⟩
-      exact Finset.sum_nonneg (fun k _ ↦ alternating_probability.1.1 (i,j,k))
+      exact Finset.sum_nonneg (fun k _ ↦ hnonneg (i,j,k))
     · norm_num [marginalAB, alternating, Fintype.sum_prod_type, Fin.sum_univ_two]
-  have hbc : marginalBC alternating ∈ probabilitySimplex _ := by
+  have hbc : marginalBC alternating ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
     constructor
     · intro ⟨j,k⟩
-      exact Finset.sum_nonneg (fun i _ ↦ alternating_probability.1.1 (i,j,k))
+      exact Finset.sum_nonneg (fun i _ ↦ hnonneg (i,j,k))
     · norm_num [marginalBC, alternating, Fintype.sum_prod_type, Fin.sum_univ_two]
-  have hb : marginalB alternating ∈ probabilitySimplex _ := by
+  have hb : marginalB alternating ∈ Set.range (simplexCoordinates _) := by
+    apply mem_simplexWeights.mpr
     constructor
     · intro j
       exact Finset.sum_nonneg (fun i _ ↦ Finset.sum_nonneg
-        (fun k _ ↦ alternating_probability.1.1 (i,j,k)))
+        (fun k _ ↦ hnonneg (i,j,k)))
     · norm_num [marginalB, alternating, Fin.sum_univ_two]
   rw [← integral_slice]
   let I {D : Type} [Fintype D] [DecidableEq D] (p : D → ℝ) :=

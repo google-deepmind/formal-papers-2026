@@ -76,8 +76,9 @@ theorem zero_posterior_equality (A : X → Matrix B B ℂ) (hA : ∀ x, (A x).Po
     conditionalQ A = posteriorAverage A F ↔
       ∀ y, 0 < outcome A (F y) → ∃ x, posterior A (F y) = pointMass x := by
   classical
-  have hp y (hy : 0 < outcome A (F y)) : posterior A (F y) ∈ probabilitySimplex X := by
+  have hp y (hy : 0 < outcome A (F y)) : posterior A (F y) ∈ Set.range (simplexCoordinates X) := by
     rw [← posterior_effect A hA]
+    apply mem_simplexWeights.mpr
     exact labelPosterior_probability _ ((hF.1 y).conjTranspose_mul_mul_same _)
       ((mass_effect A hA _).symm ▸ hy)
   rw [hz, eq_comm, posteriorAverage, Finset.sum_eq_zero_iff_of_nonneg]
@@ -93,10 +94,12 @@ theorem zero_posterior_equality (A : X → Matrix B B ℂ) (hA : ∀ x, (A x).Po
     exact mul_nonneg hy.le (classical_zero _ (hp y hy)).1
 
 /-- Identical pure signals on the support of the prior attain equality for every finite POVM. -/
-theorem common_pure_saturates (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem common_pure_saturates (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hc : ∃ u : B → ℂ, amplitude u u = 1 ∧ ∀ x, 0 < p x → ρ x = projector u)
     (F : Y → Matrix B B ℂ) (hF : QuantumCounterexample.IsPOVM F) :
     conditionalQ (fun x ↦ p x • ρ x) = posteriorAverage (fun x ↦ p x • ρ x) F := by
+  rw [mem_simplexWeights] at hp
   obtain ⟨u, hu, hall⟩ := hc
   have hblocks : (fun x ↦ p x • ρ x) = (fun x ↦ p x • projector u) := by
     funext x
@@ -107,7 +110,8 @@ theorem common_pure_saturates (p : X → ℝ) (hp : p ∈ probabilitySimplex X) 
   exact identical_saturates p hp.1 hp.2 u hu F hF
 
 /-- Proposition 6. The label and outcome types are independent finite types. -/
-theorem proposition_six (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem proposition_six (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1)
     (F : Y → Matrix B B ℂ) (hF : QuantumCounterexample.IsPOVM F) :
     let A := fun x ↦ p x • ρ x
@@ -118,16 +122,17 @@ theorem proposition_six (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : 
       (0 < Q → (Q = U ↔ ∃ u : B → ℂ, amplitude u u = 1 ∧ ∀ x, 0 < p x → ρ x = projector u)) ∧
       (0 < Q → Q = U → ∀ (Z : Type*) [Fintype Z] (N : Z → Matrix B B ℂ),
         QuantumCounterexample.IsPOVM N → Q = posteriorAverage A N) := by
+  obtain ⟨hpNonneg, hpSum⟩ := mem_simplexWeights.mp hp
   let A x := p x • ρ x
-  have hA x : (A x).PosSemidef := (hρ x).1.smul (hp.1 x)
+  have hA x : (A x).PosSemidef := (hρ x).1.smul (hpNonneg x)
   have ht : (∑ x, A x).trace = 1 := by
     simp only [A, Matrix.trace_sum, Matrix.trace_smul, fun x ↦ (hρ x).2, Complex.real_smul,
-      mul_one, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
+      mul_one, ← Complex.ofReal_sum, hpSum, Complex.ofReal_one]
   obtain ⟨hb, hg⟩ := measurement_comparison A hA ht F hF
   have common (hq : 0 < conditionalQ A) (he : conditionalQ A = posteriorAverage A F) :
       ∃ u : B → ℂ, amplitude u u = 1 ∧ ∀ x, 0 < p x → ρ x = projector u := by
     obtain ⟨u, hu, hG⟩ := hg hq he
-    exact common_pure_of_gram p hp.1 ρ hρ u hu hG
+    exact common_pure_of_gram p hpNonneg ρ hρ u hu hG
   exact ⟨hb, zero_posterior_equality A hA F hF, fun hq ↦
     ⟨common hq, fun hc ↦ common_pure_saturates p hp ρ hc F hF⟩,
     fun hq he _ _ N hN ↦ common_pure_saturates p hp ρ (common hq he) N hN⟩

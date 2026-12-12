@@ -14,6 +14,10 @@ The companion credits Apache-2.0 code from the [Omega Institute development](htt
 The original companion uses Lean 4.35.0. This Lean 4.36.0 package covers Theorems 1, 2, 13, 14 and 22,
 Lemmas 3, 4, 5, 8, 9, 11, 18 and 19, Propositions 6, 12, 17, 20, 23, 24 and 25, and Corollaries 7, 10, 15, 16, 21 and 26.
 
+For a finite label set `X`, the hypothesis `p ∈ Set.range (simplexCoordinates X)` means that
+the entries of `p` are nonnegative and sum to one. The [coordinate map](Papers/arxiv_2611_30220/SubentropySpectrum.lean)
+sends a point of Mathlib’s standard simplex `Convexity.StdSimplex ℝ X` to its weights.
+
 ### Theorem 1 (Sharp guessing bound)
 
 The [proof](Papers/arxiv_2611_30220/SharpGuessingBound.lean) bounds conditional subentropy

@@ -35,15 +35,11 @@ theorem fixedMarginal_split_pair {M : Matrix D D ℂ} (hM : M.PosSemidef) (ht : 
   let w := hM.isHermitian.eigenvalues
   let U := hM.isHermitian.eigenvectorUnitary
   let p := splitTable a b w i
-  have hw : w ∈ probabilitySimplex D := by
-    refine ⟨hM.eigenvalues_nonneg, ?_⟩
-    have hs := hM.isHermitian.trace_eq_sum_eigenvalues
-    rw [ht] at hs
-    simpa [w] using congrArg Complex.re hs.symm
+  have hw : w ∈ Set.range (simplexCoordinates D) := spectral_mem_simplexWeights hM ht
   have hp {r : ℝ} (hr : r ∈ Icc 0 (w i)) :
-      (fun z : D × X ↦ p r z.2 z.1) ∈ probabilitySimplex (D × X) :=
+      (fun z : D × X ↦ p r z.2 z.1) ∈ Set.range (simplexCoordinates (D × X)) :=
     splitPrior_probability a b hab hw i hr
-  have h0 := hp (r := 0) ⟨le_rfl, hw.1 i⟩
+  have h0 := hp (r := 0) ⟨le_rfl, hM.eigenvalues_nonneg i⟩
   have h1 := hp he
   have hm (r : ℝ) : (∑ x, spectralBlocks U (p r) x) = M := by
     rw [spectralBlocks_sum]

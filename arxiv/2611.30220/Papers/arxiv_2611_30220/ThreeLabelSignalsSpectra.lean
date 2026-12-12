@@ -66,7 +66,7 @@ theorem conditional_subentropy {ε : ℝ} (he : ε ∈ Icc 0 (1 / 6 : ℝ)) :
     ext x
     simp
   have hj : (jointState (weightedBlocks he)).PosSemidef := (record_density (ensemble he)).1
-  obtain ⟨ha, _⟩ := blocks_density prior ⟨prior_nonneg, prior_sum⟩
+  obtain ⟨ha, _⟩ := blocks_density prior (mem_simplexWeights.mpr ⟨prior_nonneg, prior_sum⟩)
     (fun x ↦ (state he x).1) (fun x ↦ (state he x).2)
   have hm : (∑ x, weightedBlocks he x).PosSemidef :=
     (Finset.sum_nonneg fun i _ ↦ (ha i).nonneg).posSemidef

@@ -27,10 +27,13 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 /-- Unit mass at the indicated label. -/
 @[expose] def pointMass (i : X) : X → ℝ := fun j ↦ if j = i then 1 else 0
 
+omit [Fintype X] in
 /-- A label has probability one exactly when the distribution is concentrated at that label. -/
-theorem eq_pointMass_iff_probability_one (p : X → ℝ) (hp : p ∈ probabilitySimplex X)
-    (i : X) :
+theorem eq_pointMass_iff_probability_one [Finite X] (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (i : X) :
     p = pointMass i ↔ p i = 1 := by
+  let := Fintype.ofFinite X
+  rw [mem_simplexWeights] at hp
   constructor
   · rintro rfl
     simp [pointMass]
@@ -45,8 +48,9 @@ theorem eq_pointMass_iff_probability_one (p : X → ℝ) (hp : p ∈ probability
     · simpa [pointMass, hji] using hoff j (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ _⟩)
 
 /-- Classical subentropy is nonnegative and vanishes exactly at the point masses. -/
-theorem classical_zero (p : X → ℝ) (hp : p ∈ probabilitySimplex X) :
+theorem classical_zero (p : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X)) :
     0 ≤ classicalSubentropy p ∧ (classicalSubentropy p = 0 ↔ ∃ x, p = pointMass x) := by
+  rw [mem_simplexWeights] at hp
   let v (k : X × Unit) : ℂ := (Real.sqrt (p k.1) : ℂ)
   have hsq (x : X) (b : Unit) : Complex.normSq (v (x,b)) = p x := by
     simp [v, Complex.normSq_ofReal, Real.mul_self_sqrt (hp.1 x)]

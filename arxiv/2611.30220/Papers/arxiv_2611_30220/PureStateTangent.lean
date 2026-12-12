@@ -28,9 +28,10 @@ open scoped Topology
 
 /-- The tangent bound relative to a selected coordinate is strict except at that vertex. -/
 theorem pointMass_tangent_bound {X : Type*} [Fintype X] [DecidableEq X]
-    (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (i : X) :
+    (p : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X)) (i : X) :
     classicalSubentropy p ≤ 1 - p i ∧
       (classicalSubentropy p = 1 - p i ↔ p = pointMass i) := by
+  obtain ⟨hpNonneg, hpSum⟩ := mem_simplexWeights.mp hp
   by_cases h : p = pointMass i
   · have hz := (classical_zero p hp).2.mpr ⟨i, h⟩
     rw [hz, (eq_pointMass_iff_probability_one p hp i).mp h, sub_self]
@@ -40,25 +41,26 @@ theorem pointMass_tangent_bound {X : Type*} [Fintype X] [DecidableEq X]
     by_contra! hsmall
     have : Subsingleton X := Fintype.card_le_one_iff_subsingleton.mp (by omega)
     exact hi (by
-      rw [← hp.2]
+      rw [← hpSum]
       exact (Finset.sum_eq_single i (fun j _ hji ↦ (hji (Subsingleton.elim j i)).elim)
         (fun hn ↦ (hn (Finset.mem_univ i)).elim)).symm)
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card X = m + 2 := ⟨Fintype.card X - 2, by omega⟩
-  have hle : p i ≤ 1 := hp.2 ▸ Finset.single_le_sum (fun j _ ↦ hp.1 j) (Finset.mem_univ i)
+  have hle : p i ≤ 1 := hpSum ▸ Finset.single_le_sum (fun j _ ↦ hpNonneg j) (Finset.mem_univ i)
   have hstrict := (classical_coordinate_bound_finite m hm p hp i).trans_lt
     (phi_lt_error m (sub_pos.mpr (lt_of_le_of_ne hle hi))
-      (sub_le_self _ (hp.1 i)))
+      (sub_le_self _ (hpNonneg i)))
   exact ⟨hstrict.le, iff_of_false hstrict.ne h⟩
 
 private theorem tangent_bound_at_max {X : Type*} [Fintype X] [DecidableEq X] (b : X → ℝ)
-    (hb : b ∈ probabilitySimplex X) :
+    (hb : b ∈ Set.range (simplexCoordinates X)) :
     classicalSubentropy b ≤ mapError b ∧
       (classicalSubentropy b = mapError b ↔ ∃ i, b = pointMass i) ∧
       (classicalSubentropy b < mapError b ↔ ¬ ∃ i, b = pointMass i) := by
+  obtain ⟨hbNonneg, hbSum⟩ := mem_simplexWeights.mp hb
   have : Nonempty X := by
     by_contra! he
     have : IsEmpty X := he
-    have hs := hb.2
+    have hs := hbSum
     simp at hs
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ b Finset.univ_nonempty
   have hg : IsGreatest (range b) (b i) := by
@@ -71,7 +73,7 @@ private theorem tangent_bound_at_max {X : Type*} [Fintype X] [DecidableEq X] (b 
     refine ⟨fun h ↦ ⟨i, heq.mp h⟩, ?_⟩
     rintro ⟨j, hj⟩
     have hj' : b j = 1 := (eq_pointMass_iff_probability_one b hb j).mp hj
-    have hi' : b i ≤ 1 := hb.2 ▸ Finset.single_le_sum (fun x _ ↦ hb.1 x) (Finset.mem_univ i)
+    have hi' : b i ≤ 1 := hbSum ▸ Finset.single_le_sum (fun x _ ↦ hbNonneg x) (Finset.mem_univ i)
     exact heq.mpr ((eq_pointMass_iff_probability_one b hb i).mpr
       (le_antisymm hi' (hj' ▸ hi j (Finset.mem_univ j))))
   exact ⟨hle, he, ⟨fun h hp ↦ h.ne (he.mpr hp), fun h ↦ lt_of_le_of_ne hle (he.not.mpr h)⟩⟩
@@ -79,7 +81,7 @@ private theorem tangent_bound_at_max {X : Type*} [Fintype X] [DecidableEq X] (b 
 /-- In every dimension at least two, any smaller coefficient fails at arbitrarily small
 positive MAP error. The witnesses have one distinguished mass and equal remaining masses. -/
 theorem coefficient_one_sharp (m : ℕ) (c : ℝ) (hc : c < 1) (δ : ℝ) (hδ : 0 < δ) :
-    ∃ b ∈ probabilitySimplex (Option (Fin (m + 1))),
+    ∃ b ∈ Set.range (simplexCoordinates (Option (Fin (m + 1)))),
       mapError b ∈ Ioo (0 : ℝ) δ ∧ c * mapError b < classicalSubentropy b := by
   have hnear : ∀ᶠ e : ℝ in 𝓝[>] 0, e ∈ Ioo (0 : ℝ) (min δ (1 / 2)) :=
     Ioo_mem_nhdsGT_of_mem ⟨le_rfl, lt_min hδ (by norm_num)⟩
@@ -104,13 +106,13 @@ theorem coefficient_one_sharp (m : ℕ) (c : ℝ) (hc : c < 1) (δ : ℝ) (hδ :
 /-- Lemma 9. The pure-state tangent majorizes subentropy, with equality exactly at the vertices.
 The right derivative of the error curve is one, and no smaller coefficient works locally. -/
 theorem lemma_nine {X : Type*} [Fintype X] [DecidableEq X] (b : X → ℝ)
-    (hb : b ∈ probabilitySimplex X) :
+    (hb : b ∈ Set.range (simplexCoordinates X)) :
     (classicalSubentropy b ≤ mapError b ∧
       (classicalSubentropy b = mapError b ↔ ∃ i, b = pointMass i) ∧
       (classicalSubentropy b < mapError b ↔ ¬ ∃ i, b = pointMass i)) ∧
     ∀ m : ℕ, HasDerivWithinAt (phi m) 1 (Icc 0 1) 0 ∧
       Tendsto (fun e ↦ phi m e / e) (𝓝[>] 0) (𝓝 1) ∧
-      ∀ c < (1 : ℝ), ∀ δ > (0 : ℝ), ∃ p ∈ probabilitySimplex (Option (Fin (m + 1))),
+      ∀ c < (1 : ℝ), ∀ δ > (0 : ℝ), ∃ p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1)))),
         mapError p ∈ Ioo (0 : ℝ) δ ∧ c * mapError p < classicalSubentropy p := by
   refine ⟨tangent_bound_at_max b hb, fun m ↦ ⟨?_, phi_div_error_tendsto_one m,
     coefficient_one_sharp m⟩⟩

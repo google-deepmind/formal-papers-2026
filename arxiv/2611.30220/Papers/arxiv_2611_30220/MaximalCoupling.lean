@@ -26,12 +26,13 @@ variable {X : Type*} [Fintype X]
 @[expose] def totalVariation (p q : X → ℝ) : ℝ := (∑ i, |p i - q i|) / 2
 
 /-- The diagonal of a maximal coupling is the common mass at each coordinate. -/
-theorem exists_maximal_coupling (p q : X → ℝ) (hp : p ∈ probabilitySimplex X)
-    (hq : q ∈ probabilitySimplex X) :
+theorem exists_maximal_coupling (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
+    (hq : q ∈ Set.range (simplexCoordinates X)) :
     ∃ J : X → X → ℝ, (∀ i j, 0 ≤ J i j) ∧ (∀ i, ∑ j, J i j = p i) ∧
       (∀ j, ∑ i, J i j = q j) ∧ (∀ i, J i i = min (p i) (q i)) ∧
       1 - ∑ i, J i i = totalVariation p q := by
   classical
+  rw [mem_simplexWeights] at hp hq
   let s := fun i ↦ min (p i) (q i)
   let r := fun i ↦ p i - s i
   let c := fun i ↦ q i - s i

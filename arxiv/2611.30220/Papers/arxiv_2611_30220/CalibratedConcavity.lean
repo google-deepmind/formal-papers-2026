@@ -6,6 +6,7 @@ module
 
 public import Papers.arxiv_2611_30220.MatrixStrongConcavity
 public import Papers.arxiv_2611_30220.MarginalEigenbases
+import Mathlib.Analysis.Convex.StdSimplex
 
 /-!
 # Strict concavity with a specified ancillary state
@@ -82,9 +83,9 @@ theorem matrixSubentropy_strictConcave {D : Type*} [Fintype D] [DecidableEq D] :
 ones. Taking the partial trace of the product records the original label probabilities. -/
 theorem calibratedSubentropy_strictConcave {X C : Type*} [Fintype X] [DecidableEq X]
     [Fintype C] [DecidableEq C] (ν : Matrix C C ℂ) (hν : ν.PosSemidef) (ht : ν.trace = 1) :
-    StrictConcaveOn ℝ (probabilitySimplex X) (calibratedSubentropy ν) := by
+    StrictConcaveOn ℝ (Set.range (simplexCoordinates X)) (calibratedSubentropy ν) := by
   let D (p : X → ℝ) := (diagonal fun x ↦ (p x : ℂ)) ⊗ₖ ν
-  have hD {p : X → ℝ} (hp : p ∈ probabilitySimplex X) :
+  have hD {p : X → ℝ} (hp : p ∈ Set.range (simplexCoordinates X)) :
       (D p).PosSemidef ∧ (D p).trace = 1 := by
     have hd := diagonal_density hp
     exact ⟨hd.1.kronecker hν, (trace_kronecker _ _).trans
@@ -99,7 +100,7 @@ theorem calibratedSubentropy_strictConcave {X C : Type*} [Fintype X] [DecidableE
     have h := (recover p).symm.trans ((congrArg partialTraceRight he).trans (recover q))
     funext i
     simpa using congrArg (fun M : Matrix X X ℂ ↦ (M i i).re) h
-  refine ⟨simplex_convex X, ?_⟩
+  refine ⟨(simplexCoordinates X).convex_range, ?_⟩
   intro p hp q hq hpq a b ha hb hab
   have h := matrixSubentropy_strictConcave.2 (hD hp) (hD hq) (hinj.ne hpq) ha hb hab
   have hd : D (a • p + b • q) = a • D p + b • D q := by

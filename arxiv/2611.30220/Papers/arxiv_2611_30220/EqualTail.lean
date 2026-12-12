@@ -23,7 +23,7 @@ open Matrix MeasureTheory Set Representations Measurement
 open scoped BigOperators ComplexOrder MatrixOrder
 
 theorem classical_coordinate_eq_iff_extremal (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
-    (hp : p ∈ probabilitySimplex (Option (Fin (m + 1)))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1))))) :
     classicalSubentropy p = phi m (1 - p none) ↔ p = extremalVector m (1 - p none) := by
   have hm : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   have hw : ∑ _j : Fin (m + 1), ((m + 1 : ℕ) : ℝ)⁻¹ = 1 := by
@@ -49,7 +49,7 @@ theorem classical_coordinate_eq_iff_extremal (m : ℕ) (p : Option (Fin (m + 1))
 /-- The other coordinates must each carry exactly their share of the error. -/
 theorem classical_coordinate_eq_iff {X : Type*} [Fintype X] [DecidableEq X]
     (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (i : X) :
+    (hp : p ∈ Set.range (simplexCoordinates X)) (i : X) :
     classicalSubentropy p = phi m (1 - p i) ↔
       ∀ j, j ≠ i → p j = (1 - p i) / (m + 1 : ℕ) := by
   let a : Option (Fin (m + 1)) ≃ X := Fintype.equivOfCardEq (by simp [hn, Nat.add_assoc])

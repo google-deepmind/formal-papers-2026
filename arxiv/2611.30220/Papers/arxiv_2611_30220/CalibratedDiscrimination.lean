@@ -24,7 +24,7 @@ variable {X B C Y : Type*} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq 
 
 private theorem calibrated_map_bound (ν : Matrix C C ℂ) (hν : ν.PosSemidef)
     (ht : ν.trace = 1) (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) :
+    (hp : p ∈ Set.range (simplexCoordinates X)) :
     calibratedSubentropy ν p ≤ calibratedPhi ν m (mapError p) := by
   have : Nonempty X := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ p Finset.univ_nonempty
@@ -56,7 +56,8 @@ theorem calibrated_posterior_curve (ν : Matrix C C ℂ) (hν : ν.PosSemidef) (
   have hs : ∑ y ∈ S, q y = 1 :=
     (Finset.sum_filter_of_ne (fun y _ hy ↦ lt_of_le_of_ne (hq y) (Ne.symm hy))).trans
       (sum_outcomes A ht F hF)
-  have hb y (hy : y ∈ S) : b y ∈ probabilitySimplex X := by
+  have hb y (hy : y ∈ S) : b y ∈ Set.range (simplexCoordinates X) := by
+    apply mem_simplexWeights.mpr
     rw [show b y = _ from (posterior_effect A hA (F y)).symm]
     apply labelPosterior_probability (effectGram A (F y)) (hG y)
     rw [mass_effect A hA]
@@ -83,7 +84,7 @@ theorem calibrated_optimal_bound (ν : Matrix C C ℂ) (hν : ν.PosSemidef) (ht
 
 /-- The common pure signal drops out of both terms in conditional subentropy. -/
 theorem conditional_product_identical_pure (ν : Matrix C C ℂ) (hν : ν.PosSemidef)
-    (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (v : B → ℂ) (hv : amplitude v v = 1) :
+    (p : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X)) (v : B → ℂ) (hv : amplitude v v = 1) :
     conditionalQ (fun x ↦ ((p x) • projector v) ⊗ₖ ν) = calibratedSubentropy ν p := by
   let T := (diagonal fun x ↦ (p x : ℂ)) ⊗ₖ ν
   have hT : T.PosSemidef := (diagonal_density hp).1.kronecker hν
@@ -100,7 +101,7 @@ theorem conditional_product_identical_pure (ν : Matrix C C ℂ) (hν : ν.PosSe
       ring
     · simp [h]
   have hm : (∑ x, ((p x) • projector v) ⊗ₖ ν) = projector v ⊗ₖ ν := by
-    simp only [Matrix.smul_kronecker, ← Finset.sum_smul, hp.2, one_smul]
+    simp only [Matrix.smul_kronecker, ← Finset.sum_smul, (mem_simplexWeights.mp hp).2, one_smul]
   rw [conditionalQ, hj, hm, reindex_subentropy, pure_tensor_subentropy T hT v hv,
     pure_tensor_subentropy ν hν v hv]
   rfl
@@ -111,7 +112,7 @@ theorem calibrated_curve_attainable [Nonempty B] (ν : Matrix C C ℂ) (hν : ν
     (m : ℕ) (hn : Fintype.card X = m + 2) (r : ℝ) (hr : r ∈ Icc 0 (uniformError m)) :
     ∃ (f : X ≃ Option (Fin (m + 1))) (v : B → ℂ), amplitude v v = 1 ∧
       let p := extremalVector m r ∘ f
-      p ∈ probabilitySimplex X ∧
+      p ∈ Set.range (simplexCoordinates X) ∧
       1 - guessingProbability (signalBlocks p (fun _ ↦ projector v)) = r ∧
       conditionalQ (fun x ↦ (p x • projector v) ⊗ₖ ν) = calibratedPhi ν m r := by
   classical

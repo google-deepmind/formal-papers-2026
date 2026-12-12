@@ -29,9 +29,11 @@ variable {X B : Type*} [Fintype X] [Fintype B] [DecidableEq B]
 @[expose] def signalBlocks (p : X → ℝ) (ρ : X → Matrix B B ℂ) (x : X) := p x • ρ x
 
 omit [DecidableEq B] in
-theorem blocks_density (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+theorem blocks_density (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     (∀ x, (signalBlocks p ρ x).PosSemidef) ∧ (∑ x, signalBlocks p ρ x).trace = 1 := by
+  rw [mem_simplexWeights] at hp
   refine ⟨fun x ↦ (hρ x).1.smul (hp.1 x), ?_⟩
   simp only [signalBlocks, Matrix.trace_sum, Matrix.trace_smul, fun x ↦ (hρ x).2,
     Complex.real_smul, mul_one, ← Complex.ofReal_sum, hp.2, Complex.ofReal_one]
@@ -80,13 +82,14 @@ variable [DecidableEq X]
 
 omit [DecidableEq X] in
 theorem optimal_error_range (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     1 - guessingProbability (signalBlocks p ρ) ∈ Icc 0 (uniformError m) := by
+  have hpSum := (mem_simplexWeights.mp hp).2
   let A := signalBlocks p ρ
   have hsum : 1 ≤ ((m + 2 : ℕ) : ℝ) * guessingProbability A := by
     calc
-      1 = ∑ x, p x := hp.2.symm
+      1 = ∑ x, p x := hpSum.symm
       _ ≤ ∑ _x : X, guessingProbability A :=
         Finset.sum_le_sum (fun x _ ↦ guessing_ge_prior p ρ x (hρ x).2)
       _ = _ := by simp [hn, nsmul_eq_mul]
@@ -102,7 +105,7 @@ theorem optimal_error_range (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → �
 
 /-- Both ends of the chain use the actual optimum over all label-indexed POVMs. -/
 theorem optimal_discrimination_bound (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (ρ : X → Matrix B B ℂ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (ρ : X → Matrix B B ℂ)
     (hρ : ∀ x, (ρ x).PosSemidef ∧ (ρ x).trace = 1) :
     let A := signalBlocks p ρ
     let e := 1 - guessingProbability A

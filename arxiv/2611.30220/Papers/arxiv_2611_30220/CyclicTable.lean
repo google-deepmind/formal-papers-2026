@@ -21,7 +21,8 @@ open ClassicalCurve Representations Measurement
 @[expose] def tableWeights (r : ℝ) (j : Three) : ℝ := if j = 0 then 1-2*r else r
 
 theorem table_probability {r : ℝ} (hr : r ∈ Icc 0 (1 / 3)) :
-    tableWeights r ∈ probabilitySimplex Three := by
+    tableWeights r ∈ Set.range (simplexCoordinates Three) := by
+  apply mem_simplexWeights.mpr
   refine ⟨fun j ↦ ?_, ?_⟩
   · unfold tableWeights
     split <;> linarith [hr.1,hr.2]
@@ -55,7 +56,8 @@ theorem table_weights_subentropy (r : ℝ) : classicalSubentropy (tableWeights r
 /-- The linear bound and the optimal error for every parameter in Table A1. -/
 theorem cyclic_table_values {r : ℝ} (hr : r ∈ Icc 0 (1 / 3)) :
     let p := tableWeights r
-    let A := signalBlocks₃ p (table_probability hr).1 (table_probability hr).2
+    let h := mem_simplexWeights.mp (table_probability hr)
+    let A := signalBlocks₃ p h.1 h.2
     conditionalQ A = tableQ r ∧
       1 - guessingProbability A = tableError r := by
   dsimp only

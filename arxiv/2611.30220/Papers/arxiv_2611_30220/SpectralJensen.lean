@@ -86,14 +86,16 @@ private theorem coords_own {A : Matrix D D ℂ} (hA : A.IsHermitian) :
   rw [← he]
   simp [diagRe, S]
 
-private theorem coords_bounds {f : (D → ℝ) → ℝ} (hf : ConcaveOn ℝ (probabilitySimplex D) f)
+private theorem coords_bounds {f : (D → ℝ) → ℝ}
+    (hf : ConcaveOn ℝ (Set.range (simplexCoordinates D)) f)
     (hsym : ∀ p : D → ℝ, ∀ σ : Equiv.Perm D, f (p ∘ σ) = f p)
     (U : Matrix.unitaryGroup D ℂ) {A : Matrix D D ℂ} (hA : A.PosSemidef) (ht : A.trace = 1) :
-    coords U A ∈ probabilitySimplex D ∧ f hA.isHermitian.eigenvalues ≤ f (coords U A) := by
+    coords U A ∈ Set.range (simplexCoordinates D) ∧
+      f hA.isHermitian.eigenvalues ≤ f (coords U A) := by
   let H := hA.isHermitian
   let V := H.eigenvectorUnitary
   let p := H.eigenvalues
-  have hp : p ∈ probabilitySimplex D := spectral_prob hA ht
+  obtain ⟨hp_nonneg, hp_sum⟩ := spectral_prob hA ht
   have hc : coords U A = diagRe (Unitary.conjStarAlgAut ℂ _ (star U * V)
       (diagonal (fun i ↦ (p i : ℂ)))) := by
     unfold coords
@@ -101,15 +103,15 @@ private theorem coords_bounds {f : (D → ℝ) → ℝ} (hf : ConcaveOn ℝ (pro
       H.spectral_theorem]
     rw [map_mul]; rfl
   obtain ⟨w, hw, hs, he⟩ := rotated_diagonal (star U * V) p
-  have hdom (σ : Equiv.Perm D) : p ∘ σ ∈ probabilitySimplex D :=
-    ⟨fun i ↦ hp.1 _, (Equiv.sum_comp σ p).trans hp.2⟩
+  have hdom (σ : Equiv.Perm D) : p ∘ σ ∈ Set.range (simplexCoordinates D) :=
+    mem_simplexWeights.mpr ⟨fun i ↦ hp_nonneg _, (Equiv.sum_comp σ p).trans hp_sum⟩
   rw [hc, he]
   refine ⟨hf.1.sum_mem (fun σ _ ↦ hw σ) hs (fun σ _ ↦ hdom σ), ?_⟩
   have h := hf.le_map_sum (t := Finset.univ) (w := w) (p := fun σ ↦ p ∘ σ) (fun σ _ ↦ hw σ)
     hs (fun σ _ ↦ hdom σ)
   simpa only [hsym, smul_eq_mul, ← Finset.sum_mul, hs, one_mul] using h
 
-theorem spectral_jensen {f : (D → ℝ) → ℝ} (hf : ConcaveOn ℝ (probabilitySimplex D) f)
+theorem spectral_jensen {f : (D → ℝ) → ℝ} (hf : ConcaveOn ℝ (Set.range (simplexCoordinates D)) f)
     (hsym : ∀ p : D → ℝ, ∀ σ : Equiv.Perm D, f (p ∘ σ) = f p)
     (w : J → ℝ) (hw : ∀ j, 0 ≤ w j) (hs : ∑ j, w j = 1)
     (A : J → Matrix D D ℂ) (hA : ∀ j, (A j).PosSemidef) (ht : ∀ j, (A j).trace = 1)

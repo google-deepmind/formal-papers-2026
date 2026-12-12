@@ -59,7 +59,8 @@ theorem calibratedSubentropy_reindex (ν : Matrix C C ℂ) (p : X → ℝ) (e : 
 
 private theorem coordinate_bound (ν : Matrix C C ℂ)
     (hν : ν.PosSemidef) (ht : ν.trace = 1) (m : ℕ)
-    (p : Option (Fin (m + 1)) → ℝ) (hp : p ∈ probabilitySimplex (Option (Fin (m + 1)))) :
+    (p : Option (Fin (m + 1)) → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1))))) :
     calibratedSubentropy ν p ≤ calibratedPhi ν m (1 - p none) := by
   have hm : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   have hw : ∑ _j : Fin (m + 1), ((m + 1 : ℕ) : ℝ)⁻¹ = 1 := by
@@ -76,7 +77,7 @@ private theorem coordinate_bound (ν : Matrix C C ℂ)
 /-- At fixed mass on any selected label, equal remaining masses maximize `f_ν`. -/
 theorem calibrated_coordinate_bound_finite (ν : Matrix C C ℂ)
     (hν : ν.PosSemidef) (ht : ν.trace = 1) (m : ℕ)
-    (hn : Fintype.card X = m + 2) (p : X → ℝ) (hp : p ∈ probabilitySimplex X) (i : X) :
+    (hn : Fintype.card X = m + 2) (p : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X)) (i : X) :
     calibratedSubentropy ν p ≤ calibratedPhi ν m (1 - p i) := by
   let e : Option (Fin (m + 1)) ≃ X := Fintype.equivOfCardEq (by simp [hn, Nat.add_assoc])
   let r := (Equiv.swap none (e.symm i)).trans e
@@ -102,7 +103,7 @@ theorem calibratedPhi_strictConcave (ν : Matrix C C ℂ)
 
 private theorem calibrated_fin_le_uniform (ν : Matrix C C ℂ)
     (hν : ν.PosSemidef) (ht : ν.trace = 1) (k : ℕ) (p : Fin (k + 1) → ℝ)
-    (hp : p ∈ probabilitySimplex (Fin (k + 1))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Fin (k + 1)))) :
     calibratedSubentropy ν p ≤
       calibratedSubentropy ν (fun _ : Fin (k + 1) ↦ (1 : ℝ) / (k + 1 : ℕ)) := by
   have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
@@ -116,7 +117,7 @@ private theorem calibrated_fin_le_uniform (ν : Matrix C C ℂ)
       Equiv.coe_addRight, ← Finset.mul_sum]
     have hsum := Equiv.sum_comp (Equiv.addLeft i) p
     simp only [Equiv.coe_addLeft] at hsum
-    rw [hsum, hp.2]
+    rw [hsum, (mem_simplexWeights.mp hp).2]
     simp [one_div]
   have h := (calibratedSubentropy_strictConcave ν hν ht).concaveOn.le_map_sum (t := Finset.univ)
     (w := fun _ : Fin (k + 1) ↦ ((k + 1 : ℕ) : ℝ)⁻¹) (p := fun j ↦ p ∘ Equiv.addRight j)

@@ -29,14 +29,15 @@ theorem maximallyMixed_calibratedPhi_le (C : Type*) [Fintype C] [DecidableEq C] 
   have hU := uniformMatrix_density C
   have hp0 := extremal_probability m (u := 0) ⟨le_rfl, zero_le_one⟩
   have hpe := extremal_probability_admissible m he
-  have hm (s : ℝ) (hp : extremalVector m s ∈ probabilitySimplex X) : ∑ x, A s x = U := by
-    simp only [A, ← Finset.sum_smul, hp.2, one_smul]
-  have ha (s : ℝ) (hp : extremalVector m s ∈ probabilitySimplex X) (x : X) :
-      (A s x).PosSemidef := hU.1.smul (hp.1 x)
+  have hm (s : ℝ) (hp : extremalVector m s ∈ Set.range (simplexCoordinates X)) :
+      ∑ x, A s x = U := by
+    simp only [A, ← Finset.sum_smul, (mem_simplexWeights.mp hp).2, one_smul]
+  have ha (s : ℝ) (hp : extremalVector m s ∈ Set.range (simplexCoordinates X)) (x : X) :
+      (A s x).PosSemidef := hU.1.smul ((mem_simplexWeights.mp hp).1 x)
   have h := cq_fixed_marginal_bound X U (A e) (A 0) (ha _ hpe) (ha _ hp0)
     ((congrArg Matrix.trace (hm _ hpe)).trans hU.2) ((congrArg Matrix.trace (hm _ hp0)).trans hU.2)
     (hm _ hpe) (hm _ hp0)
-  have hq (s : ℝ) (hp : extremalVector m s ∈ probabilitySimplex X) :
+  have hq (s : ℝ) (hp : extremalVector m s ∈ Set.range (simplexCoordinates X)) :
       blockConditionalQ (A s) = calibratedPhi U m s := by
     rw [blockConditionalQ_eq, conditionalQ, hm _ hp, show jointState (A s) = _ from
       joint_identical (extremalVector m s) U]

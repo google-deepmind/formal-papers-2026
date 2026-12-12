@@ -22,7 +22,8 @@ open scoped BigOperators MatrixOrder ComplexOrder Kronecker
 @[expose] def fairBinaryPrior (_ : Fin 2) : ℝ := 1 / 2
 
 /-- The uniform binary prior belongs to the probability simplex. -/
-theorem fair_mem : fairBinaryPrior ∈ probabilitySimplex (Fin 2) := by
+theorem fair_mem : fairBinaryPrior ∈ Set.range (simplexCoordinates (Fin 2)) := by
+  apply mem_simplexWeights.mpr
   constructor
   · intro i; norm_num [fairBinaryPrior]
   · norm_num [fairBinaryPrior, Fin.sum_univ_two]
@@ -34,7 +35,8 @@ variable (D : Type*) [Fintype D] [DecidableEq D] [Nonempty D]
 
 omit [Nonempty D] in
 private theorem sum_mixed : ∑ i, mixedBlocks D i = uniformMatrix D := by
-  simp only [mixedBlocks, signalBlocks, ← Finset.sum_smul, fair_mem.2, one_smul]
+  simp only [mixedBlocks, signalBlocks, ← Finset.sum_smul,
+    (mem_simplexWeights.mp fair_mem).2, one_smul]
 
 /-- Conditional subentropy computed from the joint state of the ensemble. -/
 @[expose] def mixedBinaryConditional := conditionalQ (mixedBlocks D)

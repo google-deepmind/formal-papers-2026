@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Papers.arxiv_2611_30220.PosteriorRefinement
+import Mathlib.Analysis.Convex.StdSimplex
 
 /-!
 # The classical extremal spectrum and its error curve
@@ -22,13 +23,6 @@ namespace Papers.arxiv_2611_30220.ClassicalCurve
 open Matrix MeasureTheory Set Representations Measurement
 open scoped BigOperators ComplexOrder MatrixOrder
 
-theorem simplex_convex (ι : Type*) [Fintype ι] :
-    Convex ℝ (probabilitySimplex ι) := by
-  intro p hp q hq a b ha hb hab
-  refine ⟨fun i ↦ add_nonneg (mul_nonneg ha (hp.1 i)) (mul_nonneg hb (hq.1 i)), ?_⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
-    ← Finset.mul_sum, hp.2, hq.2, mul_one, hab]
-
 private theorem diagonal_affine {ι : Type*} [DecidableEq ι]
     (p q : ι → ℝ) (a b : ℝ) :
     diagonal (fun i ↦ ((a * p i + b * q i : ℝ) : ℂ)) =
@@ -40,8 +34,8 @@ private theorem diagonal_affine {ι : Type*} [DecidableEq ι]
   · simp [h, Matrix.smul_apply]
 
 theorem classical_subentropy_concave {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (i₀ : ι) : ConcaveOn ℝ (probabilitySimplex ι) classicalSubentropy := by
-  refine ⟨simplex_convex ι, ?_⟩
+    (i₀ : ι) : ConcaveOn ℝ (Set.range (simplexCoordinates ι)) classicalSubentropy := by
+  refine ⟨(simplexCoordinates ι).convex_range, ?_⟩
   intro p hp q hq a b ha hb hab
   have h := (matrix_subentropy_concave i₀).2 (diagonal_density hp)
     (diagonal_density hq) ha hb hab
@@ -68,7 +62,8 @@ theorem classical_subentropy_reindex {ι κ : Type*}
 @[expose] def phi (m : ℕ) (u : ℝ) : ℝ := classicalSubentropy (extremalVector m u)
 
 theorem extremal_probability (m : ℕ) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
-    extremalVector m u ∈ probabilitySimplex (Option (Fin (m + 1))) := by
+    extremalVector m u ∈ Set.range (simplexCoordinates (Option (Fin (m + 1)))) := by
+  apply mem_simplexWeights.mpr
   refine ⟨?_, ?_⟩
   · intro i
     cases i with
@@ -95,10 +90,13 @@ theorem phi_concave (m : ℕ) : ConcaveOn ℝ (Icc (0 : ℝ) 1) (phi m) := by
     (extremal_probability m hu) (extremal_probability m hv) ha hb hab
   simpa only [phi, smul_eq_mul, ← extremal_affine m u v a b hab] using h
 
-theorem simplex_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (p : κ → ℝ) (hp : p ∈ probabilitySimplex κ) (e : ι ≃ κ) :
-    p ∘ e ∈ probabilitySimplex ι := by
-  exact ⟨fun i ↦ hp.1 (e i), (e.sum_comp p).trans hp.2⟩
+theorem simplex_reindex {ι κ : Type*}
+    (p : κ → ℝ) (hp : p ∈ Set.range (simplexCoordinates κ)) (e : ι ≃ κ) :
+    p ∘ e ∈ Set.range (simplexCoordinates ι) := by
+  obtain ⟨w, rfl⟩ := hp
+  refine ⟨w.map e.symm, ?_⟩
+  funext i
+  exact Finsupp.mapDomain_equiv_apply w.weights i
 
 /-- Cyclically permute the tail while fixing the distinguished label. -/
 @[expose] def tailShift (m : ℕ) (j : Fin (m + 1)) :
@@ -106,12 +104,12 @@ theorem simplex_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
   Equiv.optionCongr (Equiv.addRight j)
 
 theorem average_tail_shifts (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
-    (hp : p ∈ probabilitySimplex (Option (Fin (m + 1)))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1))))) :
     (∑ j : Fin (m + 1), ((m + 1 : ℕ) : ℝ)⁻¹ • (p ∘ tailShift m j)) =
       extremalVector m (1 - p none) := by
   have hm : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   have htail : ∑ j : Fin (m + 1), p (some j) = 1 - p none := by
-    have h := hp.2
+    have h := (mem_simplexWeights.mp hp).2
     rw [Fintype.sum_option] at h
     linarith
   funext i
@@ -132,7 +130,7 @@ theorem average_tail_shifts (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
     ring
 
 theorem classical_coordinate_bound (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
-    (hp : p ∈ probabilitySimplex (Option (Fin (m + 1)))) :
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1))))) :
     classicalSubentropy p ≤ phi m (1 - p none) := by
   have hm : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   have hw : ∑ _j : Fin (m + 1), ((m + 1 : ℕ) : ℝ)⁻¹ = 1 := by
@@ -149,7 +147,7 @@ theorem classical_coordinate_bound (m : ℕ) (p : Option (Fin (m + 1)) → ℝ)
 
 theorem classical_selected_coordinate_bound (m : ℕ)
     (p : Option (Fin (m + 1)) → ℝ)
-    (hp : p ∈ probabilitySimplex (Option (Fin (m + 1))))
+    (hp : p ∈ Set.range (simplexCoordinates (Option (Fin (m + 1)))))
     (i : Option (Fin (m + 1))) :
     classicalSubentropy p ≤ phi m (1 - p i) := by
   let e := Equiv.swap none i
@@ -158,7 +156,7 @@ theorem classical_selected_coordinate_bound (m : ℕ)
 
 theorem classical_coordinate_bound_finite {X : Type*} [Fintype X] [DecidableEq X]
     (m : ℕ) (hn : Fintype.card X = m + 2) (p : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (i : X) :
+    (hp : p ∈ Set.range (simplexCoordinates X)) (i : X) :
     classicalSubentropy p ≤ phi m (1 - p i) := by
   let e : Option (Fin (m + 1)) ≃ X := Fintype.equivOfCardEq (by simp [hn, Nat.add_assoc])
   have h := classical_selected_coordinate_bound m (p ∘ e)

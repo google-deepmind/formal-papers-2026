@@ -37,8 +37,10 @@ private theorem extremal_factor (m : ℕ) (t u : ℝ) :
     productFactor t (extremalVector m u) = envelope m t u := by
   simp [productFactor, envelope, Fintype.prod_option, extremalVector, mul_div_assoc]
 
-private theorem factor_lower {t : ℝ} (ht : 0 ≤ t) (p : X → ℝ) (hp : p ∈ probabilitySimplex X) :
+private theorem factor_lower {t : ℝ} (ht : 0 ≤ t) (p : X → ℝ)
+    (hp : p ∈ Set.range (simplexCoordinates X)) :
     1 + t ≤ productFactor t p := by
+  rw [mem_simplexWeights] at hp
   simpa only [productFactor, ← Finset.mul_sum, hp.2, mul_one] using
     AncillaLimit.sum_le_product univ (fun i ↦ t * p i) (fun i ↦ mul_nonneg ht (hp.1 i))
 
@@ -77,22 +79,24 @@ private theorem gain_bound (m : ℕ) (hn : Fintype.card X = m + 2)
 /-- If a mass v moves, gaining coordinates maximize their factor by splitting v
 equally. Losing coordinates minimize their factor by concentrating on the common mass. -/
 private theorem factor_ratio (m : ℕ) (hn : Fintype.card X = m + 2)
-    {t : ℝ} (ht : 0 ≤ t) (p q : X → ℝ) (hp : p ∈ probabilitySimplex X)
-    (hq : q ∈ probabilitySimplex X) :
+    {t : ℝ} (ht : 0 ≤ t) (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
+    (hq : q ∈ Set.range (simplexCoordinates X)) :
     productFactor t p * (1 + t) ≤ productFactor t q * envelope m t (totalVariation p q) := by
   classical
+  obtain ⟨hpNonneg, hpSum⟩ := mem_simplexWeights.mp hp
+  obtain ⟨hqNonneg, hqSum⟩ := mem_simplexWeights.mp hq
   let s := fun i ↦ min (p i) (q i)
   let a := fun i ↦ p i - s i
   let b := fun i ↦ q i - s i
   let v := totalVariation p q
-  have hs i : 0 ≤ s i := le_min (hp.1 i) (hq.1 i)
+  have hs i : 0 ≤ s i := le_min (hpNonneg i) (hqNonneg i)
   have ha i : 0 ≤ a i := sub_nonneg.mpr (min_le_left ..)
   have hb i : 0 ≤ b i := sub_nonneg.mpr (min_le_right ..)
   obtain ⟨J, _, _, _, hdiag, htv⟩ := exists_maximal_coupling p q hp hq
   simp only [hdiag] at htv
   have hsSum : ∑ i, s i = 1 - v := by dsimp [s, v]; linarith
-  have haSum : ∑ i, a i = v := by simp only [a, sum_sub_distrib, hp.2, hsSum]; ring
-  have hbSum : ∑ i, b i = v := by simp only [b, sum_sub_distrib, hq.2, hsSum]; ring
+  have haSum : ∑ i, a i = v := by simp only [a, sum_sub_distrib, hpSum, hsSum]; ring
+  have hbSum : ∑ i, b i = v := by simp only [b, sum_sub_distrib, hqSum, hsSum]; ring
   have hS := Finset.sum_nonneg (s := univ) fun i _ ↦ hs i
   rw [hsSum] at hS
   let C := 1 + t * (1-v)
@@ -103,7 +107,7 @@ private theorem factor_ratio (m : ℕ) (hn : Fintype.card X = m + 2)
     by_contra! h
     have hh := Finset.sum_lt_sum_of_nonempty (univ_nonempty : (univ : Finset X).Nonempty)
       (fun i _ ↦ h i)
-    linarith [hp.2, hq.2]
+    linarith [hpSum, hqSum]
   have hGain := gain_bound m hn ht a ha j (by simp [a, s, min_eq_left hj])
   rw [haSum] at hGain
   have hUpper : productFactor t p ≤ productFactor t s * (1 + t*v/(m+1 : ℕ))^(m+1) := by
@@ -111,7 +115,7 @@ private theorem factor_ratio (m : ℕ) (hn : Fintype.card X = m + 2)
     unfold productFactor
     rw [← prod_mul_distrib]
     apply Finset.prod_le_prod₀
-    · intro i _; have := hp.1 i; positivity
+    · intro i _; have := hpNonneg i; positivity
     · intro i _
       have he : p i = s i + a i := by dsimp [a]; ring
       rw [he]
@@ -190,7 +194,7 @@ private theorem envelope_peak (m : ℕ) {t v δ : ℝ} (ht : 0 ≤ t) (hv : 0 �
 
 private theorem kernel_one_sided (m : ℕ) (hn : Fintype.card X = m + 2)
     {t δ : ℝ} (ht : 0 < t) (p q : X → ℝ)
-    (hp : p ∈ probabilitySimplex X) (hq : q ∈ probabilitySimplex X)
+    (hp : p ∈ Set.range (simplexCoordinates X)) (hq : q ∈ Set.range (simplexCoordinates X))
     (hδ : totalVariation p q ≤ δ) :
     spectralKernel t p - spectralKernel t q ≤
       spectralKernel t (extremalVector m (min δ (uniformError m))) := by
@@ -225,8 +229,8 @@ private theorem kernel_one_sided (m : ℕ) (hn : Fintype.card X = m + 2)
 /-- On a total variation ball, every spectral kernel has the bound from the same
 clipped extremal spectrum. The ball may have radius greater than the uniform cutoff. -/
 theorem spectral_kernel_bound (m : ℕ) (hn : Fintype.card X = m + 2)
-    {t δ : ℝ} (ht : 0 < t) (p q : X → ℝ) (hp : p ∈ probabilitySimplex X)
-    (hq : q ∈ probabilitySimplex X) (hδ : totalVariation p q ≤ δ) :
+    {t δ : ℝ} (ht : 0 < t) (p q : X → ℝ) (hp : p ∈ Set.range (simplexCoordinates X))
+    (hq : q ∈ Set.range (simplexCoordinates X)) (hδ : totalVariation p q ≤ δ) :
     |spectralKernel t p - spectralKernel t q| ≤
       spectralKernel t (extremalVector m (min δ (uniformError m))) := by
   classical
@@ -248,9 +252,11 @@ theorem common_kernel_maximizer (m : ℕ) (e : X ≃ Option (Fin (m + 1)))
     let u := min δ (uniformError m)
     let p := extremalVector m u ∘ e
     let q := extremalVector m 0 ∘ e
-    p ∈ probabilitySimplex X ∧ q ∈ probabilitySimplex X ∧ totalVariation p q = u ∧
+    p ∈ Set.range (simplexCoordinates X) ∧ q ∈ Set.range (simplexCoordinates X) ∧
+    totalVariation p q = u ∧
     ∀ t > 0, |spectralKernel t p - spectralKernel t q| = spectralKernel t (extremalVector m u) ∧
-      IsGreatest {v : ℝ | ∃ a b : X → ℝ, a ∈ probabilitySimplex X ∧ b ∈ probabilitySimplex X ∧
+      IsGreatest {v : ℝ | ∃ a b : X → ℝ,
+        a ∈ Set.range (simplexCoordinates X) ∧ b ∈ Set.range (simplexCoordinates X) ∧
         totalVariation a b ≤ δ ∧ v = |spectralKernel t a - spectralKernel t b|}
         (spectralKernel t (extremalVector m u)) := by
   classical
@@ -292,7 +298,8 @@ theorem kernel_plateau (m : ℕ) (e : X ≃ Option (Fin (m + 1)))
     let p : X → ℝ := fun _ ↦ 1/(m+2 : ℕ)
     let q := extremalVector m 0 ∘ e
     totalVariation p q = uniformError m ∧ ∀ t > 0,
-      IsGreatest {v : ℝ | ∃ a b : X → ℝ, a ∈ probabilitySimplex X ∧ b ∈ probabilitySimplex X ∧
+      IsGreatest {v : ℝ | ∃ a b : X → ℝ,
+        a ∈ Set.range (simplexCoordinates X) ∧ b ∈ Set.range (simplexCoordinates X) ∧
         totalVariation a b ≤ δ ∧ v = |spectralKernel t a - spectralKernel t b|}
         |spectralKernel t p - spectralKernel t q| := by
   classical

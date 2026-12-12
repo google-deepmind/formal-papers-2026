@@ -41,13 +41,14 @@ private theorem endpoints (m : ℕ) (hn : Fintype.card D = m + 2) {A : Matrix D 
       (matrixSubentropy A = 0 ↔ A.rank = 1) ∧
       (matrixSubentropy A = phi m (uniformError m) ↔ A = (1 / (Fintype.card D : ℝ)) • 1) := by
   let p := hA.isHermitian.eigenvalues
-  have hp : p ∈ probabilitySimplex D := spectral_prob hA ht
+  have hp : p ∈ Set.range (simplexCoordinates D) := spectral_mem_simplexWeights hA ht
+  obtain ⟨hpNonneg, hpSum⟩ := mem_simplexWeights.mp hp
   have hv : matrixSubentropy A = classicalSubentropy p := subentropy_of_spectrum hA.isHermitian
   have hz := classical_zero p hp
   have he (i : D) : 1 - p i ∈ Icc (0 : ℝ) 1 := by
-    refine ⟨sub_nonneg.mpr ?_, by linarith [hp.1 i]⟩
-    rw [← hp.2]
-    exact Finset.single_le_sum (fun j _ ↦ hp.1 j) (Finset.mem_univ i)
+    refine ⟨sub_nonneg.mpr ?_, by linarith [hpNonneg i]⟩
+    rw [← hpSum]
+    exact Finset.single_le_sum (fun j _ ↦ hpNonneg j) (Finset.mem_univ i)
   have hub (i : D) := classical_coordinate_bound_finite m hn p hp i
   obtain ⟨i₀⟩ := Fintype.card_pos_iff.mp (show 0 < Fintype.card D by omega)
   refine ⟨hv ▸ hz.1, hv ▸ (hub i₀).trans (phi_le_uniform_max m (he i₀)), ?_, ?_⟩
