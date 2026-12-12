@@ -9,7 +9,7 @@ Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 
 public import CslibFrontier.Probability.MarkovChain.Mixing
 public import Papers.arxiv_2607_10119.Coloring
-public import Papers.arxiv_2607_10119.ConcentrationEntropy
+import Papers.arxiv_2607_10119.ConcentrationEntropy
 public import Papers.arxiv_2607_10119.EntropyWSK
 
 import Mathlib.Tactic.FieldSimp

@@ -6,7 +6,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.arxiv_2607_10119.PathStatisticHistory
-public import Papers.arxiv_2607_10119.PathVariance
+public import Papers.arxiv_2607_10119.Concentration
+import Papers.arxiv_2607_10119.PathVariance
 import Mathlib.Tactic
 
 /-!

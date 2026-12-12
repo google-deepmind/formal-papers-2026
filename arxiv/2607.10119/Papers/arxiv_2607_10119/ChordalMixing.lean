@@ -7,7 +7,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
-public import Papers.arxiv_2607_10119.ChordalACSE
+import Papers.arxiv_2607_10119.ChordalACSE
 public import Papers.arxiv_2607_10119.Mixing
 public import PaperLib.Combinatorics.SimpleGraph.Chordal.LineGraphTree
 import PaperLib.Combinatorics.SimpleGraph.Chordal.Perfection

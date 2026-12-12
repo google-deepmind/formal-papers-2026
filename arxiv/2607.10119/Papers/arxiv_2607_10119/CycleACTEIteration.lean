@@ -7,7 +7,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
-public import Papers.arxiv_2607_10119.ChordalRevealEntropy
+public import Papers.arxiv_2607_10119.Entropy
+public import Mathlib.Data.Finset.Powerset
+import Papers.arxiv_2607_10119.Localization
 import Mathlib.Tactic
 
 /-!

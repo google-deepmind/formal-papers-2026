@@ -6,7 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
 public import Papers.arxiv_2607_10119.ChordalRevealEntropy
-public import Papers.arxiv_2607_10119.ColoringAttachment
+import Papers.arxiv_2607_10119.ColoringAttachment
 public import Papers.arxiv_2607_10119.PaletteReveal
 import Papers.arxiv_2607_10119.EntropyPushforward
 import Mathlib.Tactic

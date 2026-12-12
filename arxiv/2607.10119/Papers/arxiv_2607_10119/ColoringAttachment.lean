@@ -5,10 +5,9 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.EntropyAttachment
 public import Papers.arxiv_2607_10119.EntropyWSK
-
-import Papers.arxiv_2607_10119.Tensorization
+import Papers.arxiv_2607_10119.EntropyAttachment
+import Papers.arxiv_2607_10119.EntropyPushforward
 
 /-!
 # Colorwise tensorization under attachment

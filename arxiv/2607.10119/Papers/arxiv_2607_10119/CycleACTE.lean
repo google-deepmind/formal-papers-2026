@@ -7,9 +7,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
-public import Papers.arxiv_2607_10119.CycleACTEIteration
 public import Papers.arxiv_2607_10119.CycleReveal
 public import Papers.arxiv_2607_10119.CycleComparisonPinned
+public import Papers.arxiv_2607_10119.Tensorization
+import Papers.arxiv_2607_10119.ChordalFiber
+import Papers.arxiv_2607_10119.ChordalRevealEntropy
+import Papers.arxiv_2607_10119.CycleACTEIteration
 import Mathlib.Tactic
 
 /-!

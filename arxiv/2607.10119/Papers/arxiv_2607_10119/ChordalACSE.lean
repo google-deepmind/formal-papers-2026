@@ -9,6 +9,8 @@ Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 
 public import Papers.arxiv_2607_10119.ChordalFiber
 import Papers.arxiv_2607_10119.EntropyAttachment
+import Papers.arxiv_2607_10119.EntropyPushforward
+import Papers.arxiv_2607_10119.EntropyRefinement
 import Mathlib.Tactic
 
 /-!

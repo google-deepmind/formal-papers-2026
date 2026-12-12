@@ -5,7 +5,10 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.EntropyIndependent
+public import Papers.arxiv_2607_10119.Entropy
+import Papers.arxiv_2607_10119.EntropyGluing
+import Papers.arxiv_2607_10119.EntropyIndependent
+import Papers.arxiv_2607_10119.EntropyRefinement
 
 import CslibFrontier.Probability.PMF.Map
 import Mathlib.Tactic.FieldSimp

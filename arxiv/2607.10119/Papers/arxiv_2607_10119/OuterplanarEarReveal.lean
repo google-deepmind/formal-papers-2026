@@ -7,7 +7,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 public import Papers.arxiv_2607_10119.OuterplanarEarColoring
 public import Papers.arxiv_2607_10119.PaletteReveal
-public import Papers.arxiv_2607_10119.EntropyPushforward
+public import Papers.arxiv_2607_10119.Entropy
+public import Cslib.Probability.PMF
+import Papers.arxiv_2607_10119.EntropyPushforward
 
 import Papers.arxiv_2607_10119.Tensorization
 

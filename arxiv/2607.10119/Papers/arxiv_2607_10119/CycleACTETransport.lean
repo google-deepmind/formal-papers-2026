@@ -7,8 +7,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
-public import Papers.arxiv_2607_10119.CycleACTEFinal
 public import Papers.arxiv_2607_10119.CycleComparisonTransport
+import Papers.arxiv_2607_10119.CycleACTEFinal
+import Papers.arxiv_2607_10119.CycleReveal
 
 /-!
 # Transport of pinned-cycle tensorization

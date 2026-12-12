@@ -8,6 +8,8 @@ Source: Chunyang Wang, Yuichi Yoshida, and Zihan Zhang, arXiv:2607.10119v1.
 -/
 
 public import Papers.arxiv_2607_10119.ChordalReveal
+public import Papers.arxiv_2607_10119.Tensorization
+import Papers.arxiv_2607_10119.ChordalACSE
 import Mathlib.Tactic
 
 /-!

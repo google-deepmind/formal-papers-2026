@@ -5,7 +5,8 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.OuterplanarEarACTE
+public import PaperLib.Combinatorics.SimpleGraph.Outerplanar.Noncrossing
+import Papers.arxiv_2607_10119.OuterplanarEarACTE
 public import Papers.arxiv_2607_10119.Mixing
 
 import Papers.arxiv_2607_10119.ChordalMixing

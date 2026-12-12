@@ -5,7 +5,7 @@ Copyright 2026 Chunyang Wang
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 
-public import Papers.arxiv_2607_10119.EntropyRefinement
+public import Papers.arxiv_2607_10119.Entropy
 
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
