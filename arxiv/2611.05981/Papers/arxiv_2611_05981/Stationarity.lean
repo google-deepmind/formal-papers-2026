@@ -87,7 +87,7 @@ theorem glauberStep_twice {G : Mask n k m} {z : Assignment n}
 
 /-- Retain the same scopes. Give every omitted clause the unique sign pattern
 false at `y`, leaving retained occurrences untouched. -/
-def resign (d : FormulaDraw n k m) (z y : Assignment n) : FormulaDraw n k m :=
+@[expose] def resign (d : FormulaDraw n k m) (z y : Assignment n) : FormulaDraw n k m :=
   fun j => (mask d z j).getD ⟨(d j).1, forbiddenSigns (d j).1 y⟩
 
 theorem resign_mask (d : FormulaDraw n k m) (z y : Assignment n)
@@ -122,7 +122,7 @@ theorem resign_twice (d : FormulaDraw n k m) (z y : Assignment n)
     · simp [sat_drawClause_iff, h]
 
 /-- A single proposal lifted to the sample space of fair signs and starting states. -/
-def liftProposal (u : Fin n × Bool) (p : FormulaDraw n k m × Assignment n) :
+@[expose] def liftProposal (u : Fin n × Bool) (p : FormulaDraw n k m × Assignment n) :
     FormulaDraw n k m × Assignment n :=
   let y := glauberStep (mask p.1 p.2) p.2 u
   (resign p.1 p.2 y, y)

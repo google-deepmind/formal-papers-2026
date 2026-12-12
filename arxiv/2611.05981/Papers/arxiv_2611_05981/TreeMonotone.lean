@@ -11,7 +11,6 @@ module
 /- Released under Apache 2.0 license as described in the file LICENSE. -/
 
 public import Papers.arxiv_2611_05981.OriginalRegularity
-import all Papers.arxiv_2611_05981.HallRepair
 
 /-!
 # Monotonicity of local tree failure in Lemma 7.6

@@ -13,8 +13,6 @@ module
 public import Papers.arxiv_2611_05981.OriginalProximity
 public import Papers.arxiv_2611_05981.ConnectTransferWalks
 public import Papers.arxiv_2611_05981.LocalSparsity
-import all Papers.arxiv_2611_05981.HallRepair
-import all Papers.arxiv_2611_05981.BallSensitivity
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Linarith
 

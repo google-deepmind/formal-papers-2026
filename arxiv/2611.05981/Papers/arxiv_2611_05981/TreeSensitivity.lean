@@ -12,7 +12,6 @@ module
 
 public import Papers.arxiv_2611_05981.BallSensitivity
 public import Papers.arxiv_2611_05981.RandomFormula
-import all Papers.arxiv_2611_05981.BallSensitivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 

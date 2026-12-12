@@ -50,7 +50,7 @@ def mean (F : Multiset C → ℝ) (j : ℕ) : ℝ :=
   ∫ d, F (∑ i, {d i}) ∂draws μ j
 
 /-- Probability that a fixed number of clauses yields a value at most `z`. -/
-def lowerTail (F : Multiset C → ℝ) (z : ℝ) (j : ℕ) : ℝ :=
+@[expose] def lowerTail (F : Multiset C → ℝ) (z : ℝ) (j : ℕ) : ℝ :=
   (draws μ j).real {d | F (∑ i, {d i}) ≤ z}
 
 omit [MeasurableSpace C] in

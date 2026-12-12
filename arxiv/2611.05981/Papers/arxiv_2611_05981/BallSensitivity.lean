@@ -35,24 +35,26 @@ open Finset
 variable {n m k r D : ℕ} {F : Formula n m} {I J : Finset (Fin m)} {u v : Fin n}
 
 /-- Active clauses incident with a variable. -/
-def incidentClauses (F : Formula n m) (I : Finset (Fin m)) (v : Fin n) : Finset (Fin m) :=
+@[expose] def incidentClauses (F : Formula n m) (I : Finset (Fin m)) (v : Fin n) : Finset (Fin m) :=
   I.filter fun j ↦ v ∈ (F j).vars
 
 /-- All variables reachable by one variable-to-clause-to-variable step. -/
-def coVariables (F : Formula n m) (I : Finset (Fin m)) (v : Fin n) : Finset (Fin n) :=
+@[expose] def coVariables (F : Formula n m) (I : Finset (Fin m)) (v : Fin n) : Finset (Fin n) :=
   (incidentClauses F I v).biUnion fun j ↦ (F j).vars
 
-private theorem coVariables_symm (h : u ∈ coVariables F I v) : v ∈ coVariables F I u := by
+/-- Sharing a clause is symmetric in the two variables. -/
+theorem coVariables_symm (h : u ∈ coVariables F I v) : v ∈ coVariables F I u := by
   obtain ⟨j, hj, hu⟩ := mem_biUnion.mp h
   obtain ⟨hi, hv⟩ := mem_filter.mp hj
   exact mem_biUnion.mpr ⟨j, mem_filter.mpr ⟨hi, hu⟩, hv⟩
 
 /-- Close a root under at most `r` steps in a variable neighborhood system. -/
-def variableBall (N : Fin n → Finset (Fin n)) : ℕ → Fin n → Finset (Fin n)
+@[expose] def variableBall (N : Fin n → Finset (Fin n)) : ℕ → Fin n → Finset (Fin n)
   | 0, v => {v}
   | r + 1, v => insert v ((N v).biUnion (variableBall N r))
 
-private theorem root_mem_ball (N : Fin n → Finset (Fin n)) (r : ℕ) (v : Fin n) :
+/-- The root belongs to every ball about it. -/
+theorem root_mem_ball (N : Fin n → Finset (Fin n)) (r : ℕ) (v : Fin n) :
     v ∈ variableBall N r v := by
   cases r <;> simp [variableBall]
 
@@ -61,7 +63,8 @@ private theorem ball_step {N : Fin n → Finset (Fin n)} (h : u ∈ N v) :
   rw [variableBall]
   exact fun _ hw ↦ mem_insert_of_mem (mem_biUnion.mpr ⟨u, h, hw⟩)
 
-private theorem ball_extend {N : Fin n → Finset (Fin n)} {w : Fin n}
+/-- One further step from a variable in the ball increases the radius by at most one. -/
+theorem ball_extend {N : Fin n → Finset (Fin n)} {w : Fin n}
     (h : u ∈ variableBall N r v) (hw : w ∈ N u) : w ∈ variableBall N (r + 1) v := by
   induction r generalizing v with
   | zero =>
@@ -89,7 +92,8 @@ private theorem ball_mono (N : Fin n → Finset (Fin n)) (r : ℕ) (v : Fin n) :
     · obtain ⟨z, hz, hw⟩ := mem_biUnion.mp hw
       exact ball_step hz (ih z hw)
 
-private theorem ball_congr {N N' : Fin n → Finset (Fin n)}
+/-- The ball depends only on the neighborhoods of its own vertices. -/
+theorem ball_congr {N N' : Fin n → Finset (Fin n)}
     (h : ∀ u ∈ variableBall N r v, N u = N' u) :
     variableBall N r v = variableBall N' r v := by
   induction r generalizing v with
@@ -100,9 +104,10 @@ private theorem ball_congr {N N' : Fin n → Finset (Fin n)}
       fun _ hu ↦ ih fun u h' ↦ h u (ball_step hu h'))
 
 /-- The paper's geometric bound, summed through exponent `r + 1`. -/
-def ballBound (k D r : ℕ) : ℕ := ∑ i ∈ range (r + 2), (k * D) ^ i
+@[expose] def ballBound (k D r : ℕ) : ℕ := ∑ i ∈ range (r + 2), (k * D) ^ i
 
-private theorem ball_card_le {N : Fin n → Finset (Fin n)}
+/-- A uniform bound on the step size gives a geometric bound on the ball size. -/
+theorem ball_card_le {N : Fin n → Finset (Fin n)}
     (hN : ∀ v, (N v).card ≤ k * D) (v : Fin n) (r : ℕ) :
     (variableBall N r v).card ≤ ballBound k D r := by
   induction r generalizing v with
@@ -121,7 +126,7 @@ private theorem ball_card_le {N : Fin n → Finset (Fin n)}
 
 /-- The variable and clause vertices at factor-graph distance at most `2r`.
 A clause belongs if it is incident to a variable of depth strictly below `r`. -/
-def factorBall (F : Formula n m) (I : Finset (Fin m)) (r : ℕ) (v : Fin n) :
+@[expose] def factorBall (F : Formula n m) (I : Finset (Fin m)) (r : ℕ) (v : Fin n) :
     Finset (Fin n) × Finset (Fin m) :=
   (variableBall (coVariables F I) r v,
    match r with
@@ -130,7 +135,7 @@ def factorBall (F : Formula n m) (I : Finset (Fin m)) (r : ℕ) (v : Fin n) :
 
 /-- The ball is connected by construction. Acyclicity ignores the isolated vertices
 left outside the restricted factor graph. Degrees are taken in the whole subformula. -/
-def LocallyTreeStructured (F : Formula n m) (I : Finset (Fin m)) (r D : ℕ) (v : Fin n) :
+@[expose] def LocallyTreeStructured (F : Formula n m) (I : Finset (Fin m)) (r D : ℕ) (v : Fin n) :
     Prop :=
   let B := factorBall F I r v
   (restrictedFactorGraph F B.2 B.1).leviGraph.IsAcyclic ∧
@@ -138,16 +143,17 @@ def LocallyTreeStructured (F : Formula n m) (I : Finset (Fin m)) (r D : ℕ) (v 
 
 open scoped Classical in
 /-- The marked ball used in Lemma 2.7, empty at roots failing either condition. -/
-noncomputable def truncatedBall (F : Formula n m) (I : Finset (Fin m))
+@[expose] noncomputable def truncatedBall (F : Formula n m) (I : Finset (Fin m))
     (r D : ℕ) (v : Fin n) : Finset (Fin n) × Finset (Fin m) :=
   if LocallyTreeStructured F I r D v then factorBall F I r v else (∅, ∅)
 
 /-- Stop expanding whenever the current variable has degree greater than `D`. -/
-private def boundedStep (F : Formula n m) (I : Finset (Fin m)) (D : ℕ) (v : Fin n) :
+@[expose] def boundedStep (F : Formula n m) (I : Finset (Fin m)) (D : ℕ) (v : Fin n) :
     Finset (Fin n) :=
   if (incidentClauses F I v).card ≤ D then coVariables F I v else ∅
 
-private theorem boundedStep_card (hk : ∀ j, (F j).vars.card ≤ k) (I : Finset (Fin m))
+/-- The truncated exploration has at most `k * D` choices at every step. -/
+theorem boundedStep_card (hk : ∀ j, (F j).vars.card ≤ k) (I : Finset (Fin m))
     (D : ℕ) (v : Fin n) : (boundedStep F I D v).card ≤ k * D := by
   unfold boundedStep
   split
@@ -190,7 +196,7 @@ theorem truncatedBall_card (hk : ∀ j, (F j).vars.card ≤ k)
   · exact Nat.zero_le _
 
 /-- Roots whose truncated balls contain the given variable. -/
-noncomputable def coveringRoots (F : Formula n m) (I : Finset (Fin m)) (r D : ℕ)
+@[expose] noncomputable def coveringRoots (F : Formula n m) (I : Finset (Fin m)) (r D : ℕ)
     (u : Fin n) : Finset (Fin n) :=
   univ.filter fun v ↦ u ∈ (truncatedBall F I r D v).1
 
@@ -469,7 +475,8 @@ theorem factorBall_complete {e : Fin n ⊕ Fin m}
                 exact mem_biUnion.mpr ⟨u, ball_step hw hu, hui⟩
 
 
-private theorem factorBall_clauses_subset : (factorBall F I r v).2 ⊆ I := by
+/-- Only active clauses can be reached in the factor ball. -/
+theorem factorBall_clauses_subset : (factorBall F I r v).2 ⊆ I := by
   cases r with
   | zero => exact empty_subset _
   | succ r =>

@@ -51,18 +51,18 @@ open scoped Classical in
 /-- Conditional reduction for Theorem 1.1 with Algorithm 2's actual probability
 of success. The input estimates for positive clause counts remain explicit. -/
 theorem eventual_connectivity_run {γ : ℝ} (hγ : γ ≤ 1) :
-    ∀ᶠ k : ℕ in atTop, ∀ T : ℕ, ∃ b : ℕ, 0 < b ∧ ∀ D : ℕ,
+    ∀ᶠ k : ℕ in atTop, ∀ᶠ D : ℕ in atTop, ∀ T : ℕ, ∃ b : ℕ, 0 < b ∧
       ∀ᶠ n : ℕ in atTop, ∃ hkn : k ≤ n, ∀ m : ℕ, (m : ℝ) / n ≤ connectivityDensity k γ →
         ∀ R : RepairRule n k, (1 ≤ m → Inputs hkn m T D R) →
           1 - 1 / (n : ℝ) ≤ ∑ d : FormulaDraw n k m with
             Typical (drawFormula d) (runProbability hkn R b (T * n) d) (budget n m T b),
             drawMass hkn d := by
   filter_upwards [eventual_connectivity_reduction hγ, eventually_ge_atTop 2] with k h hk
+  filter_upwards [h] with D hD
   intro T
-  obtain ⟨b, hb, hlarge⟩ := h T
+  obtain ⟨b, hb, hlarge⟩ := hD T
   refine ⟨b, hb, ?_⟩
-  intro D
-  filter_upwards [hlarge D] with n hn
+  filter_upwards [hlarge] with n hn
   obtain ⟨hkn, hprob⟩ := hn
   refine ⟨hkn, ?_⟩
   intro m hα R hi

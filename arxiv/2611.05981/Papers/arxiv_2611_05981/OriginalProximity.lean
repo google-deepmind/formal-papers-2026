@@ -12,7 +12,6 @@ module
 
 public import Papers.arxiv_2611_05981.ConnectTransferEvents
 public import Papers.arxiv_2611_05981.BlockInterpolation
-import all Papers.arxiv_2611_05981.PoissonComparison
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Logic.Equiv.Fin.Basic
 

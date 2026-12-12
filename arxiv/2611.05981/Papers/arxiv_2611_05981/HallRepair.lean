@@ -42,11 +42,11 @@ family of clauses contained in each nonempty small variable set. -/
 
 open scoped Classical in
 /-- Definition 7.2(i) with the cutoff `D` and allowed fraction `η` explicit. -/
-def LocalTreeStructure (F : Formula n m) (k D : ℕ) (η : ℝ) : Prop :=
+@[expose] def LocalTreeStructure (F : Formula n m) (k D : ℕ) (η : ℝ) : Prop :=
   (1 - η) * n ≤ ((univ.filter (LocallyTreeStructured F univ (2 * k + 4) D)).card : ℝ)
 
 /-- Definition 7.2. Both thresholds and the degree cutoff are parameters. -/
-def FormulaRegular (F : Formula n m) (k D : ℕ) (ρ η : ℝ) : Prop :=
+@[expose] def FormulaRegular (F : Formula n m) (k D : ℕ) (ρ η : ℝ) : Prop :=
   LocalTreeStructure F k D η ∧ LocalSparsity F k ρ
 
 /-- Definition 7.2 at the paper's prescribed `ρ` and `η`. The degree cutoff `D` remains

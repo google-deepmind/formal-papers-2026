@@ -276,7 +276,7 @@ variable (A : C → Prop) [DecidablePred A]
 def acceptance (w : C → ℝ) : ℝ := ∑ c, if A c then w c else 0
 
 /-- The auxiliary draw contributes only the unacceptable clauses. -/
-def retained (a : Fin m → C) : Multiset C := ∑ i, if A (a i) then 0 else {a i}
+@[expose] def retained (a : Fin m → C) : Multiset C := ∑ i, if A (a i) then 0 else {a i}
 
 /-- Joint probability of the augmented event and acceptance of all original clauses.
 The two sums are over the independent auxiliary and original draws. -/

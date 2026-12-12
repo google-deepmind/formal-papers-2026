@@ -13,7 +13,6 @@ module
 public import Papers.arxiv_2611_05981.TreeSensitivity
 public import Papers.arxiv_2611_05981.TreeMonotone
 public import Papers.arxiv_2611_05981.DrawConcentration
-import all Papers.arxiv_2611_05981.HallRepair
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith

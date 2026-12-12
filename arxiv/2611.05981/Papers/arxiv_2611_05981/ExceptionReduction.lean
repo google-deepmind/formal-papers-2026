@@ -12,7 +12,6 @@ module
 
 public import Papers.arxiv_2611_05981.ExceptionDeletion
 public import Papers.arxiv_2611_05981.ExceptionTail
-import all Papers.arxiv_2611_05981.HallRepair
 import Mathlib.Tactic.Linarith
 
 /-!

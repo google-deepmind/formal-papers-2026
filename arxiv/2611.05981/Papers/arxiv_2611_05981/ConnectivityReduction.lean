@@ -16,15 +16,15 @@ public import Papers.arxiv_2611_05981.ExceptionReduction
 public import Papers.arxiv_2611_05981.OriginalProximity
 public import Papers.arxiv_2611_05981.OriginalRegularity
 public import Papers.arxiv_2611_05981.ScheduleTail
-public import Papers.arxiv_2611_05981.TreeConcentration
-public import Papers.arxiv_2611_05981.WeightedOverlap
+public import Papers.arxiv_2611_05981.TreeMean
+public import Papers.arxiv_2611_05981.OverlapBound
 import Mathlib.Tactic.Linarith
 
 /-!
 # Reduction for Theorem 1.1
 
 We combine the estimates of Section 7 at the paper's parameter choices. The
-remaining four estimates appear explicitly in `Inputs`. The
+remaining two estimates appear explicitly in `Inputs`. The
 critical constant is a parameter, and the choice of repair rule is left open.
 -/
 
@@ -60,11 +60,8 @@ theorem repairScale_bounds (hk : 2 ≤ k) :
   exact ⟨by positivity, inv_anti₀ hp ht,
     inv_lt_one_of_one_lt₀ (hk'.trans_le ht)⟩
 
-/-- The four estimates still needed, at a fixed instance. The first
-and last can exploit their respective (larger) ranges of clause densities. -/
+/-- The remaining escape and repair estimates at a fixed instance. -/
 structure Inputs (hkn : k ≤ n) (m T D : ℕ) (R : RepairRule n k) : Prop where
-  overlap : (m : ℝ) / n ≤ countDensity k → Weighted.OverlapBound hkn m
-  trees : TreeMean hkn D (treeTolerance k)
   escape : ∀ z, poissonMass (clauseWeight hkn)
     (shortRate (T * n) k D (repairScale k) (treeTolerance k) z) m ≤
       Real.exp (-4 * repairScale k ^ 10 * n)
@@ -81,12 +78,11 @@ theorem double_draw_size (hn : 0 < n) (hα : (m : ℝ) / n ≤ 2 ^ k / 512) :
 
 open scoped Classical in
 /-- Discharge regularity, proximity and exceptional-clause estimates using the
-tree, escape and repair inputs. -/
+tree bound and the escape and repair inputs. -/
 theorem Inputs.bounds {hkn : k ≤ n} {R : RepairRule n k} (h : Inputs hkn m T D R)
     (hk : 16 ≤ k) (hm : m + m ≤ 2 ^ k * n) (hα : (m : ℝ) / n ≤ repairDensity k)
     (hb : blockCount (scale k) (repairScale k) T ≤ b) (hn : b ≤ n)
-    (ht : TreeMean hkn D (treeTolerance k) →
-      (∑ d : FormulaDraw n k (m + m) with
+    (ht : (∑ d : FormulaDraw n k (m + m) with
         ¬LocalTreeStructure (drawFormula d) k D (treeTolerance k), drawMass hkn d) ≤
           1 / (2 * (n : ℝ) ^ 4)) :
     (walkEvents b (T * n) (repairScale k) (regular n k D) R).Bounds hkn m (repairScale k) := by
@@ -96,7 +92,7 @@ theorem Inputs.bounds {hkn : k ≤ n} {R : RepairRule n k} (h : Inputs hkn m T D
     linarith [mul_le_mul_of_nonneg_right hsq (Nat.cast_nonneg n : (0 : ℝ) ≤ n),
       Nat.cast_nonneg (α := ℝ) n]
   refine bounds_of_fixed_start hkn _ R ?_ ?_ ?_ (h.repairs hα)
-  · refine original_regularity hk hkn hm _ ?_ (ht h.trees)
+  · refine original_regularity hk hkn hm _ ?_ ht
     simp only [walkEvents, regular, repairScale, ite_eq_left (show 2 ≤ k by omega)]
   · exact original_proximity hkn (scale_pos (by omega)) hρ T hb hn _ rfl
       (fun B ↦ exploration_tail (by omega) hkn hm hr B (T * n))
@@ -115,27 +111,28 @@ the input formula and endpoints. The empty formula uses the direct path. -/
 
 open scoped Classical in
 /-- The parameter and error estimates are uniform in the number of clauses.
-Only positive numbers of clauses require the four estimates from `Inputs`. -/
+Only positive numbers of clauses require the two estimates from `Inputs`. -/
 theorem eventual_connectivity_reduction {γ : ℝ} (hγ : γ ≤ 1) :
-    ∀ᶠ k : ℕ in atTop, ∀ T : ℕ, ∃ b : ℕ, 0 < b ∧ ∀ D : ℕ,
+    ∀ᶠ k : ℕ in atTop, ∀ᶠ D : ℕ in atTop, ∀ T : ℕ, ∃ b : ℕ, 0 < b ∧
       ∀ᶠ n : ℕ in atTop, ∃ hkn : k ≤ n, ∀ m : ℕ, (m : ℝ) / n ≤ connectivityDensity k γ →
         ∀ R : RepairRule n k, (1 ≤ m → Inputs hkn m T D R) →
           1 - 1 / (n : ℝ) ≤ ∑ d : FormulaDraw n k m with
             Typical (drawFormula d) (certified hkn b T D R d) (budget n m T b), drawMass hkn d := by
-  filter_upwards [eventual_density hγ, eventual_connectBound, eventually_ge_atTop 16]
-    with k hd herr hk
+  filter_upwards [eventual_density hγ, eventual_connectBound, eventually_ge_atTop 16,
+    Weighted.eventual_centralScale] with k hd herr hk hs
   obtain ⟨hρ, _, hρ'⟩ := repairScale_bounds (k := k) (by omega)
   let b := blockCount (scale k) (repairScale k)
-  intro T
-  have hb : 0 < b T := blockCount_pos (scale_pos (by omega)) hρ T
-  refine ⟨b T, hb, ?_⟩
-  intro D
   have hη : 0 < treeTolerance k := by
     have hk' : (1 : ℝ) < k := by exact_mod_cast (show 1 < k by omega)
     rw [treeTolerance, ite_eq_left (show 2 ≤ k by omega)]
     exact div_pos (pow_pos (Real.log_pos hk') _) (by positivity)
+  filter_upwards [eventual_tree_failure (k := k) (by omega) hη] with D htree
+  intro T
+  have hb : 0 < b T := blockCount_pos (scale_pos (by omega)) hρ T
+  refine ⟨b T, hb, ?_⟩
   filter_upwards [eventually_ge_atTop k, eventually_ge_atTop (b T), herr (b T) hb,
-    tree_failure_of_mean (k := k) (by omega) D hη] with n hkn hn he ht
+    htree, eventually_ge_atTop (32 * k),
+    eventually_ge_atTop 4096000] with n hkn hn he ht hn32 hn4
   refine ⟨hkn, ?_⟩
   intro m hα R h
   by_cases hm : m = 0
@@ -143,15 +140,16 @@ theorem eventual_connectivity_reduction {γ : ℝ} (hγ : γ ≤ 1) :
     simp only [certified, budget, ↓reduceIte, typical_empty_probability (show 0 < n by omega)]
     exact sub_le_self _ (by positivity)
   have hm' : 1 ≤ m := Nat.one_le_iff_ne_zero.mpr hm
+  have hov := Weighted.connectivity_overlap hk hkn hn32 hn4 hs (hα.trans hd.1)
   have hm2 := double_draw_size (by omega) (hα.trans hd.1)
   have hbk := (h hm').bounds hk hm2 (hα.trans hd.2.1) (b := b T) le_rfl hn
-    (fun hmean ↦ ht hkn hmean _ hm2)
+    (ht hkn _ hm2)
   have herror : connectBound n k m (b T) (repairScale k) ≤ 1 / (4 * (n : ℝ) ^ 2) := by
     rw [repairScale, ite_eq_left (show 2 ≤ k by omega)]
     exact he m (by omega)
   simpa only [certified, budget, ite_eq_right hm, add_mul, mul_assoc] using
     typical_of_walk_bounds (by omega) hkn hm' (hα.trans hd.1) hb hρ hρ'
-      _ _ hbk (Weighted.cutoff_of_overlap hk hkn ((h hm').overlap (hα.trans hd.2.2))) herror
+      _ _ hbk (Weighted.cutoff_of_overlap hk hkn hov) herror
 
 end
 
