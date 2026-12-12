@@ -36,7 +36,7 @@ variable {n m k D : ℕ} {F : Formula n m} {J : Finset (Fin m)} {ρ η : ℝ}
 
 /-- Definition 7.2(ii) with the denominator `k` cleared. The test uses the full indexed
 family of clauses contained in each nonempty small variable set. -/
-def LocalSparsity (F : Formula n m) (k : ℕ) (ρ : ℝ) : Prop :=
+@[expose] def LocalSparsity (F : Formula n m) (k : ℕ) (ρ : ℝ) : Prop :=
   ∀ A : Finset (Fin n), A.Nonempty → (A.card : ℝ) ≤ ρ * n →
     k * (retained F A).card < 2 * A.card
 

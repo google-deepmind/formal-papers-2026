@@ -232,14 +232,14 @@ private theorem compare_ops (D E : Op C) (hc : Commute D E) (f : Multiset C → 
     (by positivity)
 
 /-- Multiset of an indexed list of clauses, retaining multiplicities. -/
-def bag (d : Fin m → C) : Multiset C := ∑ i, {d i}
+@[expose] def bag (d : Fin m → C) : Multiset C := ∑ i, {d i}
 
 /-- Unconditional probability of the event for `j` independent clauses. -/
-def fixedMass (w : C → ℝ) (f : Multiset C → ℝ) (j : ℕ) : ℝ :=
+@[expose] def fixedMass (w : C → ℝ) (f : Multiset C → ℝ) (j : ℕ) : ℝ :=
   ∑ d : Fin j → C, (∏ i, w (d i)) * f (bag d)
 
 /-- The same experiment after replacing the clause count by a Poisson variable of mean `m`. -/
-def poissonMass (w : C → ℝ) (f : Multiset C → ℝ) (m : ℕ) : ℝ :=
+@[expose] def poissonMass (w : C → ℝ) (f : Multiset C → ℝ) (m : ℕ) : ℝ :=
   ∑' j, (poissonMeasure m).real {j} * fixedMass w f j
 
 theorem fixedMass_mem {w : C → ℝ} (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1)
@@ -393,11 +393,12 @@ private theorem acceptance_bound (hk : 2 ≤ k) (hkn : k ≤ n) (σ τ : Assignm
 
 /-- The multiset `Φ₊` of Algorithm 2. Clause occurrences from the auxiliary draw
 are appended precisely when one or both assignments falsify them. -/
-def augmented (σ τ : Assignment n) (d a : FormulaDraw n k m) : Multiset (RandomClause n k) :=
+@[expose] def augmented (σ τ : Assignment n) (d a : FormulaDraw n k m) :
+    Multiset (RandomClause n k) :=
   bag d + retained (both σ τ) a
 
 /-- Average the event over an independent auxiliary draw for the given input formula. -/
-def auxiliaryRate (hkn : k ≤ n) (f : Multiset (RandomClause n k) → ℝ)
+@[expose] def auxiliaryRate (hkn : k ≤ n) (f : Multiset (RandomClause n k) → ℝ)
     (d : FormulaDraw n k m) (σ τ : Assignment n) : ℝ :=
   ∑ a, drawMass hkn a * f (augmented σ τ d a)
 

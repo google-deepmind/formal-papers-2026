@@ -40,7 +40,7 @@ variable {Ω X : Type*} [Fintype Ω] {r : ℕ}
 /-- The expected probability of the bad event under `r` independent uniform solutions,
 restricted to formulas with at least `M / L` solutions (for positive `L`). An empty
 solution set contributes zero, as in §2.1. -/
-def uniformEventMass (M L : ℝ) : ℝ :=
+@[expose] def uniformEventMass (M L : ℝ) : ℝ :=
   ∑ ω with M ≤ L * (S ω).card ∧ (S ω).Nonempty,
     (p ω * ∑ x ∈ Fintype.piFinset (fun _ : Fin r ↦ S ω), B ω x) / (S ω).card ^ r
 

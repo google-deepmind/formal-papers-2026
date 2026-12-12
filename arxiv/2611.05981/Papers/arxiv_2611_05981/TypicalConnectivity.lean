@@ -35,12 +35,12 @@ variable {n k m L : ℕ}
 
 /-- The conditional failure probability of the algorithm. Use the convention
 of §7 on formulas with no solutions. -/
-def pairFailure (F : Formula n m) (p : Assignment n → Assignment n → ℝ) : ℝ :=
+@[expose] def pairFailure (F : Formula n m) (p : Assignment n → Assignment n → ℝ) : ℝ :=
   let S := solutions F univ
   if S.Nonempty then 1 - (∑ x ∈ S, ∑ y ∈ S, p x y) / (S.card : ℝ) ^ 2 else 1
 
 /-- Successful pairs come with short paths. -/
-def SoundAt (F : Formula n m) (p : Assignment n → Assignment n → ℝ) (L : ℕ) : Prop :=
+@[expose] def SoundAt (F : Formula n m) (p : Assignment n → Assignment n → ℝ) (L : ℕ) : Prop :=
   ∀ x ∈ solutions F univ, ∀ y ∈ solutions F univ, 0 < p x y →
     ∃ w, SatisfyingPath F univ x y w ∧ w.length ≤ L
 
@@ -52,6 +52,17 @@ def Typical (F : Formula n m) (p : Assignment n → Assignment n → ℝ) (L : �
     solutionBall F L x ⊆ region F 1 0 x ∧
     ∀ y ∈ solutionBall F L x, ∀ z ∈ solutionBall F L x,
       ∃ w, SatisfyingPath F univ y z w ∧ StaysIn (solutionBall F L x) y w ∧ w.length ≤ 2 * L
+
+/-- Improving the success rate on every solution pair preserves typicality.
+The component and its diameter are properties of the formula alone. -/
+theorem Typical.mono {F : Formula n m} {p q : Assignment n → Assignment n → ℝ}
+    (h : Typical F p L)
+    (hpq : ∀ x ∈ solutions F univ, ∀ y ∈ solutions F univ, p x y ≤ q x y) :
+    Typical F q L := by
+  refine ⟨h.1, h.2.1, le_trans ?_ h.2.2.1, h.2.2.2⟩
+  simp only [pairFailure, h.2.1, ↓reduceIte]
+  exact sub_le_sub_left (div_le_div_of_nonneg_right
+    (sum_le_sum fun x hx ↦ sum_le_sum fun y hy ↦ hpq x hx y hy) (by positivity)) _
 
 theorem pairFailure_nonneg {F : Formula n m} {p : Assignment n → Assignment n → ℝ}
     (hp : ∀ x ∈ solutions F univ, ∀ y ∈ solutions F univ, p x y ∈ Set.Icc (0 : ℝ) 1) :
@@ -77,7 +88,7 @@ theorem typical_of_pairFailure {F : Formula n m} {p : Assignment n → Assignmen
   linarith
 
 /-- The solution-count cutoff of §2, with denominators cleared. -/
-def CountCut (d : FormulaDraw n k m) : Prop :=
+@[expose] def CountCut (d : FormulaDraw n k m) : Prop :=
   (2 : ℝ) ^ n * (1 - ((2 : ℝ) ^ k)⁻¹) ^ m ≤ cutoffFactor n k m * (drawSolutions d).card
 
 theorem CountCut.nonempty {d : FormulaDraw n k m} (hk : 0 < k) (h : CountCut d) :
