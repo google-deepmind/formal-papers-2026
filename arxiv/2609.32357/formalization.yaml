@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-2609.32357"
-  description: "Lean 4 formalization of the stable-solvability dichotomy and the stable-approximability bounds in arXiv:2609.32357v1, with the code-family existence premise explicit."
+  description: "Lean 4 formalization of the stable-solvability and stable-approximability dichotomies in arXiv:2609.32357v1."
   authors:
     - "Chunyang Wang"
   license: "Apache-2.0"
@@ -39,6 +39,11 @@ related_formalizations:
     relationship: "builds-on"
   - id: "https://github.com/TauCetiProject/TauCeti"
     relationship: "builds-on"
+  - id: "https://github.com/SkidanovAlex/leaneval-deepseek"
+    name: "leaneval-deepseek: good locally testable codes"
+    relationship: "adapts"
+    url: "https://github.com/SkidanovAlex/leaneval-deepseek/tree/896822d055dbaee35de1ca04cf46c2bf203000c9/annals_good_lt_codes/Submission/Work/LT"
+    note: "Apache-2.0 proof adapted in Papers/arxiv_2609_32357/GoodLocallyTestableCode; see NOTICE."
 
 automation:
   methods:
@@ -46,7 +51,7 @@ automation:
       framework: "OpenAI Codex"
 
 status:
-  scope: "Theorem 3.1, Theorem 4.1(i), and the conditional Theorem 4.1(ii). Lemma 4.14 is represented by an explicit code-family existence hypothesis."
+  scope: "Both dichotomy theorems, including the bounded-degree systematic locally testable code family of Lemma 4.14 and the lower bound of Proposition 4.11."
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
@@ -59,14 +64,17 @@ status:
     - declaration: "Papers.arxiv_2609_32357.bijunctiveRetentionAlgorithm_guarantees"
       file: "Papers/arxiv_2609_32357/BijunctiveSensitivity.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_2609_32357.parity_approximability_lower_bound"
-      file: "Papers/arxiv_2609_32357/ParityLower.lean"
+    - declaration: "Papers.arxiv_2609_32357.boundedDegree_systematic_parityLTC_exists"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.parity_approximability_lower_bound_complete"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_2609_32357.stableApproximability_of_boundedWidth"
       file: "Papers/arxiv_2609_32357/StableApproximability.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_2609_32357.stableApproximabilityDichotomy"
-      file: "Papers/arxiv_2609_32357/StableApproximability.lean"
+    - declaration: "Papers.arxiv_2609_32357.stableApproximabilityDichotomy_complete"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
       sorry_count: 0
 
 review:
