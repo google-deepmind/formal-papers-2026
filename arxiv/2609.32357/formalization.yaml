@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2609.32357"
+  description: "Lean 4 formalization of the stable-solvability and stable-approximability dichotomies in arXiv:2609.32357v1."
+  authors:
+    - "Chunyang Wang"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Stability Dichotomies for Boolean Constraint Satisfaction Problems"
+    authors:
+      - "Chunyang Wang"
+      - "Yuichi Yoshida"
+    id: "arxiv:2609.32357"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2609.32357v1"
+    source_category: "arxiv"
+    arxiv: "2609.32357"
+    arxiv_version: "v1"
+    submitted_date: "2026-09-26"
+    updated_date: "2026-09-26"
+
+classification:
+  arxiv:
+    - "cs.DS"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+  - id: "https://github.com/SkidanovAlex/leaneval-deepseek"
+    name: "leaneval-deepseek: good locally testable codes"
+    relationship: "adapts"
+    url: "https://github.com/SkidanovAlex/leaneval-deepseek/tree/896822d055dbaee35de1ca04cf46c2bf203000c9/annals_good_lt_codes/Submission/Work/LT"
+    note: "Apache-2.0 proof adapted in Papers/arxiv_2609_32357/GoodLocallyTestableCode; see NOTICE."
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+
+status:
+  scope: "Both dichotomy theorems, including the bounded-degree systematic locally testable code family of Lemma 4.14 and the lower bound of Proposition 4.11."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_2609_32357.stableSolvabilityDichotomy"
+      file: "Papers/arxiv_2609_32357/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.hornRetention_guarantees"
+      file: "Papers/arxiv_2609_32357/HornStability.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.bijunctiveRetentionAlgorithm_guarantees"
+      file: "Papers/arxiv_2609_32357/BijunctiveSensitivity.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.boundedDegree_systematic_parityLTC_exists"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.parity_approximability_lower_bound_complete"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.stableApproximability_of_boundedWidth"
+      file: "Papers/arxiv_2609_32357/StableApproximability.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2609_32357.stableApproximabilityDichotomy_complete"
+      file: "Papers/arxiv_2609_32357/ApproximabilityDichotomy.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
