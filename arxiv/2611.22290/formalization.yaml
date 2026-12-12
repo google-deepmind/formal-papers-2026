@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2611.22290"
+  description: "Lean 4 formalization of \"A Little Advice Suffices: Diffie-Hellman Is as Hard as Discrete Logarithm\" (arxiv:2611.22290)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Little Advice Suffices: Diffie-Hellman Is as Hard as Discrete Logarithm"
+    authors:
+      - "Yuwen Zhou"
+    id: "arxiv:2611.22290"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.22290"
+    source_category: "arxiv"
+    arxiv: "2611.22290"
+    arxiv_version: "v1"
+    submitted_date: "2026-11-17"
+    updated_date: "2026-11-17"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CR"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  scope: "partial: formalizes the algebraic reduction (black-box field extraction, hidden Pohlig-Hellman, Sylow CRT Maurer reduction, Theorem 1, and conditional consequences); external analytic inputs (thm:smooth, thm:lpp, and the unrefereed 2026 preprint thm:qrh) are parameterized as explicit hypotheses."
+  main_results:
+    - declaration: "Papers.arxiv_2611_22290.lem_dh_bbf"
+      file: "Papers/arxiv_2611_22290/BlackBoxField.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.lem_ph"
+      file: "Papers/arxiv_2611_22290/HiddenPohligHellman.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.thm_main"
+      file: "Papers/arxiv_2611_22290/MaurerReduction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.prop_goodcurve_of_smooth"
+      file: "Papers/arxiv_2611_22290/Consequences.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.lem_density_of_smooth"
+      file: "Papers/arxiv_2611_22290/Consequences.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.cor_imperfect"
+      file: "Papers/arxiv_2611_22290/Consequences.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.thm_char_crt"
+      file: "Papers/arxiv_2611_22290/Consequences.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2611_22290.cor_bbf"
+      file: "Papers/arxiv_2611_22290/Consequences.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
