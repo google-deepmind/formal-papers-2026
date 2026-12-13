@@ -7,6 +7,7 @@ module
 
 public import Papers.arxiv_2602_14668.Defs
 public import Papers.arxiv_2602_14668.FPTAS
+public import Papers.arxiv_2602_14668.PTASAlg
 public import PaperLib.Optimization.GameTheory.FairDivision
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -20,13 +21,16 @@ import Mathlib.Tactic.NormNum
 # Optimal Poly-Time BoBW for Two Additive Agents (Section 4, Appendix C)
 
 Formalizes:
-- Algorithm 5 (`localSearch`) and Lemma C.2 (`lemma_localSearch_spec` / `lem:locals-efx`),
-  with an explicit `≤ |M|` iteration bound via the moved-items invariant.
-- Algorithm 4 (`twoAgentBoBW`) with an explicit `≤ 2|M| + 1` while-loop iteration bound:
-  Lemma C.1 (`lem:min_value-lemma`), Theorem C.1 (`theorem_alg4_bobw` / `thm:alg3-ef-efx`),
-  Proposition 4.1 (`proposition_main_two_agents` / `the:main-2agents`),
-  Theorem 1.2 (`theorem_two_agents_main` / `cor:main`, combined with our explicit FPTAS), and
-  the refined `PTAS_ALG` strengthening (`theorem_two_agents_ptas_refined`).
+- Algorithm 5 (`localSearch`) and Lemma C.2 (`lemma_localSearch_spec` / `lem:locals-efx`) via
+  the named specification structure `LocalSearchSpec`, with an explicit `≤ |M|` iteration bound.
+- Algorithm 4 (`twoAgentBoBW`) with explicit `≤ 2|M| + 1` loop fuel and its lottery conversion
+  `twoAgentBoBWLottery` / companion pair `twoAgentBoBWEfxPair`:
+  - Lemma C.1 (`lem:min_value-lemma`) & Theorem C.1 (`theorem_alg4_bobw` / `thm:alg3-ef-efx`)
+  - Proposition 4.1 (`proposition_main_two_agents` / `the:main-2agents`)
+  - Theorem 1.2 (`theorem_two_agents_main` / `cor:main`) stated directly on FPTAS-initialized
+    `twoAgentBoBW` with explicit polynomial DP table size bounds
+  - Refined `PTAS_ALG` strengthening (`theorem_two_agents_ptas_refined`) stated directly on
+    `ptasBestPartition`-initialized `twoAgentBoBW` with explicit search-family size bounds.
 -/
 
 public section
@@ -48,15 +52,11 @@ noncomputable def orientPair (v : Set α → ℝ) (A B : Set α) : Set α × Set
 
 lemma orientPair_le (v : Set α → ℝ) (A B : Set α) :
     v (orientPair v A B).1 ≤ v (orientPair v A B).2 := by
-  unfold orientPair
-  split_ifs with h
-  · exact h
-  · exact le_of_not_ge h
+  unfold orientPair; split_ifs with h; exacts [h, le_of_not_ge h]
 
 lemma orientPair_min (v : Set α → ℝ) (A B : Set α) :
     v (orientPair v A B).1 = min (v A) (v B) := by
-  unfold orientPair
-  split_ifs with h
+  unfold orientPair; split_ifs with h
   · exact (min_eq_left h).symm
   · exact (min_eq_right (le_of_not_ge h)).symm
 
@@ -68,22 +68,20 @@ lemma orientPair_alloc {M : Set α} (v : Set α → ℝ) {A B : Set α}
     (hAB : GameTheory.IsAllocationOn M (pairAlloc A B)) :
     GameTheory.IsAllocationOn M (pairAlloc (orientPair v A B).1 (orientPair v A B).2) := by
   obtain ⟨hU, hD⟩ := isAllocationOn_pairAlloc_iff.mp hAB
-  rw [isAllocationOn_pairAlloc_iff]
-  unfold orientPair
-  split_ifs
+  rw [isAllocationOn_pairAlloc_iff]; unfold orientPair; split_ifs
   · exact ⟨hU, hD⟩
   · exact ⟨by rw [Set.union_comm]; exact hU, hD.symm⟩
 
 /-- State of `LocalSearch`: current oriented bundles `(A, B)` (`v A ≤ v B`), set of moved items
 `moved`, and flag recording whether a swap has occurred (with value of first swapped item). -/
 structure LocalSearchState (α : Type*) where
-  /-- Smaller bundle `A` (`v A ≤ v B`). -/
+  /-- Current lower-valued bundle (`v A ≤ v B`). -/
   A : Set α
-  /-- Larger bundle `B`. -/
+  /-- Current higher-valued bundle (`v A ≤ v B`). -/
   B : Set α
-  /-- Items moved so far (at most `|M|`, since each item moves at most once). -/
+  /-- Items moved so far during `LocalSearch`. -/
   moved : Set α
-  /-- Value of the first swapped item, if at least one swap occurred. -/
+  /-- Value of the first swapped item, or `none` if no swap has occurred yet. -/
   swapped : Option ℝ
 
 /-- Candidate items in `B` strictly closing the gap: `{g ∈ B | v A + v {g} < v B}`. -/
@@ -154,38 +152,47 @@ lemma localSearchStep_unique_max {M : Set α} (hM : M.Finite) (v : Set α → �
       else
         { A := B', B := A', moved := insert g st.moved,
           swapped := st.swapped.or (some (v {g})) } := by
-    unfold localSearchStep
-    dsimp only
-    split
+    unfold localSearchStep; dsimp only; split
     · rename_i hne'
       have hg_mem : g ∈ (hM.subset (Set.inter_subset_left :
           M ∩ lsCandidates v st.A st.B ⊆ M)).toFinset :=
         (Set.Finite.mem_toFinset _).mpr ⟨hgM, hgB, hglt⟩
       have hch_eq : Classical.choose (Finset.exists_max_image _ (fun x ↦ v {x}) hne') = g := by
-        have hspec := Classical.choose_spec (Finset.exists_max_image _ (fun x ↦ v {x}) hne')
+        obtain ⟨hc_mem', hc_max⟩ :=
+          Classical.choose_spec (Finset.exists_max_image _ (fun x ↦ v {x}) hne')
         set c := Classical.choose (Finset.exists_max_image _ (fun x ↦ v {x}) hne')
         by_contra hne_g
-        have hc_mem : c ∈ M ∩ lsCandidates v st.A st.B := (Set.Finite.mem_toFinset _).mp hspec.1
-        have hlt := huniq c hc_mem.1 hc_mem.2.1 hc_mem.2.2 hne_g
-        linarith [hspec.2 g hg_mem]
+        obtain ⟨hcM, hcB, hclt⟩ := (Set.Finite.mem_toFinset _).mp hc_mem'
+        linarith [huniq c hcM hcB hclt hne_g, hc_max g hg_mem]
       rw [hch_eq]
     · rename_i hnot
       exact (hnot ⟨g, (Set.Finite.mem_toFinset _).mpr ⟨hgM, hgB, hglt⟩⟩).elim
-  rw [hstep]
-  dsimp only
-  split_ifs <;> rfl
+  rw [hstep]; dsimp only; split_ifs <;> rfl
 
 lemma localSearchStep_fixed {M : Set α} (hM : M.Finite) (v : Set α → ℝ)
     (st : LocalSearchState α) (hempty : ∀ x ∈ M, x ∈ st.B → ¬ v st.A + v {x} < v st.B) :
     localSearchStep hM v st = st := by
-  unfold localSearchStep
-  dsimp only
-  split
+  unfold localSearchStep; dsimp only; split
   · rename_i hne'
     rcases hne' with ⟨x, hx⟩
-    have hxm : x ∈ M ∩ lsCandidates v st.A st.B := (Set.Finite.mem_toFinset _).mp hx
-    exact (hempty x hxm.1 hxm.2.1 hxm.2.2).elim
+    obtain ⟨hxM, hxB, hxlt⟩ := (Set.Finite.mem_toFinset _).mp hx
+    exact (hempty x hxM hxB hxlt).elim
   · rfl
+
+/-- Named post-condition structure for `LocalSearch` (Lemma C.2, `lem:locals-efx`). -/
+structure LocalSearchSpec (M : Set α) (v : Set α → ℝ) (A0 B0 : Set α)
+    (p : Set α × Set α) : Prop where
+  alloc : GameTheory.IsAllocationOn M (pairAlloc p.1 p.2)
+  le : v p.1 ≤ v p.2
+  min_ge : min (v A0) (v B0) ≤ v p.1
+  gap_le : |v p.2 - v p.1| ≤ |v B0 - v A0|
+  efx : ∀ i, IsEFXSatisfied v (pairAlloc p.1 p.2) i
+  progress :
+    ((p.1 = (orientPair v A0 B0).1 ∧ p.2 = (orientPair v A0 B0).2) ∨
+      ((orientPair v A0 B0).1 ⊆ p.1 ∧
+        ∃ g ∈ (orientPair v A0 B0).2, p.2 ⊆ (orientPair v A0 B0).2 \ {g})) ∨
+    (∃ g ∈ M, v p.2 - v p.1 < v {g} ∧
+      v {g} < v (orientPair v A0 B0).2 - v (orientPair v A0 B0).1)
 
 private structure LSInvariant {M : Set α} (hM : M.Finite) (v : Set α → ℝ)
     (A0 B0 : Set α) (st : LocalSearchState α) : Prop where
@@ -214,6 +221,94 @@ private lemma lsInvariant_init {M : Set α} (hM : M.Finite) (v : Set α → ℝ)
   no_swap_sub := fun _ ↦ ⟨Set.Subset.rfl, Set.Subset.rfl, fun h ↦ by simp [localSearchLoop] at h⟩
   swap_gap := fun _ h ↦ by simp [localSearchLoop] at h
 
+private lemma pairAlloc_move_item {M A B : Set α}
+    (hAB : GameTheory.IsAllocationOn M (pairAlloc A B))
+    {g : α} (hgB : g ∈ B) :
+    GameTheory.IsAllocationOn M (pairAlloc (insert g A) (B \ {g})) := by
+  obtain ⟨hU, hD⟩ := isAllocationOn_pairAlloc_iff.mp hAB
+  rw [isAllocationOn_pairAlloc_iff]
+  refine ⟨?_, Set.disjoint_left.mpr fun x hx1 hx2 ↦ (Set.mem_insert_iff.mp hx1).elim
+    (fun h ↦ hx2.2 h) (fun hxA ↦ Set.disjoint_left.mp hD hxA hx2.1)⟩
+  rw [← hU]; ext x; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_sdiff,
+    Set.mem_singleton_iff]
+  by_cases hxg : x = g
+  · subst hxg; simp [hgB]
+  · simp [hxg]
+
+private lemma lsInvariant_noswap {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
+    {A0 B0 : Set α} {st : LocalSearchState α} (hinv : LSInvariant hM v A0 B0 st)
+    {g : α} (hgM : g ∈ M) (hgB : g ∈ st.B) (hg_notMoved : g ∉ st.moved)
+    (hgnn : 0 ≤ v {g}) (hA'val : v (insert g st.A) = v {g} + v st.A)
+    (hB'val : v (st.B \ {g}) = v st.B - v {g})
+    (hg_max : ∀ y ∈ M, y ∈ st.B → v st.A + v {y} < v st.B → v {y} ≤ v {g})
+    (hnoswap : v (insert g st.A) ≤ v (st.B \ {g})) :
+    LSInvariant hM v A0 B0
+      { A := insert g st.A, B := st.B \ {g},
+        moved := insert g st.moved, swapped := st.swapped } := by
+  refine ⟨pairAlloc_move_item hinv.alloc hgB, hnoswap, by linarith [hinv.min_ge],
+    Set.insert_subset hgM hinv.moved_sub, ?_, ?_, ?_, ?_⟩
+  · intro x hx hxB'
+    rcases Set.mem_insert_iff.mp hx with rfl | hxm
+    · exact (hxB'.2 rfl).elim
+    · linarith [hinv.moved_B x hxm hxB'.1]
+  · intro x hx hxA' y hyB' hylt
+    have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
+    rcases Set.mem_insert_iff.mp hx with rfl | hxm
+    · exact hg_max y (hBsub hyB'.1) hyB'.1 (by linarith)
+    · have hxA : x ∈ st.A :=
+        (Set.mem_insert_iff.mp hxA').elim (fun h ↦ (hg_notMoved (h ▸ hxm)).elim) id
+      exact hinv.moved_A x hxm hxA y hyB'.1 (by linarith)
+  · intro hnone
+    obtain ⟨hA0, hB0, _⟩ := hinv.no_swap_sub hnone
+    exact ⟨hA0.trans (Set.subset_insert g st.A), Set.sdiff_subset.trans hB0,
+      fun _ ↦ ⟨g, hB0 hgB, Set.sdiff_subset_sdiff_left hB0⟩⟩
+  · intro s hs
+    obtain ⟨hmem, hs1, hs2⟩ := hinv.swap_gap s hs
+    exact ⟨hmem, hs1, by linarith⟩
+
+private lemma lsInvariant_swap {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
+    (hv : GameTheory.IsAdditiveOn M v) {A0 B0 : Set α}
+    (hAB0 : GameTheory.IsAllocationOn M (pairAlloc A0 B0))
+    {st : LocalSearchState α} (hinv : LSInvariant hM v A0 B0 st)
+    {g : α} (hgM : g ∈ M) (hgB : g ∈ st.B) (hg_notMoved : g ∉ st.moved)
+    (hg_lt : v st.A + v {g} < v st.B)
+    (hA'val : v (insert g st.A) = v {g} + v st.A) (hB'val : v (st.B \ {g}) = v st.B - v {g})
+    (hswap : v (st.B \ {g}) < v (insert g st.A)) :
+    LSInvariant hM v A0 B0
+      { A := st.B \ {g}, B := insert g st.A, moved := insert g st.moved,
+        swapped := st.swapped.or (some (v {g})) } := by
+  have halloc_swap : GameTheory.IsAllocationOn M (pairAlloc (st.B \ {g}) (insert g st.A)) := by
+    obtain ⟨hU', hD'⟩ := isAllocationOn_pairAlloc_iff.mp (pairAlloc_move_item hinv.alloc hgB)
+    exact isAllocationOn_pairAlloc_iff.mpr ⟨by rw [Set.union_comm]; exact hU', hD'.symm⟩
+  have hdelta_lt_g : v (insert g st.A) - v (st.B \ {g}) < v {g} := by linarith
+  refine ⟨halloc_swap, le_of_lt hswap, by linarith [hinv.min_ge],
+    Set.insert_subset hgM hinv.moved_sub, ?_, ?_, ?_, ?_⟩
+  · intro x hx hxB'
+    rcases Set.mem_insert_iff.mp hx with rfl | hxm
+    · exact le_of_lt hdelta_lt_g
+    · have hxA : x ∈ st.A :=
+        (Set.mem_insert_iff.mp hxB').elim (fun h ↦ (hg_notMoved (h ▸ hxm)).elim) id
+      linarith [hinv.moved_A x hxm hxA g hgB (by linarith)]
+  · intro x hx hxA' _ _ hylt
+    rcases Set.mem_insert_iff.mp hx with rfl | hxm
+    · exact (hxA'.2 rfl).elim
+    · linarith [hinv.moved_B x hxm hxA'.1]
+  · intro hnone; cases hsw : st.swapped <;> simp [hsw, Option.or] at hnone
+  · intro s hs
+    cases hsw : st.swapped with
+    | none =>
+      simp only [hsw, Option.or, Option.some.injEq] at hs; subst hs
+      have hsum_st : v st.A + v st.B = v M := by
+        simpa [Fin.sum_univ_two] using (hv.sum_of_isAllocationOn hinv.alloc hM).symm
+      have hsum_0 : v (orientPair v A0 B0).1 + v (orientPair v A0 B0).2 = v M := by
+        simpa [Fin.sum_univ_two] using (hv.sum_of_isAllocationOn (orientPair_alloc v hAB0) hM).symm
+      have hmin := hinv.min_ge; rw [← orientPair_min] at hmin
+      exact ⟨⟨g, hgM, rfl⟩, by linarith, hdelta_lt_g⟩
+    | some s0 =>
+      simp only [hsw, Option.or, Option.some.injEq] at hs; subst hs
+      obtain ⟨hmem, hs1, hs2⟩ := hinv.swap_gap s0 hsw
+      exact ⟨hmem, hs1, by linarith⟩
+
 private lemma lsInvariant_step {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
     (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v)
     {A0 B0 : Set α} (hAB0 : GameTheory.IsAllocationOn M (pairAlloc A0 B0))
@@ -228,135 +323,44 @@ private lemma lsInvariant_step {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
     (hM.subset (Set.inter_subset_left : M ∩ lsCandidates v st.A st.B ⊆ M)).toFinset
   by_cases hne : cands.Nonempty
   · set g := Classical.choose (Finset.exists_max_image cands (fun x ↦ v {x}) hne)
-    have hg_spec := Classical.choose_spec (Finset.exists_max_image cands (fun x ↦ v {x}) hne)
-    have hg_mem : g ∈ cands := hg_spec.1
-    have hg_max : ∀ y ∈ cands, v {y} ≤ v {g} := hg_spec.2
-    have hg_inter : g ∈ M ∩ lsCandidates v st.A st.B := (Set.Finite.mem_toFinset _).mp hg_mem
-    have hgM : g ∈ M := hg_inter.1
-    have hgB : g ∈ st.B := hg_inter.2.1
-    have hg_lt : v st.A + v {g} < v st.B := hg_inter.2.2
-    obtain ⟨hU, hD⟩ := isAllocationOn_pairAlloc_iff.mp hinv.alloc
-    have hg_notA : g ∉ st.A := fun h ↦ Set.disjoint_left.mp hD h hgB
-    have hg_notMoved : g ∉ st.moved := fun h ↦ by
-      have := hinv.moved_B g h hgB
-      linarith
+    obtain ⟨hg_mem, hg_max⟩ :=
+      Classical.choose_spec (Finset.exists_max_image cands (fun x ↦ v {x}) hne)
+    obtain ⟨hgM, hgB, hg_lt⟩ := (Set.Finite.mem_toFinset _).mp hg_mem
+    obtain ⟨_, hD⟩ := isAllocationOn_pairAlloc_iff.mp hinv.alloc
+    have hg_notMoved : g ∉ st.moved := fun h ↦ by linarith [hinv.moved_B g h hgB]
     have hAsub : st.A ⊆ M := by simpa using hinv.alloc.subset 0
     have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
     have hA'val : v (insert g st.A) = v {g} + v st.A :=
-      hv.insert_of_notMem hAsub (hM.subset hAsub) hgM hg_notA
-    have hB'val : v (st.B \ {g}) = v st.B - v {g} :=
-      hv.sdiff_singleton hBsub (hM.subset hBsub) hgB
-    have halloc' : GameTheory.IsAllocationOn M (pairAlloc (insert g st.A) (st.B \ {g})) := by
-      rw [isAllocationOn_pairAlloc_iff]
-      refine ⟨?_, ?_⟩
-      · rw [← hU]; ext x; simp only [Set.mem_union, Set.mem_insert_iff, Set.mem_sdiff,
-          Set.mem_singleton_iff]
-        by_cases hxg : x = g
-        · subst hxg; simp [hgB]
-        · simp [hxg]
-      · rw [Set.disjoint_left]; intro x hx1 hx2
-        rcases Set.mem_insert_iff.mp hx1 with rfl | hxA
-        · exact hx2.2 rfl
-        · exact Set.disjoint_left.mp hD hxA hx2.1
+      hv.insert_of_notMem hAsub (hM.subset hAsub) hgM (fun h ↦ Set.disjoint_left.mp hD h hgB)
+    have hB'val : v (st.B \ {g}) = v st.B - v {g} := hv.sdiff_singleton hBsub (hM.subset hBsub) hgB
     have hcard_lt : (hM.subset hinv.moved_sub).toFinset.card <
         (hM.subset (Set.insert_subset hgM hinv.moved_sub)).toFinset.card := by
       have hset : (hM.subset (Set.insert_subset hgM hinv.moved_sub)).toFinset =
           insert g (hM.subset hinv.moved_sub).toFinset := by
-        ext x; simp
-      rw [hset, Finset.card_insert_of_notMem (by simp [hg_notMoved])]
-      omega
-    have hgnn : 0 ≤ v {g} := GameTheory.isNonnegOn_iff.mp hnn g hgM
+        ext x; simp only [Set.Finite.mem_toFinset, Finset.mem_insert, Set.mem_insert_iff]; rfl
+      rw [hset, Finset.card_insert_of_notMem (by simp [hg_notMoved])]; omega
     have hstep_eq : localSearchStep hM v st =
         if v (insert g st.A) ≤ v (st.B \ {g}) then
           { A := insert g st.A, B := st.B \ {g}, moved := insert g st.moved, swapped := st.swapped }
         else
           { A := st.B \ {g}, B := insert g st.A, moved := insert g st.moved,
             swapped := st.swapped.or (some (v {g})) } := by
-      unfold localSearchStep
-      dsimp only
-      rw [dite_eq_left_of_eq_true (eq_true hne)]
-    have hne_cands : (lsCandidates v st.A st.B).Nonempty := ⟨g, hg_inter.2⟩
+      unfold localSearchStep; dsimp only; rw [dite_eq_left_of_eq_true (eq_true hne)]
+    have hne_cands : (lsCandidates v st.A st.B).Nonempty := ⟨g, hgB, hg_lt⟩
     split_ifs at hstep_eq with hnoswap
-    · have hinv' : LSInvariant hM v A0 B0 (localSearchStep hM v st) := by
-        rw [hstep_eq]
-        refine ⟨halloc', hnoswap, by linarith [hinv.min_ge], Set.insert_subset hgM hinv.moved_sub,
-          ?_, ?_, ?_, ?_⟩
-        · intro x hx hxB'
-          rcases Set.mem_insert_iff.mp hx with rfl | hxm
-          · exact (hxB'.2 rfl).elim
-          · have := hinv.moved_B x hxm hxB'.1
-            linarith
-        · intro x hx hxA' y hyB' hylt
-          have hyc : y ∈ cands := by
-            rw [Set.Finite.mem_toFinset]
-            exact ⟨hBsub hyB'.1, hyB'.1, by linarith⟩
-          rcases Set.mem_insert_iff.mp hx with rfl | hxm
-          · exact hg_max y hyc
-          · have hxA : x ∈ st.A := by
-              rcases Set.mem_insert_iff.mp hxA' with rfl | h
-              · exact (hg_notMoved hxm).elim
-              · exact h
-            exact hinv.moved_A x hxm hxA y hyB'.1 (by linarith)
-        · intro hnone
-          obtain ⟨hA0, hB0, _⟩ := hinv.no_swap_sub hnone
-          refine ⟨hA0.trans (Set.subset_insert g st.A), Set.sdiff_subset.trans hB0, ?_⟩
-          intro _
-          exact ⟨g, hB0 hgB, Set.sdiff_subset_sdiff_left hB0⟩
-        · intro s hs
-          obtain ⟨hmem, hs1, hs2⟩ := hinv.swap_gap s hs
-          exact ⟨hmem, hs1, by linarith⟩
-      exact ⟨hinv', fun _ ↦ by simpa [hstep_eq] using hcard_lt, fun h ↦ (h hne_cands).elim⟩
-    · push Not at hnoswap
-      have halloc_swap : GameTheory.IsAllocationOn M (pairAlloc (st.B \ {g}) (insert g st.A)) := by
-        obtain ⟨hU', hD'⟩ := isAllocationOn_pairAlloc_iff.mp halloc'
-        exact isAllocationOn_pairAlloc_iff.mpr ⟨by rw [Set.union_comm]; exact hU', hD'.symm⟩
-      have hdelta_lt_g : v (insert g st.A) - v (st.B \ {g}) < v {g} := by linarith
-      have hinv' : LSInvariant hM v A0 B0 (localSearchStep hM v st) := by
-        rw [hstep_eq]
-        refine ⟨halloc_swap, le_of_lt hnoswap, by linarith [hinv.min_ge],
-          Set.insert_subset hgM hinv.moved_sub, ?_, ?_, ?_, ?_⟩
-        · intro x hx hxB'
-          rcases Set.mem_insert_iff.mp hx with rfl | hxm
-          · exact le_of_lt hdelta_lt_g
-          · have hxA : x ∈ st.A := by
-              rcases Set.mem_insert_iff.mp hxB' with rfl | h
-              · exact (hg_notMoved hxm).elim
-              · exact h
-            have hle_x := hinv.moved_A x hxm hxA g hgB (by linarith)
-            linarith
-        · intro x hx hxA' y _ hylt
-          rcases Set.mem_insert_iff.mp hx with rfl | hxm
-          · exact (hxA'.2 rfl).elim
-          · have hge := hinv.moved_B x hxm hxA'.1
-            linarith
-        · intro hnone
-          cases hsw : st.swapped <;> simp [hsw, Option.or] at hnone
-        · intro s hs
-          cases hsw : st.swapped with
-          | none =>
-            simp only [hsw, Option.or, Option.some.injEq] at hs
-            subst hs
-            have hsum_st : v st.A + v st.B = v M := by
-              simpa [Fin.sum_univ_two] using (hv.sum_of_isAllocationOn hinv.alloc hM).symm
-            have hsum_0 : v (orientPair v A0 B0).1 + v (orientPair v A0 B0).2 = v M := by
-              simpa [Fin.sum_univ_two] using
-                (hv.sum_of_isAllocationOn (orientPair_alloc v hAB0) hM).symm
-            have hmin := hinv.min_ge
-            rw [← orientPair_min] at hmin
-            exact ⟨⟨g, hgM, rfl⟩, by linarith, hdelta_lt_g⟩
-          | some s0 =>
-            simp only [hsw, Option.or, Option.some.injEq] at hs
-            subst hs
-            obtain ⟨hmem, hs1, hs2⟩ := hinv.swap_gap s0 hsw
-            exact ⟨hmem, hs1, by linarith⟩
-      exact ⟨hinv', fun _ ↦ by simpa [hstep_eq] using hcard_lt, fun h ↦ (h hne_cands).elim⟩
+    · refine ⟨hstep_eq ▸ lsInvariant_noswap hM hinv hgM hgB hg_notMoved
+          (GameTheory.isNonnegOn_iff.mp hnn g hgM) hA'val hB'val
+          (fun y hyM hyB hylt ↦ hg_max y ((Set.Finite.mem_toFinset _).mpr ⟨hyM, hyB, hylt⟩))
+          hnoswap,
+        fun _ ↦ by simpa [hstep_eq] using hcard_lt, fun h ↦ (h hne_cands).elim⟩
+    · refine ⟨hstep_eq ▸ lsInvariant_swap hM hv hAB0 hinv hgM hgB hg_notMoved hg_lt hA'val hB'val
+          (lt_of_not_ge hnoswap),
+        fun _ ↦ by simpa [hstep_eq] using hcard_lt, fun h ↦ (h hne_cands).elim⟩
   · have hstep_eq : localSearchStep hM v st = st := by
-      unfold localSearchStep; dsimp only
-      rw [dite_eq_right_of_eq_false (eq_false hne)]
-    have hnocands : ¬ (lsCandidates v st.A st.B).Nonempty := by
-      rintro ⟨g, hg⟩
-      have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
-      exact hne ⟨g, (Set.Finite.mem_toFinset _).mpr ⟨hBsub hg.1, hg⟩⟩
+      unfold localSearchStep; dsimp only; rw [dite_eq_right_of_eq_false (eq_false hne)]
+    have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
+    have hnocands : ¬ (lsCandidates v st.A st.B).Nonempty := fun ⟨g, hg⟩ ↦
+      hne ⟨g, (Set.Finite.mem_toFinset _).mpr ⟨hBsub hg.1, hg⟩⟩
     exact ⟨by rwa [hstep_eq], fun h ↦ (hnocands h).elim, fun _ ↦ hstep_eq⟩
 
 private lemma lsInvariant_loop {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
@@ -365,157 +369,90 @@ private lemma lsInvariant_loop {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
     ∀ k, ∃ hinv : LSInvariant hM v A0 B0 (localSearchLoop hM v A0 B0 k),
       (¬ (lsCandidates v (localSearchLoop hM v A0 B0 k).A
           (localSearchLoop hM v A0 B0 k).B).Nonempty) ∨
-        k ≤ (hM.subset hinv.moved_sub).toFinset.card := by
-  intro k
-  induction k with
-  | zero => exact ⟨lsInvariant_init hM v hAB0, Or.inr (Nat.zero_le _)⟩
-  | succ k ih =>
-    obtain ⟨hinv, hprog⟩ := ih
+        k ≤ (hM.subset hinv.moved_sub).toFinset.card
+  | 0 => ⟨lsInvariant_init hM v hAB0, Or.inr (Nat.zero_le _)⟩
+  | k + 1 => by
+    obtain ⟨hinv, hprog⟩ := lsInvariant_loop hM hv hnn hAB0 k
     obtain ⟨hinv', hinc, hfix⟩ := lsInvariant_step hM hv hnn hAB0 hinv
     refine ⟨hinv', ?_⟩
     rcases hprog with hdone | hge
-    · left
-      have heq : localSearchLoop hM v A0 B0 (k + 1) = localSearchLoop hM v A0 B0 k := hfix hdone
-      rwa [heq]
+    · left; rw [localSearchLoop_succ, hfix hdone]; exact hdone
     · by_cases hcand : (lsCandidates v (localSearchLoop hM v A0 B0 k).A
           (localSearchLoop hM v A0 B0 k).B).Nonempty
-      · right
-        exact Nat.succ_le_of_lt (lt_of_le_of_lt hge (hinc hcand))
-      · left
-        have heq : localSearchLoop hM v A0 B0 (k + 1) = localSearchLoop hM v A0 B0 k := hfix hcand
-        rwa [heq]
+      · right; exact Nat.succ_le_of_lt (lt_of_le_of_lt hge (hinc hcand))
+      · left; rw [localSearchLoop_succ, hfix hcand]; exact hcand
 
-/-- Lemma C.2 (`lem:locals-efx`): `LocalSearch` terminates in `≤ |M|` iterations, returning an
-oriented EFX 2-allocation `(A', B')` with `v A' ≤ v B'` and `min(v A, v B) ≤ v A'` (equivalently
-`|v B' - v A'| ≤ |v B - v A|`). Moreover, either no swap occurred (with explicit subset relations),
-or a swap occurred creating an item `g ∈ M` whose value lies strictly between the new and old
-gaps. -/
+private lemma ls_moved_empty_eq_init {M : Set α} (hM : M.Finite) (v : Set α → ℝ) (A0 B0 : Set α) :
+    ∀ k, (localSearchLoop hM v A0 B0 k).moved = ∅ →
+      (localSearchLoop hM v A0 B0 k).A = (orientPair v A0 B0).1 ∧
+      (localSearchLoop hM v A0 B0 k).B = (orientPair v A0 B0).2
+  | 0, _ => ⟨rfl, rfl⟩
+  | k + 1, hm' => by
+    have hstep_eq : localSearchStep hM v (localSearchLoop hM v A0 B0 k) =
+        localSearchLoop hM v A0 B0 k := by
+      rw [localSearchLoop] at hm'; unfold localSearchStep at hm' ⊢; dsimp only at hm' ⊢
+      split_ifs at hm' ⊢
+      · exact (Set.nonempty_iff_ne_empty.mp ⟨_, Set.mem_insert _ _⟩ hm').elim
+      · exact (Set.nonempty_iff_ne_empty.mp ⟨_, Set.mem_insert _ _⟩ hm').elim
+      · rfl
+    have hmk : (localSearchLoop hM v A0 B0 k).moved = ∅ := by
+      rw [localSearchLoop, hstep_eq] at hm'; exact hm'
+    simpa [localSearchLoop, hstep_eq] using ls_moved_empty_eq_init hM v A0 B0 k hmk
+
+/-- Lemma C.2 (`lem:locals-efx`): `LocalSearch` terminates in `≤ |M|` iterations and satisfies
+`LocalSearchSpec M v A0 B0 (localSearch hM v A0 B0)`. -/
 theorem lemma_localSearch_spec {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
     (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v)
     {A0 B0 : Set α} (hAB0 : GameTheory.IsAllocationOn M (pairAlloc A0 B0)) :
-    let p := localSearch hM v A0 B0
-    GameTheory.IsAllocationOn M (pairAlloc p.1 p.2) ∧
-      v p.1 ≤ v p.2 ∧
-      min (v A0) (v B0) ≤ v p.1 ∧
-      |v p.2 - v p.1| ≤ |v B0 - v A0| ∧
-      (∀ i, IsEFXSatisfied v (pairAlloc p.1 p.2) i) ∧
-      (((p.1 = (orientPair v A0 B0).1 ∧ p.2 = (orientPair v A0 B0).2) ∨
-        ((orientPair v A0 B0).1 ⊆ p.1 ∧
-          ∃ g ∈ (orientPair v A0 B0).2, p.2 ⊆ (orientPair v A0 B0).2 \ {g})) ∨
-       (∃ g ∈ M, v p.2 - v p.1 < v {g} ∧
-          v {g} < v (orientPair v A0 B0).2 - v (orientPair v A0 B0).1)) := by
-  intro p
+    LocalSearchSpec M v A0 B0 (localSearch hM v A0 B0) := by
   obtain ⟨hinv, hterm⟩ := lsInvariant_loop hM hv hnn hAB0 hM.toFinset.card
+  rw [localSearch_eq]
   set st := localSearchLoop hM v A0 B0 hM.toFinset.card
-  -- Prove no candidates remain at step `|M|`.
   have hnocands : ¬ (lsCandidates v st.A st.B).Nonempty := by
     rcases hterm with hdone | hge
     · exact hdone
-    · -- All `|M|` items were moved (`st.moved = M`), so every item in `st.B` satisfies
-      -- `v {x} ≥ v B - v A`.
-      have hcard_eq : (hM.subset hinv.moved_sub).toFinset.card = hM.toFinset.card :=
-        le_antisymm (Finset.card_le_card (fun x hx ↦
-          (Set.Finite.mem_toFinset hM).mpr
-            (hinv.moved_sub ((Set.Finite.mem_toFinset _).mp hx)))) hge
-      have hset_eq : (hM.subset hinv.moved_sub).toFinset = hM.toFinset :=
+    · have hset_eq : (hM.subset hinv.moved_sub).toFinset = hM.toFinset :=
         Finset.eq_of_subset_of_card_le
           (fun x hx ↦ (Set.Finite.mem_toFinset hM).mpr
-            (hinv.moved_sub ((Set.Finite.mem_toFinset _).mp hx)))
-          (le_of_eq hcard_eq.symm)
+            (hinv.moved_sub ((Set.Finite.mem_toFinset _).mp hx))) hge
       rintro ⟨g, hgB, hglt⟩
       have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
       have hgM : g ∈ M := hBsub hgB
-      have hgMoved : g ∈ st.moved := by
-        have : g ∈ (hM.subset hinv.moved_sub).toFinset :=
-          hset_eq ▸ (Set.Finite.mem_toFinset hM).mpr hgM
-        exact (Set.Finite.mem_toFinset _).mp this
-      have := hinv.moved_B g hgMoved hgB
-      linarith
+      have hgMoved : g ∈ st.moved :=
+        (Set.Finite.mem_toFinset _).mp (hset_eq ▸ (Set.Finite.mem_toFinset hM).mpr hgM)
+      linarith [hinv.moved_B g hgMoved hgB]
   have hsum_st : v st.A + v st.B = v M := by
     simpa [Fin.sum_univ_two] using (hv.sum_of_isAllocationOn hinv.alloc hM).symm
   have hsum_0 : v A0 + v B0 = v M := by
     simpa [Fin.sum_univ_two] using (hv.sum_of_isAllocationOn hAB0 hM).symm
-  have hgap : |v st.B - v st.A| ≤ |v B0 - v A0| := by
-    rw [abs_of_nonneg (sub_nonneg.mpr hinv.le)]
+  refine ⟨hinv.alloc, hinv.le, hinv.min_ge, ?_, ?_, ?_⟩
+  · rw [abs_of_nonneg (sub_nonneg.mpr hinv.le)]
     rcases le_total (v A0) (v B0) with h01 | h10
     · rw [abs_of_nonneg (sub_nonneg.mpr h01)]
-      have hmin := hinv.min_ge; rw [min_eq_left h01] at hmin
-      linarith
+      have := hinv.min_ge; rw [min_eq_left h01] at this; linarith
     · rw [abs_of_nonpos (sub_nonpos.mpr h10)]
-      have hmin := hinv.min_ge; rw [min_eq_right h10] at hmin
-      linarith
-  have hefx : ∀ i : Fin 2, IsEFXSatisfied v (pairAlloc st.A st.B) i := by
-    intro i
-    rw [isEFXSatisfied_iff]
-    intro k hki
-    rw [efxDominates_iff]
-    intro g hg
+      have := hinv.min_ge; rw [min_eq_right h10] at this; linarith
+  · intro i; rw [isEFXSatisfied_iff]; intro k hki; rw [efxDominates_iff]; intro g hg
     fin_cases i <;> fin_cases k
     · exact (hki rfl).elim
-    · dsimp only [Fin.zero_eta, Fin.mk_one] at hg ⊢
-      simp only [pairAlloc_zero, pairAlloc_one] at hg ⊢
+    · simp only [Fin.zero_eta, Fin.mk_one, pairAlloc_zero, pairAlloc_one] at hg ⊢
       have hBsub : st.B ⊆ M := by simpa using hinv.alloc.subset 1
       rw [hv.sdiff_singleton hBsub (hM.subset hBsub) hg]
-      by_contra hlt
-      push Not at hlt
-      exact hnocands ⟨g, hg, by linarith⟩
-    · dsimp only [Fin.zero_eta, Fin.mk_one] at hg ⊢
-      simp only [pairAlloc_zero, pairAlloc_one] at hg ⊢
+      by_contra hlt; push Not at hlt; exact hnocands ⟨g, hg, by linarith⟩
+    · simp only [Fin.zero_eta, Fin.mk_one, pairAlloc_zero, pairAlloc_one] at hg ⊢
       have hAsub : st.A ⊆ M := by simpa using hinv.alloc.subset 0
       exact (hv.mono_of_isNonnegOn hnn Set.sdiff_subset hAsub (hM.subset hAsub)).trans hinv.le
     · exact (hki rfl).elim
-  refine ⟨hinv.alloc, hinv.le, hinv.min_ge, hgap, hefx, ?_⟩
-  cases hsw : st.swapped with
-  | none =>
-    left
-    obtain ⟨hAsub, hBsub, hne_move⟩ := hinv.no_swap_sub hsw
-    by_cases hmov : st.moved.Nonempty
-    · exact Or.inr ⟨hAsub, hne_move hmov⟩
-    · left
-      rw [Set.not_nonempty_iff_eq_empty] at hmov
-      have hA_eq : st.A = (orientPair v A0 B0).1 := by
-        obtain ⟨hU1, hD1⟩ := isAllocationOn_pairAlloc_iff.mp hinv.alloc
-        obtain ⟨hU0, hD0⟩ := isAllocationOn_pairAlloc_iff.mp (orientPair_alloc v hAB0)
-        -- If `st.moved = ∅`, no item ever moved, so `(st.A, st.B)` equals the initial pair.
-        have hstep_stay : ∀ k, (localSearchLoop hM v A0 B0 k).moved = ∅ →
-            (localSearchLoop hM v A0 B0 k).A = (orientPair v A0 B0).1 ∧
-            (localSearchLoop hM v A0 B0 k).B = (orientPair v A0 B0).2 := by
-          intro k
-          induction k with
-          | zero => intro _; exact ⟨rfl, rfl⟩
-          | succ k ih =>
-            intro hm'
-            have hstep_eq : localSearchStep hM v (localSearchLoop hM v A0 B0 k) =
-                localSearchLoop hM v A0 B0 k := by
-              rw [localSearchLoop] at hm'
-              unfold localSearchStep at hm' ⊢
-              dsimp only at hm' ⊢
-              split_ifs at hm' ⊢ with hne hle
-              · exact (Set.nonempty_iff_ne_empty.mp ⟨_, Set.mem_insert _ _⟩ hm').elim
-              · exact (Set.nonempty_iff_ne_empty.mp ⟨_, Set.mem_insert _ _⟩ hm').elim
-              · rfl
-            have hmk : (localSearchLoop hM v A0 B0 k).moved = ∅ := by
-              rw [localSearchLoop, hstep_eq] at hm'; exact hm'
-            simpa [localSearchLoop, hstep_eq] using ih hmk
-        exact (hstep_stay hM.toFinset.card hmov).1
-      have hB_eq : st.B = (orientPair v A0 B0).2 := by
-        obtain ⟨hU1, hD1⟩ := isAllocationOn_pairAlloc_iff.mp hinv.alloc
-        obtain ⟨hU0, hD0⟩ := isAllocationOn_pairAlloc_iff.mp (orientPair_alloc v hAB0)
-        rw [hA_eq] at hU1 hD1
-        ext x
-        constructor
-        · exact fun hx ↦ hBsub hx
-        · intro hx
-          have hxM : x ∈ M := hU0 ▸ Set.mem_union_right _ hx
-          have hxU1 : x ∈ (orientPair v A0 B0).1 ∪ st.B := hU1.symm ▸ hxM
-          rcases hxU1 with h1 | h2
-          · exact (Set.disjoint_left.mp hD0 h1 hx).elim
-          · exact h2
-      exact ⟨hA_eq, hB_eq⟩
-  | some s =>
-    right
-    obtain ⟨⟨g, hgM, hgv⟩, hs1, hs2⟩ := hinv.swap_gap s hsw
-    exact ⟨g, hgM, hgv.symm ▸ hs2, hgv.symm ▸ hs1⟩
+  · cases hsw : st.swapped with
+    | none =>
+      left; obtain ⟨hAsub, _, hne_move⟩ := hinv.no_swap_sub hsw
+      by_cases hmov : st.moved.Nonempty
+      · exact Or.inr ⟨hAsub, hne_move hmov⟩
+      · left; exact ls_moved_empty_eq_init hM v A0 B0 hM.toFinset.card
+          (Set.not_nonempty_iff_eq_empty.mp hmov)
+    | some s =>
+      right; obtain ⟨⟨g, hgM, hgv⟩, hs1, hs2⟩ := hinv.swap_gap s hsw
+      exact ⟨g, hgM, hgv.symm ▸ hs2, hgv.symm ▸ hs1⟩
 
 end LocalSearchAlg
 
@@ -551,20 +488,13 @@ lemma cutChooseAlloc_alloc {M : Set α} (v : Fin 2 → Set α → ℝ) (picker :
   have hcomp : cutChooseAlloc v picker P = pairAlloc P.1 P.2 ∘ e := by
     funext j
     fin_cases picker
-    · by_cases h : v 0 P.2 ≤ v 0 P.1
-      · fin_cases j <;> simp [cutChooseAlloc, e, h]
-      · fin_cases j <;> simp [cutChooseAlloc, e, h]
-    · by_cases h : v 1 P.2 ≤ v 1 P.1
-      · fin_cases j <;> simp [cutChooseAlloc, e, h]
-      · fin_cases j <;> simp [cutChooseAlloc, e, h]
-  rw [hcomp]
-  exact isAllocationOn_comp_equiv hP e
+    · by_cases h : v 0 P.2 ≤ v 0 P.1 <;> fin_cases j <;> simp [cutChooseAlloc, e, h]
+    · by_cases h : v 1 P.2 ≤ v 1 P.1 <;> fin_cases j <;> simp [cutChooseAlloc, e, h]
+  rw [hcomp]; exact isAllocationOn_comp_equiv hP e
 
 lemma cutChooseAlloc_picker_val (v : Fin 2 → Set α → ℝ) (picker : Fin 2) (P : Set α × Set α) :
     v picker (cutChooseAlloc v picker P picker) = max (v picker P.1) (v picker P.2) := by
-  unfold cutChooseAlloc
-  simp only [↓reduceIte]
-  split_ifs with h
+  unfold cutChooseAlloc; simp only [↓reduceIte]; split_ifs with h
   · exact (max_eq_left h).symm
   · exact (max_eq_right (le_of_not_ge h)).symm
 
@@ -572,17 +502,13 @@ lemma cutChooseAlloc_other_val (v : Fin 2 → Set α → ℝ) (picker : Fin 2) (
     v (1 - picker) (cutChooseAlloc v picker P (1 - picker)) =
       if v picker P.2 ≤ v picker P.1 then v (1 - picker) P.2 else v (1 - picker) P.1 := by
   have hne : (1 - picker) ≠ picker := by fin_cases picker <;> decide
-  unfold cutChooseAlloc
-  simp only [hne, ↓reduceIte]
-  split_ifs <;> rfl
+  unfold cutChooseAlloc; simp only [hne, ↓reduceIte]; split_ifs <;> rfl
 
 lemma cutChooseAlloc_cases (v : Fin 2 → Set α → ℝ) (picker : Fin 2) (P : Set α × Set α) :
     (cutChooseAlloc v picker P (1 - picker) = P.1 ∧ cutChooseAlloc v picker P picker = P.2) ∨
     (cutChooseAlloc v picker P (1 - picker) = P.2 ∧ cutChooseAlloc v picker P picker = P.1) := by
   have hne : (1 - picker) ≠ picker := by fin_cases picker <;> decide
-  unfold cutChooseAlloc
-  simp only [hne, ↓reduceIte]
-  split_ifs
+  unfold cutChooseAlloc; simp only [hne, ↓reduceIte]; split_ifs
   · exact Or.inr ⟨rfl, rfl⟩
   · exact Or.inl ⟨rfl, rfl⟩
 
@@ -592,62 +518,51 @@ lemma cutChooseAlloc_efx {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → 
     (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2))
     (hother_efx : ∀ k, IsEFXSatisfied (v (1 - picker)) (pairAlloc P.1 P.2) k) :
     IsEFX v (cutChooseAlloc v picker P) := by
-  rw [isEFX_iff]
-  have halloc := cutChooseAlloc_alloc v picker hP
-  intro i
+  rw [isEFX_iff]; intro i
   by_cases hi : i = picker
   · subst hi
-    refine top_isEFXSatisfied hM (hv i) (hnn i) halloc fun k ↦ ?_
+    refine top_isEFXSatisfied hM (hv i) (hnn i) (cutChooseAlloc_alloc v i hP) fun k ↦ ?_
     rw [cutChooseAlloc_picker_val v i P]
     by_cases hk : k = i
     · subst hk; rw [cutChooseAlloc_picker_val v k P]
     · have hk_eq : k = 1 - i := by fin_cases i <;> fin_cases k <;> simp_all
       subst hk_eq
-      have hval : cutChooseAlloc v i P (1 - i) = P.1 ∨ cutChooseAlloc v i P (1 - i) = P.2 := by
-        have hne : (1 - i) ≠ i := by fin_cases i <;> decide
-        unfold cutChooseAlloc; simp only [hne, ↓reduceIte]; split_ifs
-        · exact Or.inr rfl
-        · exact Or.inl rfl
-      rcases hval with h1 | h2
+      rcases cutChooseAlloc_cases v i P with ⟨h1, _⟩ | ⟨h2, _⟩
       · rw [h1]; exact le_max_left _ _
       · rw [h2]; exact le_max_right _ _
   · have hi_eq : i = 1 - picker := by fin_cases picker <;> fin_cases i <;> simp_all
-    subst hi_eq
-    rw [isEFXSatisfied_iff]
-    intro k hk
+    subst hi_eq; rw [isEFXSatisfied_iff]; intro k hk
     have hk_eq : k = picker := by fin_cases picker <;> fin_cases k <;> simp_all
     subst hk_eq
     have hne : (1 - k) ≠ k := by fin_cases k <;> decide
-    unfold cutChooseAlloc
-    simp only [hne, ↓reduceIte]
-    split_ifs
+    unfold cutChooseAlloc; simp only [hne, ↓reduceIte]; split_ifs
     · simpa using (isEFXSatisfied_iff.mp (hother_efx 1)) 0 (by decide)
     · simpa using (isEFXSatisfied_iff.mp (hother_efx 0)) 1 (by decide)
 
 /-- Output structure of Algorithm 4 (`alg:two-agents-efx`): either a single envy-free EFX
-allocation (`single`), or two bipartitions `(A 0, A 1)` for a uniform 50/50 lottery. -/
+allocation (`single`), or two bipartitions `(A0, A1)` for a uniform 50/50 lottery. -/
 inductive TwoAgentOutcome (α : Type*) where
   | single (cutter : Fin 2) (P : Set α × Set α)
   | pair (A0 A1 : Set α × Set α)
 
-/-- Convert a `TwoAgentOutcome` into its induced `RandomizedAllocation` (support size 1 or 2). -/
+/-- Validity predicate for a `TwoAgentOutcome`. -/
+def TwoAgentOutcome.Valid (M : Set α) : TwoAgentOutcome α → Prop
+  | .single _ P => GameTheory.IsAllocationOn M (pairAlloc P.1 P.2)
+  | .pair A0 A1 => GameTheory.IsAllocationOn M (pairAlloc A0.1 A0.2) ∧
+      GameTheory.IsAllocationOn M (pairAlloc A1.1 A1.2)
+
+/-- Convert a valid `TwoAgentOutcome` into its induced `RandomizedAllocation` (support 1 or 2). -/
 noncomputable def TwoAgentOutcome.toLottery {M : Set α} (v : Fin 2 → Set α → ℝ)
-    (out : TwoAgentOutcome α)
-    (hvalid : match out with
-      | .single _ P => GameTheory.IsAllocationOn M (pairAlloc P.1 P.2)
-      | .pair A0 A1 => GameTheory.IsAllocationOn M (pairAlloc A0.1 A0.2) ∧
-          GameTheory.IsAllocationOn M (pairAlloc A1.1 A1.2)) :
-    RandomizedAllocation M 2 :=
+    (out : TwoAgentOutcome α) (hvalid : out.Valid M) : RandomizedAllocation M 2 :=
   match out with
   | .single cutter P =>
-      detLottery (cutChooseAlloc v (1 - cutter) P) (cutChooseAlloc_alloc v (1 - cutter) hvalid)
+      uniformLottery (k := 1) (fun _ ↦ cutChooseAlloc v (1 - cutter) P)
+        (fun _ ↦ cutChooseAlloc_alloc v (1 - cutter) hvalid)
   | .pair A0 A1 =>
       uniformLottery (k := 2)
         (fun t ↦ if t = 0 then cutChooseAlloc v 1 A0 else cutChooseAlloc v 0 A1)
-        (fun t ↦ by
-          fin_cases t
-          · exact cutChooseAlloc_alloc v 1 hvalid.1
-          · exact cutChooseAlloc_alloc v 0 hvalid.2)
+        (fun t ↦ by fin_cases t; exacts [cutChooseAlloc_alloc v 1 hvalid.1,
+          cutChooseAlloc_alloc v 0 hvalid.2])
 
 /-- Recursive `while` loop of Algorithm 4 (`alg:two-agents-efx`) with fuel `2 * |M| + 1`. -/
 noncomputable def twoAgentWhile {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ) :
@@ -683,9 +598,22 @@ noncomputable def twoAgentBoBW {M : Set α} (hM : M.Finite) (v : Fin 2 → Set �
   else if earlyCond v (fun i ↦ if i = 0 then A0 else A1) 1 then .single 1 A1
   else twoAgentWhile hM v (2 * hM.toFinset.card + 1) A0 A1
 
-/-- Potential function proving `twoAgentWhile` terminates within `≤ 2 * |M| + 1` iterations:
-number of items in `M` strictly smaller than `v_0`'s current gap plus those strictly smaller than
-`v_1`'s current gap. -/
+/-- Explicit companion-pair extractor from `twoAgentBoBW` (used in Stage 3 of the 3-agent
+polynomial-time algorithm): always returns two EFX bipartitions `(A0, A1)`. -/
+noncomputable def twoAgentBoBWEfxPair {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ)
+    (X0 X1 : Set α × Set α) : (Set α × Set α) × (Set α × Set α) :=
+  open scoped Classical in
+  match twoAgentBoBW hM v X0 X1 with
+  | .pair A0 A1 => (A0, A1)
+  | .single 0 P =>
+      let A1 := if min (v 1 P.1) (v 1 P.2) ≤ min (v 1 X1.1) (v 1 X1.2)
+        then localSearch hM (v 1) X1.1 X1.2 else localSearch hM (v 1) P.1 P.2
+      (P, A1)
+  | .single 1 P =>
+      let A0 := if min (v 0 P.1) (v 0 P.2) ≤ min (v 0 X0.1) (v 0 X0.2)
+        then localSearch hM (v 0) X0.1 X0.2 else localSearch hM (v 0) P.1 P.2
+      (A0, P)
+
 private noncomputable def gapPotential {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ)
     (A0 A1 : Set α × Set α) : ℕ :=
   open scoped Classical in
@@ -693,16 +621,13 @@ private noncomputable def gapPotential {M : Set α} (hM : M.Finite) (v : Fin 2 �
   (hM.toFinset.filter (fun g ↦ v 1 {g} < v 1 A1.2 - v 1 A1.1)).card
 
 private lemma gapPotential_le {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ)
-    (A0 A1 : Set α × Set α) :
-    gapPotential hM v A0 A1 ≤ 2 * hM.toFinset.card := by
+    (A0 A1 : Set α × Set α) : gapPotential hM v A0 A1 ≤ 2 * hM.toFinset.card := by
   classical
   unfold gapPotential
   have h1 := Finset.card_filter_le hM.toFinset (fun g ↦ v 0 {g} < v 0 A0.2 - v 0 A0.1)
   have h2 := Finset.card_filter_le hM.toFinset (fun g ↦ v 1 {g} < v 1 A1.2 - v 1 A1.1)
   omega
 
-/-- Specification of the pair `(A0, A1)` / single outcome returned by `twoAgentBoBW`:
-ex-ante EF, ex-post EFX, and ex-post value guarantee `≥ min(v_i X_i.1, v_i X_i.2)`. -/
 private def OutcomeSpec {M : Set α} (v : Fin 2 → Set α → ℝ) (θ0 θ1 : ℝ)
     (out : TwoAgentOutcome α) : Prop :=
   match out with
@@ -723,10 +648,36 @@ private def OutcomeSpec {M : Set α} (v : Fin 2 → Set α → ℝ) (θ0 θ1 : �
       θ0 ≤ v 0 A0.1 ∧ θ1 ≤ v 1 A1.1 ∧
       v 0 A1.1 ≤ v 0 A0.1 ∧ v 1 A0.1 ≤ v 1 A1.1
 
-/-- Helper: single-allocation early return gives both agents ≥ PROP (hence EF and ≥ θ). -/
+private lemma picker_ge_half {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (picker : Fin 2) {P : Set α × Set α}
+    (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2)) :
+    v picker M / 2 ≤ v picker (cutChooseAlloc v picker P picker) := by
+  have hs : v picker P.1 + v picker P.2 = v picker M := by
+    simpa [Fin.sum_univ_two] using ((hv picker).sum_of_isAllocationOn hP hM).symm
+  rw [cutChooseAlloc_picker_val v picker P]
+  rcases le_total (v picker P.1) (v picker P.2) with h | h
+  · rw [max_eq_right h]; linarith
+  · rw [max_eq_left h]; linarith
+
+private lemma cutter_ge_half_of_early {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (cutter : Fin 2) {P : Set α × Set α}
+    (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2))
+    (hle : v cutter P.1 ≤ v cutter P.2)
+    (hearly : v cutter P.1 = v cutter P.2 ∨ v (1 - cutter) P.2 ≤ v (1 - cutter) P.1) :
+    v cutter M / 2 ≤ v cutter (cutChooseAlloc v (1 - cutter) P cutter) := by
+  have hs : v cutter P.1 + v cutter P.2 = v cutter M := by
+    simpa [Fin.sum_univ_two] using ((hv cutter).sum_of_isAllocationOn hP hM).symm
+  have h1 : 1 - (1 - cutter) = cutter := by fin_cases cutter <;> decide
+  have hcval := cutChooseAlloc_other_val v (1 - cutter) P
+  rw [h1] at hcval; rw [hcval]
+  split_ifs with hpref
+  · linarith
+  · rcases hearly with heq | hle'
+    · linarith
+    · exact (hpref hle').elim
+
 private lemma single_early_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
-    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i))
-    {cutter : Fin 2} {P : Set α × Set α}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) {cutter : Fin 2} {P : Set α × Set α}
     (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2))
     (hefx : ∀ k, IsEFXSatisfied (v cutter) (pairAlloc P.1 P.2) k)
     (hle : v cutter P.1 ≤ v cutter P.2)
@@ -734,36 +685,53 @@ private lemma single_early_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set 
     {θ0 θ1 : ℝ} (hθ0 : θ0 ≤ v 0 M / 2) (hθ1 : θ1 ≤ v 1 M / 2)
     (hθc : (if cutter = 0 then θ0 else θ1) ≤ v cutter P.1) :
     OutcomeSpec (M := M) v θ0 θ1 (.single cutter P) := by
-  have hsum : ∀ i, v i P.1 + v i P.2 = v i M := fun i ↦ by
-    simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hP hM).symm
-  have hpicker_ge : v (1 - cutter) M / 2 ≤
-      v (1 - cutter) (cutChooseAlloc v (1 - cutter) P (1 - cutter)) := by
-    rw [cutChooseAlloc_picker_val v (1 - cutter) P]
-    have := hsum (1 - cutter)
-    rcases le_total (v (1 - cutter) P.1) (v (1 - cutter) P.2) with h | h
-    · rw [max_eq_right h]; linarith
-    · rw [max_eq_left h]; linarith
-  have hcutter_ge : v cutter M / 2 ≤
-      v cutter (cutChooseAlloc v (1 - cutter) P cutter) := by
-    have h1 : 1 - (1 - cutter) = cutter := by fin_cases cutter <;> decide
-    have hcval := cutChooseAlloc_other_val v (1 - cutter) P
-    rw [h1] at hcval
-    rw [hcval]
-    have := hsum cutter
-    split_ifs with hpref
-    · linarith
-    · rcases hearly with heq | hle'
-      · linarith
-      · exact (hpref hle').elim
+  have hp := picker_ge_half hM hv (1 - cutter) hP
+  have hc := cutter_ge_half_of_early hM hv cutter hP hle hearly
   refine ⟨hP, hefx, hle, hθc, hearly, ?_, ?_⟩
-  · fin_cases cutter
-    · exact hθ0.trans hcutter_ge
-    · exact hθ0.trans (by simpa using hpicker_ge)
-  · fin_cases cutter
-    · exact hθ1.trans (by simpa using hpicker_ge)
-    · exact hθ1.trans hcutter_ge
+  · fin_cases cutter; exacts [hθ0.trans hc, hθ0.trans (by simpa using hp)]
+  · fin_cases cutter; exacts [hθ1.trans (by simpa using hp), hθ1.trans hc]
 
-/-- Helper proving `twoAgentWhile` satisfies `OutcomeSpec` whenever `gapPotential < fuel`. -/
+/-- Shared lemma proving `LocalSearch` performed a swap when `A'` is not EFX for the other agent
+and `v_other A'.1 < v_other A'.2`. -/
+private lemma ls_must_swap {M : Set α} (hM : M.Finite) {u w : Set α → ℝ}
+    (hu : GameTheory.IsAdditiveOn M u) (hnnu : GameTheory.IsNonnegOn M u)
+    {P : Set α × Set α} (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2))
+    (hefx_u : ∀ k, IsEFXSatisfied u (pairAlloc P.1 P.2) k)
+    (hw_le : w P.1 ≤ w P.2)
+    {P' : Set α × Set α} (hspec : LocalSearchSpec M w P.1 P.2 P')
+    (hnot_efx : ¬ ∀ k, IsEFXSatisfied u (pairAlloc P'.1 P'.2) k)
+    (hu_lt : u P'.1 < u P'.2) :
+    ∃ g ∈ M, w P'.2 - w P'.1 < w {g} ∧ w {g} < w P.2 - w P.1 := by
+  have horient := orientPair_eq_of_le w hw_le
+  rcases hspec.progress with (⟨hEq1, hEq2⟩ | ⟨hAsub, g, hgB, hBsub⟩) | hsw
+  · rw [horient] at hEq1 hEq2
+    exact (hnot_efx fun k ↦ by rw [hEq1, hEq2]; exact hefx_u k).elim
+  · rw [horient] at hAsub hgB hBsub
+    have hP'0 : P'.1 ⊆ M := by simpa using hspec.alloc.subset 0
+    have hP1 : P.2 ⊆ M := by simpa using hP.subset 1
+    have hle1 : u P.1 ≤ u P'.1 := hu.mono_of_isNonnegOn hnnu hAsub hP'0 (hM.subset hP'0)
+    have hle2 : u P'.2 ≤ u (P.2 \ {g}) :=
+      hu.mono_of_isNonnegOn hnnu hBsub (Set.sdiff_subset.trans hP1)
+        (hM.subset (Set.sdiff_subset.trans hP1))
+    have hefx_g := (efxDominates_iff.mp ((isEFXSatisfied_iff.mp (hefx_u 0)) 1 (by decide))) g
+      (by simpa using hgB)
+    simp only [pairAlloc_zero, pairAlloc_one] at hefx_g
+    linarith
+  · rwa [horient] at hsw
+
+private lemma filter_gap_card_lt {M : Set α} (hM : M.Finite) (w : Set α → ℝ)
+    {d1 d2 : ℝ} (hd : d1 < d2) {g : α} (hgM : g ∈ M) (hg1 : d1 < w {g}) (hg2 : w {g} < d2) :
+    open scoped Classical in
+    (hM.toFinset.filter (fun x ↦ w {x} < d1)).card <
+      (hM.toFinset.filter (fun x ↦ w {x} < d2)).card := by
+  classical
+  have hsub : hM.toFinset.filter (fun x ↦ w {x} < d1) ⊆
+      hM.toFinset.filter (fun x ↦ w {x} < d2) := fun x hx ↦ by
+    rw [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, lt_trans hx.2 hd⟩
+  refine Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsub).mpr ⟨g, ?_, ?_⟩)
+  · exact Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hM).mpr hgM, hg2⟩
+  · simp only [Finset.mem_filter, not_and, not_lt]; intro _; exact le_of_lt hg1
+
 private lemma twoAgentWhile_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {θ0 θ1 : ℝ} (hθ0 : θ0 ≤ v 0 M / 2) (hθ1 : θ1 ≤ v 1 M / 2) :
@@ -776,219 +744,98 @@ private lemma twoAgentWhile_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set
       v 0 A0.1 < v 0 A0.2 → v 1 A0.1 < v 1 A0.2 →
       v 1 A1.1 < v 1 A1.2 → v 0 A1.1 < v 0 A1.2 →
       θ0 ≤ v 0 A0.1 → θ1 ≤ v 1 A1.1 →
-      OutcomeSpec (M := M) v θ0 θ1 (twoAgentWhile hM v fuel A0 A1) := by
-  intro fuel
-  induction fuel with
-  | zero => intro _ _ hlt; omega
-  | succ fuel ih =>
-    intro A0 A1 hpot hA0 hA1 hefx0 hefx1 h00 h10 h11 h01 hθ0_le hθ1_le
-    unfold twoAgentWhile
-    dsimp only
-    have hsum0 : v 0 A0.1 + v 0 A0.2 = v 0 M := by
-      simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA0 hM).symm
-    have hsum1 : v 1 A1.1 + v 1 A1.2 = v 1 M := by
-      simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA1 hM).symm
+      OutcomeSpec (M := M) v θ0 θ1 (twoAgentWhile hM v fuel A0 A1)
+  | 0, _, _, hlt, _, _, _, _, _, _, _, _, _, _ => by omega
+  | fuel + 1, A0, A1, hpot, hA0, hA1, hefx0, hefx1, h00, h10, h11, h01, hθ0_le, hθ1_le => by
+    unfold twoAgentWhile; dsimp only
     split_ifs with hcond0 hearly0 hearly1 hbothEFX hupd0 hcond1 hearly0' hearly1' hbothEFX' hupd1
-    · -- Branch 1a: `v 1 A1.1 < v 1 A0.1` and `earlyCond 0`.
-      exact single_early_spec hM hv hA0 hefx0 (le_of_lt h00) hearly0 hθ0 hθ1 (by simpa using hθ0_le)
-    · -- Branch 1b: `earlyCond 1` on `A1'`.
-      have hspec := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
+    · exact single_early_spec hM hv hA0 hefx0 (le_of_lt h00) hearly0 hθ0 hθ1 (by simpa using hθ0_le)
+    · have hsp := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
       have h1_ge : v 1 A0.1 ≤ v 1 (localSearch hM (v 1) A0.1 A0.2).1 := by
-        have hmin := hspec.2.2.1; rw [min_eq_left (le_of_lt h10)] at hmin; exact hmin
-      exact single_early_spec hM hv hspec.1 hspec.2.2.2.2.1 hspec.2.1 hearly1 hθ0 hθ1
-        (by simpa using le_trans hθ1_le (le_trans (le_of_lt hcond0) h1_ge))
-    · -- Branch 1c: `A1'` is EFX for agent 0 AND `v 0 A0.1 < v 0 A1'.1`: return `(A1', A1')`.
-      have hspec := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
-      have h0_le : v 0 (localSearch hM (v 1) A0.1 A0.2).1 ≤
-          v 0 (localSearch hM (v 1) A0.1 A0.2).2 := by
-        simp only [earlyCond, not_or, not_le] at hearly1
-        exact le_of_lt hearly1.2
-      have h1_ge : v 1 A0.1 ≤ v 1 (localSearch hM (v 1) A0.1 A0.2).1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h10)] at hmin
-        exact hmin
-      exact ⟨hspec.1, hspec.1, hbothEFX, hspec.2.2.2.2.1, h0_le, hspec.2.1,
-        le_trans hθ0_le (le_of_lt hupd0), le_trans hθ1_le (le_trans (le_of_lt hcond0) h1_ge),
-        le_rfl, le_rfl⟩
-    · -- Branch 1d: `A1'` is EFX for agent 0 AND `v 0 A1'.1 ≤ v 0 A0.1`: return `(A0, A1')`.
-      push Not at hupd0
-      have hspec := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
-      have h1_ge : v 1 A0.1 ≤ v 1 (localSearch hM (v 1) A0.1 A0.2).1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h10)] at hmin
-        exact hmin
-      exact ⟨hA0, hspec.1, hefx0, hspec.2.2.2.2.1, le_of_lt h00, hspec.2.1,
-        hθ0_le, le_trans hθ1_le (le_trans (le_of_lt hcond0) h1_ge), hupd0, h1_ge⟩
-    · -- Branch 1e: Recurse with `(A0, A1')` — show `gapPotential` strictly drops!
-      set A1' := localSearch hM (v 1) A0.1 A0.2
-      have hspec := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
+        simpa [min_eq_left (le_of_lt h10)] using hsp.min_ge
+      exact single_early_spec hM hv hsp.alloc hsp.efx hsp.le hearly1 hθ0 hθ1
+        (by simpa using hθ1_le.trans ((le_of_lt hcond0).trans h1_ge))
+    · have hsp := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
       simp only [earlyCond, not_or, not_le] at hearly1
-      have h1'_1 : v 1 A1'.1 < v 1 A1'.2 := lt_of_le_of_ne hspec.2.1 hearly1.1
-      have h1'_0 : v 0 A1'.1 < v 0 A1'.2 := hearly1.2
-      have h1_ge : v 1 A0.1 ≤ v 1 A1'.1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h10)] at hmin
-        exact hmin
-      -- Show `LocalSearch` performed a swap (otherwise `hbothEFX` or `hearly1` would have fired!).
-      have hswap : ∃ g ∈ M, v 1 A1'.2 - v 1 A1'.1 < v 1 {g} ∧
-          v 1 {g} < v 1 A0.2 - v 1 A0.1 := by
-        have horient := orientPair_eq_of_le (v 1) (le_of_lt h10)
-        rcases hspec.2.2.2.2.2 with (⟨hEq1, hEq2⟩ | ⟨hAsub, g, hgB, hBsub⟩) | hsw
-        · exfalso
-          rw [horient] at hEq1 hEq2
-          exact hbothEFX (fun k ↦ by rw [hEq1, hEq2]; exact hefx0 k)
-        · exfalso
-          rw [horient] at hAsub hgB hBsub
-          have hA1'0 : A1'.1 ⊆ M := by simpa using hspec.1.subset 0
-          have hA0_1 : A0.2 ⊆ M := by simpa using hA0.subset 1
-          have hle1 : v 0 A0.1 ≤ v 0 A1'.1 :=
-            (hv 0).mono_of_isNonnegOn (hnn 0) hAsub hA1'0 (hM.subset hA1'0)
-          have hle2 : v 0 A1'.2 ≤ v 0 (A0.2 \ {g}) :=
-            (hv 0).mono_of_isNonnegOn (hnn 0) hBsub
-              (Set.sdiff_subset.trans hA0_1)
-              (hM.subset (Set.sdiff_subset.trans hA0_1))
-          have hefx_g :=
-            (efxDominates_iff.mp ((isEFXSatisfied_iff.mp (hefx0 0)) 1 (by decide))) g
-              (by simpa using hgB)
-          simp only [pairAlloc_zero, pairAlloc_one] at hefx_g
-          linarith
-        · rwa [horient] at hsw
-      -- Therefore `gapPotential` strictly decreases!
+      have h1_ge : v 1 A0.1 ≤ v 1 (localSearch hM (v 1) A0.1 A0.2).1 := by
+        simpa [min_eq_left (le_of_lt h10)] using hsp.min_ge
+      exact ⟨hsp.alloc, hsp.alloc, hbothEFX, hsp.efx, le_of_lt hearly1.2, hsp.le,
+        hθ0_le.trans (le_of_lt hupd0), hθ1_le.trans ((le_of_lt hcond0).trans h1_ge), le_rfl, le_rfl⟩
+    · push Not at hupd0
+      have hsp := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
+      have h1_ge : v 1 A0.1 ≤ v 1 (localSearch hM (v 1) A0.1 A0.2).1 := by
+        simpa [min_eq_left (le_of_lt h10)] using hsp.min_ge
+      exact ⟨hA0, hsp.alloc, hefx0, hsp.efx, le_of_lt h00, hsp.le,
+        hθ0_le, hθ1_le.trans ((le_of_lt hcond0).trans h1_ge), hupd0, h1_ge⟩
+    · set A1' := localSearch hM (v 1) A0.1 A0.2
+      have hsp := lemma_localSearch_spec hM (hv 1) (hnn 1) hA0
+      simp only [earlyCond, not_or, not_le] at hearly1
+      have h1_ge : v 1 A0.1 ≤ v 1 A1'.1 := by simpa [min_eq_left (le_of_lt h10)] using hsp.min_ge
+      obtain ⟨g, hgM, hg1, hg2⟩ :=
+        ls_must_swap hM (hv 0) (hnn 0) hA0 hefx0 (le_of_lt h10) hsp hbothEFX hearly1.2
+      have hsumA0 : v 1 A0.1 + v 1 A0.2 = v 1 M := by
+        simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA0 hM).symm
+      have hsumA1 : v 1 A1.1 + v 1 A1.2 = v 1 M := by
+        simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA1 hM).symm
+      have hsumA1' : v 1 A1'.1 + v 1 A1'.2 = v 1 M := by
+        simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hsp.alloc hM).symm
+      have hclt := filter_gap_card_lt hM (v 1)
+        (d1 := v 1 A1'.2 - v 1 A1'.1) (d2 := v 1 A1.2 - v 1 A1.1)
+        (by linarith) hgM hg1 (by linarith)
       have hpot_lt : gapPotential hM v A0 A1' < gapPotential hM v A0 A1 := by
-        classical
-        unfold gapPotential
-        have hsum_A0 : v 1 A0.1 + v 1 A0.2 = v 1 M := by
-          simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA0 hM).symm
-        have hsum_A1' : v 1 A1'.1 + v 1 A1'.2 = v 1 M := by
-          simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hspec.1 hM).symm
-        have hgap_lt : v 1 A1'.2 - v 1 A1'.1 < v 1 A1.2 - v 1 A1.1 := by linarith
-        rcases hswap with ⟨g, hgM, hg1, hg2⟩
-        have hssub :
-            hM.toFinset.filter (fun x ↦ v 1 {x} < v 1 A1'.2 - v 1 A1'.1) ⊂
-            hM.toFinset.filter (fun x ↦ v 1 {x} < v 1 A1.2 - v 1 A1.1) := by
-          rw [Finset.ssubset_iff_of_subset]
-          · refine ⟨g,
-              Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hM).mpr hgM, by linarith⟩, ?_⟩
-            simp only [Finset.mem_filter, not_and, not_lt]
-            intro _; exact le_of_lt hg1
-          · intro x hx
-            rw [Finset.mem_filter] at hx ⊢
-            exact ⟨hx.1, lt_trans hx.2 hgap_lt⟩
-        have hclt := Finset.card_lt_card hssub
-        omega
-      exact ih A0 A1' (by omega) hA0 hspec.1 hefx0 hspec.2.2.2.2.1 h00 h10 h1'_1 h1'_0
-        hθ0_le (le_trans hθ1_le (le_trans (le_of_lt hcond0) h1_ge))
-    · -- Branch 2a: `v 0 A0.1 < v 0 A1.1` and `earlyCond 0` on `A0'`.
-      have hspec := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
+        unfold gapPotential; omega
+      exact twoAgentWhile_spec hM hv hnn hθ0 hθ1 fuel A0 A1' (by omega) hA0 hsp.alloc hefx0 hsp.efx
+        h00 h10 (lt_of_le_of_ne hsp.le hearly1.1) hearly1.2 hθ0_le
+        (hθ1_le.trans ((le_of_lt hcond0).trans h1_ge))
+    · have hsp := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
       have h0_ge : v 0 A1.1 ≤ v 0 (localSearch hM (v 0) A1.1 A1.2).1 := by
-        have hmin := hspec.2.2.1; rw [min_eq_left (le_of_lt h01)] at hmin; exact hmin
-      exact single_early_spec hM hv hspec.1 hspec.2.2.2.2.1 hspec.2.1 hearly0' hθ0 hθ1
-        (by simpa using le_trans hθ0_le (le_trans (le_of_lt hcond1) h0_ge))
-    · -- Branch 2b: `earlyCond 1` on `A1`.
-      exact single_early_spec hM hv hA1 hefx1 (le_of_lt h11) hearly1' hθ0 hθ1
+        simpa [min_eq_left (le_of_lt h01)] using hsp.min_ge
+      exact single_early_spec hM hv hsp.alloc hsp.efx hsp.le hearly0' hθ0 hθ1
+        (by simpa using hθ0_le.trans ((le_of_lt hcond1).trans h0_ge))
+    · exact single_early_spec hM hv hA1 hefx1 (le_of_lt h11) hearly1' hθ0 hθ1
         (by simpa using hθ1_le)
-    · -- Branch 2c: `A0'` is EFX for agent 1 AND `v 1 A1.1 < v 1 A0'.1`: return `(A0', A0')`.
-      have hspec := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
-      have h1_le : v 1 (localSearch hM (v 0) A1.1 A1.2).1 ≤
-          v 1 (localSearch hM (v 0) A1.1 A1.2).2 := by
-        simp only [earlyCond, not_or, not_le] at hearly0'
-        exact le_of_lt hearly0'.2
-      have h0_ge : v 0 A1.1 ≤ v 0 (localSearch hM (v 0) A1.1 A1.2).1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h01)] at hmin
-        exact hmin
-      exact ⟨hspec.1, hspec.1, hspec.2.2.2.2.1, hbothEFX', hspec.2.1, h1_le,
-        le_trans hθ0_le (le_trans (le_of_lt hcond1) h0_ge), le_trans hθ1_le (le_of_lt hupd1),
-        le_rfl, le_rfl⟩
-    · -- Branch 2d: `A0'` is EFX for agent 1 AND `v 1 A0'.1 ≤ v 1 A1.1`: return `(A0', A1)`.
-      push Not at hupd1
-      have hspec := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
-      have h0_ge : v 0 A1.1 ≤ v 0 (localSearch hM (v 0) A1.1 A1.2).1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h01)] at hmin
-        exact hmin
-      exact ⟨hspec.1, hA1, hspec.2.2.2.2.1, hefx1, hspec.2.1, le_of_lt h11,
-        le_trans hθ0_le (le_trans (le_of_lt hcond1) h0_ge), hθ1_le, h0_ge, hupd1⟩
-    · -- Branch 2e: Recurse with `(A0', A1)` — symmetric `gapPotential` decrease!
-      set A0' := localSearch hM (v 0) A1.1 A1.2
-      have hspec := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
+    · have hsp := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
       simp only [earlyCond, not_or, not_le] at hearly0'
-      have h0'_0 : v 0 A0'.1 < v 0 A0'.2 := lt_of_le_of_ne hspec.2.1 hearly0'.1
-      have h0'_1 : v 1 A0'.1 < v 1 A0'.2 := hearly0'.2
-      have h0_ge : v 0 A1.1 ≤ v 0 A0'.1 := by
-        have hmin := hspec.2.2.1
-        rw [min_eq_left (le_of_lt h01)] at hmin
-        exact hmin
-      have hswap : ∃ g ∈ M, v 0 A0'.2 - v 0 A0'.1 < v 0 {g} ∧
-          v 0 {g} < v 0 A1.2 - v 0 A1.1 := by
-        have horient := orientPair_eq_of_le (v 0) (le_of_lt h01)
-        rcases hspec.2.2.2.2.2 with (⟨hEq1, hEq2⟩ | ⟨hAsub, g, hgB, hBsub⟩) | hsw
-        · exfalso
-          rw [horient] at hEq1 hEq2
-          exact hbothEFX' (fun k ↦ by rw [hEq1, hEq2]; exact hefx1 k)
-        · exfalso
-          rw [horient] at hAsub hgB hBsub
-          have hA0'0 : A0'.1 ⊆ M := by simpa using hspec.1.subset 0
-          have hA1_1 : A1.2 ⊆ M := by simpa using hA1.subset 1
-          have hle1 : v 1 A1.1 ≤ v 1 A0'.1 :=
-            (hv 1).mono_of_isNonnegOn (hnn 1) hAsub hA0'0 (hM.subset hA0'0)
-          have hle2 : v 1 A0'.2 ≤ v 1 (A1.2 \ {g}) :=
-            (hv 1).mono_of_isNonnegOn (hnn 1) hBsub
-              (Set.sdiff_subset.trans hA1_1)
-              (hM.subset (Set.sdiff_subset.trans hA1_1))
-          have hefx_g :=
-            (efxDominates_iff.mp ((isEFXSatisfied_iff.mp (hefx1 0)) 1 (by decide))) g
-              (by simpa using hgB)
-          simp only [pairAlloc_zero, pairAlloc_one] at hefx_g
-          linarith
-        · rwa [horient] at hsw
+      have h0_ge : v 0 A1.1 ≤ v 0 (localSearch hM (v 0) A1.1 A1.2).1 := by
+        simpa [min_eq_left (le_of_lt h01)] using hsp.min_ge
+      exact ⟨hsp.alloc, hsp.alloc, hsp.efx, hbothEFX', hsp.le, le_of_lt hearly0'.2,
+        hθ0_le.trans ((le_of_lt hcond1).trans h0_ge), hθ1_le.trans (le_of_lt hupd1), le_rfl, le_rfl⟩
+    · push Not at hupd1
+      have hsp := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
+      have h0_ge : v 0 A1.1 ≤ v 0 (localSearch hM (v 0) A1.1 A1.2).1 := by
+        simpa [min_eq_left (le_of_lt h01)] using hsp.min_ge
+      exact ⟨hsp.alloc, hA1, hsp.efx, hefx1, hsp.le, le_of_lt h11,
+        hθ0_le.trans ((le_of_lt hcond1).trans h0_ge), hθ1_le, h0_ge, hupd1⟩
+    · set A0' := localSearch hM (v 0) A1.1 A1.2
+      have hsp := lemma_localSearch_spec hM (hv 0) (hnn 0) hA1
+      simp only [earlyCond, not_or, not_le] at hearly0'
+      have h0_ge : v 0 A1.1 ≤ v 0 A0'.1 := by simpa [min_eq_left (le_of_lt h01)] using hsp.min_ge
+      obtain ⟨g, hgM, hg1, hg2⟩ :=
+        ls_must_swap hM (hv 1) (hnn 1) hA1 hefx1 (le_of_lt h01) hsp hbothEFX' hearly0'.2
+      have hsumA0 : v 0 A0.1 + v 0 A0.2 = v 0 M := by
+        simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA0 hM).symm
+      have hsumA1 : v 0 A1.1 + v 0 A1.2 = v 0 M := by
+        simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA1 hM).symm
+      have hsumA0' : v 0 A0'.1 + v 0 A0'.2 = v 0 M := by
+        simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hsp.alloc hM).symm
+      have hclt := filter_gap_card_lt hM (v 0)
+        (d1 := v 0 A0'.2 - v 0 A0'.1) (d2 := v 0 A0.2 - v 0 A0.1)
+        (by linarith) hgM hg1 (by linarith)
       have hpot_lt : gapPotential hM v A0' A1 < gapPotential hM v A0 A1 := by
-        classical
-        unfold gapPotential
-        have hsum_A1 : v 0 A1.1 + v 0 A1.2 = v 0 M := by
-          simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA1 hM).symm
-        have hsum_A0' : v 0 A0'.1 + v 0 A0'.2 = v 0 M := by
-          simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hspec.1 hM).symm
-        have hgap_lt : v 0 A0'.2 - v 0 A0'.1 < v 0 A0.2 - v 0 A0.1 := by linarith
-        rcases hswap with ⟨g, hgM, hg1, hg2⟩
-        have hssub :
-            hM.toFinset.filter (fun x ↦ v 0 {x} < v 0 A0'.2 - v 0 A0'.1) ⊂
-            hM.toFinset.filter (fun x ↦ v 0 {x} < v 0 A0.2 - v 0 A0.1) := by
-          rw [Finset.ssubset_iff_of_subset]
-          · refine ⟨g,
-              Finset.mem_filter.mpr ⟨(Set.Finite.mem_toFinset hM).mpr hgM, by linarith⟩, ?_⟩
-            simp only [Finset.mem_filter, not_and, not_lt]
-            intro _; exact le_of_lt hg1
-          · intro x hx
-            rw [Finset.mem_filter] at hx ⊢
-            exact ⟨hx.1, lt_trans hx.2 hgap_lt⟩
-        have hclt := Finset.card_lt_card hssub
-        omega
-      exact ih A0' A1 (by omega) hspec.1 hA1 hspec.2.2.2.2.1 hefx1 h0'_0 h0'_1 h11 h01
-        (le_trans hθ0_le (le_trans (le_of_lt hcond1) h0_ge)) hθ1_le
-    · -- Branch 3: Loop condition false (`v 1 A0.1 ≤ v 1 A1.1 ∧ v 0 A1.1 ≤ v 0 A0.1`).
-      push Not at hcond0 hcond1
+        unfold gapPotential; omega
+      exact twoAgentWhile_spec hM hv hnn hθ0 hθ1 fuel A0' A1 (by omega) hsp.alloc hA1 hsp.efx hefx1
+        (lt_of_le_of_ne hsp.le hearly0'.1) hearly0'.2 h11 h01
+        (hθ0_le.trans ((le_of_lt hcond1).trans h0_ge)) hθ1_le
+    · push Not at hcond0 hcond1
       exact ⟨hA0, hA1, hefx0, hefx1, le_of_lt h00, le_of_lt h11, hθ0_le, hθ1_le, hcond1, hcond0⟩
 
-/-- Complete structural specification of `twoAgentBoBW` (used both for Proposition 4.1 / Theorem 1.2
-and for Stage 3 of the 3-agent polynomial-time BoBW algorithm in `ThreeAgentsPoly.lean`). -/
-theorem twoAgentBoBW_allocs {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+private lemma twoAgentBoBW_outcomeSpec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {X0 X1 : Set α × Set α}
     (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
     (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) :
-    ∃ Z0 Z1 : Fin 2 → Set α,
-      GameTheory.IsAllocationOn M Z0 ∧
-      GameTheory.IsAllocationOn M Z1 ∧
-      IsEFX v Z0 ∧ IsEFX v Z1 ∧
-      min (v 0 X0.1) (v 0 X0.2) ≤ v 0 (Z0 0) ∧
-      min (v 0 X0.1) (v 0 X0.2) ≤ v 0 (Z1 0) ∧
-      min (v 1 X1.1) (v 1 X1.2) ≤ v 1 (Z0 1) ∧
-      min (v 1 X1.1) (v 1 X1.2) ≤ v 1 (Z1 1) ∧
-      v 0 (Z0 1) + v 0 (Z1 1) ≤ v 0 (Z0 0) + v 0 (Z1 0) ∧
-      v 1 (Z0 0) + v 1 (Z1 0) ≤ v 1 (Z0 1) + v 1 (Z1 1) ∧
-      v 0 M ≤ v 0 (Z0 0) + v 0 (Z1 0) ∧
-      v 1 M ≤ v 1 (Z0 1) + v 1 (Z1 1) := by
+    OutcomeSpec (M := M) v (min (v 0 X0.1) (v 0 X0.2)) (min (v 1 X1.1) (v 1 X1.2))
+      (twoAgentBoBW hM v X0 X1) := by
   have hsumX0 : v 0 X0.1 + v 0 X0.2 = v 0 M := by
     simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hX0 hM).symm
   have hsumX1 : v 1 X1.1 + v 1 X1.2 = v 1 M := by
@@ -1001,149 +848,194 @@ theorem twoAgentBoBW_allocs {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α �
     rcases le_total (v 1 X1.1) (v 1 X1.2) with h | h
     · rw [min_eq_left h]; linarith
     · rw [min_eq_right h]; linarith
-  have hspec0 := lemma_localSearch_spec hM (hv 0) (hnn 0) hX0
-  have hspec1 := lemma_localSearch_spec hM (hv 1) (hnn 1) hX1
-  set A0init := localSearch hM (v 0) X0.1 X0.2
-  set A1init := localSearch hM (v 1) X1.1 X1.2
-  have hout : OutcomeSpec (M := M) v (min (v 0 X0.1) (v 0 X0.2)) (min (v 1 X1.1) (v 1 X1.2))
-      (twoAgentBoBW hM v X0 X1) := by
-    unfold twoAgentBoBW
-    dsimp only
-    split_ifs with he0 he1
-    · exact single_early_spec hM hv hspec0.1 hspec0.2.2.2.2.1 hspec0.2.1 he0 hθ0 hθ1
-        (by simpa using hspec0.2.2.1)
-    · exact single_early_spec hM hv hspec1.1 hspec1.2.2.2.2.1 hspec1.2.1 he1 hθ0 hθ1
-        (by simpa using hspec1.2.2.1)
-    · simp only [earlyCond, not_or, not_le] at he0 he1
-      exact twoAgentWhile_spec hM hv hnn hθ0 hθ1 (2 * hM.toFinset.card + 1) A0init A1init
-        (Nat.lt_succ_of_le (gapPotential_le hM v A0init A1init))
-        hspec0.1 hspec1.1 hspec0.2.2.2.2.1 hspec1.2.2.2.2.1
-        (lt_of_le_of_ne hspec0.2.1 he0.1) he0.2
-        (lt_of_le_of_ne hspec1.2.1 he1.1) he1.2
-        hspec0.2.2.1 hspec1.2.2.1
-  cases hres : twoAgentBoBW hM v X0 X1 with
-  | single cutter P =>
-    rw [hres] at hout
-    obtain ⟨hP, hefxP, hleP, _, hearlyP, hv0P, hv1P⟩ := hout
-    set Z := cutChooseAlloc v (1 - cutter) P
-    have hZ_alloc : GameTheory.IsAllocationOn M Z := cutChooseAlloc_alloc v (1 - cutter) hP
-    have hZ_sum : ∀ i, v i (Z 0) + v i (Z 1) = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hZ_alloc hM).symm
-    have hP_sum : ∀ i, v i P.1 + v i P.2 = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hP hM).symm
-    have hpicker_ge : v (1 - cutter) M / 2 ≤ v (1 - cutter) (Z (1 - cutter)) := by
-      have := cutChooseAlloc_picker_val v (1 - cutter) P
-      have hs := hP_sum (1 - cutter)
-      rcases le_total (v (1 - cutter) P.1) (v (1 - cutter) P.2) with h | h
-      · change v (1 - cutter) (cutChooseAlloc v (1 - cutter) P (1 - cutter)) = _ at this
-        rw [this, max_eq_right h]; linarith
-      · change v (1 - cutter) (cutChooseAlloc v (1 - cutter) P (1 - cutter)) = _ at this
-        rw [this, max_eq_left h]; linarith
-    have hcutter_ge : v cutter M / 2 ≤ v cutter (Z cutter) := by
-      have h1 : 1 - (1 - cutter) = cutter := by fin_cases cutter <;> decide
-      have hcval := cutChooseAlloc_other_val v (1 - cutter) P
-      rw [h1] at hcval
-      change v cutter (Z cutter) = _ at hcval
-      rw [hcval]
-      have hs := hP_sum cutter
-      split_ifs with hpref
-      · linarith
-      · rcases hearlyP with heq | hle'
-        · linarith
-        · exact (hpref hle').elim
-    have hZ0_ge : v 0 M / 2 ≤ v 0 (Z 0) := by
-      fin_cases cutter
-      · exact hcutter_ge
-      · simpa using hpicker_ge
-    have hZ1_ge : v 1 M / 2 ≤ v 1 (Z 1) := by
-      fin_cases cutter
-      · simpa using hpicker_ge
-      · exact hcutter_ge
-    have hZ_efx : IsEFX v Z := by
-      have h1 : 1 - (1 - cutter) = cutter := by fin_cases cutter <;> decide
-      exact cutChooseAlloc_efx hM hv hnn (1 - cutter) hP (by simpa [h1] using hefxP)
-    have h0s := hZ_sum 0
-    have h1s := hZ_sum 1
-    exact ⟨Z, Z, hZ_alloc, hZ_alloc, hZ_efx, hZ_efx,
-      hv0P, hv0P, hv1P, hv1P, by linarith, by linarith, by linarith, by linarith⟩
-  | pair A0 A1 =>
-    rw [hres] at hout
-    obtain ⟨hA0, hA1, hefx0, hefx1, hle0, hle1, hθ0_le, hθ1_le, h01_le, h10_le⟩ := hout
-    set Z0 := cutChooseAlloc v 1 A0
-    set Z1 := cutChooseAlloc v 0 A1
-    have hZ0_alloc : GameTheory.IsAllocationOn M Z0 := cutChooseAlloc_alloc v 1 hA0
-    have hZ1_alloc : GameTheory.IsAllocationOn M Z1 := cutChooseAlloc_alloc v 0 hA1
-    have hZ0_efx : IsEFX v Z0 := cutChooseAlloc_efx hM hv hnn 1 hA0 (by simpa using hefx0)
-    have hZ1_efx : IsEFX v Z1 := cutChooseAlloc_efx hM hv hnn 0 hA1 (by simpa using hefx1)
-    have hA0_sum : ∀ i, v i A0.1 + v i A0.2 = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hA0 hM).symm
-    have hA1_sum : ∀ i, v i A1.1 + v i A1.2 = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hA1 hM).symm
-    have hZ0_sum : ∀ i, v i (Z0 0) + v i (Z0 1) = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hZ0_alloc hM).symm
-    have hZ1_sum : ∀ i, v i (Z1 0) + v i (Z1 1) = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hZ1_alloc hM).symm
-    have hZ0_0 : v 0 A0.1 ≤ v 0 (Z0 0) := by
-      have ho := cutChooseAlloc_other_val v 1 A0
-      have h10 : (1 : Fin 2) - 1 = 0 := by decide
-      rw [h10] at ho
-      change v 0 (Z0 0) = _ at ho
-      rw [ho]; split_ifs
-      · exact hle0
-      · exact le_rfl
-    have hZ1_0 : v 0 (Z1 0) = max (v 0 A1.1) (v 0 A1.2) := cutChooseAlloc_picker_val v 0 A1
-    have hZ0_1 : v 1 (Z0 1) = max (v 1 A0.1) (v 1 A0.2) := cutChooseAlloc_picker_val v 1 A0
-    have hZ1_1 : v 1 A1.1 ≤ v 1 (Z1 1) := by
-      have ho := cutChooseAlloc_other_val v 0 A1
-      have h10 : (1 : Fin 2) - 0 = 1 := by decide
-      rw [h10] at ho
-      change v 1 (Z1 1) = _ at ho
-      rw [ho]; split_ifs
-      · exact hle1
-      · exact le_rfl
-    have hZ1_0_ge_half : v 0 M / 2 ≤ v 0 (Z1 0) := by
-      have hs := hA1_sum 0
-      rw [hZ1_0]
-      rcases le_total (v 0 A1.1) (v 0 A1.2) with h | h
-      · rw [max_eq_right h]; linarith
-      · rw [max_eq_left h]; linarith
-    have hZ0_1_ge_half : v 1 M / 2 ≤ v 1 (Z0 1) := by
-      have hs := hA0_sum 1
-      rw [hZ0_1]
-      rcases le_total (v 1 A0.1) (v 1 A0.2) with h | h
-      · rw [max_eq_right h]; linarith
-      · rw [max_eq_left h]; linarith
-    have hsum_0 : v 0 M ≤ v 0 (Z0 0) + v 0 (Z1 0) := by
-      have hs := hA1_sum 0
-      have hmax : v 0 A1.2 ≤ v 0 (Z1 0) := by rw [hZ1_0]; exact le_max_right _ _
-      linarith
-    have hsum_1 : v 1 M ≤ v 1 (Z0 1) + v 1 (Z1 1) := by
-      have hs := hA0_sum 1
-      have hmax : v 1 A0.2 ≤ v 1 (Z0 1) := by rw [hZ0_1]; exact le_max_right _ _
-      linarith
-    have hZ0s0 := hZ0_sum 0
-    have hZ1s0 := hZ1_sum 0
-    have hZ0s1 := hZ0_sum 1
-    have hZ1s1 := hZ1_sum 1
-    exact ⟨Z0, Z1, hZ0_alloc, hZ1_alloc, hZ0_efx, hZ1_efx,
-      le_trans hθ0_le hZ0_0, le_trans hθ0 hZ1_0_ge_half,
-      le_trans hθ1 hZ0_1_ge_half, le_trans hθ1_le hZ1_1,
-      by linarith, by linarith, hsum_0, hsum_1⟩
+  have hsp0 := lemma_localSearch_spec hM (hv 0) (hnn 0) hX0
+  have hsp1 := lemma_localSearch_spec hM (hv 1) (hnn 1) hX1
+  unfold twoAgentBoBW; dsimp only; split_ifs with he0 he1
+  · exact single_early_spec hM hv hsp0.alloc hsp0.efx hsp0.le he0 hθ0 hθ1
+      (by simpa using hsp0.min_ge)
+  · exact single_early_spec hM hv hsp1.alloc hsp1.efx hsp1.le he1 hθ0 hθ1
+      (by simpa using hsp1.min_ge)
+  · simp only [earlyCond, not_or, not_le] at he0 he1
+    exact twoAgentWhile_spec hM hv hnn hθ0 hθ1 (2 * hM.toFinset.card + 1) _ _
+      (Nat.lt_succ_of_le (gapPotential_le hM v _ _)) hsp0.alloc hsp1.alloc hsp0.efx hsp1.efx
+      (lt_of_le_of_ne hsp0.le he0.1) he0.2 (lt_of_le_of_ne hsp1.le he1.1) he1.2
+      hsp0.min_ge hsp1.min_ge
 
-/-- Strengthened pair-form output of Algorithm 4 for Stage 3 of the 3-agent polynomial-time BoBW
-algorithm (`ThreeAgentsPoly.lean`): always returns TWO 2-partitions `A0, A1` of `M` such that
-`A0` is EFX for agent 0 at both bundles, `A1` is EFX for agent 1 at both bundles, each respects
-the initial minimum guarantee, and the induced cut-and-choose allocations
-`Z0 = cutChooseAlloc v 1 A0`, `Z1 = cutChooseAlloc v 0 A1` satisfy ex-ante EF (`v_i(Z0 i) +
-v_i(Z1 i) ≥ v_i(M)`) and ex-post EFX. In the early-return `.single` case, at most one extra
-`LocalSearch` call produces the companion EFX partition for the non-cutting agent. -/
+/-- Validity of `twoAgentBoBW hM v X0 X1`, enabling direct conversion via `.toLottery`. -/
+theorem twoAgentBoBW_valid {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {X0 X1 : Set α × Set α}
+    (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
+    (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) :
+    (twoAgentBoBW hM v X0 X1).Valid M := by
+  have hout := twoAgentBoBW_outcomeSpec hM hv hnn hX0 hX1
+  cases hres : twoAgentBoBW hM v X0 X1 with
+  | single cutter P => rw [hres] at hout; exact hout.1
+  | pair A0 A1 => rw [hres] at hout; exact ⟨hout.1, hout.2.1⟩
+
+/-- Explicit lottery produced by Algorithm 4 (`twoAgentBoBW`). -/
+noncomputable def twoAgentBoBWLottery {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {X0 X1 : Set α × Set α}
+    (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
+    (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) : RandomizedAllocation M 2 :=
+  (twoAgentBoBW hM v X0 X1).toLottery v (twoAgentBoBW_valid hM hv hnn hX0 hX1)
+
+private lemma twoAgentBoBW_single_lottery_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {θ0 θ1 : ℝ} {cutter : Fin 2} {P : Set α × Set α}
+    (hout : OutcomeSpec (M := M) v θ0 θ1 (.single cutter P)) :
+    let μ := (TwoAgentOutcome.single cutter P).toLottery v hout.1
+    μ.supportSize ≤ 2 ∧ IsExAnteEF μ v ∧ IsExAnteProp μ v ∧
+      (∀ t, IsEFX v (μ.alloc t)) ∧ (∀ t, θ0 ≤ v 0 (μ.alloc t 0) ∧ θ1 ≤ v 1 (μ.alloc t 1)) := by
+  obtain ⟨hP, hefxP, hleP, _, hearlyP, hv0P, hv1P⟩ := hout
+  let Z := cutChooseAlloc v (1 - cutter) P
+  have hZ_alloc : GameTheory.IsAllocationOn M Z := cutChooseAlloc_alloc v (1 - cutter) hP
+  have hZ_sum : ∀ i, v i (Z 0) + v i (Z 1) = v i M := fun i ↦ by
+    simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hZ_alloc hM).symm
+  have hp := picker_ge_half hM hv (1 - cutter) hP
+  have hc := cutter_ge_half_of_early hM hv cutter hP hleP hearlyP
+  have hZ0_ge : v 0 M / 2 ≤ v 0 (Z 0) := by
+    fin_cases cutter; exacts [hc, by simpa [Z] using hp]
+  have hZ1_ge : v 1 M / 2 ≤ v 1 (Z 1) := by
+    fin_cases cutter; exacts [by simpa [Z] using hp, hc]
+  have h1 : 1 - (1 - cutter) = cutter := by fin_cases cutter <;> decide
+  have hZ_efx : IsEFX v Z :=
+    cutChooseAlloc_efx hM hv hnn (1 - cutter) hP (by simpa [h1] using hefxP)
+  have hef : IsExAnteEF ((TwoAgentOutcome.single cutter P).toLottery v hP) v := by
+    rw [isExAnteEF_iff]; intro i j
+    simp only [TwoAgentOutcome.toLottery, uniformLottery_expectedVal, Finset.univ_unique,
+      Fin.default_eq_zero, Finset.sum_singleton, Nat.cast_one, div_one]
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+      linarith [hZ_sum 0, hZ_sum 1]
+  refine ⟨by simp [TwoAgentOutcome.toLottery], hef,
+    isExAnteEF_imp_isExAnteProp hM hv hef, ?_, ?_⟩
+  · dsimp only [TwoAgentOutcome.toLottery]
+    rw [uniformLottery_forall_alloc]; intro _; exact hZ_efx
+  · dsimp only [TwoAgentOutcome.toLottery]
+    rw [uniformLottery_forall_alloc (P := fun A ↦ θ0 ≤ v 0 (A 0) ∧ θ1 ≤ v 1 (A 1))]
+    intro _; exact ⟨hv0P, hv1P⟩
+
+private lemma twoAgentBoBW_pair_lottery_spec {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {θ0 θ1 : ℝ} (hθ0 : θ0 ≤ v 0 M / 2) (hθ1 : θ1 ≤ v 1 M / 2) {A0 A1 : Set α × Set α}
+    (hout : OutcomeSpec (M := M) v θ0 θ1 (.pair A0 A1)) :
+    let μ := (TwoAgentOutcome.pair A0 A1).toLottery v ⟨hout.1, hout.2.1⟩
+    μ.supportSize ≤ 2 ∧ IsExAnteEF μ v ∧ IsExAnteProp μ v ∧
+      (∀ t, IsEFX v (μ.alloc t)) ∧ (∀ t, θ0 ≤ v 0 (μ.alloc t 0) ∧ θ1 ≤ v 1 (μ.alloc t 1)) := by
+  obtain ⟨hA0, hA1, hefx0, hefx1, hle0, hle1, hθ0_le, hθ1_le, h01_le, h10_le⟩ := hout
+  let Z0 := cutChooseAlloc v 1 A0; let Z1 := cutChooseAlloc v 0 A1
+  have hZ0_sum : ∀ i, v i (Z0 0) + v i (Z0 1) = v i M := fun i ↦ by
+    simpa [Fin.sum_univ_two] using
+      ((hv i).sum_of_isAllocationOn (cutChooseAlloc_alloc v 1 hA0) hM).symm
+  have hZ1_sum : ∀ i, v i (Z1 0) + v i (Z1 1) = v i M := fun i ↦ by
+    simpa [Fin.sum_univ_two] using
+      ((hv i).sum_of_isAllocationOn (cutChooseAlloc_alloc v 0 hA1) hM).symm
+  have hA0_sum : v 1 A0.1 + v 1 A0.2 = v 1 M := by
+    simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA0 hM).symm
+  have hA1_sum : v 0 A1.1 + v 0 A1.2 = v 0 M := by
+    simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA1 hM).symm
+  have hZ0_0 : v 0 A0.1 ≤ v 0 (Z0 0) := by
+    have ho := cutChooseAlloc_other_val v 1 A0; simp only [show (1 : Fin 2) - 1 = 0 by decide] at ho
+    dsimp only [Z0]; rw [ho]; split_ifs; exacts [hle0, le_rfl]
+  have hZ1_1 : v 1 A1.1 ≤ v 1 (Z1 1) := by
+    have ho := cutChooseAlloc_other_val v 0 A1; simp only [show (1 : Fin 2) - 0 = 1 by decide] at ho
+    dsimp only [Z1]; rw [ho]; split_ifs; exacts [hle1, le_rfl]
+  have hZ1_0_ge : v 0 A1.2 ≤ v 0 (Z1 0) := by
+    dsimp only [Z1]; rw [cutChooseAlloc_picker_val v 0 A1]; exact le_max_right _ _
+  have hZ0_1_ge : v 1 A0.2 ≤ v 1 (Z0 1) := by
+    dsimp only [Z0]; rw [cutChooseAlloc_picker_val v 1 A0]; exact le_max_right _ _
+  have hef : IsExAnteEF ((TwoAgentOutcome.pair A0 A1).toLottery v ⟨hA0, hA1⟩) v := by
+    rw [isExAnteEF_iff]; intro i j
+    simp only [TwoAgentOutcome.toLottery, uniformLottery_expectedVal, Fin.sum_univ_two,
+      ↓reduceIte, Fin.one_eq_zero_iff, Nat.reduceEqDiff]
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;>
+      linarith [hZ0_sum 0, hZ1_sum 0, hZ0_sum 1, hZ1_sum 1]
+  refine ⟨by simp [TwoAgentOutcome.toLottery], hef, isExAnteEF_imp_isExAnteProp hM hv hef, ?_, ?_⟩
+  · dsimp only [TwoAgentOutcome.toLottery]; rw [uniformLottery_forall_alloc]; intro t; fin_cases t
+    · exact cutChooseAlloc_efx hM hv hnn 1 hA0 (by simpa using hefx0)
+    · exact cutChooseAlloc_efx hM hv hnn 0 hA1 (by simpa using hefx1)
+  · dsimp only [TwoAgentOutcome.toLottery]
+    rw [uniformLottery_forall_alloc (P := fun A ↦ θ0 ≤ v 0 (A 0) ∧ θ1 ≤ v 1 (A 1))]
+    intro t; fin_cases t
+    · exact ⟨hθ0_le.trans hZ0_0, hθ1.trans (picker_ge_half hM hv 1 hA0)⟩
+    · exact ⟨hθ0.trans (picker_ge_half hM hv 0 hA1), hθ1_le.trans hZ1_1⟩
+
+private lemma twoAgentBoBW_outcome_lottery_spec {M : Set α} (hM : M.Finite)
+    {v : Fin 2 → Set α → ℝ} (hv : ∀ i, GameTheory.IsAdditiveOn M (v i))
+    (hnn : ∀ i, GameTheory.IsNonnegOn M (v i)) {θ0 θ1 : ℝ}
+    (hθ0 : θ0 ≤ v 0 M / 2) (hθ1 : θ1 ≤ v 1 M / 2)
+    (out : TwoAgentOutcome α) (hout : OutcomeSpec (M := M) v θ0 θ1 out) (hv' : out.Valid M) :
+    let μ := out.toLottery v hv'
+    μ.supportSize ≤ 2 ∧ IsExAnteEF μ v ∧ IsExAnteProp μ v ∧
+      (∀ t, IsEFX v (μ.alloc t)) ∧ (∀ t, θ0 ≤ v 0 (μ.alloc t 0) ∧ θ1 ≤ v 1 (μ.alloc t 1)) := by
+  cases out with
+  | single cutter P => exact twoAgentBoBW_single_lottery_spec hM hv hnn hout
+  | pair A0 A1 => exact twoAgentBoBW_pair_lottery_spec hM hv hnn hθ0 hθ1 hout
+
+/-- Theorem C.1 (`thm:alg3-ef-efx`) and Lemma C.1 (`lem:min_value-lemma`):
+Algorithm 4's explicit lottery `twoAgentBoBWLottery` (using loop fuel `2 * |M| + 1`) has support
+size `≤ 2`, is ex-ante EF (hence ex-ante proportional), ex-post EFX, and guarantees each agent `i`
+at least `min(v_i X_i.1, v_i X_i.2)` ex-post in every realized allocation. -/
+theorem theorem_alg4_bobw {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {X0 X1 : Set α × Set α}
+    (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
+    (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) :
+    let μ := twoAgentBoBWLottery hM hv hnn hX0 hX1
+    μ.supportSize ≤ 2 ∧
+      IsExAnteEF μ v ∧
+      IsExAnteProp μ v ∧
+      (∀ t, IsEFX v (μ.alloc t)) ∧
+      (∀ t, min (v 0 X0.1) (v 0 X0.2) ≤ v 0 (μ.alloc t 0) ∧
+            min (v 1 X1.1) (v 1 X1.2) ≤ v 1 (μ.alloc t 1)) := by
+  have hout := twoAgentBoBW_outcomeSpec hM hv hnn hX0 hX1
+  have hsumX0 : v 0 X0.1 + v 0 X0.2 = v 0 M := by
+    simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hX0 hM).symm
+  have hsumX1 : v 1 X1.1 + v 1 X1.2 = v 1 M := by
+    simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hX1 hM).symm
+  have hθ0 : min (v 0 X0.1) (v 0 X0.2) ≤ v 0 M / 2 := by
+    rcases le_total (v 0 X0.1) (v 0 X0.2) with h | h
+    · rw [min_eq_left h]; linarith
+    · rw [min_eq_right h]; linarith
+  have hθ1 : min (v 1 X1.1) (v 1 X1.2) ≤ v 1 M / 2 := by
+    rcases le_total (v 1 X1.1) (v 1 X1.2) with h | h
+    · rw [min_eq_left h]; linarith
+    · rw [min_eq_right h]; linarith
+  exact twoAgentBoBW_outcome_lottery_spec hM hv hnn hθ0 hθ1
+    (twoAgentBoBW hM v X0 X1) hout (twoAgentBoBW_valid hM hv hnn hX0 hX1)
+
+private lemma single_companion_spec {M : Set α} (hM : M.Finite) {u : Set α → ℝ}
+    (hu : GameTheory.IsAdditiveOn M u) (hnnu : GameTheory.IsNonnegOn M u)
+    {X P : Set α × Set α}
+    (hX : GameTheory.IsAllocationOn M (pairAlloc X.1 X.2))
+    (hP : GameTheory.IsAllocationOn M (pairAlloc P.1 P.2)) :
+    let Q := if min (u P.1) (u P.2) ≤ min (u X.1) (u X.2)
+      then localSearch hM u X.1 X.2 else localSearch hM u P.1 P.2
+    GameTheory.IsAllocationOn M (pairAlloc Q.1 Q.2) ∧
+      (∀ k, IsEFXSatisfied u (pairAlloc Q.1 Q.2) k) ∧
+      min (u X.1) (u X.2) ≤ min (u Q.1) (u Q.2) ∧
+      min (u P.1) (u P.2) ≤ min (u Q.1) (u Q.2) := by
+  classical
+  dsimp only; split_ifs with h
+  · have hsp := lemma_localSearch_spec hM hu hnnu hX
+    exact ⟨hsp.alloc, hsp.efx, by rw [min_eq_left hsp.le]; exact hsp.min_ge,
+      by rw [min_eq_left hsp.le]; exact h.trans hsp.min_ge⟩
+  · have hsp := lemma_localSearch_spec hM hu hnnu hP
+    exact ⟨hsp.alloc, hsp.efx, by rw [min_eq_left hsp.le]; exact (le_of_not_ge h).trans hsp.min_ge,
+      by rw [min_eq_left hsp.le]; exact hsp.min_ge⟩
+
+/-- Explicit pair-form specification of `twoAgentBoBWEfxPair` (used in Stage 3 of the 3-agent
+polynomial-time BoBW algorithm in `ThreeAgentsPoly.lean`). -/
 theorem twoAgentBoBW_efx_pair {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {X0 X1 : Set α × Set α}
     (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
     (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) :
-    ∃ A0 A1 : Set α × Set α,
-      GameTheory.IsAllocationOn M (pairAlloc A0.1 A0.2) ∧
+    let res := twoAgentBoBWEfxPair hM v X0 X1
+    let A0 := res.1
+    let A1 := res.2
+    GameTheory.IsAllocationOn M (pairAlloc A0.1 A0.2) ∧
       GameTheory.IsAllocationOn M (pairAlloc A1.1 A1.2) ∧
       (∀ k, IsEFXSatisfied (v 0) (pairAlloc A0.1 A0.2) k) ∧
       (∀ k, IsEFXSatisfied (v 1) (pairAlloc A1.1 A1.2) k) ∧
@@ -1154,38 +1046,12 @@ theorem twoAgentBoBW_efx_pair {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α
       IsEFX v Z0 ∧ IsEFX v Z1 ∧
       v 0 M ≤ v 0 (Z0 0) + v 0 (Z1 0) ∧
       v 1 M ≤ v 1 (Z0 1) + v 1 (Z1 1) := by
-  have hsumX0 : v 0 X0.1 + v 0 X0.2 = v 0 M := by
-    simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hX0 hM).symm
-  have hsumX1 : v 1 X1.1 + v 1 X1.2 = v 1 M := by
-    simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hX1 hM).symm
-  have hθ0 : min (v 0 X0.1) (v 0 X0.2) ≤ v 0 M / 2 := by
-    rcases le_total (v 0 X0.1) (v 0 X0.2) with h | h
-    · rw [min_eq_left h]; linarith
-    · rw [min_eq_right h]; linarith
-  have hθ1 : min (v 1 X1.1) (v 1 X1.2) ≤ v 1 M / 2 := by
-    rcases le_total (v 1 X1.1) (v 1 X1.2) with h | h
-    · rw [min_eq_left h]; linarith
-    · rw [min_eq_right h]; linarith
-  have hspec0 := lemma_localSearch_spec hM (hv 0) (hnn 0) hX0
-  have hspec1 := lemma_localSearch_spec hM (hv 1) (hnn 1) hX1
-  set A0init := localSearch hM (v 0) X0.1 X0.2
-  set A1init := localSearch hM (v 1) X1.1 X1.2
-  have hout : OutcomeSpec (M := M) v (min (v 0 X0.1) (v 0 X0.2)) (min (v 1 X1.1) (v 1 X1.2))
-      (twoAgentBoBW hM v X0 X1) := by
-    unfold twoAgentBoBW
-    dsimp only
-    split_ifs with he0 he1
-    · exact single_early_spec hM hv hspec0.1 hspec0.2.2.2.2.1 hspec0.2.1 he0 hθ0 hθ1
-        (by simpa using hspec0.2.2.1)
-    · exact single_early_spec hM hv hspec1.1 hspec1.2.2.2.2.1 hspec1.2.1 he1 hθ0 hθ1
-        (by simpa using hspec1.2.2.1)
-    · simp only [earlyCond, not_or, not_le] at he0 he1
-      exact twoAgentWhile_spec hM hv hnn hθ0 hθ1 (2 * hM.toFinset.card + 1) A0init A1init
-        (Nat.lt_succ_of_le (gapPotential_le hM v A0init A1init))
-        hspec0.1 hspec1.1 hspec0.2.2.2.2.1 hspec1.2.2.2.2.1
-        (lt_of_le_of_ne hspec0.2.1 he0.1) he0.2
-        (lt_of_le_of_ne hspec1.2.1 he1.1) he1.2
-        hspec0.2.2.1 hspec1.2.2.1
+  have hout := twoAgentBoBW_outcomeSpec hM hv hnn hX0 hX1
+  have hother_ge : ∀ (picker : Fin 2) (P : Set α × Set α),
+      min (v (1 - picker) P.1) (v (1 - picker) P.2) ≤
+        v (1 - picker) (cutChooseAlloc v picker P (1 - picker)) := fun picker P ↦ by
+    rw [cutChooseAlloc_other_val v picker P]; split_ifs; exacts [min_le_right _ _, min_le_left _ _]
+  dsimp only [twoAgentBoBWEfxPair]
   cases hres : twoAgentBoBW hM v X0 X1 with
   | single cutter P =>
     rw [hres] at hout
@@ -1194,263 +1060,185 @@ theorem twoAgentBoBW_efx_pair {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α
       simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hP hM).symm
     fin_cases cutter
     · simp only [Fin.zero_eta] at hleP hθcP hearlyP hP hefxP ⊢
-      have h0ok : min (v 0 X0.1) (v 0 X0.2) ≤ min (v 0 P.1) (v 0 P.2) := by
-        rw [min_eq_left hleP]; simpa using hθcP
-      have hmin1_choice : ∃ A1 : Set α × Set α,
-          GameTheory.IsAllocationOn M (pairAlloc A1.1 A1.2) ∧
-          (∀ k, IsEFXSatisfied (v 1) (pairAlloc A1.1 A1.2) k) ∧
-          min (v 1 X1.1) (v 1 X1.2) ≤ min (v 1 A1.1) (v 1 A1.2) ∧
-          min (v 1 P.1) (v 1 P.2) ≤ min (v 1 A1.1) (v 1 A1.2) := by
-        by_cases h1 : min (v 1 P.1) (v 1 P.2) ≤ min (v 1 X1.1) (v 1 X1.2)
-        · refine ⟨A1init, hspec1.1, hspec1.2.2.2.2.1, ?_, ?_⟩
-          · rw [min_eq_left hspec1.2.1]; exact hspec1.2.2.1
-          · rw [min_eq_left hspec1.2.1]; exact h1.trans hspec1.2.2.1
-        · push Not at h1
-          have hsp := lemma_localSearch_spec hM (hv 1) (hnn 1) hP
-          refine ⟨localSearch hM (v 1) P.1 P.2, hsp.1, hsp.2.2.2.2.1, ?_, ?_⟩
-          · rw [min_eq_left hsp.2.1]; exact (le_of_lt h1).trans hsp.2.2.1
-          · rw [min_eq_left hsp.2.1]; exact hsp.2.2.1
-      obtain ⟨A1, hA1, hA1_efx, hA1_θ, hA1_P⟩ := hmin1_choice
-      refine ⟨P, A1, hP, hA1, hefxP, hA1_efx, h0ok, hA1_θ,
+      let A1 := if min (v 1 P.1) (v 1 P.2) ≤ min (v 1 X1.1) (v 1 X1.2)
+        then localSearch hM (v 1) X1.1 X1.2 else localSearch hM (v 1) P.1 P.2
+      obtain ⟨hA1, hA1_efx, hA1_θ, hA1_P⟩ := single_companion_spec hM (hv 1) (hnn 1) hX1 hP
+      refine ⟨hP, hA1, hefxP, hA1_efx, by rw [min_eq_left hleP]; simpa using hθcP, hA1_θ,
         cutChooseAlloc_efx hM hv hnn 1 hP (by simpa using hefxP),
         cutChooseAlloc_efx hM hv hnn 0 hA1 (by simpa using hA1_efx), ?_, ?_⟩
-      · have hZ0_0 : v 0 M / 2 ≤ v 0 (cutChooseAlloc v 1 P 0) := by
-          have ho := cutChooseAlloc_other_val v 1 P
-          have h10 : (1 : Fin 2) - 1 = 0 := by decide
-          rw [h10] at ho; rw [ho]
-          have hs := hP_sum 0
-          split_ifs with hpref
-          · linarith
-          · rcases hearlyP with heq | hle'
-            · linarith
-            · exact (hpref hle').elim
-        have hZ1_0 : v 0 M / 2 ≤ v 0 (cutChooseAlloc v 0 A1 0) := by
-          rw [cutChooseAlloc_picker_val v 0 A1]
-          have hs : v 0 A1.1 + v 0 A1.2 = v 0 M := by
-            simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA1 hM).symm
-          rcases le_total (v 0 A1.1) (v 0 A1.2) with h | h
-          · rw [max_eq_right h]; linarith
-          · rw [max_eq_left h]; linarith
-        linarith
-      · have hZ0_1 : v 1 (cutChooseAlloc v 1 P 1) = max (v 1 P.1) (v 1 P.2) :=
-          cutChooseAlloc_picker_val v 1 P
-        have hZ1_1 : min (v 1 A1.1) (v 1 A1.2) ≤ v 1 (cutChooseAlloc v 0 A1 1) := by
-          have ho := cutChooseAlloc_other_val v 0 A1
-          have h10 : (1 : Fin 2) - 0 = 1 := by decide
-          rw [h10] at ho; rw [ho]; split_ifs
-          · exact min_le_right _ _
-          · exact min_le_left _ _
-        have hs := hP_sum 1
-        have hmm : max (v 1 P.1) (v 1 P.2) + min (v 1 P.1) (v 1 P.2) = v 1 P.1 + v 1 P.2 :=
-          max_add_min _ _
-        linarith
+      · have hc := cutter_ge_half_of_early hM hv 0 hP hleP hearlyP
+        simp only [show (1 : Fin 2) - 0 = 1 by decide] at hc
+        linarith [hc, picker_ge_half hM hv 0 hA1]
+      · have h1 := cutChooseAlloc_picker_val v 1 P
+        have h2 := hother_ge 0 A1; simp only [show (1 : Fin 2) - 0 = 1 by decide] at h2
+        linarith [max_add_min (v 1 P.1) (v 1 P.2), hP_sum 1]
     · simp only [Fin.mk_one] at hleP hθcP hearlyP hP hefxP ⊢
-      have h1ok : min (v 1 X1.1) (v 1 X1.2) ≤ min (v 1 P.1) (v 1 P.2) := by
-        rw [min_eq_left hleP]; simpa using hθcP
-      have hmin0_choice : ∃ A0 : Set α × Set α,
-          GameTheory.IsAllocationOn M (pairAlloc A0.1 A0.2) ∧
-          (∀ k, IsEFXSatisfied (v 0) (pairAlloc A0.1 A0.2) k) ∧
-          min (v 0 X0.1) (v 0 X0.2) ≤ min (v 0 A0.1) (v 0 A0.2) ∧
-          min (v 0 P.1) (v 0 P.2) ≤ min (v 0 A0.1) (v 0 A0.2) := by
-        by_cases h0 : min (v 0 P.1) (v 0 P.2) ≤ min (v 0 X0.1) (v 0 X0.2)
-        · refine ⟨A0init, hspec0.1, hspec0.2.2.2.2.1, ?_, ?_⟩
-          · rw [min_eq_left hspec0.2.1]; exact hspec0.2.2.1
-          · rw [min_eq_left hspec0.2.1]; exact h0.trans hspec0.2.2.1
-        · push Not at h0
-          have hsp := lemma_localSearch_spec hM (hv 0) (hnn 0) hP
-          refine ⟨localSearch hM (v 0) P.1 P.2, hsp.1, hsp.2.2.2.2.1, ?_, ?_⟩
-          · rw [min_eq_left hsp.2.1]; exact (le_of_lt h0).trans hsp.2.2.1
-          · rw [min_eq_left hsp.2.1]; exact hsp.2.2.1
-      obtain ⟨A0, hA0, hA0_efx, hA0_θ, hA0_P⟩ := hmin0_choice
-      refine ⟨A0, P, hA0, hP, hA0_efx, hefxP, hA0_θ, h1ok,
+      let A0 := if min (v 0 P.1) (v 0 P.2) ≤ min (v 0 X0.1) (v 0 X0.2)
+        then localSearch hM (v 0) X0.1 X0.2 else localSearch hM (v 0) P.1 P.2
+      obtain ⟨hA0, hA0_efx, hA0_θ, hA0_P⟩ := single_companion_spec hM (hv 0) (hnn 0) hX0 hP
+      refine ⟨hA0, hP, hA0_efx, hefxP, hA0_θ, by rw [min_eq_left hleP]; simpa using hθcP,
         cutChooseAlloc_efx hM hv hnn 1 hA0 (by simpa using hA0_efx),
         cutChooseAlloc_efx hM hv hnn 0 hP (by simpa using hefxP), ?_, ?_⟩
-      · have hZ1_0 : v 0 (cutChooseAlloc v 0 P 0) = max (v 0 P.1) (v 0 P.2) :=
-          cutChooseAlloc_picker_val v 0 P
-        have hZ0_0 : min (v 0 A0.1) (v 0 A0.2) ≤ v 0 (cutChooseAlloc v 1 A0 0) := by
-          have ho := cutChooseAlloc_other_val v 1 A0
-          have h10 : (1 : Fin 2) - 1 = 0 := by decide
-          rw [h10] at ho; rw [ho]; split_ifs
-          · exact min_le_right _ _
-          · exact min_le_left _ _
-        have hs := hP_sum 0
-        have hmm : max (v 0 P.1) (v 0 P.2) + min (v 0 P.1) (v 0 P.2) = v 0 P.1 + v 0 P.2 :=
-          max_add_min _ _
-        linarith
-      · have hZ1_1 : v 1 M / 2 ≤ v 1 (cutChooseAlloc v 0 P 1) := by
-          have ho := cutChooseAlloc_other_val v 0 P
-          have h10 : (1 : Fin 2) - 0 = 1 := by decide
-          rw [h10] at ho; rw [ho]
-          have hs := hP_sum 1
-          split_ifs with hpref
-          · linarith
-          · rcases hearlyP with heq | hle'
-            · linarith
-            · exact (hpref hle').elim
-        have hZ0_1 : v 1 M / 2 ≤ v 1 (cutChooseAlloc v 1 A0 1) := by
-          rw [cutChooseAlloc_picker_val v 1 A0]
-          have hs : v 1 A0.1 + v 1 A0.2 = v 1 M := by
-            simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA0 hM).symm
-          rcases le_total (v 1 A0.1) (v 1 A0.2) with h | h
-          · rw [max_eq_right h]; linarith
-          · rw [max_eq_left h]; linarith
-        linarith
+      · have h1 := cutChooseAlloc_picker_val v 0 P
+        have h2 := hother_ge 1 A0; simp only [show (1 : Fin 2) - 1 = 0 by decide] at h2
+        linarith [max_add_min (v 0 P.1) (v 0 P.2), hP_sum 0]
+      · have hc := cutter_ge_half_of_early hM hv 1 hP hleP hearlyP
+        simp only [show (1 : Fin 2) - 1 = 0 by decide] at hc
+        linarith [hc, picker_ge_half hM hv 1 hA0]
   | pair A0 A1 =>
     rw [hres] at hout
     obtain ⟨hA0, hA1, hefx0, hefx1, hle0, hle1, hθ0_le, hθ1_le, h01_le, h10_le⟩ := hout
-    have hA0_sum : ∀ i, v i A0.1 + v i A0.2 = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hA0 hM).symm
-    have hA1_sum : ∀ i, v i A1.1 + v i A1.2 = v i M := fun i ↦ by
-      simpa [Fin.sum_univ_two] using ((hv i).sum_of_isAllocationOn hA1 hM).symm
-    refine ⟨A0, A1, hA0, hA1, hefx0, hefx1,
-      by rwa [min_eq_left hle0], by rwa [min_eq_left hle1],
+    have hA0_sum : v 1 A0.1 + v 1 A0.2 = v 1 M := by
+      simpa [Fin.sum_univ_two] using ((hv 1).sum_of_isAllocationOn hA0 hM).symm
+    have hA1_sum : v 0 A1.1 + v 0 A1.2 = v 0 M := by
+      simpa [Fin.sum_univ_two] using ((hv 0).sum_of_isAllocationOn hA1 hM).symm
+    refine ⟨hA0, hA1, hefx0, hefx1, by rwa [min_eq_left hle0], by rwa [min_eq_left hle1],
       cutChooseAlloc_efx hM hv hnn 1 hA0 (by simpa using hefx0),
       cutChooseAlloc_efx hM hv hnn 0 hA1 (by simpa using hefx1), ?_, ?_⟩
-    · have hZ0_0 : v 0 A0.1 ≤ v 0 (cutChooseAlloc v 1 A0 0) := by
-        have ho := cutChooseAlloc_other_val v 1 A0
-        have h10 : (1 : Fin 2) - 1 = 0 := by decide
-        rw [h10] at ho; rw [ho]; split_ifs
-        · exact hle0
-        · exact le_rfl
-      have hZ1_0 : v 0 A1.2 ≤ v 0 (cutChooseAlloc v 0 A1 0) := by
+    · have h0 := hother_ge 1 A0
+      simp only [show (1 : Fin 2) - 1 = 0 by decide, min_eq_left hle0] at h0
+      have h1 : v 0 A1.2 ≤ v 0 (cutChooseAlloc v 0 A1 0) := by
         rw [cutChooseAlloc_picker_val v 0 A1]; exact le_max_right _ _
-      linarith [hA1_sum 0]
-    · have hZ0_1 : v 1 A0.2 ≤ v 1 (cutChooseAlloc v 1 A0 1) := by
+      linarith
+    · have h1 := hother_ge 0 A1
+      simp only [show (1 : Fin 2) - 0 = 1 by decide, min_eq_left hle1] at h1
+      have h0 : v 1 A0.2 ≤ v 1 (cutChooseAlloc v 1 A0 1) := by
         rw [cutChooseAlloc_picker_val v 1 A0]; exact le_max_right _ _
-      have hZ1_1 : v 1 A1.1 ≤ v 1 (cutChooseAlloc v 0 A1 1) := by
-        have ho := cutChooseAlloc_other_val v 0 A1
-        have h10 : (1 : Fin 2) - 0 = 1 := by decide
-        rw [h10] at ho; rw [ho]; split_ifs
-        · exact hle1
-        · exact le_rfl
-      linarith [hA0_sum 1]
-
-/-- Theorem C.1 (`thm:alg3-ef-efx`) and Lemma C.1 (`lem:min_value-lemma`):
-Algorithm 4 (`alg:two-agents-efx`) outputs a uniform lottery over at most 2 allocations that is
-ex-ante EF (hence ex-ante proportional), ex-post EFX, and guarantees every agent `i` at least
-`min(v_i(X^i_1), v_i(X^i_2))` ex-post in every realized allocation. -/
-theorem theorem_alg4_bobw {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
-    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
-    {X0 X1 : Set α × Set α}
-    (hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2))
-    (hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2)) :
-    ∃ μ : RandomizedAllocation M 2,
-      μ.supportSize ≤ 2 ∧
-      IsExAnteEF μ v ∧
-      IsExAnteProp μ v ∧
-      (∀ t, IsEFX v (μ.alloc t)) ∧
-      (∀ t, min (v 0 X0.1) (v 0 X0.2) ≤ v 0 (μ.alloc t 0) ∧
-            min (v 1 X1.1) (v 1 X1.2) ≤ v 1 (μ.alloc t 1)) := by
-  obtain ⟨Z0, Z1, hZ0, hZ1, hefx0, hefx1, h00, h01, h10, h11, hef0, hef1, _, _⟩ :=
-    twoAgentBoBW_allocs hM hv hnn hX0 hX1
-  let allocs' : Fin 2 → (Fin 2 → Set α) := fun t ↦ if t = 0 then Z0 else Z1
-  have hallocs : ∀ t, GameTheory.IsAllocationOn M (allocs' t) := fun t ↦ by
-    fin_cases t
-    · exact hZ0
-    · exact hZ1
-  let μ := uniformLottery (k := 2) allocs' hallocs
-  have hef : IsExAnteEF μ v := by
-    rw [isExAnteEF_iff]
-    intro i j
-    simp only [μ, uniformLottery_expectedVal, Fin.sum_univ_two, allocs', ↓reduceIte,
-      Fin.one_eq_zero_iff, Nat.reduceEqDiff]
-    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one] <;> linarith
-  refine ⟨μ, by simp [μ], hef, isExAnteEF_imp_isExAnteProp hM hv hef, ?_, ?_⟩
-  · rw [uniformLottery_forall_alloc]
-    intro t; fin_cases t
-    · exact hefx0
-    · exact hefx1
-  · rw [uniformLottery_forall_alloc (P := fun A ↦
-        min (v 0 X0.1) (v 0 X0.2) ≤ v 0 (A 0) ∧ min (v 1 X1.1) (v 1 X1.2) ≤ v 1 (A 1))]
-    intro t; fin_cases t
-    · exact ⟨h00, h10⟩
-    · exact ⟨h01, h11⟩
+      linarith
 
 /-- Proposition 4.1 (`the:main-2agents`):
-Given two arbitrary initial bipartitions `A 0 = (A^0_0, A^0_1)` and `A 1 = (A^1_0, A^1_1)` of `M`,
-Algorithm 4 returns a randomized allocation (support `≤ 2`) that is ex-ante EF (hence ex-ante
+Given two initial bipartitions `A 0` and `A 1` of `M`, the explicit Algorithm 4 lottery
+`twoAgentBoBWLottery` (loop fuel `2 * |M| + 1`, support `≤ 2`) is ex-ante EF (hence ex-ante
 proportional), ex-post EFX, and guarantees every agent `i` at least
 `min (v i (A i 0)) (v i (A i 1))` in every realized allocation. -/
 theorem proposition_main_two_agents {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {A : Fin 2 → Fin 2 → Set α} (hA : ∀ i, GameTheory.IsAllocationOn M (A i)) :
-    ∃ μ : RandomizedAllocation M 2,
-      μ.supportSize ≤ 2 ∧
+    have hX0 : GameTheory.IsAllocationOn M (pairAlloc (A 0 0) (A 0 1)) := by
+      have hp : pairAlloc (A 0 0) (A 0 1) = A 0 := by funext j; fin_cases j <;> simp
+      rw [hp]; exact hA 0
+    have hX1 : GameTheory.IsAllocationOn M (pairAlloc (A 1 0) (A 1 1)) := by
+      have hp : pairAlloc (A 1 0) (A 1 1) = A 1 := by funext j; fin_cases j <;> simp
+      rw [hp]; exact hA 1
+    let μ := twoAgentBoBWLottery hM hv hnn (X0 := (A 0 0, A 0 1)) (X1 := (A 1 0, A 1 1)) hX0 hX1
+    μ.supportSize ≤ 2 ∧
       IsExAnteEF μ v ∧
       IsExAnteProp μ v ∧
       (∀ t, IsEFX v (μ.alloc t)) ∧
       (∀ t i, min (v i (A i 0)) (v i (A i 1)) ≤ v i (μ.alloc t i)) := by
-  have hp : ∀ i : Fin 2, pairAlloc (A i 0) (A i 1) = A i := fun i ↦ by
-    funext j; fin_cases j <;> simp
-  obtain ⟨μ, hsup, hef, hprop, hefx, hmin⟩ :=
-    theorem_alg4_bobw hM hv hnn (X0 := (A 0 0, A 0 1)) (X1 := (A 1 0, A 1 1))
-      (by rw [hp 0]; exact hA 0) (by rw [hp 1]; exact hA 1)
-  refine ⟨μ, hsup, hef, hprop, hefx, fun t i ↦ ?_⟩
+  intro hX0 hX1
+  obtain ⟨hsup, hef, hprop, hefx, hmin⟩ :=
+    theorem_alg4_bobw hM hv hnn (X0 := (A 0 0, A 0 1)) (X1 := (A 1 0, A 1 1)) hX0 hX1
+  refine ⟨hsup, hef, hprop, hefx, fun t i ↦ ?_⟩
   fin_cases i
   · exact (hmin t).1
   · exact (hmin t).2
 
+/-- Initial 2-partitions computed by the 2-agent goods MMS FPTAS for `theorem_two_agents_main`. -/
+noncomputable def twoAgentsFPTASInit {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ) (ε : ℝ)
+    (i : Fin 2) : Set α × Set α :=
+  (fptasMMS2 hM (v i) ε 0, fptasMMS2 hM (v i) ε 1)
+
+/-- Explicit polynomial-time lottery for Theorem 1.2 (`cor:main`): runs `fptasMMS2` for each agent
+and feeds the resulting partitions into Algorithm 4 (`twoAgentBoBW`). -/
+noncomputable def twoAgentsFPTASLottery {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {ε : ℝ} (hε : 0 < ε) : RandomizedAllocation M 2 :=
+  let X0 := twoAgentsFPTASInit hM v ε 0
+  let X1 := twoAgentsFPTASInit hM v ε 1
+  have hX0 : GameTheory.IsAllocationOn M (pairAlloc X0.1 X0.2) := by
+    have hp : pairAlloc X0.1 X0.2 = fptasMMS2 hM (v 0) ε := by
+      funext j; fin_cases j <;> simp [X0, twoAgentsFPTASInit]
+    rw [hp]; exact (fptasMMS2_spec hM (hv 0) (hnn 0) hε).1
+  have hX1 : GameTheory.IsAllocationOn M (pairAlloc X1.1 X1.2) := by
+    have hp : pairAlloc X1.1 X1.2 = fptasMMS2 hM (v 1) ε := by
+      funext j; fin_cases j <;> simp [X1, twoAgentsFPTASInit]
+    rw [hp]; exact (fptasMMS2_spec hM (hv 1) (hnn 1) hε).1
+  twoAgentBoBWLottery hM hv hnn hX0 hX1
+
 /-- Theorem 1.2 (`cor:main`):
-For two agents with additive nonnegative valuations over a finite set of goods `M` and any
-`ε > 0`, there exists a polynomial-time-computable randomized allocation (support ≤ 2) that is
-ex-ante EF, ex-post EFX, and ex-post `(1 - ε)`-MMS (instantiating Proposition 4.1 with the
-self-contained 2-agent MMS FPTAS from `FPTAS.lean`). -/
+The explicit FPTAS-initialized Algorithm 4 lottery `twoAgentsFPTASLottery` (with DP table sizes
+`≤ ⌈4|M|/ε⌉ + 2` and `twoAgentBoBW` fuel `2|M| + 1`) has support `≤ 2`, is ex-ante EF, ex-post EFX,
+and ex-post `(1 - ε)`-MMS. -/
 theorem theorem_two_agents_main {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ μ : RandomizedAllocation M 2,
-      μ.supportSize ≤ 2 ∧
+    let μ := twoAgentsFPTASLottery hM hv hnn hε
+    μ.supportSize ≤ 2 ∧
       IsExAnteEF μ v ∧
       IsExAnteProp μ v ∧
       (∀ t, IsEFX v (μ.alloc t)) ∧
-      (∀ t, IsAlphaMMS M v (μ.alloc t) (1 - ε)) := by
-  have hinit : ∀ i : Fin 2, ∃ X : Fin 2 → Set α, GameTheory.IsAllocationOn M X ∧
-      (1 - ε) * mmsVal M 2 (v i) ≤ min (v i (X 0)) (v i (X 1)) := fun i ↦ by
-    obtain ⟨X, hX, hmin⟩ := exists_fptas_mms2 hM (hv i) (hnn i) hε
-    exact ⟨X, hX, le_min (hmin 0) (hmin 1)⟩
-  choose A hA hAmin using hinit
-  obtain ⟨μ, hsup, hef, hprop, hefx, hmms⟩ := proposition_main_two_agents hM hv hnn hA
-  refine ⟨μ, hsup, hef, hprop, hefx, fun t ↦ ?_⟩
-  rw [isAlphaMMS_iff]
-  intro i
-  exact (hAmin i).trans (hmms t i)
+      (∀ t, IsAlphaMMS M v (μ.alloc t) (1 - ε)) ∧
+      (∀ i, (fptasMMS2Table hM (v i) ε).length ≤
+        Nat.ceil (4 * (hM.toFinset.card : ℝ) / ε) + 2) := by
+  obtain ⟨_, h0approx, h0tab⟩ := fptasMMS2_spec hM (hv 0) (hnn 0) hε
+  obtain ⟨_, h1approx, h1tab⟩ := fptasMMS2_spec hM (hv 1) (hnn 1) hε
+  dsimp only [twoAgentsFPTASLottery]
+  obtain ⟨hsup, hef, hprop, hefx, hmin⟩ := theorem_alg4_bobw hM hv hnn _ _
+  refine ⟨hsup, hef, hprop, hefx, fun t ↦ ?_, fun i ↦ by fin_cases i; exacts [h0tab, h1tab]⟩
+  rw [isAlphaMMS_iff]; intro i; fin_cases i
+  · exact (le_min (h0approx 0) (h0approx 1)).trans (hmin t).1
+  · exact (le_min (h1approx 0) (h1approx 1)).trans (hmin t).2
+
+/-- Initial 2-partitions computed by `PTAS_ALG` (`ptasBestPartition`) for
+`theorem_two_agents_ptas_refined`. -/
+noncomputable def twoAgentsPTASInit {M : Set α} (hM : M.Finite) (v : Fin 2 → Set α → ℝ) (ε : ℝ)
+    (i : Fin 2) : Set α × Set α :=
+  let k := Nat.ceil (3 / (2 * ε))
+  (ptasBestPartition hM (v i) k 0, ptasBestPartition hM (v i) k 1)
+
+/-- Explicit `PTAS_ALG`-initialized Algorithm 4 lottery for `theorem_two_agents_ptas_refined`. -/
+noncomputable def twoAgentsPTASLottery {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
+    (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
+    {ε : ℝ} (hε : 0 < ε) : RandomizedAllocation M 2 :=
+  let X0 := twoAgentsPTASInit hM v ε 0
+  let X1 := twoAgentsPTASInit hM v ε 1
+  have hA : ∀ i : Fin 2, GameTheory.IsAllocationOn M
+      (pairAlloc (twoAgentsPTASInit hM v ε i).1 (twoAgentsPTASInit hM v ε i).2) := fun i ↦ by
+    have hmem := (theorem_min_ptas hM (hv i) (hnn i) hε).1
+    have hset : {x | x ∈ sortedItems hM (v i)} = M := Set.ext (mem_sortedItems_iff hM (v i))
+    have halloc : GameTheory.IsAllocationOn M
+        (ptasBestPartition hM (v i) (Nat.ceil (3 / (2 * ε)))) := by
+      simpa [hset] using mem_ptasFamily_isAllocationOn hmem
+    have hp : pairAlloc (twoAgentsPTASInit hM v ε i).1 (twoAgentsPTASInit hM v ε i).2 =
+        ptasBestPartition hM (v i) (Nat.ceil (3 / (2 * ε))) := by
+      funext j; fin_cases j <;> simp [twoAgentsPTASInit]
+    rwa [hp]
+  twoAgentBoBWLottery hM hv hnn (hA 0) (hA 1)
 
 /-- Strengthening of Theorem 1.2 using `PTAS_ALG` (Theorem C.2, `lem:min-ptas`):
-for any `ε > 0`, Algorithm 4 initialized with `PTAS_ALG` achieves ex-ante EF, ex-post EFX, and
+the explicit `PTAS_ALG`-initialized Algorithm 4 lottery `twoAgentsPTASLottery` (with search family
+size `≤ 2^k * (|M| + 1)` and `twoAgentBoBW` fuel `2|M| + 1`) achieves ex-ante EF, ex-post EFX, and
 ex-post `min(MMS_i, (1 - ε) * PROP_i)` simultaneously. -/
 theorem theorem_two_agents_ptas_refined {M : Set α} (hM : M.Finite) {v : Fin 2 → Set α → ℝ}
     (hv : ∀ i, GameTheory.IsAdditiveOn M (v i)) (hnn : ∀ i, GameTheory.IsNonnegOn M (v i))
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ μ : RandomizedAllocation M 2,
-      μ.supportSize ≤ 2 ∧
+    let k := Nat.ceil (3 / (2 * ε))
+    let μ := twoAgentsPTASLottery hM hv hnn hε
+    μ.supportSize ≤ 2 ∧
       IsExAnteEF μ v ∧
       IsExAnteProp μ v ∧
       (∀ t, IsEFX v (μ.alloc t)) ∧
-      (∀ t i, min (mmsVal M 2 (v i)) ((1 - ε) * propShare M 2 (v i)) ≤ v i (μ.alloc t i)) := by
-  have hptas : ∀ i : Fin 2, ∃ B1 B2 : Set α,
-      GameTheory.IsAllocationOn M (pairAlloc B1 B2) ∧
-      min (mmsVal M 2 (v i)) ((1 - ε) * propShare M 2 (v i)) ≤ min (v i B1) (v i B2) := by
-    intro i
-    obtain ⟨A, hAmem, hA_le, hε_le, _⟩ := theorem_min_ptas hM (hv i) (hnn i) hε
-    have hA_alloc : GameTheory.IsAllocationOn M A := by
-      have h := mem_ptasFamily_isAllocationOn hAmem
-      have hset : {x | x ∈ sortedItems hM (v i)} = M :=
-        Set.ext fun x ↦ mem_sortedItems_iff hM (v i) x
-      rwa [hset] at h
-    have hp : pairAlloc (A 0) (A 1) = A := by funext j; fin_cases j <;> simp
-    refine ⟨A 0, A 1, by rwa [hp], ?_⟩
+      (∀ t i, min (mmsVal M 2 (v i)) ((1 - ε) * propShare M 2 (v i)) ≤ v i (μ.alloc t i)) ∧
+      (∀ i, (ptasFamilyList M (sortedItems hM (v i)) k).length ≤
+        2 ^ k * (hM.toFinset.card + 1)) := by
+  have hptas : ∀ i : Fin 2,
+      min (mmsVal M 2 (v i)) ((1 - ε) * propShare M 2 (v i)) ≤
+        min (v i (twoAgentsPTASInit hM v ε i).1) (v i (twoAgentsPTASInit hM v ε i).2) ∧
+      (ptasFamilyList M (sortedItems hM (v i)) (Nat.ceil (3 / (2 * ε)))).length ≤
+        2 ^ (Nat.ceil (3 / (2 * ε))) * (hM.toFinset.card + 1) := fun i ↦ by
+    obtain ⟨_, hA_le, hε_le, _, hlen⟩ := theorem_min_ptas hM (hv i) (hnn i) hε
+    refine ⟨?_, hlen⟩
     have hcomm : propShare M 2 (v i) * (1 - ε) = (1 - ε) * propShare M 2 (v i) := mul_comm _ _
     rw [← hcomm]
     exact (hε_le.trans hA_le).trans
-      (le_min (GameTheory.bundleMin_le A (v i) 0) (GameTheory.bundleMin_le A (v i) 1))
-  obtain ⟨B01, B02, hB0, hb0⟩ := hptas 0
-  obtain ⟨B11, B12, hB1, hb1⟩ := hptas 1
-  obtain ⟨μ, hsup, hef, hprop, hefx, hmin⟩ :=
-    theorem_alg4_bobw hM hv hnn (X0 := (B01, B02)) (X1 := (B11, B12)) hB0 hB1
-  refine ⟨μ, hsup, hef, hprop, hefx, fun t i ↦ ?_⟩
+      (le_min (GameTheory.bundleMin_le _ (v i) 0) (GameTheory.bundleMin_le _ (v i) 1))
+  dsimp only [twoAgentsPTASLottery]
+  obtain ⟨hsup, hef, hprop, hefx, hmin⟩ := theorem_alg4_bobw hM hv hnn _ _
+  refine ⟨hsup, hef, hprop, hefx, fun t i ↦ ?_, fun i ↦ (hptas i).2⟩
   fin_cases i
-  · exact hb0.trans (hmin t).1
-  · exact hb1.trans (hmin t).2
+  · exact (hptas 0).1.trans (hmin t).1
+  · exact (hptas 1).1.trans (hmin t).2
 
 end TwoAgentAlgorithm
 

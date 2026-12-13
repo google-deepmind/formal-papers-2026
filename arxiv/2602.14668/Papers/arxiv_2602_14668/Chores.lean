@@ -28,7 +28,8 @@ Formalizes Appendix H (`sec:immx-chores`) of
 - Lemmas H.1 & H.2 (`lemma_chores_realloc`, `lemma_chores_invariants`) and
   Corollary H.1 (`corollary_chores_mms_efx`).
 - Observations H.2 & H.3 (`obs_chores_dichotomy`, `obs_chores_B1`).
-- Theorem H.1 (`theorem_chores_immx`) and Corollary H.2 (`corollary_chores_immx_approx`).
+- Explicit 3-agent chores IMMX algorithm (`choresThreeAgentAlloc`), Theorem H.1
+  (`theorem_chores_immx`), and Corollary H.2 (`corollary_chores_immx_approx`).
 -/
 
 public section
@@ -191,13 +192,11 @@ theorem obs_chores_dichotomy {M : Set α} (hM : M.Finite) {c₂ c₃ : Set α �
   have hex : ∀ c : Set α → ℝ, GameTheory.IsAdditiveOn M c →
       ∃ s : Fin 3, c (P s) ≤ propShare M 3 c := by
     intro c hc
-    by_contra hall
-    push Not at hall
+    by_contra hall; push Not at hall
     have hsum : c M = c (P 0) + c (P 1) + c (P 2) := by
       simpa [Fin.sum_univ_three, add_assoc] using hc.sum_of_isAllocationOn hP hM
     have h0 := hall 0; have h1 := hall 1; have h2 := hall 2
-    simp only [propShare_def] at h0 h1 h2
-    linarith
+    simp only [propShare_def] at h0 h1 h2; linarith
   by_cases hcase1 : ∃ s₂ s₃ : Fin 3,
       s₂ ≠ s₃ ∧ c₂ (P s₂) ≤ propShare M 3 c₂ ∧ c₃ (P s₃) ≤ propShare M 3 c₃
   · exact Or.inl hcase1
@@ -206,18 +205,15 @@ theorem obs_chores_dichotomy {M : Set α} (hM : M.Finite) {c₂ c₃ : Set α �
     obtain ⟨a₂, ha₂⟩ := hex c₂ hc₂
     obtain ⟨a₃, ha₃⟩ := hex c₃ hc₃
     have haeq : a₂ = a₃ := by
-      by_contra hne
-      exact not_le_of_gt (hcase1 a₂ a₃ hne ha₂) ha₃
+      by_contra hne; exact not_le_of_gt (hcase1 a₂ a₃ hne ha₂) ha₃
     subst haeq
-    refine ⟨a₂, ha₂, ha₃, fun s hsa ↦ ⟨?_, ?_⟩⟩
-    · by_contra hle
-      push Not at hle
-      exact not_le_of_gt (hcase1 s a₂ hsa hle) ha₃
-    · exact hcase1 a₂ s hsa.symm ha₂
+    refine ⟨a₂, ha₂, ha₃, fun s hsa ↦ ⟨?_, hcase1 a₂ s hsa.symm ha₂⟩⟩
+    by_contra hle; push Not at hle
+    exact not_le_of_gt (hcase1 s a₂ hsa hle) ha₃
 
 /-- Observation H.3 (`obs:chores-B1`): In Case II, taking `Z` to be the cheaper of `{B, C}` for
-the subdivider and repartitioning `A ∪ Z` via `Chore-Realloc` (on any 2-partition with max ≤ `c₂ Z`,
-in particular `{A, Z}` or an MMS 2-partition) yields `max(c₂ P₁, c₂ P₂) ≤ c₂ Z ≤ c₂ L`. -/
+the subdivider and repartitioning `A ∪ Z` via `Chore-Realloc` yields
+`max(c₂ P₁, c₂ P₂) ≤ c₂ Z ≤ c₂ L`. -/
 theorem obs_chores_B1 {M A B C : Set α} (hM : M.Finite) {c₂ : Set α → ℝ}
     (hc₂ : GameTheory.IsAdditiveOn M c₂) (hnn₂ : GameTheory.IsNonnegOn M c₂)
     (hP : GameTheory.IsAllocationOn M (tripleAlloc A B C))
@@ -236,10 +232,7 @@ theorem obs_chores_B1 {M A B C : Set α} (hM : M.Finite) {c₂ : Set α → ℝ}
     dsimp only [Z]; split_ifs
     · exact Set.union_subset (by simpa using hP.subset 0) (by simpa using hP.subset 1)
     · exact Set.union_subset (by simpa using hP.subset 0) (by simpa using hP.subset 2)
-  have hAZ_disj : Disjoint A Z := by
-    dsimp only [Z]; split_ifs
-    · exact hAB
-    · exact hAC
+  have hAZ_disj : Disjoint A Z := by dsimp only [Z]; split_ifs <;> assumption
   have hAZ_alloc : GameTheory.IsAllocationOn (A ∪ Z) (pairAlloc A Z) :=
     isAllocationOn_pairAlloc_iff.mpr ⟨rfl, hAZ_disj⟩
   have hA_le_Z : c₂ A ≤ c₂ Z := by
@@ -247,16 +240,12 @@ theorem obs_chores_B1 {M A B C : Set α} (hM : M.Finite) {c₂ : Set α → ℝ}
     · exact le_of_lt hA_lt_B
     · exact le_of_lt hA_lt_C
   have hmax_init : bundleMax (pairAlloc A Z) c₂ ≤ c₂ Z := by
-    rw [bundleMax_le_iff]
-    intro i; fin_cases i
-    · simpa using hA_le_Z
-    · simp
+    rw [bundleMax_le_iff]; intro i; fin_cases i <;> simp [hA_le_Z]
   have hmax_Q : bundleMax Q c₂ ≤ c₂ Z :=
     (realloc_bundleMax_le hAZfin (hc₂.mono hAZ_sub)
       (GameTheory.isNonnegOn_iff.mpr fun g hg ↦ GameTheory.isNonnegOn_iff.mp hnn₂ g (hAZ_sub hg))
       hAZ_alloc).trans hmax_init
-  refine ⟨max_le ((le_bundleMax Q c₂ 0).trans hmax_Q) ((le_bundleMax Q c₂ 1).trans hmax_Q),
-    ?_, ?_⟩
+  refine ⟨max_le ((le_bundleMax Q c₂ 0).trans hmax_Q) ((le_bundleMax Q c₂ 1).trans hmax_Q), ?_, ?_⟩
   · dsimp only [Z]; split_ifs with hBC
     · exact (min_eq_left hBC).symm
     · exact (min_eq_right (le_of_not_ge hBC)).symm
@@ -264,9 +253,223 @@ theorem obs_chores_B1 {M A B C : Set α} (hM : M.Finite) {c₂ : Set α → ℝ}
     · exact hBC
     · exact le_of_not_ge hBC
 
+/-- Case II helper for `choresThreeAgentAlloc`: given the unique common low-cost slot `a`,
+repartitions `A ∪ Z` via `Chore-Realloc`, assigns the cheaper piece to `ch`, the other to `s`,
+and the remaining bundle `L` to `d`. -/
+noncomputable def choresCase2Alloc {M : Set α} (hM : M.Finite)
+    (c : Fin 3 → Set α → ℝ) (d ch : Fin 3) (P : Fin 3 → Set α) (a : Fin 3) : Fin 3 → Set α := by
+  classical
+  let b : Fin 3 := if a = 0 then 1 else 0
+  let c_idx : Fin 3 := if a = 2 then 1 else 2
+  let A := P a; let B := P b; let C := P c_idx
+  let Z := if c (if d ≠ 0 ∧ ch ≠ 0 then 0 else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2) B ≤
+      c (if d ≠ 0 ∧ ch ≠ 0 then 0 else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2) C then B else C
+  let L := if c (if d ≠ 0 ∧ ch ≠ 0 then 0 else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2) B ≤
+      c (if d ≠ 0 ∧ ch ≠ 0 then 0 else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2) C then C else B
+  let s : Fin 3 := if d ≠ 0 ∧ ch ≠ 0 then 0 else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2
+  let hAZfin : (M ∩ (A ∪ Z)).Finite := hM.subset Set.inter_subset_left
+  let Q := realloc hAZfin (c s) (pairAlloc (M ∩ A) (M ∩ Z))
+  let q_ch : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 0 else 1
+  let q_s : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 1 else 0
+  exact fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s
+
+/-- Explicit 3-agent chores IMMX algorithm from a divider 3-partition `P`:
+in Case I assigns distinct `≤ PROP` bundles to subdivider `s` and chooser `ch` and the remaining
+bundle to divider `d`; in Case II runs `Chore-Realloc` on `A ∪ Z`, gives the cheaper piece to `ch`,
+the other piece to `s`, and the remaining bundle `L` to `d`. -/
+noncomputable def choresThreeAgentAlloc {M : Set α} (hM : M.Finite)
+    (c : Fin 3 → Set α → ℝ) (d s ch : Fin 3) (P : Fin 3 → Set α) : Fin 3 → Set α := by
+  classical
+  by_cases h1 : ∃ j_s j_ch : Fin 3, j_s ≠ j_ch ∧
+      c s (P j_s) ≤ propShare M 3 (c s) ∧ c ch (P j_ch) ≤ propShare M 3 (c ch)
+  · let j_s := h1.choose
+    let j_ch := h1.choose_spec.choose
+    let j_d : Fin 3 := if (0 : Fin 3) ≠ j_s ∧ (0 : Fin 3) ≠ j_ch then 0
+      else if (1 : Fin 3) ≠ j_s ∧ (1 : Fin 3) ≠ j_ch then 1 else 2
+    exact fun r ↦ if r = d then P j_d else if r = s then P j_s else P j_ch
+  · by_cases h2 : ∃ a : Fin 3,
+      c s (P a) ≤ propShare M 3 (c s) ∧ c ch (P a) ≤ propShare M 3 (c ch)
+    · exact choresCase2Alloc hM c d ch P h2.choose
+    · exact P
+
+private lemma fin3_third_slot (j_s j_ch : Fin 3) (hne : j_s ≠ j_ch) :
+    let j_d : Fin 3 := if (0 : Fin 3) ≠ j_s ∧ (0 : Fin 3) ≠ j_ch then 0
+      else if (1 : Fin 3) ≠ j_s ∧ (1 : Fin 3) ≠ j_ch then 1 else 2
+    j_d ≠ j_s ∧ j_d ≠ j_ch := by
+  fin_cases j_s <;> fin_cases j_ch <;> simp_all
+
+private lemma fin3_perm_alloc {M : Set α} {P : Fin 3 → Set α}
+    (hP : GameTheory.IsAllocationOn M P) {d s ch j_d j_s j_ch : Fin 3}
+    (hds : d ≠ s) (hdch : d ≠ ch) (hsch : s ≠ ch)
+    (hjds : j_d ≠ j_s) (hjdch : j_d ≠ j_ch) (hjsch : j_s ≠ j_ch) :
+    GameTheory.IsAllocationOn M
+      (fun r ↦ if r = d then P j_d else if r = s then P j_s else P j_ch) := by
+  have hall : ∀ r : Fin 3, r = d ∨ r = s ∨ r = ch := fun r ↦ by
+    fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases r <;> simp_all
+  have hjall : ∀ j : Fin 3, j = j_d ∨ j = j_s ∨ j = j_ch := fun j ↦ by
+    fin_cases j_d <;> fin_cases j_s <;> fin_cases j_ch <;> fin_cases j <;> simp_all
+  let e : Fin 3 ≃ Fin 3 :=
+    { toFun := fun r ↦ if r = d then j_d else if r = s then j_s else j_ch
+      invFun := fun j ↦ if j = j_d then d else if j = j_s then s else ch
+      left_inv := fun r ↦ by
+        rcases hall r with rfl | rfl | rfl <;>
+          simp [hds.symm, hdch.symm, hsch.symm, hjds.symm, hjdch.symm, hjsch.symm]
+      right_inv := fun j ↦ by
+        rcases hjall j with rfl | rfl | rfl <;>
+          simp [hds.symm, hdch.symm, hsch.symm, hjds.symm, hjdch.symm, hjsch.symm] }
+  have hcomp : (fun r ↦ if r = d then P j_d else if r = s then P j_s else P j_ch) = P ∘ e := by
+    funext r; dsimp only [e, Function.comp_apply, Equiv.coe_fn_mk]; split_ifs <;> rfl
+  rw [hcomp]
+  exact isAllocationOn_comp_equiv hP e
+
+private lemma chores_case2_alloc_valid {M A Z L : Set α} {d s ch : Fin 3}
+    (hds : d ≠ s) (hdch : d ≠ ch) (hsch : s ≠ ch)
+    (hAZ_L_union : (A ∪ Z) ∪ L = M) (hAZ_L_disj : Disjoint (A ∪ Z) L)
+    {Q : Fin 2 → Set α} (hQ_alloc : GameTheory.IsAllocationOn (A ∪ Z) Q)
+    (q_ch q_s : Fin 2) (hcond : (q_ch = 0 ∧ q_s = 1) ∨ (q_ch = 1 ∧ q_s = 0)) :
+    GameTheory.IsAllocationOn M
+      (fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s) := by
+  have hall : ∀ r : Fin 3, r = d ∨ r = s ∨ r = ch := fun r ↦ by
+    fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases r <;> simp_all
+  have hQ_pair : GameTheory.IsAllocationOn (A ∪ Z) (pairAlloc (Q q_ch) (Q q_s)) := by
+    rcases hcond with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · have : pairAlloc (Q 0) (Q 1) = Q := by funext i; fin_cases i <;> simp
+      rwa [this]
+    · have : pairAlloc (Q 1) (Q 0) = Q ∘ Equiv.swap 0 1 := by funext i; fin_cases i <;> simp
+      rw [this]; exact isAllocationOn_comp_equiv hQ_alloc (Equiv.swap 0 1)
+  obtain ⟨hQU, hQD⟩ := isAllocationOn_pairAlloc_iff.mp hQ_pair
+  have h3 : GameTheory.IsAllocationOn M (tripleAlloc L (Q q_ch) (Q q_s)) := by
+    rw [isAllocationOn_tripleAlloc_iff]
+    refine ⟨?_, hAZ_L_disj.symm.mono_right (hQU ▸ Set.subset_union_left),
+      hAZ_L_disj.symm.mono_right (hQU ▸ Set.subset_union_right), hQD⟩
+    rw [← hAZ_L_union, ← hQU]; ext x; simp only [Set.mem_union]; tauto
+  let e3 : Fin 3 ≃ Fin 3 :=
+    { toFun := fun r ↦ if r = d then 0 else if r = ch then 1 else 2
+      invFun := fun i ↦ if i = 0 then d else if i = 1 then ch else s
+      left_inv := fun r ↦ by
+        rcases hall r with rfl | rfl | rfl <;> simp [hds.symm, hdch.symm, hsch]
+      right_inv := fun i ↦ by fin_cases i <;> simp [hds.symm, hdch.symm, hsch] }
+  have hcomp : (fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s) =
+      tripleAlloc L (Q q_ch) (Q q_s) ∘ e3 := by
+    funext r; rcases hall r with rfl | rfl | rfl <;> simp [e3, hds.symm, hdch.symm, hsch]
+  rw [hcomp]
+  exact isAllocationOn_comp_equiv h3 e3
+
+private lemma realloc_congr_set {S T : Set α} (hST : S = T) (hS : S.Finite) (hT : T.Finite)
+    {n : ℕ} [NeZero n] (v : Set α → ℝ) {B B' : Fin n → Set α} (hB : B = B') :
+    realloc hS v B = realloc hT v B' := by
+  subst hST; subst hB; rfl
+
+private lemma chores_case2_guarantees {M : Set α} (hM : M.Finite)
+    {c : Fin 3 → Set α → ℝ} (hc : ∀ i, GameTheory.IsAdditiveOn M (c i))
+    (hnn : ∀ i, GameTheory.IsNonnegOn M (c i))
+    {d s ch : Fin 3} (hds : d ≠ s) (hdch : d ≠ ch) (hsch : s ≠ ch)
+    {θ : ℝ} {P : Fin 3 → Set α} (hP : GameTheory.IsAllocationOn M P)
+    (hP_bound : ∀ j, c d (P j) ≤ θ) {a : Fin 3}
+    (ha_s : c s (P a) ≤ propShare M 3 (c s))
+    (hrest : ∀ t : Fin 3, t ≠ a → propShare M 3 (c s) < c s (P t) ∧
+      propShare M 3 (c ch) < c ch (P t)) :
+    let X := choresCase2Alloc hM c d ch P a
+    GameTheory.IsAllocationOn M X ∧ c d (X d) ≤ θ ∧
+      c ch (X ch) ≤ propShare M 3 (c ch) ∧ IsChoresEFXSatisfied (c s) X s := by
+  have hs_eq : (if d ≠ 0 ∧ ch ≠ 0 then (0 : Fin 3) else if d ≠ 1 ∧ ch ≠ 1 then 1 else 2) = s := by
+    fin_cases d <;> fin_cases s <;> fin_cases ch <;> simp_all
+  let b : Fin 3 := if a = 0 then 1 else 0
+  let c_idx : Fin 3 := if a = 2 then 1 else 2
+  let A := P a; let B := P b; let C := P c_idx
+  let Z := if c s B ≤ c s C then B else C
+  let L := if c s B ≤ c s C then C else B
+  have hdistinct : a ≠ b ∧ a ≠ c_idx ∧ b ≠ c_idx := by
+    dsimp only [b, c_idx]; fin_cases a <;> decide
+  obtain ⟨hab, hac, hbc⟩ := hdistinct
+  have hP_triple : GameTheory.IsAllocationOn M (tripleAlloc A B C) := by
+    let e : Fin 3 ≃ Fin 3 :=
+      { toFun := fun i ↦ if i = 0 then a else if i = 1 then b else c_idx
+        invFun := fun j ↦ if j = a then 0 else if j = b then 1 else 2
+        left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm, hac.symm, hbc.symm]
+        right_inv := fun j ↦ by
+          have hj : j = a ∨ j = b ∨ j = c_idx := by
+            dsimp only [b, c_idx]; fin_cases a <;> fin_cases j <;> decide
+          rcases hj with rfl | rfl | rfl <;> simp [hab.symm, hac.symm, hbc.symm] }
+    have hcomp : tripleAlloc A B C = P ∘ e := by funext i; fin_cases i <;> simp [e, A, B, C]
+    rw [hcomp]; exact isAllocationOn_comp_equiv hP e
+  obtain ⟨hU_ABC, hAB_d, hAC_d, hBC_d⟩ := isAllocationOn_tripleAlloc_iff.mp hP_triple
+  have hAM : A ⊆ M := hP.subset a
+  have hZM : Z ⊆ M := by dsimp only [Z, B, C]; split_ifs <;> exact hP.subset _
+  have hAZ_sub : A ∪ Z ⊆ M := Set.union_subset hAM hZM
+  have hAZ_disj : Disjoint A Z := by dsimp only [Z]; split_ifs <;> assumption
+  have hAZ_L_union : (A ∪ Z) ∪ L = M := by
+    dsimp only [Z, L]; split_ifs
+    · exact hU_ABC
+    · rw [← hU_ABC]; ext x; simp only [Set.mem_union]; tauto
+  have hAZ_L_disj : Disjoint (A ∪ Z) L := by
+    dsimp only [Z, L]; split_ifs
+    · exact Disjoint.union_left hAC_d hBC_d
+    · exact Disjoint.union_left hAB_d hBC_d.symm
+  let Q := realloc (hM.subset hAZ_sub) (c s) (pairAlloc A Z)
+  let q_ch : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 0 else 1
+  let q_s : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 1 else 0
+  have hX_eq : choresCase2Alloc hM c d ch P a =
+      (fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s) := by
+    dsimp only [choresCase2Alloc]
+    simp only [hs_eq]
+    have hQeq : realloc (hM.subset Set.inter_subset_left) (c s) (pairAlloc (M ∩ A) (M ∩ Z)) = Q :=
+      realloc_congr_set (Set.inter_eq_right.mpr hAZ_sub) _ _ (c s)
+        (by rw [Set.inter_eq_right.mpr hAM, Set.inter_eq_right.mpr hZM])
+    dsimp only [A, B, C, Z, L, q_ch, q_s] at hQeq ⊢
+    rw [hQeq]
+  dsimp only
+  rw [hX_eq]
+  have hQ_alloc : GameTheory.IsAllocationOn (A ∪ Z) Q :=
+    realloc_isAllocationOn (hM.subset hAZ_sub) (c s)
+      (isAllocationOn_pairAlloc_iff.mpr ⟨rfl, hAZ_disj⟩)
+  have hX_alloc : GameTheory.IsAllocationOn M
+      (fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s) :=
+    chores_case2_alloc_valid hds hdch hsch hAZ_L_union hAZ_L_disj hQ_alloc q_ch q_s
+      (by dsimp only [q_ch, q_s]; split_ifs <;> simp)
+  have hL_eq : L = P (if c s B ≤ c s C then c_idx else b) := by
+    dsimp only [L, B, C]; split_ifs <;> rfl
+  refine ⟨hX_alloc, ?_, ?_, ?_⟩
+  · simp only [↓reduceIte, hL_eq]; exact hP_bound _
+  · simp only [hdch.symm, ↓reduceIte]
+    have hch_min : c ch (Q q_ch) ≤ (c ch (Q 0) + c ch (Q 1)) / 2 := by
+      dsimp only [q_ch]; split_ifs <;> linarith
+    have hQ_sum : c ch (A ∪ Z) = c ch (Q 0) + c ch (Q 1) := by
+      simpa [Fin.sum_univ_two] using
+        ((hc ch).mono hAZ_sub).sum_of_isAllocationOn hQ_alloc (hM.subset hAZ_sub)
+    have hM_sum : c ch M = c ch (A ∪ Z) + c ch L := by
+      have h := (hc ch).union hAZ_sub (hAZ_L_union ▸ Set.subset_union_right) (hM.subset hAZ_sub)
+        (hM.subset (hAZ_L_union ▸ Set.subset_union_right)) hAZ_L_disj
+      rwa [hAZ_L_union] at h
+    have hL_gt : propShare M 3 (c ch) < c ch L := by
+      rw [hL_eq]; split_ifs
+      · exact (hrest c_idx hac.symm).2
+      · exact (hrest b hab.symm).2
+    simp only [propShare_def] at hL_gt ⊢; linarith
+  · obtain ⟨hB1_max, _, hZ_le_L⟩ := obs_chores_B1 hM (hc s) (hnn s) hP_triple
+      (lt_of_le_of_lt ha_s (hrest b hab.symm).1) (lt_of_le_of_lt ha_s (hrest c_idx hac.symm).1)
+    have hQ_efx : ∀ i k : Fin 2, ChoresEFXDominates (c s) (Q i) (Q k) := fun i k ↦
+      efxDominates_iff.mp (realloc_efxDominates (hM.subset hAZ_sub) ((hc s).mono hAZ_sub)
+        (GameTheory.isNonnegOn_iff.mpr fun g hg ↦
+          GameTheory.isNonnegOn_iff.mp (hnn s) g (hAZ_sub hg))
+        (isAllocationOn_pairAlloc_iff.mpr ⟨rfl, hAZ_disj⟩) i k)
+    have hall : ∀ k : Fin 3, k = d ∨ k = s ∨ k = ch := fun k ↦ by
+      fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases k <;> simp_all
+    intro k hks g hg
+    simp only [hds.symm, hsch, ↓reduceIte] at hg ⊢
+    rcases hall k with rfl | rfl | rfl
+    · simp only [↓reduceIte]
+      have hmono : c s (Q q_s \ {g}) ≤ c s (Q q_s) :=
+        (hc s).mono_of_isNonnegOn (hnn s) Set.sdiff_subset ((hQ_alloc.subset q_s).trans hAZ_sub)
+          (hM.subset ((hQ_alloc.subset q_s).trans hAZ_sub))
+      have hle_max : c s (Q q_s) ≤ max (c s (Q 0)) (c s (Q 1)) := by
+        dsimp only [q_s]; split_ifs; exacts [le_max_right _ _, le_max_left _ _]
+      exact hmono.trans (hle_max.trans (hB1_max.trans hZ_le_L))
+    · exact (hks rfl).elim
+    · simp only [hdch.symm, ↓reduceIte]; exact hQ_efx q_s q_ch g hg
+
 /-- Core construction for Theorem H.1 & Corollary H.2: given ANY 3-partition `P` of `M` whose
-bundles all cost the divider `d` at most `θ` (take `θ = mmsChoresVal` for Theorem H.1 or
-`θ = (1 + ε) * mmsChoresVal` for Corollary H.2), constructs an allocation `X` where:
+bundles all cost the divider `d` at most `θ`, `choresThreeAgentAlloc hM c d s ch P` satisfies:
 1. Divider `d` incurs cost `≤ θ`,
 2. Chooser `ch` incurs cost `≤ PROP(c ch, 3)`,
 3. Subdivider `s` either incurs cost `≤ PROP(c s, 3)` or is EFX-satisfied for chores. -/
@@ -277,182 +480,40 @@ theorem chores_three_agent_from_divider_partition {M : Set α} (hM : M.Finite)
     {d s ch : Fin 3} (hds : d ≠ s) (hdch : d ≠ ch) (hsch : s ≠ ch)
     {θ : ℝ} {P : Fin 3 → Set α} (hP : GameTheory.IsAllocationOn M P)
     (hP_bound : ∀ j, c d (P j) ≤ θ) :
-    ∃ X : Fin 3 → Set α, GameTheory.IsAllocationOn M X ∧
+    let X := choresThreeAgentAlloc hM c d s ch P
+    GameTheory.IsAllocationOn M X ∧
       c d (X d) ≤ θ ∧
       c ch (X ch) ≤ propShare M 3 (c ch) ∧
       (c s (X s) ≤ propShare M 3 (c s) ∨ IsChoresEFXSatisfied (c s) X s) := by
-  have hall_agents : ∀ r : Fin 3, r = d ∨ r = s ∨ r = ch := by
-    intro r; fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases r <;> simp_all
-  rcases obs_chores_dichotomy hM (hc s) (hc ch) hP with
-    ⟨j_s, j_ch, hne_j, hs_prop, hch_prop⟩ | ⟨a, ha_s, ha_ch, hrest⟩
-  · -- Case I: distinct low-cost bundles `j_s ≠ j_ch` exist in `P`.
-    obtain ⟨j_d, hjd_s, hjd_ch⟩ : ∃ j_d : Fin 3, j_d ≠ j_s ∧ j_d ≠ j_ch := by
-      fin_cases j_s <;> fin_cases j_ch <;>
-        first
-        | exact (hne_j rfl).elim
-        | exact ⟨0, by decide, by decide⟩
-        | exact ⟨1, by decide, by decide⟩
-        | exact ⟨2, by decide, by decide⟩
-    let X : Fin 3 → Set α := fun r ↦ if r = d then P j_d else if r = s then P j_s else P j_ch
-    have hX_d : X d = P j_d := by simp [X]
-    have hX_s : X s = P j_s := by simp [X, hds.symm]
-    have hX_ch : X ch = P j_ch := by simp [X, hdch.symm, hsch.symm]
-    have hX_alloc : GameTheory.IsAllocationOn M X := by
-      let e : Fin 3 ≃ Fin 3 :=
-        { toFun := fun r ↦ if r = d then j_d else if r = s then j_s else j_ch
-          invFun := fun j ↦ if j = j_d then d else if j = j_s then s else ch
-          left_inv := fun r ↦ by
-            rcases hall_agents r with rfl | rfl | rfl
-            · simp
-            · simp [hds.symm, hjd_s.symm]
-            · simp [hdch.symm, hsch.symm, hjd_ch.symm, hne_j.symm]
-          right_inv := fun j ↦ by
-            have hj_all : j = j_d ∨ j = j_s ∨ j = j_ch := by
-              fin_cases j_d <;> fin_cases j_s <;> fin_cases j_ch <;> fin_cases j <;> simp_all
-            rcases hj_all with rfl | rfl | rfl
-            · simp
-            · simp [hjd_s.symm, hds.symm]
-            · simp [hjd_ch.symm, hne_j.symm, hdch.symm, hsch.symm] }
-      have hcomp : X = P ∘ e := by
-        funext r; dsimp only [X, e, Function.comp_apply, Equiv.coe_fn_mk]; split_ifs <;> rfl
-      rw [hcomp]
-      exact isAllocationOn_comp_equiv hP e
-    refine ⟨X, hX_alloc, ?_, ?_, Or.inl ?_⟩
-    · rw [hX_d]; exact hP_bound j_d
-    · rw [hX_ch]; exact hch_prop
-    · rw [hX_s]; exact hs_prop
-  · -- Case II: unique common low-cost bundle `a`; pick `b, c_idx` as the other two slots.
-    obtain ⟨b, c_idx, hab, hac, hbc⟩ : ∃ b c_idx : Fin 3, a ≠ b ∧ a ≠ c_idx ∧ b ≠ c_idx := by
-      fin_cases a
-      · exact ⟨1, 2, by decide, by decide, by decide⟩
-      · exact ⟨0, 2, by decide, by decide, by decide⟩
-      · exact ⟨0, 1, by decide, by decide, by decide⟩
-    let A := P a; let B := P b; let C := P c_idx
-    have hP_triple : GameTheory.IsAllocationOn M (tripleAlloc A B C) := by
-      let e : Fin 3 ≃ Fin 3 :=
-        { toFun := fun i ↦ if i = 0 then a else if i = 1 then b else c_idx
-          invFun := fun j ↦ if j = a then 0 else if j = b then 1 else 2
-          left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm, hac.symm, hbc.symm]
-          right_inv := fun j ↦ by
-            have hj_all : j = a ∨ j = b ∨ j = c_idx := by
-              fin_cases a <;> fin_cases b <;> fin_cases c_idx <;> fin_cases j <;> simp_all
-            rcases hj_all with rfl | rfl | rfl <;> simp [hab.symm, hac.symm, hbc.symm] }
-      have hcomp : tripleAlloc A B C = P ∘ e := by
-        funext i; fin_cases i <;> simp [e, A, B, C]
-      rw [hcomp]
-      exact isAllocationOn_comp_equiv hP e
-    have hA_lt_B_s : c s A < c s B := lt_of_le_of_lt ha_s (hrest b hab.symm).1
-    have hA_lt_C_s : c s A < c s C := lt_of_le_of_lt ha_s (hrest c_idx hac.symm).1
-    let Z := if c s B ≤ c s C then B else C
-    let L := if c s B ≤ c s C then C else B
-    have hZ_eq : Z = P (if c s B ≤ c s C then b else c_idx) := by
-      dsimp only [Z, B, C]; split_ifs <;> rfl
-    have hL_eq : L = P (if c s B ≤ c s C then c_idx else b) := by
-      dsimp only [L, B, C]; split_ifs <;> rfl
-    have hAZ_sub : A ∪ Z ⊆ M := by
-      dsimp only [Z]; split_ifs
-      · exact Set.union_subset (by simpa using hP_triple.subset 0)
-          (by simpa using hP_triple.subset 1)
-      · exact Set.union_subset (by simpa using hP_triple.subset 0)
-          (by simpa using hP_triple.subset 2)
-    have hAZ_fin : (A ∪ Z).Finite := hM.subset hAZ_sub
-    obtain ⟨hU_ABC, hAB_d, hAC_d, hBC_d⟩ := isAllocationOn_tripleAlloc_iff.mp hP_triple
-    have hAZ_disj : Disjoint A Z := by
-      dsimp only [Z]; split_ifs
-      · exact hAB_d
-      · exact hAC_d
-    have hAZ_L_union : (A ∪ Z) ∪ L = M := by
-      dsimp only [Z, L]; split_ifs
-      · exact hU_ABC
-      · rw [← hU_ABC]; ext x; simp only [Set.mem_union]; tauto
-    have hAZ_L_disj : Disjoint (A ∪ Z) L := by
-      dsimp only [Z, L]; split_ifs
-      · exact Disjoint.union_left hAC_d hBC_d
-      · exact Disjoint.union_left hAB_d hBC_d.symm
-    let Q := realloc hAZ_fin (c s) (pairAlloc A Z)
-    have hQ_alloc : GameTheory.IsAllocationOn (A ∪ Z) Q :=
-      realloc_isAllocationOn hAZ_fin (c s) (isAllocationOn_pairAlloc_iff.mpr ⟨rfl, hAZ_disj⟩)
-    have hB1 := obs_chores_B1 hM (hc s) (hnn s) hP_triple hA_lt_B_s hA_lt_C_s
-    have hQ_max_le_L : max (c s (Q 0)) (c s (Q 1)) ≤ c s L :=
-      hB1.1.trans hB1.2.2
-    have hQ_efx : ∀ i k : Fin 2, ChoresEFXDominates (c s) (Q i) (Q k) :=
-      fun i k ↦ efxDominates_iff.mp (realloc_efxDominates hAZ_fin ((hc s).mono hAZ_sub)
-        (GameTheory.isNonnegOn_iff.mpr fun g hg ↦
-          GameTheory.isNonnegOn_iff.mp (hnn s) g (hAZ_sub hg))
-        (isAllocationOn_pairAlloc_iff.mpr ⟨rfl, hAZ_disj⟩) i k)
-    -- Chooser picks the cheaper of `Q 0` and `Q 1`; subdivider gets the other; divider gets `L`.
-    let q_ch : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 0 else 1
-    let q_s : Fin 2 := if c ch (Q 0) ≤ c ch (Q 1) then 1 else 0
-    have hq_ne : q_ch ≠ q_s := by dsimp only [q_ch, q_s]; split_ifs <;> decide
-    let X : Fin 3 → Set α := fun r ↦ if r = d then L else if r = ch then Q q_ch else Q q_s
-    have hX_d : X d = L := by simp [X]
-    have hX_ch : X ch = Q q_ch := by simp [X, hdch.symm]
-    have hX_s : X s = Q q_s := by simp [X, hds.symm, hsch]
-    have hX_alloc : GameTheory.IsAllocationOn M X := by
-      have hQ_pair : GameTheory.IsAllocationOn (A ∪ Z) (pairAlloc (Q q_ch) (Q q_s)) := by
-        let e2 : Fin 2 ≃ Fin 2 :=
-          if c ch (Q 0) ≤ c ch (Q 1) then Equiv.refl _ else Equiv.swap 0 1
-        have hcomp : pairAlloc (Q q_ch) (Q q_s) = Q ∘ e2 := by
-          funext i; fin_cases i <;> dsimp only [q_ch, q_s, e2] <;> split_ifs <;> simp
-        rw [hcomp]
-        exact isAllocationOn_comp_equiv hQ_alloc e2
-      obtain ⟨hQU, hQD⟩ := isAllocationOn_pairAlloc_iff.mp hQ_pair
-      have h3 : GameTheory.IsAllocationOn M (tripleAlloc L (Q q_ch) (Q q_s)) := by
-        rw [isAllocationOn_tripleAlloc_iff]
-        refine ⟨?_,
-          (hAZ_L_disj.symm.mono_right (hQU ▸ Set.subset_union_left)),
-          (hAZ_L_disj.symm.mono_right (hQU ▸ Set.subset_union_right)),
-          hQD⟩
-        rw [← hAZ_L_union, ← hQU]
-        ext x; simp only [Set.mem_union]; tauto
-      let e3 : Fin 3 ≃ Fin 3 :=
-        { toFun := fun r ↦ if r = d then 0 else if r = ch then 1 else 2
-          invFun := fun i ↦ if i = 0 then d else if i = 1 then ch else s
-          left_inv := fun r ↦ by
-            rcases hall_agents r with rfl | rfl | rfl <;> simp [hds.symm, hdch.symm, hsch]
-          right_inv := fun i ↦ by fin_cases i <;> simp [hds.symm, hdch.symm, hsch] }
-      have hcomp : X = tripleAlloc L (Q q_ch) (Q q_s) ∘ e3 := by
-        funext r
-        rcases hall_agents r with rfl | rfl | rfl <;> simp [X, e3, hds.symm, hdch.symm, hsch]
-      rw [hcomp]
-      exact isAllocationOn_comp_equiv h3 e3
-    refine ⟨X, hX_alloc, ?_, ?_, Or.inr ?_⟩
-    · -- Divider gets `L`, which is a bundle of `P`.
-      rw [hX_d, hL_eq]
-      exact hP_bound _
-    · -- Chooser gets `min(c ch (Q 0), c ch (Q 1)) < PROP(c ch, 3)`.
-      rw [hX_ch]
-      have hch_min : c ch (Q q_ch) ≤ (c ch (Q 0) + c ch (Q 1)) / 2 := by
-        dsimp only [q_ch]; split_ifs with h01 <;> linarith
-      have hQ_sum : c ch (A ∪ Z) = c ch (Q 0) + c ch (Q 1) := by
-        have hs := ((hc ch).mono hAZ_sub).sum_of_isAllocationOn hQ_alloc hAZ_fin
-        simpa [Fin.sum_univ_two] using hs
-      have hM_sum : c ch M = c ch (A ∪ Z) + c ch L := by
-        have := (hc ch).union hAZ_sub (hAZ_L_union ▸ Set.subset_union_right) hAZ_fin
-          (hM.subset (hAZ_L_union ▸ Set.subset_union_right)) hAZ_L_disj
-        rwa [hAZ_L_union] at this
-      have hL_gt : propShare M 3 (c ch) < c ch L := by
-        rw [hL_eq]; split_ifs
-        · exact (hrest c_idx hac.symm).2
-        · exact (hrest b hab.symm).2
-      simp only [propShare_def] at hL_gt ⊢
-      linarith
-    · -- Subdivider gets `Q q_s` and is EFX-satisfied against both `Q q_ch` and `L`.
-      intro k hks g hg
-      rw [hX_s] at hg ⊢
-      rcases hall_agents k with rfl | rfl | rfl
-      · rw [hX_d]
-        have hmono : c s (Q q_s \ {g}) ≤ c s (Q q_s) :=
-          (hc s).mono_of_isNonnegOn (hnn s) Set.sdiff_subset (hX_s ▸ hX_alloc.subset s)
-            (hX_s ▸ hX_alloc.finite hM s)
-        have hle_max : c s (Q q_s) ≤ max (c s (Q 0)) (c s (Q 1)) := by
-          dsimp only [q_s]; split_ifs
-          · exact le_max_right _ _
-          · exact le_max_left _ _
-        exact hmono.trans (hle_max.trans hQ_max_le_L)
-      · exact (hks rfl).elim
-      · rw [hX_ch]
-        exact hQ_efx q_s q_ch g hg
+  classical
+  dsimp only [choresThreeAgentAlloc]
+  by_cases h1 : ∃ j_s j_ch : Fin 3, j_s ≠ j_ch ∧
+      c s (P j_s) ≤ propShare M 3 (c s) ∧ c ch (P j_ch) ≤ propShare M 3 (c ch)
+  · simp only [h1, ↓reduceDIte]
+    obtain ⟨hj_ne, hs_prop, hch_prop⟩ := h1.choose_spec.choose_spec
+    obtain ⟨hjd_s, hjd_ch⟩ := fin3_third_slot h1.choose h1.choose_spec.choose hj_ne
+    refine ⟨fin3_perm_alloc hP hds hdch hsch hjd_s hjd_ch hj_ne, ?_, ?_, Or.inl ?_⟩
+    · simp only [↓reduceIte]; exact hP_bound _
+    · simp only [hdch.symm, hsch.symm, ↓reduceIte]; exact hch_prop
+    · simp only [hds.symm, ↓reduceIte]; exact hs_prop
+  · simp only [h1, ↓reduceDIte]
+    by_cases h2 : ∃ a : Fin 3,
+        c s (P a) ≤ propShare M 3 (c s) ∧ c ch (P a) ≤ propShare M 3 (c ch)
+    · simp only [h2, ↓reduceDIte]
+      rcases obs_chores_dichotomy hM (hc s) (hc ch) hP with h1' | ⟨a0, ha0_s, ha0_ch, hrest0⟩
+      · exact (h1 h1').elim
+      · have ha_eq : h2.choose = a0 := by
+          by_contra hne
+          exact not_le_of_gt (hrest0 h2.choose hne).1 h2.choose_spec.1
+        have hrest : ∀ t : Fin 3, t ≠ h2.choose →
+            propShare M 3 (c s) < c s (P t) ∧ propShare M 3 (c ch) < c ch (P t) := by
+          rw [ha_eq]; exact hrest0
+        obtain ⟨hXa, hXd, hXch, hXs⟩ := chores_case2_guarantees hM hc hnn hds hdch hsch hP
+          hP_bound h2.choose_spec.1 hrest
+        exact ⟨hXa, hXd, hXch, Or.inr hXs⟩
+    · rcases obs_chores_dichotomy hM (hc s) (hc ch) hP with h1' | ⟨a0, ha0_s, ha0_ch, _⟩
+      · exact (h1 h1').elim
+      · exact (h2 ⟨a0, ha0_s, ha0_ch⟩).elim
 
 /-- Theorem H.1 (`thm:chores-immx`): For three agents with additive cost functions and any role
 assignment `(d, s, ch)`, there exists an allocation where the divider incurs at most her MMS,
@@ -471,22 +532,18 @@ theorem theorem_chores_immx {M : Set α} (hM : M.Finite)
   obtain ⟨P, hP, hPmms⟩ := exists_chores_mms_partition hM 3 (c d)
   have hPbound : ∀ j, c d (P j) ≤ mmsChoresVal M 3 (c d) := fun j ↦
     hPmms ▸ le_bundleMax P (c d) j
-  obtain ⟨X, hX, hd_ok, hch_ok, hs_ok⟩ :=
+  obtain ⟨hX, hd_ok, hch_ok, hs_ok⟩ :=
     chores_three_agent_from_divider_partition hM hc hnn hds hdch hsch hP hPbound
-  refine ⟨X, hX, hd_ok, hch_ok, hs_ok, ?_⟩
-  intro i
+  refine ⟨choresThreeAgentAlloc hM c d s ch P, hX, hd_ok, hch_ok, hs_ok, fun i ↦ ?_⟩
   have hall : i = d ∨ i = s ∨ i = ch := by
     fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases i <;> simp_all
   rcases hall with rfl | rfl | rfl
   · exact Or.inl hd_ok
-  · rcases hs_ok with hs_prop | hs_efx
-    · exact Or.inl (hs_prop.trans (propShare_le_mmsChoresVal hM 3 (hc i)))
-    · exact Or.inr hs_efx
+  · exact hs_ok.imp (fun h ↦ h.trans (propShare_le_mmsChoresVal hM 3 (hc i))) id
   · exact Or.inl (hch_ok.trans (propShare_le_mmsChoresVal hM 3 (hc i)))
 
 /-- Corollary H.2 (`cor:chores-immx-fptas`, parameterized by any `(1 + ε)`-MMS chore partition for
-the divider): outputs a `(1 + ε)-IMMX` allocation in polynomial time given the divider's
-`(1 + ε)`-MMS partition. -/
+the divider): `choresThreeAgentAlloc hM c d s ch P` is a `(1 + ε)-IMMX` allocation. -/
 theorem corollary_chores_immx_approx {M : Set α} (hM : M.Finite)
     {c : Fin 3 → Set α → ℝ}
     (hc : ∀ i, GameTheory.IsAdditiveOn M (c i))
@@ -495,25 +552,22 @@ theorem corollary_chores_immx_approx {M : Set α} (hM : M.Finite)
     {ε : ℝ} (hε : 0 ≤ ε)
     {P : Fin 3 → Set α} (hP : GameTheory.IsAllocationOn M P)
     (hP_approx : ∀ j, c d (P j) ≤ (1 + ε) * mmsChoresVal M 3 (c d)) :
-    ∃ X : Fin 3 → Set α, GameTheory.IsAllocationOn M X ∧
+    let X := choresThreeAgentAlloc hM c d s ch P
+    GameTheory.IsAllocationOn M X ∧
       c d (X d) ≤ (1 + ε) * mmsChoresVal M 3 (c d) ∧
       c ch (X ch) ≤ propShare M 3 (c ch) ∧
       (c s (X s) ≤ propShare M 3 (c s) ∨ IsChoresEFXSatisfied (c s) X s) ∧
       IsChoresEpsIMMX M 3 c ε X := by
-  obtain ⟨X, hX, hd_ok, hch_ok, hs_ok⟩ :=
+  obtain ⟨hX, hd_ok, hch_ok, hs_ok⟩ :=
     chores_three_agent_from_divider_partition hM hc hnn hds hdch hsch hP hP_approx
-  refine ⟨X, hX, hd_ok, hch_ok, hs_ok, ?_⟩
-  intro i
+  refine ⟨hX, hd_ok, hch_ok, hs_ok, fun i ↦ ?_⟩
   have hmms_le : mmsChoresVal M 3 (c i) ≤ (1 + ε) * mmsChoresVal M 3 (c i) := by
-    have hnn_m := mmsChoresVal_nonneg hM 3 (hc i) (hnn i)
-    nlinarith
+    nlinarith [mmsChoresVal_nonneg hM 3 (hc i) (hnn i)]
   have hall : i = d ∨ i = s ∨ i = ch := by
     fin_cases d <;> fin_cases s <;> fin_cases ch <;> fin_cases i <;> simp_all
   rcases hall with rfl | rfl | rfl
   · exact Or.inl hd_ok
-  · rcases hs_ok with hs_prop | hs_efx
-    · exact Or.inl ((hs_prop.trans (propShare_le_mmsChoresVal hM 3 (hc i))).trans hmms_le)
-    · exact Or.inr hs_efx
+  · exact hs_ok.imp (fun h ↦ (h.trans (propShare_le_mmsChoresVal hM 3 (hc i))).trans hmms_le) id
   · exact Or.inl ((hch_ok.trans (propShare_le_mmsChoresVal hM 3 (hc i))).trans hmms_le)
 
 end ChoresReallocAndMain

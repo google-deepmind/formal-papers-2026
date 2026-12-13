@@ -110,8 +110,8 @@ lemma isAllocationOn_pairAlloc_iff {M A B : Set α} :
     refine ⟨?_, ?_, ?_⟩
     · intro i
       fin_cases i
-      · change A ⊆ M; rw [← hU]; exact Set.subset_union_left
-      · change B ⊆ M; rw [← hU]; exact Set.subset_union_right
+      · simp only [Fin.zero_eta, pairAlloc_zero]; rw [← hU]; exact Set.subset_union_left
+      · simp only [Fin.mk_one, pairAlloc_one]; rw [← hU]; exact Set.subset_union_right
     · rw [← hU]
       ext x
       simp only [Set.mem_iUnion, Set.mem_union, Fin.exists_fin_two, pairAlloc_zero, pairAlloc_one]
@@ -122,50 +122,39 @@ lemma isAllocationOn_pairAlloc_iff {M A B : Set α} :
       · exact hD.symm
       · exact (hij rfl).elim
 
+private lemma tripleAlloc_iUnion (A B C : Set α) :
+    (⋃ i : Fin 3, tripleAlloc A B C i) = A ∪ B ∪ C := by
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_union]
+  constructor
+  · rintro ⟨i, hi⟩
+    fin_cases i
+    · exact Or.inl (Or.inl hi)
+    · exact Or.inl (Or.inr hi)
+    · exact Or.inr hi
+  · rintro ((h | h) | h)
+    · exact ⟨0, h⟩
+    · exact ⟨1, h⟩
+    · exact ⟨2, h⟩
+
 lemma isAllocationOn_tripleAlloc_iff {M A B C : Set α} :
     GameTheory.IsAllocationOn M (tripleAlloc A B C) ↔
       A ∪ B ∪ C = M ∧ Disjoint A B ∧ Disjoint A C ∧ Disjoint B C := by
-  rw [GameTheory.isAllocationOn_iff]
+  rw [GameTheory.isAllocationOn_iff, tripleAlloc_iUnion]
   constructor
   · rintro ⟨_, hU, hD⟩
-    refine ⟨?_, hD (by decide : (0 : Fin 3) ≠ 1),
+    exact ⟨hU, hD (by decide : (0 : Fin 3) ≠ 1),
       hD (by decide : (0 : Fin 3) ≠ 2), hD (by decide : (1 : Fin 3) ≠ 2)⟩
-    rw [← hU]
-    ext x
-    simp only [Set.mem_union, Set.mem_iUnion]
-    constructor
-    · rintro ((h | h) | h)
-      · exact ⟨0, h⟩
-      · exact ⟨1, h⟩
-      · exact ⟨2, h⟩
-    · rintro ⟨i, hi⟩
-      fin_cases i
-      · exact Or.inl (Or.inl hi)
-      · exact Or.inl (Or.inr hi)
-      · exact Or.inr hi
   · rintro ⟨hU, hAB, hAC, hBC⟩
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, hU, ?_⟩
     · intro i
       fin_cases i
-      · change A ⊆ M; rw [← hU]
+      · simp only [Fin.zero_eta, tripleAlloc_zero]; rw [← hU]
         exact Set.subset_union_left.trans Set.subset_union_left
-      · change B ⊆ M; rw [← hU]
+      · simp only [Fin.mk_one, tripleAlloc_one]; rw [← hU]
         exact Set.subset_union_right.trans Set.subset_union_left
-      · change C ⊆ M; rw [← hU]
+      · simp only [Fin.reduceFinMk, tripleAlloc_two]; rw [← hU]
         exact Set.subset_union_right
-    · rw [← hU]
-      ext x
-      simp only [Set.mem_iUnion, Set.mem_union]
-      constructor
-      · rintro ⟨i, hi⟩
-        fin_cases i
-        · exact Or.inl (Or.inl hi)
-        · exact Or.inl (Or.inr hi)
-        · exact Or.inr hi
-      · rintro ((h | h) | h)
-        · exact ⟨0, h⟩
-        · exact ⟨1, h⟩
-        · exact ⟨2, h⟩
     · intro i j hij
       fin_cases i <;> fin_cases j
       · exact (hij rfl).elim
@@ -277,6 +266,9 @@ lemma mmsVal_pair_ge_min {M A B : Set α} (hM : M.Finite) {v : Set α → ℝ}
 /-- A valuation is monotone on subsets of `M`: `S ⊆ T ⊆ M → v S ≤ v T`. -/
 def IsMonotoneOn (M : Set α) (v : Set α → ℝ) : Prop :=
   ∀ ⦃S T⦄, S ⊆ T → T ⊆ M → v S ≤ v T
+
+lemma isMonotoneOn_iff {M : Set α} {v : Set α → ℝ} :
+    IsMonotoneOn M v ↔ ∀ ⦃S T⦄, S ⊆ T → T ⊆ M → v S ≤ v T := Iff.rfl
 
 lemma isMonotoneOn_of_additive_nonneg {M : Set α} (hM : M.Finite) {v : Set α → ℝ}
     (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v) :
@@ -405,15 +397,16 @@ lemma isEEFXSatisfied_of_exists_slot {M : Set α} {v : Set α → ℝ} {X : Set 
     {Y : ι → Set α} {j : ι} (hcert : IsEEFXCertificate M v X Y j) (i : ι) :
     IsEEFXSatisfied M v ι i X := by
   classical
+  obtain ⟨hY_alloc, hYj, hY_efx⟩ := isEEFXCertificate_iff.mp hcert
   let e : ι ≃ ι := Equiv.swap i j
-  refine ⟨Y ∘ e, isAllocationOn_comp_equiv hcert.1 e, ?_, ?_⟩
-  · simp [e, hcert.2.1]
+  refine ⟨Y ∘ e, isAllocationOn_comp_equiv hY_alloc e, ?_, ?_⟩
+  · simp [e, hYj]
   · intro k hk
     have hne : e k ≠ j := by
       intro heq
       have : k = i := e.injective (by simp [e, heq])
       exact hk this
-    have hdom := hcert.2.2 (e k) hne
+    have hdom := hY_efx (e k) hne
     simpa [e] using hdom
 
 /-- Definition 2.4: The set `𝔼𝔽𝕏(v, ι, i)` of allocations where agent `i` is EFX-satisfied. -/
@@ -690,8 +683,10 @@ lemma uniformLottery_expectedVal {M : Set α} {n k : ℕ} [NeZero k]
     (v : Set α → ℝ) (j : Fin n) :
     expectedVal (uniformLottery allocs' hallocs) v j =
       (∑ t : Fin k, v (allocs' t j)) / (k : ℝ) := by
-  change (∑ t : Fin k, (1 : ℝ) / (k : ℝ) * v (allocs' t j)) = _
+  rw [expectedVal_def]
+  simp only [uniformLottery]
   rw [← Finset.mul_sum, one_div, div_eq_inv_mul]
+  rfl
 
 lemma uniformLottery_forall_alloc {M : Set α} {n k : ℕ} [NeZero k]
     (allocs' : Fin k → (Fin n → Set α))
@@ -785,33 +780,42 @@ lemma isResidualSelfFeasible_le_mmsVal {M : Set α} (hM : M.Finite) {n : ℕ} [N
     rw [GameTheory.le_bundleMin_iff]; intro s; exact hQt _
   exact hbm.trans (bundleMin_le_mmsVal hM hQ')
 
-/-- Definition F.1 (`def:RMMS`): The residual maximin share `RMMS(v, n)` is the supremum
-(attained maximum on finite `M`) of all residual self-feasible thresholds `t`. -/
-noncomputable def rmmsVal (M : Set α) (n : ℕ) (v : Set α → ℝ) : ℝ :=
-  sSup {t : ℝ | IsResidualSelfFeasible M n v t}
+/-- Definition F.1 (`def:RMMS`): The residual maximin share `RMMS(v, n)` for `n > 0` is the
+supremum (attained maximum on finite `M`) of all residual self-feasible thresholds `t`. -/
+noncomputable def rmmsVal (M : Set α) (n : ℕ) [NeZero n] (v : Set α → ℝ) : ℝ :=
+  match n, ‹NeZero n› with
+  | 0, h0 => absurd rfl h0.out
+  | k + 1, _ => sSup {t : ℝ | IsResidualSelfFeasible M (k + 1) v t}
+
+lemma rmmsVal_eq_sSup (M : Set α) (n : ℕ) [NeZero n] (v : Set α → ℝ) :
+    rmmsVal M n v = sSup {t : ℝ | IsResidualSelfFeasible M n v t} := by
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ k => rfl
 
 /-- Definition F.1: An allocation is an `RMMS` allocation if every agent receives at least her
 residual maximin share. -/
-def IsRMMS (M : Set α) {n : ℕ} (v : Fin n → Set α → ℝ) (A : Fin n → Set α) : Prop :=
+def IsRMMS (M : Set α) {n : ℕ} [NeZero n] (v : Fin n → Set α → ℝ) (A : Fin n → Set α) : Prop :=
   ∀ i, rmmsVal M n (v i) ≤ v i (A i)
 
-lemma isRMMS_iff {M : Set α} {n : ℕ} {v : Fin n → Set α → ℝ} {A : Fin n → Set α} :
+lemma isRMMS_iff {M : Set α} {n : ℕ} [NeZero n] {v : Fin n → Set α → ℝ} {A : Fin n → Set α} :
     IsRMMS M v A ↔ ∀ i, rmmsVal M n (v i) ≤ v i (A i) := Iff.rfl
 
 /-- Definition F.1: An allocation is an `α-RMMS` allocation if every agent receives at least
 `α * RMMS_i`. -/
-def IsAlphaRMMS (M : Set α) {n : ℕ} (v : Fin n → Set α → ℝ)
+def IsAlphaRMMS (M : Set α) {n : ℕ} [NeZero n] (v : Fin n → Set α → ℝ)
     (A : Fin n → Set α) (c : ℝ) : Prop :=
   ∀ i, c * rmmsVal M n (v i) ≤ v i (A i)
 
-lemma isAlphaRMMS_iff {M : Set α} {n : ℕ} {v : Fin n → Set α → ℝ}
+lemma isAlphaRMMS_iff {M : Set α} {n : ℕ} [NeZero n] {v : Fin n → Set α → ℝ}
     {A : Fin n → Set α} {c : ℝ} :
     IsAlphaRMMS M v A c ↔ ∀ i, c * rmmsVal M n (v i) ≤ v i (A i) := Iff.rfl
 
 lemma le_rmmsVal_of_isResidualSelfFeasible {M : Set α} (hM : M.Finite) {n : ℕ} [NeZero n]
     {v : Set α → ℝ} {t : ℝ} (ht : IsResidualSelfFeasible M n v t) :
-    t ≤ rmmsVal M n v :=
-  le_csSup ⟨mmsVal M n v, fun _ hu ↦ isResidualSelfFeasible_le_mmsVal hM hu⟩ ht
+    t ≤ rmmsVal M n v := by
+  rw [rmmsVal_eq_sSup]
+  exact le_csSup ⟨mmsVal M n v, fun _ hu ↦ isResidualSelfFeasible_le_mmsVal hM hu⟩ ht
 
 lemma rmmsVal_nonneg {M : Set α} (hM : M.Finite) (n : ℕ) [NeZero n]
     {v : Set α → ℝ} (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v) :
@@ -820,12 +824,14 @@ lemma rmmsVal_nonneg {M : Set α} (hM : M.Finite) (n : ℕ) [NeZero n]
 
 lemma rmmsVal_le_mmsVal {M : Set α} (hM : M.Finite) (n : ℕ) [NeZero n]
     {v : Set α → ℝ} (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v) :
-    rmmsVal M n v ≤ mmsVal M n v :=
-  csSup_le ⟨0, isResidualSelfFeasible_zero hM hv hnn⟩
+    rmmsVal M n v ≤ mmsVal M n v := by
+  rw [rmmsVal_eq_sSup]
+  exact csSup_le ⟨0, isResidualSelfFeasible_zero hM hv hnn⟩
     fun _ hu ↦ isResidualSelfFeasible_le_mmsVal hM hu
 
-/-- On finite `M`, `rmmsVal M n v` is attained: it is itself residual self-feasible. -/
-lemma isResidualSelfFeasible_rmmsVal {M : Set α} (hM : M.Finite) (n : ℕ)
+/-- On finite `M`, `rmmsVal M n v` (for `n > 0`) is attained: it is itself residual
+self-feasible. -/
+lemma isResidualSelfFeasible_rmmsVal {M : Set α} (hM : M.Finite) (n : ℕ) [NeZero n]
     {v : Set α → ℝ} (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v) :
     IsResidualSelfFeasible M n v (rmmsVal M n v) := by
   set tStar := rmmsVal M n v
@@ -849,7 +855,9 @@ lemma isResidualSelfFeasible_rmmsVal {M : Set α} (hM : M.Finite) (n : ℕ)
   obtain ⟨t0, ht0_lt, ht0_above⟩ := hgap
   have hTne : {t : ℝ | IsResidualSelfFeasible M n v t}.Nonempty :=
     ⟨0, isResidualSelfFeasible_zero hM hv hnn⟩
-  obtain ⟨t, ht_feas, ht0_lt_t⟩ := exists_lt_of_lt_csSup hTne ht0_lt
+  have ht0_lt_sup : t0 < sSup {t : ℝ | IsResidualSelfFeasible M n v t} := by
+    rwa [← rmmsVal_eq_sSup]
+  obtain ⟨t, ht_feas, ht0_lt_t⟩ := exists_lt_of_lt_csSup hTne ht0_lt_sup
   intro k hk B hBM hBdisj hBlt
   have hBlt_t : ∀ r, v (B r) < t := fun r ↦
     (ht0_above (v (B r)) ⟨⟨B r, hBM r, rfl⟩, hBlt r⟩).trans ht0_lt_t
@@ -862,7 +870,7 @@ lemma isResidualSelfFeasible_rmmsVal {M : Set α} (hM : M.Finite) (n : ℕ)
   have hlt_t : v (Q s) < t := (ht0_above (v (Q s)) hmem).trans ht0_lt_t
   linarith [hQt s]
 
-lemma rmmsVal_lt_of_not_isResidualSelfFeasible {M : Set α} (hM : M.Finite) (n : ℕ)
+lemma rmmsVal_lt_of_not_isResidualSelfFeasible {M : Set α} (hM : M.Finite) (n : ℕ) [NeZero n]
     {v : Set α → ℝ} (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v)
     {c : ℝ} (hnot : ¬ IsResidualSelfFeasible M n v c) :
     rmmsVal M n v < c := by
@@ -870,6 +878,98 @@ lemma rmmsVal_lt_of_not_isResidualSelfFeasible {M : Set α} (hM : M.Finite) (n :
   push Not at hge
   exact hnot (isResidualSelfFeasible_mono hge (isResidualSelfFeasible_rmmsVal hM n hv hnn))
 
+/-- Shared 3-to-2 RMMS reduction (Lemma F.1 subdivider step):
+for any residual self-feasible threshold `t` of `(M, 3, v)` and any 3-partition `(A, B, C)` of `M`,
+if `max (v B) (v C) ≤ m` and `(1 - δ) * max (MMS_2(A ∪ B)) (MMS_2(A ∪ C)) ≤ m` (`δ ≤ 1`,
+`0 ≤ δ * t`), then `(1 - δ) * t ≤ m`. -/
+lemma residualSelfFeasible_le_of_repartition {M A B C : Set α} (hM : M.Finite)
+    {v : Set α → ℝ} (hABC : GameTheory.IsAllocationOn M (tripleAlloc A B C))
+    {δ t m : ℝ} (hδ1 : δ ≤ 1) (hδt : 0 ≤ δ * t)
+    (ht : IsResidualSelfFeasible M 3 v t)
+    (hmaxBC : max (v B) (v C) ≤ m)
+    (hmaxMMS : (1 - δ) * max (mmsVal (A ∪ B) 2 v) (mmsVal (A ∪ C) 2 v) ≤ m) :
+    (1 - δ) * t ≤ m := by
+  by_cases hC : t ≤ v C
+  · have h1 : (1 - δ) * t ≤ t := by linarith
+    exact h1.trans (hC.trans ((le_max_right (v B) (v C)).trans hmaxBC))
+  · push Not at hC
+    obtain ⟨hU, _, hdisjAC, hdisjBC⟩ := isAllocationOn_tripleAlloc_iff.mp hABC
+    have hCM : C ⊆ M := by simpa using hABC.subset 2
+    obtain ⟨Q, hQ, hQt⟩ := ht 1 (by decide) (fun _ ↦ C) (fun _ ↦ hCM)
+      (fun a b hab ↦ (hab (Subsingleton.elim a b)).elim) (fun _ ↦ hC)
+    have hdiff : M \ ⋃ _ : Fin 1, C = A ∪ B := by
+      rw [Set.iUnion_const, ← hU]
+      ext x; simp only [Set.mem_sdiff, Set.mem_union]
+      constructor
+      · rintro ⟨(hA | hB) | hC', hnC⟩
+        · exact Or.inl hA
+        · exact Or.inr hB
+        · exact (hnC hC').elim
+      · rintro (hA | hB)
+        · exact ⟨Or.inl (Or.inl hA), fun hC' ↦ Set.disjoint_left.mp hdisjAC hA hC'⟩
+        · exact ⟨Or.inl (Or.inr hB), fun hC' ↦ Set.disjoint_left.mp hdisjBC hB hC'⟩
+    rw [hdiff] at hQ
+    have hbm : t ≤ GameTheory.bundleMin Q v := GameTheory.le_bundleMin_iff.mpr fun s ↦ hQt s
+    have hABfin : (A ∪ B).Finite :=
+      hM.subset (Set.union_subset (by simpa using hABC.subset 0) (by simpa using hABC.subset 1))
+    have hmms_le : t ≤ max (mmsVal (A ∪ B) 2 v) (mmsVal (A ∪ C) 2 v) :=
+      (hbm.trans (bundleMin_le_mmsVal hABfin hQ)).trans (le_max_left _ _)
+    exact (mul_le_mul_of_nonneg_left hmms_le (by linarith)).trans hmaxMMS
+
+lemma rmmsVal_le_min_of_repartition {M A B C P1 P2 : Set α} (hM : M.Finite)
+    {v : Set α → ℝ} (hv : GameTheory.IsAdditiveOn M v) (hnn : GameTheory.IsNonnegOn M v)
+    (hABC : GameTheory.IsAllocationOn M (tripleAlloc A B C))
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (hmaxBC : max (v B) (v C) ≤ min (v P1) (v P2))
+    (hmaxMMS : (1 - δ) * max (mmsVal (A ∪ B) 2 v) (mmsVal (A ∪ C) 2 v) ≤ min (v P1) (v P2)) :
+    (1 - δ) * rmmsVal M 3 v ≤ min (v P1) (v P2) :=
+  residualSelfFeasible_le_of_repartition hM hABC hδ1
+    (mul_nonneg hδ0 (rmmsVal_nonneg hM 3 hv hnn))
+    (isResidualSelfFeasible_rmmsVal hM 3 hv hnn) hmaxBC hmaxMMS
+
 end RMMSDefs
+
+/-! ### Shared Finite-Weight Additive Valuation Helper -/
+
+section FiniteWeightVal
+
+/-- Additive valuation on `Fin m` induced by a real weight vector `w`. -/
+noncomputable def finWeightVal {m : ℕ} (w : Fin m → ℝ) (S : Set (Fin m)) : ℝ :=
+  open scoped Classical in
+  ∑ g ∈ Finset.univ, if g ∈ S then w g else 0
+
+lemma finWeightVal_eq_sum {m : ℕ} (w : Fin m → ℝ) (S : Set (Fin m)) :
+    open scoped Classical in
+    finWeightVal w S = ∑ g : Fin m, if g ∈ S then w g else 0 := by
+  rfl
+
+lemma finWeightVal_singleton {m : ℕ} (w : Fin m → ℝ) (g : Fin m) :
+    finWeightVal w {g} = w g := by
+  unfold finWeightVal
+  simp only [Set.mem_singleton_iff, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+
+lemma finWeightVal_empty {m : ℕ} (w : Fin m → ℝ) : finWeightVal w ∅ = 0 := by
+  unfold finWeightVal
+  simp only [Set.mem_empty_iff_false, ↓reduceIte, Finset.sum_const_zero]
+
+lemma finWeightVal_isAdditive {m : ℕ} (w : Fin m → ℝ) :
+    GameTheory.IsAdditiveOn (Set.univ : Set (Fin m)) (finWeightVal w) := by
+  rw [GameTheory.isAdditiveOn_iff]
+  intro S _ hS
+  simp_rw [finWeightVal_singleton]
+  unfold finWeightVal
+  rw [← Finset.sum_filter]
+  refine Finset.sum_congr ?_ (fun _ _ ↦ rfl)
+  ext g
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Set.Finite.mem_toFinset]
+
+lemma finWeightVal_isNonneg {m : ℕ} {w : Fin m → ℝ} (hw : ∀ g, 0 ≤ w g) :
+    GameTheory.IsNonnegOn (Set.univ : Set (Fin m)) (finWeightVal w) := by
+  rw [GameTheory.isNonnegOn_iff]
+  intro g _
+  rw [finWeightVal_singleton]
+  exact hw g
+
+end FiniteWeightVal
 
 end Papers.arxiv_2602_14668

@@ -8,12 +8,12 @@ module
 public import Papers.arxiv_2602_14668.Defs
 public import PaperLib.Optimization.GameTheory.FairDivision
 public import Mathlib.Data.Finset.Lattice.Fold
-public import Mathlib.Data.List.Sort
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.Nodup
+import Mathlib.Data.List.Sort
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -168,8 +168,10 @@ theorem reallocStep_bundleMin_mono {M : Set α} (hM : M.Finite) {n : ℕ} [NeZer
         simp only [reallocStep, removeItem]
         split_ifs with htj
         · rw [htj]
-          change x ∈ insert x (B j \ {x}) ↔ x ∈ B j
-          rw [hjk]; simp [hgk]
+          simp only [Set.mem_insert_iff, true_or, true_iff]
+          dsimp only [j] at hjk
+          rw [hjk]
+          exact hgk
         · exact ⟨fun h ↦ (h.2 rfl).elim,
             fun hx ↦ (Set.disjoint_left.mp (hB.disjoint (by rwa [← hjk])) hx hgk).elim⟩
       · exact mem_reallocStep_iff_of_ne v B hxg t
@@ -340,6 +342,53 @@ lemma reallocTrace_mem_stable {n : ℕ} [NeZero n] (v : Set α → ℝ) (B : Fin
       rw [mem_reallocStep_iff_of_ne v _ hne j]
       exact ih hle (Nat.le_of_lt hrlt)
 
+private lemma reallocTrace_last_item_spec {M : Set α} {n : ℕ} [NeZero n]
+    {v : Set α → ℝ} {B : Fin n → Set α} (hB : GameTheory.IsAllocationOn M B) {w : List α}
+    (hnodup : w.Nodup) (hwM : ∀ g, g ∈ w ↔ g ∈ M)
+    (hsorted : w.Pairwise (fun x y ↦ v {y} ≤ v {x}))
+    (j : Fin n) {g' : α} (hg' : g' ∈ reallocTrace v B w w.length j) :
+    ∃ (t : ℕ) (ht : t < w.length),
+      w[t] ∈ reallocTrace v B w w.length j ∧
+      v {w[t]} ≤ v {g'} ∧
+      j = reallocTarget v (reallocTrace v B w t) w[t] ∧
+      reallocTrace v B w w.length j \ {w[t]} ⊆ removeItem (reallocTrace v B w t) w[t] j := by
+  classical
+  have hallocEnd : GameTheory.IsAllocationOn M (reallocTrace v B w w.length) :=
+    reallocTrace_preserves_alloc v hB (fun g hg ↦ (hwM g).mp hg) w.length
+  let idxSet : Finset (Fin w.length) :=
+    Finset.univ.filter (fun p : Fin w.length ↦ w[p.1] ∈ reallocTrace v B w w.length j)
+  rcases List.getElem_of_mem ((hwM g').mpr (hallocEnd.subset j hg')) with ⟨idx', hidx', hget'⟩
+  have hne : idxSet.Nonempty :=
+    ⟨⟨idx', hidx'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [hget'] using hg'⟩⟩
+  obtain ⟨pmax, hpmax_mem, hpmax_ge⟩ :=
+    Finset.exists_max_image idxSet (fun p : Fin w.length ↦ p.1) hne
+  have hpmax_in : w[pmax.1] ∈ reallocTrace v B w w.length j := (Finset.mem_filter.mp hpmax_mem).2
+  set t := pmax.1; have ht : t < w.length := pmax.2; set g := w[t]
+  refine ⟨t, ht, hpmax_in, ?_, ?_, ?_⟩
+  · have hle_idx : idx' ≤ t := hpmax_ge ⟨idx', hidx'⟩
+      (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [hget'] using hg'⟩)
+    rcases Nat.eq_or_lt_of_le hle_idx with heq | hlt
+    · have : w[t] = g' := by simp [← hget', heq]
+      rw [this]
+    · exact by simpa [g, hget'] using List.pairwise_iff_getElem.mp hsorted idx' t hidx' ht hlt
+  · have hg_at_t1 : g ∈ reallocTrace v B w (t + 1) j :=
+      (reallocTrace_mem_stable v B hnodup ht j (Nat.succ_le_of_lt ht) le_rfl).mp hpmax_in
+    rw [reallocTrace_succ_of_lt v B w ht] at hg_at_t1
+    by_contra hne_j
+    simp [reallocStep, removeItem, hne_j, g] at hg_at_t1
+  · intro x hx
+    rcases List.getElem_of_mem ((hwM x).mpr (hallocEnd.subset j hx.1)) with ⟨s, hs, hgets⟩
+    have hsle : s ≤ t := hpmax_ge ⟨s, hs⟩
+      (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [hgets] using hx.1⟩)
+    have hsne : s ≠ t := fun heq ↦ hx.2 (by simp [← hgets, heq])
+    have hst1 : s + 1 ≤ t := Nat.succ_le_of_lt (Nat.lt_of_le_of_ne hsle hsne)
+    have hx_at_s1 : w[s] ∈ reallocTrace v B w (s + 1) j :=
+      (reallocTrace_mem_stable v B hnodup hs j (Nat.succ_le_of_lt hs) le_rfl).mp
+        (by simpa [hgets] using hx.1)
+    have hx_at_t : w[s] ∈ reallocTrace v B w t j :=
+      (reallocTrace_mem_stable v B hnodup hs j hst1 (Nat.le_of_lt ht)).mpr hx_at_s1
+    exact ⟨by simpa [hgets] using hx_at_t, hx.2⟩
+
 /-- Lemma A.3 (`lem:efx-output`) & Lemma H.1 (`lem:chores-realloc`, EFX part):
 At step `w.length`, every bundle EFX-dominates every other bundle under `v`. -/
 theorem reallocTrace_efx {M : Set α} (hM : M.Finite) {n : ℕ} [NeZero n]
@@ -355,80 +404,23 @@ theorem reallocTrace_efx {M : Set α} (hM : M.Finite) {n : ℕ} [NeZero n]
   intro j i
   rw [efxDominates_iff]
   intro g' hg'
-  -- Collect all indices of items in the final bundle `reallocTrace v B w w.length j`.
-  classical
-  let idxSet : Finset (Fin w.length) :=
-    Finset.univ.filter (fun p : Fin w.length ↦ w[p.1] ∈ reallocTrace v B w w.length j)
-  have hg'M : g' ∈ M := hallocEnd.subset j hg'
-  have hg'w : g' ∈ w := (hwM g').mpr hg'M
-  rcases List.getElem_of_mem hg'w with ⟨idx', hidx', hget'⟩
-  have hne : idxSet.Nonempty := by
-    refine ⟨⟨idx', hidx'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-    simpa [hget'] using hg'
-  obtain ⟨pmax, hpmax_mem, hpmax_ge⟩ :=
-    Finset.exists_max_image idxSet (fun p : Fin w.length ↦ p.1) hne
-  have hpmax_in : w[pmax.1] ∈ reallocTrace v B w w.length j := (Finset.mem_filter.mp hpmax_mem).2
-  set t := pmax.1
-  have ht : t < w.length := pmax.2
-  set g := w[t]
-  -- `v {g} ≤ v {g'}` because `idx' ≤ t` and `w` is sorted non-increasingly.
-  have hle_val : v {g} ≤ v {g'} := by
-    have hidx'_mem : ⟨idx', hidx'⟩ ∈ idxSet := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simpa [hget'] using hg'
-    have hle_idx : idx' ≤ t := hpmax_ge ⟨idx', hidx'⟩ hidx'_mem
-    rcases Nat.eq_or_lt_of_le hle_idx with heq | hlt
-    · have : g = g' := by simp [g, ← hget', heq]
-      rw [this]
-    · have hpw := List.pairwise_iff_getElem.mp hsorted idx' t hidx' ht hlt
-      simpa [g, hget'] using hpw
-  -- `g` was placed into bundle `j` at step `t` (so `j = reallocTarget ...`).
-  have hj_target : j = reallocTarget v (reallocTrace v B w t) g := by
-    have hg_at_t1 : g ∈ reallocTrace v B w (t + 1) j :=
-      (reallocTrace_mem_stable v B hnodup ht j (Nat.succ_le_of_lt ht) le_rfl).mp hpmax_in
-    rw [reallocTrace_succ_of_lt v B w ht] at hg_at_t1
-    by_contra hne_j
-    simp [reallocStep, removeItem, hne_j, g] at hg_at_t1
-  -- Every item `x ∈ final j \ {g}` was processed at some index `< t`, hence was already in
-  -- `removeItem (reallocTrace v B w t) g j`.
-  have hsub : reallocTrace v B w w.length j \ {g} ⊆
-      removeItem (reallocTrace v B w t) g j := by
-    intro x hx
-    have hxM : x ∈ M := hallocEnd.subset j hx.1
-    rcases List.getElem_of_mem ((hwM x).mpr hxM) with ⟨s, hs, hgets⟩
-    have hs_mem : ⟨s, hs⟩ ∈ idxSet := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simpa [hgets] using hx.1
-    have hsle : s ≤ t := hpmax_ge ⟨s, hs⟩ hs_mem
-    have hsne : s ≠ t := by
-      intro heq
-      apply hx.2
-      simp [g, ← hgets, heq]
-    have hslt : s < t := Nat.lt_of_le_of_ne hsle hsne
-    have hst1 : s + 1 ≤ t := Nat.succ_le_of_lt hslt
-    have hx_at_s1 : w[s] ∈ reallocTrace v B w (s + 1) j :=
-      (reallocTrace_mem_stable v B hnodup hs j (Nat.succ_le_of_lt hs) le_rfl).mp
-        (by simpa [hgets] using hx.1)
-    have hx_at_t : w[s] ∈ reallocTrace v B w t j :=
-      (reallocTrace_mem_stable v B hnodup hs j hst1 (Nat.le_of_lt ht)).mpr hx_at_s1
-    exact ⟨by simpa [hgets] using hx_at_t, hx.2⟩
-  -- Now chain the inequalities:
-  -- Chain: `v (end j \ {g'}) ≤ v (end j \ {g}) ≤ v (rem_t j) ≤ bundleMin (t+1) ≤ v (end i)`.
+  obtain ⟨t, ht, hpmax_in, hle_val, hj_target, hsub⟩ :=
+    reallocTrace_last_item_spec hB hnodup hwM hsorted j hg'
+  have halloc_t : GameTheory.IsAllocationOn M (reallocTrace v B w t) :=
+    reallocTrace_preserves_alloc v hB hwM' t
   have h1 : v (reallocTrace v B w w.length j \ {g'}) ≤
-      v (reallocTrace v B w w.length j \ {g}) := by
+      v (reallocTrace v B w w.length j \ {w[t]}) := by
     rw [hv.sdiff_singleton (hallocEnd.subset j) (hallocEnd.finite hM j) hg',
       hv.sdiff_singleton (hallocEnd.subset j) (hallocEnd.finite hM j) hpmax_in]
     linarith
-  have halloc_t : GameTheory.IsAllocationOn M (reallocTrace v B w t) :=
-    reallocTrace_preserves_alloc v hB hwM' t
-  have h2 : v (reallocTrace v B w w.length j \ {g}) ≤
-      v (removeItem (reallocTrace v B w t) g j) :=
+  have h2 : v (reallocTrace v B w w.length j \ {w[t]}) ≤
+      v (removeItem (reallocTrace v B w t) w[t] j) :=
     hv.mono_of_isNonnegOn hnn hsub (Set.sdiff_subset.trans (halloc_t.subset j))
       ((halloc_t.finite hM j).subset Set.sdiff_subset)
-  have h3 : v (removeItem (reallocTrace v B w t) g j) ≤
+  have h3 : v (removeItem (reallocTrace v B w t) w[t] j) ≤
       GameTheory.bundleMin (reallocTrace v B w (t + 1)) v := by
     rw [reallocTrace_succ_of_lt v B w ht, hj_target]
-    exact reallocTarget_le_bundleMin_step hM hv hnn halloc_t (hwM' g (List.getElem_mem ht))
+    exact reallocTarget_le_bundleMin_step hM hv hnn halloc_t (hwM' w[t] (List.getElem_mem ht))
   have h4 : GameTheory.bundleMin (reallocTrace v B w (t + 1)) v ≤
       GameTheory.bundleMin (reallocTrace v B w w.length) v :=
     reallocTrace_bundleMin_mono hM hv hnn hB hwM' (Nat.succ_le_of_lt ht)
