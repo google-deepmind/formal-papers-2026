@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "EulerEjections"
+  description: "Lean 4 formalization of \"A sharp free-time criterion for Euler ejections\" (EulerEjections)."
+  authors:
+    - "Ryan Duff (research direction)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A sharp free-time criterion for Euler ejections"
+    authors:
+      - "Ryan Duff (research direction)"
+    id: "EulerEjections"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "other"
+    note: "Companion research note, version 1. Ryan Duff directed the project. OpenAI Codex agents developed the proofs and text. No endorsement or independent peer review claimed."
+    year: 2026
+    url: "https://github.com/flyryan/three-body-lean/blob/00abdc9e562e88338ad99d4ce6254f8f7d09ad11/papers/EulerEjections/v1/EulerEjections-v1.pdf"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/flyryan/three-body-lean/tree/aec71ef47cbd213332810d35cd7bdab8b07eafe2"
+    relationship: "adapts"
+    note: "Euler modules only. New direct physical statements and two planar tests."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      models:
+        - "OpenAI GPT (Codex agents, multiple sessions)"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.EulerEjections.all_masses"
+      file: "Papers/EulerEjections/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.EulerEjections.Gaps.all_energies"
+      file: "Papers/EulerEjections/Clock.lean"
+      sorry_count: 0
+    - declaration: "Papers.EulerEjections.same_duration"
+      file: "Papers/EulerEjections/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.EulerEjections.Outer.sharp"
+      file: "Papers/EulerEjections/Symmetric.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
