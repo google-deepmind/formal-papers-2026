@@ -19,6 +19,7 @@ public import Papers.arxiv_2604_20588.BctRecurrence
 
 import Papers.arxiv_2604_20588.LovaszLowerBound
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.NumberTheory.Bertrand
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -658,53 +659,192 @@ theorem main_theorem :
   ⟨kZero, two_le_kZero, mainError, fun _ hk ↦ main_theorem_explicit hk,
     mainError_isBigO, tendsto_mainError⟩
 
+/-! #### Corollary 1.2 from Bertrand's postulate
+
+The divergence `H(k)^(1/k) / k → ∞` needs only a prime `p` with `(k - 1) / 2 < p ≤ k - 1`
+(Bertrand's postulate, `Nat.exists_prime_lt_and_le_two_mul`) fed into
+`canonicalVanDerWaerden_chain_lower`, which gives `H(k)^(1/k) / k ≥ C * k^0.1` for `k ≥ 10000`.
+This keeps Corollary 1.2 free of the Baker–Harman–Pintz megatheorem, which only the explicit
+rate of Theorem 1.1 needs. -/
+
+/-- Bertrand's postulate in the form used here: for `k ≥ 3` there is a prime `p` with
+`(k - 1) / 2 < p ≤ k - 1`. -/
+private theorem exists_bertrand_prime_half {k : ℕ} (hk : 3 ≤ k) :
+    ∃ p : ℕ, p.Prime ∧ (k - 1) / 2 < p ∧ p ≤ k - 1 := by
+  obtain ⟨p, hp, hlt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul ((k - 1) / 2) (by omega)
+  exact ⟨p, hp, hlt, by omega⟩
+
+/-- `log x ≤ 10 * x ^ 0.1` for `x ≥ 0`. -/
+private lemma log_le_ten_rpow_tenth' {x : ℝ} (hx : 0 ≤ x) : Real.log x ≤ 10 * x ^ (0.1 : ℝ) := by
+  have h := Real.log_le_rpow_div hx (by norm_num : (0 : ℝ) < 0.1)
+  calc Real.log x ≤ x ^ (0.1 : ℝ) / 0.1 := h
+    _ = 10 * x ^ (0.1 : ℝ) := by ring
+
+/-- The polynomial lower bound behind the divergence: for `k ≥ 10000`,
+`(1 / 4) ^ 0.3 * (1 / 20) ^ 0.9 / 16 ^ 0.01 * k ^ 0.1 ≤ H(k) ^ (1 / k) / k`. -/
+private theorem rpow_tenth_le_canonicalVanDerWaerden_root {k : ℕ} (hk : 10000 ≤ k) :
+    ((1 / 4 : ℝ) ^ (0.3 : ℝ) * (1 / 20 : ℝ) ^ (0.9 : ℝ) / (16 : ℝ) ^ (0.01 : ℝ)) *
+        (k : ℝ) ^ (0.1 : ℝ) ≤
+      (Nat.canonicalVanDerWaerden k : ℝ) ^ ((1 : ℝ) / (k : ℝ)) / (k : ℝ) := by
+  -- the Bertrand prime and the color count
+  obtain ⟨p, hp, hp_lo, hp_hi⟩ := exists_bertrand_prime_half (k := k) (by omega)
+  have hkR : (10000 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+  have hk_pos : (0 : ℝ) < k := by linarith
+  have hk1 : (1 : ℝ) ≤ (k : ℝ) := by linarith
+  have hlog_pos : 0 < Real.log k := Real.log_pos (by linarith)
+  have hlog_le : Real.log k ≤ 10 * (k : ℝ) ^ (0.1 : ℝ) := log_le_ten_rpow_tenth' hk_pos.le
+  have hlog_gt : (9 : ℝ) < Real.log k := by
+    rw [Real.lt_log_iff_exp_lt hk_pos]
+    have he : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+    have he9 : Real.exp 9 = (Real.exp 1) ^ (9 : ℕ) := by
+      rw [← Real.exp_nat_mul]
+      norm_num
+    have hpow : (Real.exp 1) ^ (9 : ℕ) < (2.7182818286 : ℝ) ^ (9 : ℕ) :=
+      pow_lt_pow_left₀ he (Real.exp_pos 1).le (by omega)
+    have hnum : (2.7182818286 : ℝ) ^ (9 : ℕ) < 10000 := by norm_num
+    linarith
+  have hk09 : (k : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.1 : ℝ) = (k : ℝ) := by
+    rw [← Real.rpow_add hk_pos]; norm_num
+  have hk09_big : (20 : ℝ) ≤ (k : ℝ) ^ (0.9 : ℝ) := by
+    have hs : Real.sqrt 10000 = 100 := by
+      rw [show (10000 : ℝ) = 100 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    have h100 : (100 : ℝ) ≤ Real.sqrt (k : ℝ) := hs ▸ Real.sqrt_le_sqrt hkR
+    have hhalf : Real.sqrt (k : ℝ) ≤ (k : ℝ) ^ (0.9 : ℝ) := by
+      rw [Real.sqrt_eq_rpow]
+      exact Real.rpow_le_rpow_of_exponent_le hk1 (by norm_num)
+    linarith
+  have hdiv : (k : ℝ) ^ (0.9 : ℝ) / 10 ≤ (k : ℝ) / Real.log k := by
+    rw [div_le_div_iff₀ (by norm_num) hlog_pos]
+    calc (k : ℝ) ^ (0.9 : ℝ) * Real.log k
+        ≤ (k : ℝ) ^ (0.9 : ℝ) * (10 * (k : ℝ) ^ (0.1 : ℝ)) :=
+          mul_le_mul_of_nonneg_left hlog_le (by positivity)
+      _ = (k : ℝ) * 10 := by
+          rw [show (k : ℝ) ^ (0.9 : ℝ) * (10 * (k : ℝ) ^ (0.1 : ℝ)) =
+            10 * ((k : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.1 : ℝ)) by ring, hk09]
+          ring
+  -- the color count r = ⌊k / log k⌋ (the paper's `rZero`, which is not exposed to importers)
+  set r : ℕ := ⌊(k : ℝ) / Real.log k⌋₊ with hr_def
+  have hr2 : 2 ≤ r := by
+    have h2 : (2 : ℕ) ≤ ⌊(k : ℝ) / Real.log k⌋₊ :=
+      Nat.le_floor (by exact_mod_cast (show (2 : ℝ) ≤ (k : ℝ) / Real.log k by linarith))
+    rw [← hr_def] at h2
+    exact h2
+  have hr_le : (r : ℝ) ≤ (k : ℝ) / Real.log k := by
+    have h := Nat.floor_le (div_nonneg hk_pos.le hlog_pos.le)
+    rw [← hr_def] at h
+    exact h
+  have hr_ge : (k : ℝ) / Real.log k - 1 ≤ (r : ℝ) := by
+    have h := Nat.lt_floor_add_one ((k : ℝ) / Real.log k)
+    rw [← hr_def] at h
+    linarith
+  have hr_le_ninth : (r : ℝ) ≤ (k : ℝ) / 9 := by
+    refine hr_le.trans ?_
+    rw [div_le_div_iff₀ hlog_pos (by norm_num)]
+    nlinarith
+  have hp_loR : (k : ℝ) / 2 - 1 ≤ (p : ℝ) := by
+    have h : (k - 1) / 2 + 1 ≤ p := hp_lo
+    have h2 : (k : ℝ) / 2 - 1 ≤ (((k - 1) / 2 + 1 : ℕ) : ℝ) := by
+      have : (k - 1) ≤ 2 * ((k - 1) / 2) + 1 := by omega
+      have hk1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+        rw [Nat.cast_sub (by omega)]; norm_num
+      have h3 : ((k - 1 : ℕ) : ℝ) ≤ 2 * (((k - 1) / 2 : ℕ) : ℝ) + 1 := by exact_mod_cast this
+      push_cast
+      linarith
+    exact h2.trans (by exact_mod_cast h)
+  have hrp : r ≤ p := by
+    have : (r : ℝ) ≤ (p : ℝ) := by linarith
+    exact_mod_cast this
+  -- the paper's chain bound, then the `1 / k`-th root
+  have hchain := canonicalVanDerWaerden_chain_lower (k := k) (p := p) (r := r) (by omega) hr2 hrp
+    hp hp_hi
+  set a : ℝ := 1 / (k : ℝ) with ha
+  have ha_pos : 0 < a := by positivity
+  have ha_le : a ≤ 0.01 := by
+    rw [ha, div_le_iff₀ hk_pos]
+    linarith
+  have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.one_lt.le
+  have hr1 : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast (le_trans (by norm_num) hr2 : 1 ≤ r)
+  have hroot := Real.rpow_le_rpow (by positivity) hchain ha_pos.le
+  rw [Real.mul_rpow (by positivity) (by positivity),
+    Real.div_rpow (by positivity) (by positivity)] at hroot
+  -- factor 1: (p ^ (p - r)) ^ a ≥ (1 / 4) ^ 0.3 * k ^ 0.3
+  have hA : (1 / 4 : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.3 : ℝ) ≤ ((p : ℝ) ^ (p - r)) ^ a := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    have he : (0.3 : ℝ) ≤ ((p - r : ℕ) : ℝ) * a := by
+      rw [Nat.cast_sub hrp, ha, mul_one_div, le_div_iff₀ hk_pos]
+      linarith
+    calc (1 / 4 : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.3 : ℝ)
+        = ((k : ℝ) / 4) ^ (0.3 : ℝ) := by
+          rw [← Real.mul_rpow (by norm_num) hk_pos.le]
+          congr 1
+          ring
+      _ ≤ (p : ℝ) ^ (0.3 : ℝ) := Real.rpow_le_rpow (by positivity) (by linarith) (by norm_num)
+      _ ≤ (p : ℝ) ^ (((p - r : ℕ) : ℝ) * a) := Real.rpow_le_rpow_of_exponent_le hp1 he
+  -- factor 2: (r ^ (k - 1)) ^ a ≥ (1 / 20) ^ 0.9 * k ^ 0.81
+  have hr_lo : (k : ℝ) ^ (0.9 : ℝ) / 20 ≤ (r : ℝ) := by linarith
+  have hB : (1 / 20 : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.81 : ℝ) ≤ ((r : ℝ) ^ (k - 1)) ^ a := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    have he : (0.9 : ℝ) ≤ ((k - 1 : ℕ) : ℝ) * a := by
+      rw [Nat.cast_sub (by omega), ha, mul_one_div, le_div_iff₀ hk_pos]
+      push_cast
+      linarith
+    calc (1 / 20 : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.81 : ℝ)
+        = ((k : ℝ) ^ (0.9 : ℝ) / 20) ^ (0.9 : ℝ) := by
+          rw [show (k : ℝ) ^ (0.9 : ℝ) / 20 = (1 / 20) * (k : ℝ) ^ (0.9 : ℝ) by ring,
+            Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_mul hk_pos.le]
+          norm_num
+      _ ≤ (r : ℝ) ^ (0.9 : ℝ) := Real.rpow_le_rpow (by positivity) hr_lo (by norm_num)
+      _ ≤ (r : ℝ) ^ (((k - 1 : ℕ) : ℝ) * a) := Real.rpow_le_rpow_of_exponent_le hr1 he
+  -- factor 3: (16 k) ^ a ≤ 16 ^ 0.01 * k ^ 0.01
+  have hD : (16 * (k : ℝ)) ^ a ≤ (16 : ℝ) ^ (0.01 : ℝ) * (k : ℝ) ^ (0.01 : ℝ) := by
+    rw [← Real.mul_rpow (by norm_num) hk_pos.le]
+    exact Real.rpow_le_rpow_of_exponent_le (by linarith) ha_le
+  -- assemble
+  have hk_pow : (k : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.81 : ℝ) =
+      (k : ℝ) ^ (0.1 : ℝ) * (k : ℝ) ^ (0.01 : ℝ) * (k : ℝ) := by
+    have h : (k : ℝ) ^ (0.1 : ℝ) * (k : ℝ) ^ (0.01 : ℝ) * (k : ℝ) =
+        (k : ℝ) ^ ((0.1 : ℝ) + 0.01 + 1) := by
+      rw [Real.rpow_add hk_pos, Real.rpow_add hk_pos, Real.rpow_one]
+    rw [h, ← Real.rpow_add hk_pos]
+    norm_num
+  have h16 : (0 : ℝ) < (16 : ℝ) ^ (0.01 : ℝ) := by positivity
+  have hk001 : (0 : ℝ) < (k : ℝ) ^ (0.01 : ℝ) := by positivity
+  have hk01 : (0 : ℝ) < (k : ℝ) ^ (0.1 : ℝ) := by positivity
+  have key : (k : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.81 : ℝ) / (k : ℝ) ^ (0.01 : ℝ) / (k : ℝ) =
+      (k : ℝ) ^ (0.1 : ℝ) := by
+    rw [hk_pow, div_div, mul_assoc, mul_div_cancel_right₀ _ (by positivity)]
+  calc ((1 / 4 : ℝ) ^ (0.3 : ℝ) * (1 / 20 : ℝ) ^ (0.9 : ℝ) / (16 : ℝ) ^ (0.01 : ℝ)) *
+        (k : ℝ) ^ (0.1 : ℝ)
+      = ((1 / 4 : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.3 : ℝ)) *
+          ((1 / 20 : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.81 : ℝ)) /
+          ((16 : ℝ) ^ (0.01 : ℝ) * (k : ℝ) ^ (0.01 : ℝ)) / (k : ℝ) := by
+        rw [show ((1 / 4 : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.3 : ℝ)) *
+            ((1 / 20 : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.81 : ℝ)) /
+            ((16 : ℝ) ^ (0.01 : ℝ) * (k : ℝ) ^ (0.01 : ℝ)) / (k : ℝ) =
+            (1 / 4 : ℝ) ^ (0.3 : ℝ) * (1 / 20 : ℝ) ^ (0.9 : ℝ) / (16 : ℝ) ^ (0.01 : ℝ) *
+            ((k : ℝ) ^ (0.3 : ℝ) * (k : ℝ) ^ (0.81 : ℝ) / (k : ℝ) ^ (0.01 : ℝ) / (k : ℝ)) by
+          ring, key]
+    _ ≤ ((p : ℝ) ^ (p - r)) ^ a * ((r : ℝ) ^ (k - 1)) ^ a / (16 * (k : ℝ)) ^ a / (k : ℝ) := by
+        gcongr
+    _ ≤ (Nat.canonicalVanDerWaerden k : ℝ) ^ a / (k : ℝ) := by
+        rw [mul_div_assoc]
+        gcongr
+
 /-- **Resolution of Erdős Problem #190 (Corollary 1.2)**:
-`lim_{k → ∞} H(k)^(1 / k) / k = ∞`. -/
+`lim_{k → ∞} H(k)^(1 / k) / k = ∞`.
+Proved here from Bertrand's postulate (see above), not via the explicit rate of Theorem 1.1. -/
 theorem resolution_erdos_problem_190 :
     Tendsto (fun k : ℕ ↦
       (Nat.canonicalVanDerWaerden k : ℝ) ^ ((1 : ℝ) / (k : ℝ)) / (k : ℝ)) atTop atTop := by
-  have hev_eps : ∀ᶠ k in atTop, mainError k ≤ 1 / (2 * Real.exp 1) := by
-    have hlt :=
-      tendsto_mainError.eventually (gt_mem_nhds (by positivity : (0 : ℝ) < 1 / (2 * Real.exp 1)))
-    exact hlt.mono fun _ hk ↦ hk.le
-  have hev_k₀ : ∀ᶠ k in atTop, max kZero 2 ≤ k := eventually_ge_atTop _
-  have hev_bound : ∀ᶠ k : ℕ in atTop,
-      (1 / (20 * Real.exp 1)) * (k : ℝ) ^ (0.9 : ℝ) ≤
-        (Nat.canonicalVanDerWaerden k : ℝ) ^ ((1 : ℝ) / (k : ℝ)) / (k : ℝ) := by
-    filter_upwards [hev_eps, hev_k₀] with k hε hk_ge
-    have hk_k₀ : kZero ≤ k := le_trans (le_max_left _ _) hk_ge
-    have hk2 : 2 ≤ k := le_trans (le_max_right _ _) hk_ge
-    have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (by omega : 1 ≤ k)
-    have hk_pos : 0 < (k : ℝ) := by linarith
-    have hlog_pos : 0 < Real.log k := Real.log_pos (by exact_mod_cast (by omega : 1 < k))
-    have hlog_le : Real.log k ≤ 10 * (k : ℝ) ^ (0.1 : ℝ) := log_le_ten_rpow_tenth hk1
-    have hdiv_ge : (k : ℝ) ^ (0.9 : ℝ) / 10 ≤ (k : ℝ) / Real.log k := by
-      rw [div_le_div_iff₀ (by norm_num) hlog_pos]
-      have hpow_eq : (k : ℝ) ^ (0.9 : ℝ) * (k : ℝ) ^ (0.1 : ℝ) = (k : ℝ) := by
-        rw [← Real.rpow_add hk_pos, show (0.9 : ℝ) + 0.1 = 1 by norm_num, Real.rpow_one]
-      calc
-        (k : ℝ) ^ (0.9 : ℝ) * Real.log k
-          ≤ (k : ℝ) ^ (0.9 : ℝ) * (10 * (k : ℝ) ^ (0.1 : ℝ)) :=
-              mul_le_mul_of_nonneg_left hlog_le (by positivity)
-        _ = (k : ℝ) * 10 := by rw [← mul_assoc, mul_comm _ 10, mul_assoc, hpow_eq, mul_comm]
-    have hcoeff : 1 / (2 * Real.exp 1) ≤ 1 / Real.exp 1 - mainError k := by
-      have he_eq : 1 / Real.exp 1 - 1 / (2 * Real.exp 1) = 1 / (2 * Real.exp 1) := by
-        field_simp [(Real.exp_pos 1).ne']
-        ring
-      linarith
-    have hmain := main_theorem_explicit hk_k₀
-    calc
-      (1 / (20 * Real.exp 1)) * (k : ℝ) ^ (0.9 : ℝ)
-        = (1 / (2 * Real.exp 1)) * ((k : ℝ) ^ (0.9 : ℝ) / 10) := by ring
-      _ ≤ (1 / Real.exp 1 - mainError k) * ((k : ℝ) / Real.log k) :=
-          mul_le_mul hcoeff hdiv_ge (by positivity) (le_trans (by positivity) hcoeff)
-      _ ≤ (Nat.canonicalVanDerWaerden k : ℝ) ^ ((1 : ℝ) / (k : ℝ)) / (k : ℝ) := hmain
-  have hrpow_top : Tendsto (fun k : ℕ ↦ (1 / (20 * Real.exp 1)) * (k : ℝ) ^ (0.9 : ℝ))
-      atTop atTop := by
-    have h1 : Tendsto (fun x : ℝ ↦ x ^ (0.9 : ℝ)) atTop atTop :=
-      tendsto_rpow_atTop (by norm_num)
-    exact (h1.comp tendsto_natCast_atTop_atTop).const_mul_atTop (by positivity)
-  exact tendsto_atTop_mono' atTop hev_bound hrpow_top
+  set C : ℝ := (1 / 4 : ℝ) ^ (0.3 : ℝ) * (1 / 20 : ℝ) ^ (0.9 : ℝ) / (16 : ℝ) ^ (0.01 : ℝ)
+  have hC : 0 < C := by positivity
+  have hev : ∀ᶠ k : ℕ in atTop, C * (k : ℝ) ^ (0.1 : ℝ) ≤
+      (Nat.canonicalVanDerWaerden k : ℝ) ^ ((1 : ℝ) / (k : ℝ)) / (k : ℝ) :=
+    (eventually_ge_atTop 10000).mono fun _ hk ↦ rpow_tenth_le_canonicalVanDerWaerden_root hk
+  have htop : Tendsto (fun k : ℕ ↦ C * (k : ℝ) ^ (0.1 : ℝ)) atTop atTop :=
+    ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 0.1)).comp
+      tendsto_natCast_atTop_atTop).const_mul_atTop hC
+  exact tendsto_atTop_mono' atTop hev htop
 
 /-! ### 5. Section 4 Remarks: Fixed-`r` EL Ratio, `R(r₀)` Optimization, and Effective Form -/
 
