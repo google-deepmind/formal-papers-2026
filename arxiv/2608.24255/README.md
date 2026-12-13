@@ -16,7 +16,7 @@ This package formalizes in Lean 4 (`v4.36.0`) all mathematical definitions, lemm
 
 ## Module Structure
 
-All declarations live inside `namespace Papers.arxiv_2608_24255` and are re-exported by `Papers/arxiv_2608_24255.lean`:
+All declarations live inside `namespace Papers.arxiv_2608_24255`. To use the concrete solver and its correctness theorem, import `Papers.arxiv_2608_24255.WatchedLiteral`.
 
 - **`Papers/arxiv_2608_24255/Defs.lean`** — Clause semantics (`ClauseSat`, `Entails`, `IsTautology`), set-based resolution (`resolutionStep`, `resolvent`, `Derives`), full-length clauses (`IsFullLengthClause`, `fullLengthClauses`), MSB-first counter encoding (`counterBit`, `flc`, `flcComplement`, `counterAssign`), last-variable and last-positive-bit indices (`lastVar`, `lastPos`), level-$j$ block arithmetic (`blockSize`, `nextBoundary`, `jumpIncrement`), subsumption and jump causes (Definition 1), partial-assignment prefix propagation predicates (`prefixAssign`, `IsUnitUnder`, `IsConflictUnder`, `IsRelevantLit`), and prefix-valid causes (Definition 2).
 - **`Papers/arxiv_2608_24255/Preliminaries.lean`** — Lemma 1 (`lem:clear`, Clear Clause Rule), Corollary 1 (`cor:coverage`, Full-Length Coverage), Lemma 2 (`lem:block`, Consecutive Block Property and sound block jumps), Algorithm 1 (`alg:csfloc`, executable `csfloc` with its last-positive-bit invariant and soundness/completeness), and variable-renaming satisfiability invariance (Section 5.1).
