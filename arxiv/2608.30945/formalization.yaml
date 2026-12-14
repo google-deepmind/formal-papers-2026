@@ -313,9 +313,10 @@ review:
     - "Alireza Kaviani"
     - "Soheil Mohammadkhani"
   notes: >-
-    The authors wrote the formal statements in Statement/ directly from arXiv:2608.30945v1 and
-    verified alignment, non-vacuity witnesses, and the formal-papers verification suite (module
-    system, standard axioms, Mathlib linters, and lint checks).
+    AI agents, directed by Mahdi JafariRaviz, wrote the formal statements in Statement/ from
+    arXiv:2608.30945v1 and audited their alignment with the paper and the non-vacuity witnesses
+    (see automation). The formal-papers verification suite (module system, standard axioms,
+    Mathlib linters, and lint checks) passes.
 
 alignment:
   namespace: "Papers.arxiv_2608_30945"

@@ -129,8 +129,8 @@ structure CanContractPreTerminal (G : Digraph V) (T : Finset V) (c : V → ℕ) 
     SatisfiesLocalConnectivityCondition (contract G p t) (T.subtype (· ≠ p))
       (fun x => if x.1 = t then c t - 1 else c x.1)
 
-/-- Conjecture A.5: if `G` satisfies the local connectivity condition with respect to `T` and
-`c`, then either
+/-- Conjecture A.5: if `G` satisfies the local connectivity condition with respect to a nonempty
+terminal set `T` and `c`, then either
 
 1. some terminal `t ∈ T` with `c_t = 0` can be removed from the graph while preserving the
    condition, or
@@ -138,10 +138,16 @@ structure CanContractPreTerminal (G : Digraph V) (T : Finset V) (c : V → ℕ) 
    `p` into `t` and decrementing `c_t` by `1` preserves the condition.
 
 Capacities are natural numbers (Section 2), so the decrement in the second case needs `c_t ≥ 1`.
+
+The paper writes the terminal set as `T = {t_1, …, t_k}` (Section 2), and both branches act on a
+terminal, so the statement asks `T` to be nonempty. Without this, the conjecture fails on the
+empty graph: with `T = ∅` the capacity sum `∑_{t ∈ T} c_t = n - k` forces `n = 0`, the condition
+holds, and neither branch has a terminal to act on (`conjectureA5_fails_without_terminals`).
+
 The paper states the conjecture without a proof; it is a definition here, not a theorem. -/
 @[expose] def ConjectureA5 : Prop :=
   ∀ (W : Type) [Fintype W] [DecidableEq W] (G : Digraph W) (T : Finset W) (c : W → ℕ),
-    SatisfiesLocalConnectivityCondition G T c →
+    T.Nonempty → SatisfiesLocalConnectivityCondition G T c →
       (∃ t, CanDeleteZeroTerminal G T c t) ∨
       (∃ p t, CanContractPreTerminal G T c p t)
 
