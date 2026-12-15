@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-residual-compression-sat"
+  description: "Lean 4 formalization of \"Residual Compression in SAT Search and the P versus NP Problem\" (manoharan-residual-compression-sat)."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Residual Compression in SAT Search and the P versus NP Problem"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-residual-compression-sat"
+    type: "article"
+    location: "Preprints.org version 1, Sections 2–5"
+    note: "DOI 10.20944/preprints202612.0693.v1. Ilakkuvaselvi Manoharan, Independent Researcher, Naperville, Illinois, USA, ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://www.preprints.org/manuscript/202612.0693"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted the source and adapted its pinned Lean companion. Codex formalized the paper's prose proof of the visible-variable CNF lower bound in this package."
+
+status:
+  scope: "Selected formal results in Sections 2–5: fixed-order task bound, gated family, selector projection and clause lower bound, adaptive expansion, and conflict caching."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_residual_compression_sat.SatBoundary.TaskBound.fixed_order_task_bound"
+      file: "Papers/manoharan_residual_compression_sat/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_residual_compression_sat.SatBoundary.SharedVariableFamily.total_tasks"
+      file: "Papers/manoharan_residual_compression_sat/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_residual_compression_sat.SatBoundary.HiddenSelectors.eliminate_selectors"
+      file: "Papers/manoharan_residual_compression_sat/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_residual_compression_sat.HiddenSelectors.projection_clause_lower_bound"
+      file: "Papers/manoharan_residual_compression_sat/ProjectionLowerBound.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Compared against Preprints.org version 1. Maintainer review pending."
