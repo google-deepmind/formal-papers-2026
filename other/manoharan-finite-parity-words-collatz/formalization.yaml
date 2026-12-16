@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-finite-parity-words-collatz"
+  description: "Finite parity coding, affine descent tests, and survivor intervals for shortcut Collatz."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Finite Parity Words and Exact Descent Tests for Shortcut Collatz"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-finite-parity-words-collatz"
+    type: "article"
+    location: "Zenodo version DOI 10.5281/zenodo.25266004, Sections 1–3"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    year: 2026
+    url: "https://doi.org/10.5281/zenodo.25266004"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted the manuscript, wrote parts of the original Lean companion, and adapted it for this package."
+
+status:
+  scope: "Finite parity-word operations, the affine endpoint formulas, the residue-class bijection, and the finite descent and survivor interval statements from Sections 1–3."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.toAffineBlock_append"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.iterate_eq_affine_word"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.parity_eq_iff_modEq"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.unique_parity_residue"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.parityResidueEquiv"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.descent_threshold"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.survives_iff_contracting_thresholds"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_finite_parity_words_collatz.survives_in_residue_interval"
+      file: "Papers/manoharan_finite_parity_words_collatz/ParityWord.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Compared with the manuscript archived by DOI 10.5281/zenodo.25266004. Replayed locally with the venue-pinned Lean 4.36.0 toolchain and checked the residue-interval corollary."
