@@ -467,7 +467,6 @@ theorem hardcore_three_characterizations_of_converse
 
 /-- Full **Theorem 4.1** across all `d ≥ 3` including the Eq. (2) threshold asymptotic. -/
 theorem hardcore_three_characterizations_with_asymptotic_of_converse
-    (hGH : GerencserHarangi2025Hyp)
     (hConv : ∀ d : ℕ, 3 ≤ d → ∀ α : ℝ, 0 < α → α < alphaRSB d →
       IsReplicaSymmetric (hardcoreKernel d) d α) :
     (∀ d : ℕ, 3 ≤ d →
@@ -493,7 +492,7 @@ theorem hardcore_three_characterizations_with_asymptotic_of_converse
     Tendsto (fun d : ℕ => (d : ℝ) * alphaRSB d -
       (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2))
       atTop (𝓝 0) := by
-  refine ⟨fun d hd => ?_, alphaRSB_asymptotic hGH⟩
+  refine ⟨fun d hd => ?_, alphaRSB_asymptotic⟩
   obtain ⟨hbd, hRS, hRSB, _, hSharp⟩ :=
     hardcore_three_characterizations_of_converse hd (hConv d hd)
   exact ⟨hbd, hRS, fun α hα hα2 => by
@@ -811,7 +810,6 @@ replica-symmetric phase across all three models (hardcore, antiferromagnetic Pot
 `q`-colorings) together with threshold bounds, Remark 4.4 zero-free sharpness, and Eq. (2)–(3)
 threshold asymptotics. -/
 theorem charting_replica_symmetric_phase_of_arrows
-    (hGH : GerencserHarangi2025Hyp)
     (hHCConv : ∀ d : ℕ, 3 ≤ d → ∀ α : ℝ, 0 < α → α < alphaRSB d →
       IsReplicaSymmetric (hardcoreKernel d) d α)
     (hPottsConv : ∀ d q : ℕ, 3 ≤ d → 2 ≤ q → ∀ β : ℝ, betaRSB d q < β → β < 1 →
@@ -882,7 +880,7 @@ theorem charting_replica_symmetric_phase_of_arrows
       Tendsto (fun q : ℕ =>
         dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
         atTop (𝓝 0)) := by
-  refine ⟨hardcore_three_characterizations_with_asymptotic_of_converse hGH hHCConv,
+  refine ⟨hardcore_three_characterizations_with_asymptotic_of_converse hHCConv,
     fun d q hd hq => ?_,
     coloring_three_characterizations_with_asymptotic_of_arrows
       hColGeoThermo hColVarGeo⟩

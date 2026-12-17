@@ -362,6 +362,14 @@ private lemma profile_expansion {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
   rw [hsum_v, hsum_dv, hscale_dv, hscale_v, Nat.cast_mul]
   linarith only [hE_comb]
 
+/-- Every feasible profile has a strictly positive expected number of assignments. -/
+theorem expected_profile_assignments_pos {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
+    (hS : Even (d * n)) {vCount : Fin m → ℕ} {E : Fin m → Fin m → ℕ}
+    (hfeas : IsFeasibleProfile n d m vCount E) :
+    0 < ∫ g, (#(Finset.univ.filter fun σ : Fin n → Fin m ↦
+        spinProfile σ g = (vCount, E)) : ℝ) ∂cmMeasure d n :=
+  (profile_expansion hd hn hS hfeas).1
+
 /-- **Uniform Stirling upper bound** on the expected number of spin assignments realizing a
 feasible integer profile `(vCount, E)` under `cmMeasure d n` (Lemma C.2 + Robbins). -/
 theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)

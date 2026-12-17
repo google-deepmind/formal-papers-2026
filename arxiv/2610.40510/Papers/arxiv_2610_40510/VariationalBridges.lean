@@ -725,7 +725,8 @@ theorem hardcore_fractional_moment_bound (d : ℕ) (hd : 3 ≤ d)
   exact Interpolation.hardcore_fractional_upper hd hl (η : Measure ℝ)
     (hs.mono fun x hx => ⟨hx.1, hx.2.trans_lt (sub_lt_self _ hδ)⟩) hm hm1 ε hε
 
-private lemma hardcorePhi_re (d : ℕ) {α : ℝ} (hα2 : α < 1 / 2) :
+/-- Real form of the hardcore free energy below the singularity at `1/2`. -/
+lemma hardcorePhi_re (d : ℕ) {α : ℝ} (hα2 : α < 1 / 2) :
     (hardcorePhi d (α : ℂ)).re =
       ((d : ℝ) - 1) * Real.log (1 - α) - (d : ℝ) / 2 * Real.log (1 - 2 * α) := by
   have h1α : (0 : ℝ) ≤ 1 - α := by linarith

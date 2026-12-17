@@ -94,8 +94,7 @@ theorem thm_hardcore_three_characterizations
 
 /-- Full **Theorem 4.1 (`thm:hardcore-three-characterizations`)** across all `d ≥ 3` including
 the Eq. (2) asymptotic expansion of `d * α_RSB(d)`. -/
-theorem thm_hardcore_three_characterizations_with_asymptotic
-    (hGH : GerencserHarangi2025Hyp) :
+theorem thm_hardcore_three_characterizations_with_asymptotic :
     (∀ d : ℕ, 3 ≤ d →
       (0 < alphaRSB d ∧ alphaRSB d < 1 / 2) ∧
       (∀ α : ℝ, 0 < α → α < alphaRSB d →
@@ -120,7 +119,7 @@ theorem thm_hardcore_three_characterizations_with_asymptotic
     Tendsto (fun d : ℕ => (d : ℝ) * alphaRSB d -
       (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2))
       atTop (𝓝 0) :=
-  hardcore_three_characterizations_with_asymptotic_of_converse hGH
+  hardcore_three_characterizations_with_asymptotic_of_converse
     (fun _ hd _ hα0 hα => (hardcore_rs_of_lt_alphaRSB hd hα0 hα).1)
 
 /-! ### 2. Theorem 4.2: Antiferromagnetic Potts & Ising Models -/
@@ -312,8 +311,7 @@ theorem rem_ising_zero_free_sharpness
 hardcore model, the antiferromagnetic Potts model, and proper `q`-colorings on `𝒢_{n,d}`,
 including threshold bounds, Remark 4.4 zero-free sharpness, and Eq. (2)–(3) threshold
 asymptotics. -/
-theorem thm_charting_replica_symmetric_phase
-    (hGH : GerencserHarangi2025Hyp) :
+theorem thm_charting_replica_symmetric_phase :
     -- (1) Hardcore model (Theorem 4.1 + Eq. 2 + Remark 4.4)
     ((∀ d : ℕ, 3 ≤ d →
         (0 < alphaRSB d ∧ alphaRSB d < 1 / 2) ∧
@@ -376,7 +374,7 @@ theorem thm_charting_replica_symmetric_phase
       Tendsto (fun q : ℕ =>
         dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
         atTop (𝓝 0)) :=
-  charting_replica_symmetric_phase_of_arrows hGH
+  charting_replica_symmetric_phase_of_arrows
     (fun _ hd _ hα0 hα => (hardcore_rs_of_lt_alphaRSB hd hα0 hα).1)
     (fun _ _ hd hq _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
     (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)

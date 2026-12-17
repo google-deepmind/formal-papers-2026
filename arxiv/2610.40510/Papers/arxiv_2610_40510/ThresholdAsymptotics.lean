@@ -9,6 +9,7 @@ public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.VariationalBridges
 public import Papers.arxiv_2610_40510.PottsVariationalBridges
 public import Papers.arxiv_2610_40510.ColoringPoisson
+public import Papers.arxiv_2610_40510.IndepSecondMoment
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
@@ -24,7 +25,7 @@ of Chen–Wang–Zhang (arXiv:2610.40510v2):
 
 1. **Hardcore RSB threshold asymptotics (Eq. 2)**:
    `d * α_RSB(d) = 2 log d - 2 log log d + 2 - 2 log 2 + o_d(1)`, combining the lower bound from
-   `GerencserHarangi2025Hyp` (Lemma 4.28) with the unconditional sharp
+   `independent_set_second_moment` (Lemma 4.28) with the unconditional sharp
    hard-field trial upper bound.
 2. **Proper `q`-coloring RSB threshold asymptotics (Eq. 3)**:
    `d_RSB(q) = (2 q - 1) log q - 2 log 2 + o_q(1)`, combining the Poisson-Jensen lower bound from
@@ -188,26 +189,12 @@ end Helpers
 
 section HardcoreAsymptotics
 
-/-- Number `N_n(α)` of independent sets of size `⌊α n⌋` in the multigraph of a `d`-regular
-pairing `g` (Section 4.5, Lemma 4.28). -/
-@[expose] noncomputable def indepSetSizeCount {d n : ℕ} (g : RegPairing d n) (α : ℝ) : ℕ :=
-  open scoped Classical in
-  #(Finset.univ.filter fun σ : Fin n → Bool =>
-    #(Finset.univ.filter fun v : Fin n => σ v = true) = Nat.floor (α * (n : ℝ)) ∧
-    ∀ e ∈ pairingEdges g,
-      Sym2.lift ⟨fun x y : RegHalfEdge d n => ¬ (σ x.1 = true ∧ σ y.1 = true),
-        fun _ _ => propext (not_congr and_comm)⟩ e)
-
 private lemma indepSetSizeCount_le_hardcorePartitionFnPairing {d n : ℕ} (g : RegPairing d n)
     (α : ℝ) {lam : ℝ} (hlam : 0 < lam) :
     (indepSetSizeCount g α : ℝ) * lam ^ Nat.floor (α * (n : ℝ)) ≤
       (hardcorePartitionFnPairing g (lam : ℂ)).re := by
   classical
-  let S : Finset (Fin n → Bool) := Finset.univ.filter fun σ : Fin n → Bool =>
-    #(Finset.univ.filter fun v : Fin n => σ v = true) = Nat.floor (α * (n : ℝ)) ∧
-    ∀ e ∈ pairingEdges g,
-      Sym2.lift ⟨fun x y : RegHalfEdge d n => ¬ (σ x.1 = true ∧ σ y.1 = true),
-        fun _ _ => propext (not_congr and_comm)⟩ e
+  let S := IndepMoment.marked g (Nat.floor (α * (n : ℝ)))
   have hterm_re : ∀ σ : Fin n → Bool,
       ((∏ e ∈ pairingEdges g,
         Sym2.lift ⟨fun x y : RegHalfEdge d n => if σ x.1 && σ y.1 then (0 : ℂ) else 1,
@@ -260,38 +247,14 @@ private lemma indepSetSizeCount_le_hardcorePartitionFnPairing {d n : ℕ} (g : R
             induction e using Sym2.ind with
             | _ x y => simp only [Sym2.lift_mk]; split_ifs <;> norm_num) (pow_nonneg hlam.le _)
 
-/-- **External literature hypothesis (Lemma 4.28, citing Gerencsér–Harangi 2025,
-`arXiv:2510.12600v3`)**: there exists a sequence `α : ℕ → ℝ` with
-`d * α d = 2 log d - 2 log log d + 2 - 2 log 2 + o_d(1)` such that for all sufficiently large `d`,
-`α d ∈ (0, 1/2)` and under `CM_{n,d}` (`n → ∞` along `admissibleFilter d`), the independent-set
-count `N_n(α d) = indepSetSizeCount g (α d)` has positive expectation eventually,
-`n⁻¹ log 𝔼[N_n] → φ_d(α d) - α d · log λ(α d)`, and `n⁻¹ log (𝔼[N_n²] / (𝔼[N_n])²) → 0`. -/
-@[expose] def GerencserHarangi2025Hyp : Prop :=
-  ∃ α : ℕ → ℝ,
-    Tendsto (fun d : ℕ =>
-      (d : ℝ) * α d - (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 -
-        2 * Real.log 2)) atTop (𝓝 0) ∧
-    ∀ᶠ d : ℕ in atTop,
-      0 < α d ∧ α d < 1 / 2 ∧
-      (∀ᶠ n : ℕ in admissibleFilter d,
-        0 < ∫ g, (indepSetSizeCount g (α d) : ℝ) ∂cmMeasure d n) ∧
-      Tendsto (fun n : ℕ =>
-        Real.log (∫ g, (indepSetSizeCount g (α d) : ℝ) ∂cmMeasure d n) / (n : ℝ))
-        (admissibleFilter d)
-        (𝓝 ((hardcorePhi d (α d : ℂ)).re - α d * Real.log (hardcoreFugacity d (α d : ℂ)).re)) ∧
-      Tendsto (fun n : ℕ =>
-        Real.log ((∫ g, ((indepSetSizeCount g (α d) : ℝ) ^ 2) ∂cmMeasure d n) /
-          (∫ g, (indepSetSizeCount g (α d) : ℝ) ∂cmMeasure d n) ^ 2) / (n : ℝ))
-        (admissibleFilter d) (𝓝 0)
-
-/-- **Hardcore asymptotic lower bound (Section 4.5)**: under `GerencserHarangi2025Hyp`,
+/-- **Hardcore asymptotic lower bound (Section 4.5)**. Lemma 4.28 yields the bound
 for every `ε > 0` and all sufficiently large `d`,
 `2 log d - 2 log log d + 2 - 2 log 2 - ε ≤ d * α_RSB(d)`. -/
-theorem alphaRSB_lower_asymptotic (hGH : GerencserHarangi2025Hyp) :
+theorem alphaRSB_lower_asymptotic :
     ∀ ε > 0, ∀ᶠ d : ℕ in atTop,
       2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2 - ε ≤
         (d : ℝ) * alphaRSB d := by
-  rcases hGH with ⟨α, hα_lim, hα_ev⟩
+  rcases independent_set_second_moment with ⟨α, hα_lim, hα_ev⟩
   intro ε hε
   filter_upwards [eventually_ge_atTop 3, hα_ev,
     hα_lim.eventually (Metric.ball_mem_nhds 0 hε)] with d hd3 ⟨hα0, hα2, hEpos, hM1, hM2⟩ hball
@@ -352,22 +315,7 @@ theorem alphaRSB_lower_asymptotic (hGH : GerencserHarangi2025Hyp) :
         rw [one_div, inv_mul_eq_div, div_le_iff₀ hn_pos]
         linarith [(abs_le.mp h2).1]
       rw [mul_sub] at h3; linarith
-    have hfl : Tendsto (fun n : ℕ => ((Nat.floor (α d * (n : ℝ)) : ℕ) : ℝ) / (n : ℝ))
-        (admissibleFilter d) (𝓝 (α d)) := by
-      have h0 : Tendsto (fun n : ℕ => α d - 1 / (n : ℝ)) atTop (𝓝 (α d)) := by
-        simpa only [sub_zero] using (tendsto_const_nhds (x := α d)).sub
-          (tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop (R := ℝ)))
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (h0.mono_left inf_le_left)
-        tendsto_const_nhds ?_ ?_
-      · filter_upwards [Filter.mem_inf_of_left (eventually_ge_atTop 1)] with n hn
-        have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-        have hlt := Nat.lt_floor_add_one (α d * (n : ℝ))
-        rw [show α d - 1 / (n : ℝ) = (α d * (n : ℝ) - 1) / (n : ℝ) by field_simp [hn_pos.ne']]
-        exact div_le_div_of_nonneg_right (by linarith) hn_pos.le
-      · filter_upwards [Filter.mem_inf_of_left (eventually_ge_atTop 1)] with n hn
-        have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-        rw [div_le_iff₀ hn_pos]
-        exact Nat.floor_le (mul_nonneg hα0.le hn_pos.le)
+    have hfl := IndepMoment.floor_fraction d hα0
     have hlog2_zero : Tendsto (fun n : ℕ => Real.log 2 / (n : ℝ)) (admissibleFilter d) (𝓝 0) :=
       (tendsto_const_nhds.div_atTop
         (tendsto_natCast_atTop_atTop (R := ℝ))).mono_left inf_le_left
@@ -572,13 +520,13 @@ theorem alphaRSB_upper_asymptotic_sharp :
 
 /-- **Hardcore RSB threshold asymptotic (Eq. 2)**:
 `d * α_RSB(d) = 2 log d - 2 log log d + 2 - 2 log 2 + o_d(1)`. -/
-theorem alphaRSB_asymptotic (hGH : GerencserHarangi2025Hyp) :
+theorem alphaRSB_asymptotic :
     Tendsto (fun d : ℕ => (d : ℝ) * alphaRSB d -
       (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2))
       atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  have hev := (alphaRSB_lower_asymptotic hGH (ε / 2) (half_pos hε)).and
+  have hev := (alphaRSB_lower_asymptotic (ε / 2) (half_pos hε)).and
     (alphaRSB_upper_asymptotic_sharp (ε / 2) (half_pos hε))
   rcases Filter.eventually_atTop.mp hev with ⟨N, hN⟩
   refine ⟨N, fun d hd => ?_⟩
