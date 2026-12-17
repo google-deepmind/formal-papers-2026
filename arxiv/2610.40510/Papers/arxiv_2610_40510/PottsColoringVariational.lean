@@ -143,30 +143,61 @@ section PottsStructure
 theorem pottsKernel_P_eq (d₁ d₂ q : ℕ) (β : ℂ) (a b : Fin q) :
     (pottsKernel d₁ q).P β a b = (pottsKernel d₂ q).P β a b := rfl
 
+-- A direct reflexivity proof after substituting the two Potts kernels forces kernel
+-- replay to reduce integrals. Compare their integrands with the kernels still abstract.
+private lemma betheFunctionalInt_of_P_eq {q : ℕ} (a b : BetheKernel (Fin q))
+    (h : a.P = b.P) (k : ℕ) (β : ℝ) (ν : ProbabilityMeasure (Simplex (Fin q))) :
+    betheFunctionalInt a k β ν = betheFunctionalInt b k β ν := by
+  simp only [betheFunctionalInt, cavityVertexFactor, cavityEdgeFactor, BetheKernel.M,
+    BetheKernel.π, h]
+
+private lemma betheFunctional_of_P_eq {q : ℕ} (a b : BetheKernel (Fin q))
+    (h : a.P = b.P) (r β : ℝ) (ν : ProbabilityMeasure (Simplex (Fin q))) :
+    betheFunctional a r β ν = betheFunctional b r β ν := by
+  simp only [betheFunctional, betheFunctionalInt_of_P_eq a b h]
+
+private lemma variationalRS_of_P_eq {q : ℕ} (a b : BetheKernel (Fin q))
+    (h : a.P = b.P) (r β : ℝ) : IsVariationalRS a r β ↔ IsVariationalRS b r β := by
+  simp only [IsVariationalRS, BetheKernel.π, h, betheFunctional_of_P_eq a b h]
+
+private lemma uniqueMax_of_P_eq {q : ℕ} (a b : BetheKernel (Fin q))
+    (h : a.P = b.P) (d : ℕ) (β : ℝ) :
+    UniqueVariationalMaximizer a d β ↔ UniqueVariationalMaximizer b d β := by
+  simp only [UniqueVariationalMaximizer, BetheKernel.π, h, betheFunctionalInt_of_P_eq a b h]
+
+private lemma strictKS_of_P_eq {q : ℕ} (a b : BetheKernel (Fin q))
+    (h : a.P = b.P) (d : ℕ) (β : ℝ) : StrictKS a d β ↔ StrictKS b d β := by
+  simp only [StrictKS, IsNonconstantEigenvalue, BetheKernel.K, BetheKernel.π, h]
+
 /-- The Bethe functional of `pottsKernel d q` does not depend on the kernel's degree tag `d`. -/
 theorem pottsKernel_betheFunctionalInt_eq (d₁ d₂ q k : ℕ) (β : ℝ)
     (ν : ProbabilityMeasure (Simplex (Fin q))) :
     betheFunctionalInt (pottsKernel d₁ q) k β ν =
-      betheFunctionalInt (pottsKernel d₂ q) k β ν := rfl
+      betheFunctionalInt (pottsKernel d₂ q) k β ν :=
+  betheFunctionalInt_of_P_eq (pottsKernel d₁ q) (pottsKernel d₂ q) rfl k β ν
 
 /-- The real-degree Bethe functional of `pottsKernel d q` is independent of `d`. -/
 theorem pottsKernel_betheFunctional_eq (d₁ d₂ q : ℕ) (r β : ℝ)
     (ν : ProbabilityMeasure (Simplex (Fin q))) :
     betheFunctional (pottsKernel d₁ q) r β ν =
-      betheFunctional (pottsKernel d₂ q) r β ν := rfl
+      betheFunctional (pottsKernel d₂ q) r β ν :=
+  betheFunctional_of_P_eq (pottsKernel d₁ q) (pottsKernel d₂ q) rfl r β ν
 
 /-- `IsVariationalRS (pottsKernel d q) r β` is independent of the kernel's degree tag `d`. -/
 theorem pottsKernel_isVariationalRS_iff (d₁ d₂ q : ℕ) (r β : ℝ) :
-    IsVariationalRS (pottsKernel d₁ q) r β ↔ IsVariationalRS (pottsKernel d₂ q) r β := Iff.rfl
+    IsVariationalRS (pottsKernel d₁ q) r β ↔ IsVariationalRS (pottsKernel d₂ q) r β :=
+  variationalRS_of_P_eq (pottsKernel d₁ q) (pottsKernel d₂ q) rfl r β
 
 /-- `UniqueVariationalMaximizer (pottsKernel d₀ q) d β` is independent of `d₀`. -/
 theorem pottsKernel_uniqueVariationalMaximizer_iff (d₁ d₂ q d : ℕ) (β : ℝ) :
     UniqueVariationalMaximizer (pottsKernel d₁ q) d β ↔
-      UniqueVariationalMaximizer (pottsKernel d₂ q) d β := Iff.rfl
+      UniqueVariationalMaximizer (pottsKernel d₂ q) d β :=
+  uniqueMax_of_P_eq (pottsKernel d₁ q) (pottsKernel d₂ q) rfl d β
 
 /-- `StrictKS (pottsKernel d₀ q) d β` is independent of `d₀`. -/
 theorem pottsKernel_strictKS_iff (d₁ d₂ q d : ℕ) (β : ℝ) :
-    StrictKS (pottsKernel d₁ q) d β ↔ StrictKS (pottsKernel d₂ q) d β := Iff.rfl
+    StrictKS (pottsKernel d₁ q) d β ↔ StrictKS (pottsKernel d₂ q) d β :=
+  strictKS_of_P_eq (pottsKernel d₁ q) (pottsKernel d₂ q) rfl d β
 
 /-- At real `β`, the Potts edge-marginal matrix `P(β)` has zero imaginary part. -/
 theorem pottsKernel_P_im (d q : ℕ) (β : ℝ) (a b : Fin q) :
@@ -1169,16 +1200,13 @@ then both Condition 1 (`UniqueVariationalMaximizer`) and Condition 2 (`StrictKS`
 theorem coloring_variational_conditions (d₀ : ℕ) {q d : ℕ} (hq : 2 ≤ q) (hd : 2 ≤ d) {r : ℝ}
     (hdr : (d : ℝ) < r) (hRS : IsVariationalRS (pottsKernel d₀ q) r 0) :
     UniqueVariationalMaximizer (pottsKernel d q) d 0 ∧ StrictKS (pottsKernel d q) d 0 := by
+  have hRS := (pottsKernel_isVariationalRS_iff d₀ d q r 0).mp hRS
   have hqR : (0 : ℝ) < (q : ℝ) := by positivity
   have hd2R : (2 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
   refine ⟨fun ν hν hne => ?_, ?_⟩
-  · have hν' : ν ∈ CavityMessageDist (fun a => ((pottsKernel d₀ q).π ((0 : ℝ) : ℂ) a).re) := hν
-    have hne' : ∀ π₀ : Simplex (Fin q),
-        π₀.1 = (fun a => ((pottsKernel d₀ q).π ((0 : ℝ) : ℂ) a).re) →
-          ν ≠ diracMessageDist π₀ := hne
-    obtain ⟨hConv, _, h1neg⟩ := coloring_betheFunctional_convexOn d₀ hq hν'
-    have h1 : betheFunctional (pottsKernel d₀ q) 1 0 ν < 0 := h1neg hne'
-    have hr : betheFunctional (pottsKernel d₀ q) r 0 ν ≤ 0 := hRS ν hν'
+  · obtain ⟨hConv, _, h1neg⟩ := coloring_betheFunctional_convexOn d hq hν
+    have h1 : betheFunctional (pottsKernel d q) 1 0 ν < 0 := h1neg hne
+    have hr : betheFunctional (pottsKernel d q) r 0 ν ≤ 0 := hRS ν hν
     let t : ℝ := ((d : ℝ) - 1) / (r - 1)
     have ht0 : 0 ≤ t := div_nonneg (by linarith) (by linarith)
     have ht1 : t < 1 := (div_lt_one (by linarith)).mpr (by linarith)
@@ -1190,7 +1218,6 @@ theorem coloring_variational_conditions (d₀ : ℕ) {q d : ℕ} (hq : 2 ≤ q) 
     dsimp only at hc
     rw [betheFunctional_natCast] at hc
     simp only [smul_eq_mul] at hc
-    rw [pottsKernel_betheFunctionalInt_eq d d₀ q d 0 ν]
     nlinarith
   · rw [strictKS_potts_iff d hq le_rfl zero_le_one]
     have hden : 0 < (q : ℝ) - 1 + 0 := by have : (2 : ℝ) ≤ q := Nat.cast_le.mpr hq; linarith
@@ -1198,22 +1225,22 @@ theorem coloring_variational_conditions (d₀ : ℕ) {q d : ℕ} (hq : 2 ≤ q) 
     let i0 : Fin q := ⟨0, by omega⟩; let i1 : Fin q := ⟨1, by omega⟩
     have hi01 : i0 ≠ i1 := fun h => Nat.zero_ne_one (congrArg Fin.val h)
     let v : Fin q → ℂ := fun a => if a = i0 then 1 else if a = i1 then -1 else 0
-    have hvorth : ∑ a : Fin q, (pottsKernel d₀ q).π ((0 : ℝ) : ℂ) a * v a = 0 := by
-      simp_rw [pottsKernel_π d₀ (by omega) hdenC, ← Finset.mul_sum]
+    have hvorth : ∑ a : Fin q, (pottsKernel d q).π ((0 : ℝ) : ℂ) a * v a = 0 := by
+      simp_rw [pottsKernel_π d (by omega) hdenC, ← Finset.mul_sum]
       have hsum : ∑ a : Fin q, v a = 0 := by
         rw [← Finset.sum_subset (Finset.subset_univ ({i0, i1} : Finset (Fin q)))
           (fun a _ ha => by simp_all [v]), Finset.sum_pair hi01]; simp [v, hi01.symm]
       rw [hsum, mul_zero]
-    have heig : IsNonconstantEigenvalue (pottsKernel d₀ q) ((0 : ℝ) : ℂ)
+    have heig : IsNonconstantEigenvalue (pottsKernel d q) ((0 : ℝ) : ℂ)
         (pottsKappa q ((0 : ℝ) : ℂ)) :=
       ⟨v, fun h0 => (one_ne_zero : (1 : ℂ) ≠ 0) (by simpa [v] using congrFun h0 i0),
-        hvorth, pottsKernel_eigenvalue d₀ (by omega) hdenC hvorth⟩
-    have hπsum : ∑ a : Fin q, ((pottsKernel d₀ q).π ((0 : ℝ) : ℂ) a).re = 1 := by
-      simp_rw [pottsKernel_π_re d₀ hq le_rfl, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        hvorth, pottsKernel_eigenvalue d (by omega) hdenC hvorth⟩
+    have hπsum : ∑ a : Fin q, ((pottsKernel d q).π ((0 : ℝ) : ℂ) a).re = 1 := by
+      simp_rw [pottsKernel_π_re d hq le_rfl, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, mul_one_div_cancel hqR.ne']
-    have hks_r := ks_le_one_of_isVariationalRS (pottsKernel d₀ q) (by linarith : 0 < r)
-      (pottsKernel_P_im d₀ q 0)
-      (fun a => by rw [pottsKernel_π_re d₀ hq le_rfl a]; positivity) hπsum hRS heig
+    have hks_r := ks_le_one_of_isVariationalRS (pottsKernel d q) (by linarith : 0 < r)
+      (pottsKernel_P_im d q 0)
+      (fun a => by rw [pottsKernel_π_re d hq le_rfl a]; positivity) hπsum hRS heig
     have hnorm : ‖pottsKappa q ((0 : ℝ) : ℂ)‖ = (1 - 0) / ((q : ℝ) - 1 + 0) := by
       have hEq : pottsKappa q ((0 : ℝ) : ℂ) = ((-(1 - 0) / ((q : ℝ) - 1 + 0) : ℝ) : ℂ) := by
         simp [pottsKappa]

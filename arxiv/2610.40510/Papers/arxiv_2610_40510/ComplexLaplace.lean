@@ -1439,6 +1439,7 @@ theorem complex_discrete_laplace {k k_par : ℕ}
   rw [show g (p z) z / sqrtDetH z =
       (((2 * Real.pi) ^ ((k : ℝ) / 2) : ℝ) : ℂ)⁻¹ * (g (p z) z * G z) by
     simp only [sqrtDetH, div_eq_mul_inv, mul_inv, inv_inv]; ring, dist_comm, dist_eq_norm]
-  exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_lt (by linarith [hn_ap z hz, hn_g z hz])
+  exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans_lt
+    ((add_lt_add (hn_ap z hz) (hn_g z hz)).trans_eq (add_halves ε))
 
 end Papers.arxiv_2610_40510

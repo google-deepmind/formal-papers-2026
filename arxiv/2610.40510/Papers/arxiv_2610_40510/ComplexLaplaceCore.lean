@@ -781,7 +781,7 @@ private lemma tendsto_integral_poissonKernel {φ : ℝ → ℂ}
     intervalIntegral.integral_const_mul, hP_int, intervalIntegral.integral_const] at hle
   have htail_lt : tailC < ε / 2 := by
     have h1r : 1 - r < ε * Real.sin (Real.pi * δ) ^ 2 / (2 * M') :=
-      lt_of_lt_of_le (by linarith [hr.1]) (min_le_right _ _)
+      lt_of_lt_of_le (sub_lt_comm.mp hr.1) (min_le_right _ _)
     have hq : (1 - r ^ 2) / (4 * r * Real.sin (Real.pi * δ) ^ 2) <
         (2 * (1 - r)) / (2 * Real.sin (Real.pi * δ) ^ 2) := by
       rw [div_lt_div_iff₀ (by positivity) (by positivity)]
