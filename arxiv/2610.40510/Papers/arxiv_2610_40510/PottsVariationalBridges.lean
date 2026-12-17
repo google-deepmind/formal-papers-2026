@@ -16,7 +16,8 @@ import Mathlib.Topology.Algebra.Monoid
 # Variational Bridges for Antiferromagnetic Potts and Proper Coloring
 
 Companion to `VariationalBridges.lean`, formalizing:
-1. **Potts Bipartite Factor-Graph Bridge** (Section 4.2 & Appendix A.4: Lemma A.3, Lemma A.4,
+1. **Potts Bipartite Factor-Graph Bridge** (Section 4.2 & Appendix A.4: Lemma A.3,
+   the strict alternative of Lemma A.4,
    Lemma 4.13(ii), endpoint `ℬ_{r,1} ≡ 0`, and Corollary 4.14 for Potts at `β ∈ (0, 1]`);
 2. **Proper-Coloring Fractional-Moment Gap** (Section 4.4: Lemma 4.25, Lemma 4.24, and
    Corollary 4.23 for proper `q`-colorings at `d, q ≥ 3`).
@@ -186,8 +187,9 @@ private lemma potts_frac_lt {d q : ℕ} (hq : 2 ≤ q) {β : ℝ}
   rw [hH1] at hHm_lt
   exact ⟨m, hm_Ioo, hHm_lt⟩
 
-/-- **Lemma A.4**. A bipartite Bethe value above the replica-symmetric one gives a
-strict free-energy gap for the loop-free configuration law. -/
+/-- **Strict alternative of Lemma A.4**. A bipartite Bethe value above the replica-symmetric
+one gives a strict free-energy gap for the loop-free configuration law. The full equivalence
+is proved in `BipartitePotts`. -/
 theorem bipartite_potts_free_energy_criterion {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     (hw : ∃ ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re),

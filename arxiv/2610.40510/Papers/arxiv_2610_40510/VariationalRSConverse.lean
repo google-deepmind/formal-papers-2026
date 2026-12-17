@@ -29,6 +29,8 @@ Breaking Threshold* (arXiv:2610.40510v2).
 * `planted_logZ_sub_log_firstMoment_eq_kl`, `expected_logZ_le_log_firstMoment`: exact KL identity
   `𝔼_{ℚ_n}[log 𝒵_G] - log a_n = D_KL(ℚ_n^G ‖ CM_{n,d})` and Jensen upper bound
   `𝔼_{CM_{n,d}}[log 𝒵_G] ≤ log a_n`.
+* `cm_mean_log_of_sublinear_entropy` gives convergence of the normalized mean from the
+  relative entropy and switching bounds. This step is also used in Lemma A.4.
 * `variational_rs_converse_of_entropy_and_overlap`: abstract Lemma 4.16, deducing free-energy
   convergence `F_n / n →_p 0`, `IsThermoRS`, exponential CM overlap decay, and
   `IsReplicaSymmetric` from subexponential `a_n`, sublinear KL divergence, Gaussian switching
@@ -320,6 +322,178 @@ theorem expected_logZ_le_log_firstMoment {d n : ℕ} (heven : Even (d * n))
     probReal_univ, one_smul, one_smul, integral_div, ha_eq, div_self ha.ne', sub_self] at hint
   linarith
 
+/-- The mean log normalized partition function is sublinear as soon as the planted
+relative entropy is sublinear, the first moment is subexponential, and the switching
+tail is Gaussian. No overlap or uniqueness estimate is needed for this step. -/
+theorem cm_mean_log_of_sublinear_entropy {d : ℕ}
+    {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t)
+    (ha_subexp : Tendsto (fun n : ℕ =>
+        Real.log (partialFirstMoment d n (d * n / 2) bk t) / (n : ℝ))
+      (admissibleFilter d) (𝓝 0))
+    (hkl_sublin : Tendsto (fun n : ℕ =>
+        ((∫ y, Real.log (partialPartitionFn bk y.1 t) ∂plantedMeasure d n bk t) -
+          Real.log (partialFirstMoment d n (d * n / 2) bk t)) / (n : ℝ))
+      (admissibleFilter d) (𝓝 0))
+    (hconc : ∃ c > 0, ∀ n ≥ 1, Even (d * n) → ∀ u ≥ 0,
+      (cmMeasure d n).real {g | u ≤ |Real.log (partialPartitionFn bk g t) -
+          ∫ τ, Real.log (partialPartitionFn bk τ t) ∂cmMeasure d n|} ≤
+        2 * Real.exp (-c * u ^ 2 / (n : ℝ))) :
+    Tendsto (fun n : ℕ =>
+      (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ))
+      (admissibleFilter d) (𝓝 0) := by
+  classical
+  rcases hconc with ⟨c_sw, hc_sw, htail_sw⟩
+  have hadm_ev : ∀ᶠ n in admissibleFilter d, AdmissibleN d n :=
+    Filter.mem_inf_of_right (Filter.mem_principal_self _)
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  have hupper_ev : ∀ᶠ n in admissibleFilter d,
+      (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) < ε := by
+    have ha_lt := (Metric.tendsto_nhds.mp ha_subexp) ε hε
+    filter_upwards [ha_lt, hadm_ev] with n hn hadm
+    have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by have := hadm.2.1; omega)
+    have hjens := expected_logZ_le_log_firstMoment hadm.2.2 hk
+    have h1 : (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) ≤
+        Real.log (partialFirstMoment d n (d * n / 2) bk t) / (n : ℝ) :=
+      div_le_div_of_nonneg_right hjens hn_pos.le
+    have h2 : |Real.log (partialFirstMoment d n (d * n / 2) bk t) / (n : ℝ)| < ε := by
+      rw [Real.dist_eq, sub_zero] at hn; exact hn
+    linarith [(abs_lt.mp h2).2]
+  have hlower_ev : ∀ᶠ n in admissibleFilter d,
+      -ε < (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) := by
+    let cε : ℝ := c_sw * (ε / 2) ^ 2 / 2
+    have hcε : 0 < cε := by positivity
+    have ha_small := (Metric.tendsto_nhds.mp ha_subexp) (ε / 4) (by linarith)
+    have hkl_small := (Metric.tendsto_nhds.mp hkl_sublin) (cε / 4) (by linarith)
+    have hbig : ∀ᶠ n : ℕ in Filter.atTop,
+        Real.log 2 ≤ (cε / 4) * (n : ℝ) ∧
+        Real.log 2 ≤ (c_sw * (ε / 2) ^ 2 / 2) * (n : ℝ) ∧
+        Real.exp (-(ε / 4) * (n : ℝ)) ≤ 1 / 2 := by
+      have h1 : ∀ᶠ n : ℕ in Filter.atTop, Real.log 2 / (cε / 4) ≤ (n : ℝ) :=
+        tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
+      have h2 : ∀ᶠ n : ℕ in Filter.atTop,
+          Real.log 2 / (c_sw * (ε / 2) ^ 2 / 2) ≤ (n : ℝ) :=
+        tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
+      have h3 : ∀ᶠ n : ℕ in Filter.atTop,
+          Real.log 2 / (ε / 4) ≤ (n : ℝ) :=
+        tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
+      filter_upwards [h1, h2, h3] with n hn1 hn2 hn3
+      refine ⟨?_, ?_, ?_⟩
+      · have := mul_le_mul_of_nonneg_left hn1 (by positivity : (0 : ℝ) ≤ cε / 4)
+        rwa [mul_div_cancel₀ _ (by positivity)] at this
+      · have := mul_le_mul_of_nonneg_left hn2
+          (by positivity : (0 : ℝ) ≤ c_sw * (ε / 2) ^ 2 / 2)
+        rwa [mul_div_cancel₀ _ (by positivity)] at this
+      · have hle : Real.log 2 ≤ (ε / 4) * (n : ℝ) := by
+          have := mul_le_mul_of_nonneg_left hn3 (by positivity : (0 : ℝ) ≤ ε / 4)
+          rwa [mul_div_cancel₀ _ (by positivity)] at this
+        calc Real.exp (-(ε / 4) * (n : ℝ))
+            ≤ Real.exp (-Real.log 2) := Real.exp_le_exp.mpr (by linarith)
+          _ = 1 / 2 := by rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
+    filter_upwards [ha_small, hkl_small, Filter.mem_inf_of_left hbig, hadm_ev] with
+        n hna hnkl ⟨hlog2_1, hlog2_2, hexp_half⟩ hadm
+    by_contra hle_neg; push Not at hle_neg
+    have hn1 : 1 ≤ n := by have := hadm.2.1; omega
+    have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hprob_cm : IsProbabilityMeasure (cmMeasure d n) := isProbabilityMeasure_cmMeasure hadm
+    have ha_pos : 0 < partialFirstMoment d n (d * n / 2) bk t :=
+      hk.partialFirstMoment_pos hadm.2.2
+    let a := partialFirstMoment d n (d * n / 2) bk t
+    let F : RegPairing d n → ℝ := fun g => Real.log (partialPartitionFn bk g t)
+    let μF : ℝ := ∫ τ, F τ ∂cmMeasure d n
+    have hμF_le : μF ≤ -ε * (n : ℝ) := by
+      have := mul_le_mul_of_nonneg_right hle_neg hn_pos.le
+      rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
+    let H : Finset (RegPairing d n) := Finset.univ.filter fun g => -(ε / 2) * (n : ℝ) < F g
+    let w : RegPairing d n → ℝ := fun g => (cmMeasure d n).real {g}
+    let q : RegPairing d n → ℝ := fun g => w g * partialPartitionFn bk g t / a
+    have hw_sum : ∑ g, w g = 1 := by simp [w]
+    have hq_nn : ∀ g, 0 ≤ q g := fun g =>
+      div_nonneg (mul_nonneg measureReal_nonneg (hk.partialPartitionFn_pos g).le) ha_pos.le
+    have hq_sum : ∑ g, q g = 1 := by
+      have ha_sum : ∑ g, w g * partialPartitionFn bk g t = a := by
+        dsimp only [a]; rw [partialFirstMoment, cmPartialMeasure_max_eq_cmMeasure hadm.2.2,
+          integral_fintype Integrable.of_finite]
+        rfl
+      simp only [q, ← Finset.sum_div, ha_sum]
+      exact div_self ha_pos.ne'
+    have hqHc : ∑ g ∈ Hᶜ, q g ≤ 1 / 2 := by
+      have hle_a : Real.exp (-(ε / 4) * (n : ℝ)) ≤ a := by
+        have habs : |Real.log a / (n : ℝ)| < ε / 4 := by
+          rw [Real.dist_eq, sub_zero] at hna; exact hna
+        have hlo : -(ε / 4) * (n : ℝ) ≤ Real.log a := by
+          have := mul_le_mul_of_nonneg_right (abs_lt.mp habs).1.le hn_pos.le
+          rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
+        exact (Real.exp_le_exp.mpr hlo).trans_eq (Real.exp_log ha_pos)
+      calc ∑ g ∈ Hᶜ, q g
+          = (∑ g ∈ Hᶜ, w g * partialPartitionFn bk g t) / a := by
+              simp only [q, ← Finset.sum_div]
+        _ ≤ (∑ g ∈ Hᶜ, w g * Real.exp (-(ε / 2) * (n : ℝ))) / a := by
+              refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun g hg => ?_) ha_pos.le
+              have hnotH : F g ≤ -(ε / 2) * (n : ℝ) := by
+                have := Finset.mem_compl.mp hg
+                simp only [H, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at this
+                exact this
+              exact mul_le_mul_of_nonneg_left
+                ((Real.exp_log (hk.partialPartitionFn_pos g)).symm.trans_le
+                  (Real.exp_le_exp.mpr hnotH)) measureReal_nonneg
+        _ ≤ (1 * Real.exp (-(ε / 2) * (n : ℝ))) / a := by
+              rw [← Finset.sum_mul]
+              refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right ?_
+                (Real.exp_pos _).le) ha_pos.le
+              exact (Finset.sum_le_univ_sum_of_nonneg fun _ => measureReal_nonneg).trans_eq hw_sum
+        _ ≤ Real.exp (-(ε / 2) * (n : ℝ)) / Real.exp (-(ε / 4) * (n : ℝ)) := by
+              rw [one_mul]; exact div_le_div_of_nonneg_left (Real.exp_pos _).le
+                (Real.exp_pos _) hle_a
+        _ = Real.exp (-(ε / 4) * (n : ℝ)) := by rw [← Real.exp_sub]; congr 1; ring
+        _ ≤ 1 / 2 := hexp_half
+    have hqH_ge : 1 / 2 ≤ ∑ g ∈ H, q g := by
+      have hadd := Finset.sum_add_sum_compl H q; linarith
+    have hpH_le : ∑ g ∈ H, w g ≤ Real.exp (-cε * (n : ℝ)) := by
+      have hsub : (H : Set (RegPairing d n)) ⊆
+          {g | (ε / 2) * (n : ℝ) ≤ |F g - μF|} := fun g hg => by
+        have hgF : -(ε / 2) * (n : ℝ) < F g := (Finset.mem_filter.mp (Finset.mem_coe.mp hg)).2
+        exact (by linarith : (ε / 2) * (n : ℝ) ≤ F g - μF).trans (le_abs_self _)
+      have hmeas_eq : ∑ g ∈ H, w g = (cmMeasure d n).real (H : Set (RegPairing d n)) :=
+        (measureReal_finset_eq_sum_vrs (cmMeasure d n) H).symm
+      have hconc_bd := htail_sw n hn1 hadm.2.2 ((ε / 2) * (n : ℝ)) (by positivity)
+      have hexp_eq : -c_sw * ((ε / 2) * (n : ℝ)) ^ 2 / (n : ℝ) =
+          -(c_sw * (ε / 2) ^ 2) * (n : ℝ) := by field_simp [hn_pos.ne']
+      rw [hexp_eq] at hconc_bd
+      calc ∑ g ∈ H, w g
+          ≤ (cmMeasure d n).real {g | (ε / 2) * (n : ℝ) ≤ |F g - μF|} := by
+              rw [hmeas_eq]; exact measureReal_mono hsub
+        _ ≤ 2 * Real.exp (-(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := hconc_bd
+        _ = Real.exp (Real.log 2) * Real.exp (-(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := by
+              rw [Real.exp_log (by norm_num)]
+        _ = Real.exp (Real.log 2 + -(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := (Real.exp_add _ _).symm
+        _ ≤ Real.exp (-cε * (n : ℝ)) := Real.exp_le_exp.mpr (by dsimp only [cε]; linarith)
+    have hpH_pos : 0 < ∑ g ∈ H, w g := by
+      by_contra hle0; push Not at hle0
+      have hwH0 : ∀ g ∈ H, w g = 0 := fun g hg =>
+        le_antisymm (hle0.trans' (Finset.single_le_sum (fun _ _ => measureReal_nonneg) hg))
+          measureReal_nonneg
+      have hqH0 : ∑ g ∈ H, q g = 0 := Finset.sum_eq_zero fun g hg => by simp [q, hwH0 g hg]
+      linarith [hqH_ge, hqH0]
+    have hkl_ge := kl_two_cell_lower_bound (fun _ => measureReal_nonneg) hw_sum hq_nn hq_sum
+      (fun g h => by simp [q, w, h]) H hpH_pos
+    have hlog_inv : cε * (n : ℝ) ≤ Real.log (1 / ∑ g ∈ H, w g) := by
+      rw [one_div, Real.log_inv]
+      have := Real.log_le_log hpH_pos hpH_le
+      rw [Real.log_exp] at this; linarith
+    have hkl_eq := planted_logZ_sub_log_firstMoment_eq_kl hadm.2.2 hk
+    have hkl_lt : finKLDivergence q w < (cε / 4) * (n : ℝ) := by
+      have habs : |finKLDivergence q w / (n : ℝ)| < cε / 4 := by
+        rw [Real.dist_eq, sub_zero, hkl_eq] at hnkl; exact hnkl
+      have := mul_lt_mul_of_pos_right (abs_lt.mp habs).2 hn_pos
+      rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
+    have hmul_ge : (1 / 2) * (cε * (n : ℝ)) ≤ (∑ g ∈ H, q g) * Real.log (1 / ∑ g ∈ H, w g) :=
+      mul_le_mul hqH_ge hlog_inv (by positivity) (by linarith)
+    linarith
+  filter_upwards [hupper_ev, hlower_ev] with n hu hl
+  rw [Real.dist_eq, sub_zero]; exact abs_lt.mpr ⟨hl, hu⟩
+
 /-- **Abstract Lemma 4.16 (`lem:variational-rs-converse`, Section 4.3)**:
 for a `SafeBetheKernel bk t` with real `φ(t)`, given subexponential `a_n(t)`, sublinear KL
 divergence `D_KL(ℚ_n^G ‖ CM_{n,d}) = o(n)`, Gaussian switching concentration of `log 𝒵_G(t)`
@@ -361,161 +535,11 @@ theorem variational_rs_converse_of_entropy_and_overlap {d : ℕ} (hd : 3 ≤ d)
         Real.exp (-c * (n : ℝ))) ∧
     IsReplicaSymmetric bk d t := by
   classical
+  have hmean_zero := cm_mean_log_of_sublinear_entropy hk ha_subexp hkl_sublin hconc
   rcases hconc with ⟨c_sw, hc_sw, htail_sw⟩
   obtain ⟨p₀, hp₀, hsimp_ev⟩ := simplicity_prob_lower hd
   have hadm_ev : ∀ᶠ n in admissibleFilter d, AdmissibleN d n :=
     Filter.mem_inf_of_right (Filter.mem_principal_self _)
-  -- Step 1: `𝔼_{CM}[F_n] / n → 0` via Jensen (upper) and log-sum inequality (lower).
-  have hmean_zero : Tendsto (fun n : ℕ =>
-      (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ))
-      (admissibleFilter d) (𝓝 0) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    have hupper_ev : ∀ᶠ n in admissibleFilter d,
-        (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) < ε := by
-      have ha_lt := (Metric.tendsto_nhds.mp ha_subexp) ε hε
-      filter_upwards [ha_lt, hadm_ev] with n hn hadm
-      have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by have := hadm.2.1; omega)
-      have hjens := expected_logZ_le_log_firstMoment hadm.2.2 hk
-      have h1 : (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) ≤
-          Real.log (partialFirstMoment d n (d * n / 2) bk t) / (n : ℝ) :=
-        div_le_div_of_nonneg_right hjens hn_pos.le
-      have h2 : |Real.log (partialFirstMoment d n (d * n / 2) bk t) / (n : ℝ)| < ε := by
-        rw [Real.dist_eq, sub_zero] at hn; exact hn
-      linarith [(abs_lt.mp h2).2]
-    have hlower_ev : ∀ᶠ n in admissibleFilter d,
-        -ε < (∫ g, Real.log (partialPartitionFn bk g t) ∂cmMeasure d n) / (n : ℝ) := by
-      let cε : ℝ := c_sw * (ε / 2) ^ 2 / 2
-      have hcε : 0 < cε := by positivity
-      have ha_small := (Metric.tendsto_nhds.mp ha_subexp) (ε / 4) (by linarith)
-      have hkl_small := (Metric.tendsto_nhds.mp hkl_sublin) (cε / 4) (by linarith)
-      have hbig : ∀ᶠ n : ℕ in Filter.atTop,
-          Real.log 2 ≤ (cε / 4) * (n : ℝ) ∧
-          Real.log 2 ≤ (c_sw * (ε / 2) ^ 2 / 2) * (n : ℝ) ∧
-          Real.exp (-(ε / 4) * (n : ℝ)) ≤ 1 / 2 := by
-        have h1 : ∀ᶠ n : ℕ in Filter.atTop, Real.log 2 / (cε / 4) ≤ (n : ℝ) :=
-          tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
-        have h2 : ∀ᶠ n : ℕ in Filter.atTop,
-            Real.log 2 / (c_sw * (ε / 2) ^ 2 / 2) ≤ (n : ℝ) :=
-          tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
-        have h3 : ∀ᶠ n : ℕ in Filter.atTop,
-            Real.log 2 / (ε / 4) ≤ (n : ℝ) :=
-          tendsto_natCast_atTop_atTop.eventually (Filter.eventually_ge_atTop _)
-        filter_upwards [h1, h2, h3] with n hn1 hn2 hn3
-        refine ⟨?_, ?_, ?_⟩
-        · have := mul_le_mul_of_nonneg_left hn1 (by positivity : (0 : ℝ) ≤ cε / 4)
-          rwa [mul_div_cancel₀ _ (by positivity)] at this
-        · have := mul_le_mul_of_nonneg_left hn2
-            (by positivity : (0 : ℝ) ≤ c_sw * (ε / 2) ^ 2 / 2)
-          rwa [mul_div_cancel₀ _ (by positivity)] at this
-        · have hle : Real.log 2 ≤ (ε / 4) * (n : ℝ) := by
-            have := mul_le_mul_of_nonneg_left hn3 (by positivity : (0 : ℝ) ≤ ε / 4)
-            rwa [mul_div_cancel₀ _ (by positivity)] at this
-          calc Real.exp (-(ε / 4) * (n : ℝ))
-              ≤ Real.exp (-Real.log 2) := Real.exp_le_exp.mpr (by linarith)
-            _ = 1 / 2 := by rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
-      filter_upwards [ha_small, hkl_small, Filter.mem_inf_of_left hbig, hadm_ev] with
-          n hna hnkl ⟨hlog2_1, hlog2_2, hexp_half⟩ hadm
-      by_contra hle_neg; push Not at hle_neg
-      have hn1 : 1 ≤ n := by have := hadm.2.1; omega
-      have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-      have hprob_cm : IsProbabilityMeasure (cmMeasure d n) := isProbabilityMeasure_cmMeasure hadm
-      have ha_pos : 0 < partialFirstMoment d n (d * n / 2) bk t :=
-        hk.partialFirstMoment_pos hadm.2.2
-      let a := partialFirstMoment d n (d * n / 2) bk t
-      let F : RegPairing d n → ℝ := fun g => Real.log (partialPartitionFn bk g t)
-      let μF : ℝ := ∫ τ, F τ ∂cmMeasure d n
-      have hμF_le : μF ≤ -ε * (n : ℝ) := by
-        have := mul_le_mul_of_nonneg_right hle_neg hn_pos.le
-        rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
-      let H : Finset (RegPairing d n) := Finset.univ.filter fun g => -(ε / 2) * (n : ℝ) < F g
-      let w : RegPairing d n → ℝ := fun g => (cmMeasure d n).real {g}
-      let q : RegPairing d n → ℝ := fun g => w g * partialPartitionFn bk g t / a
-      have hw_sum : ∑ g, w g = 1 := by simp [w]
-      have hq_nn : ∀ g, 0 ≤ q g := fun g =>
-        div_nonneg (mul_nonneg measureReal_nonneg (hk.partialPartitionFn_pos g).le) ha_pos.le
-      have hq_sum : ∑ g, q g = 1 := by
-        have ha_sum : ∑ g, w g * partialPartitionFn bk g t = a := by
-          dsimp only [a]; rw [partialFirstMoment, cmPartialMeasure_max_eq_cmMeasure hadm.2.2,
-            integral_fintype Integrable.of_finite]
-          rfl
-        simp only [q, ← Finset.sum_div, ha_sum]
-        exact div_self ha_pos.ne'
-      have hqHc : ∑ g ∈ Hᶜ, q g ≤ 1 / 2 := by
-        have hle_a : Real.exp (-(ε / 4) * (n : ℝ)) ≤ a := by
-          have habs : |Real.log a / (n : ℝ)| < ε / 4 := by
-            rw [Real.dist_eq, sub_zero] at hna; exact hna
-          have hlo : -(ε / 4) * (n : ℝ) ≤ Real.log a := by
-            have := mul_le_mul_of_nonneg_right (abs_lt.mp habs).1.le hn_pos.le
-            rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
-          exact (Real.exp_le_exp.mpr hlo).trans_eq (Real.exp_log ha_pos)
-        calc ∑ g ∈ Hᶜ, q g
-            = (∑ g ∈ Hᶜ, w g * partialPartitionFn bk g t) / a := by
-                simp only [q, ← Finset.sum_div]
-          _ ≤ (∑ g ∈ Hᶜ, w g * Real.exp (-(ε / 2) * (n : ℝ))) / a := by
-                refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun g hg => ?_) ha_pos.le
-                have hnotH : F g ≤ -(ε / 2) * (n : ℝ) := by
-                  have := Finset.mem_compl.mp hg
-                  simp only [H, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at this
-                  exact this
-                exact mul_le_mul_of_nonneg_left
-                  ((Real.exp_log (hk.partialPartitionFn_pos g)).symm.trans_le
-                    (Real.exp_le_exp.mpr hnotH)) measureReal_nonneg
-          _ ≤ (1 * Real.exp (-(ε / 2) * (n : ℝ))) / a := by
-                rw [← Finset.sum_mul]
-                refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right ?_
-                  (Real.exp_pos _).le) ha_pos.le
-                exact (Finset.sum_le_univ_sum_of_nonneg fun _ => measureReal_nonneg).trans_eq hw_sum
-          _ ≤ Real.exp (-(ε / 2) * (n : ℝ)) / Real.exp (-(ε / 4) * (n : ℝ)) := by
-                rw [one_mul]; exact div_le_div_of_nonneg_left (Real.exp_pos _).le
-                  (Real.exp_pos _) hle_a
-          _ = Real.exp (-(ε / 4) * (n : ℝ)) := by rw [← Real.exp_sub]; congr 1; ring
-          _ ≤ 1 / 2 := hexp_half
-      have hqH_ge : 1 / 2 ≤ ∑ g ∈ H, q g := by
-        have hadd := Finset.sum_add_sum_compl H q; linarith
-      have hpH_le : ∑ g ∈ H, w g ≤ Real.exp (-cε * (n : ℝ)) := by
-        have hsub : (H : Set (RegPairing d n)) ⊆
-            {g | (ε / 2) * (n : ℝ) ≤ |F g - μF|} := fun g hg => by
-          have hgF : -(ε / 2) * (n : ℝ) < F g := (Finset.mem_filter.mp (Finset.mem_coe.mp hg)).2
-          exact (by linarith : (ε / 2) * (n : ℝ) ≤ F g - μF).trans (le_abs_self _)
-        have hmeas_eq : ∑ g ∈ H, w g = (cmMeasure d n).real (H : Set (RegPairing d n)) :=
-          (measureReal_finset_eq_sum_vrs (cmMeasure d n) H).symm
-        have hconc_bd := htail_sw n hn1 hadm.2.2 ((ε / 2) * (n : ℝ)) (by positivity)
-        have hexp_eq : -c_sw * ((ε / 2) * (n : ℝ)) ^ 2 / (n : ℝ) =
-            -(c_sw * (ε / 2) ^ 2) * (n : ℝ) := by field_simp [hn_pos.ne']
-        rw [hexp_eq] at hconc_bd
-        calc ∑ g ∈ H, w g
-            ≤ (cmMeasure d n).real {g | (ε / 2) * (n : ℝ) ≤ |F g - μF|} := by
-                rw [hmeas_eq]; exact measureReal_mono hsub
-          _ ≤ 2 * Real.exp (-(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := hconc_bd
-          _ = Real.exp (Real.log 2) * Real.exp (-(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := by
-                rw [Real.exp_log (by norm_num)]
-          _ = Real.exp (Real.log 2 + -(c_sw * (ε / 2) ^ 2) * (n : ℝ)) := (Real.exp_add _ _).symm
-          _ ≤ Real.exp (-cε * (n : ℝ)) := Real.exp_le_exp.mpr (by dsimp only [cε]; linarith)
-      have hpH_pos : 0 < ∑ g ∈ H, w g := by
-        by_contra hle0; push Not at hle0
-        have hwH0 : ∀ g ∈ H, w g = 0 := fun g hg =>
-          le_antisymm (hle0.trans' (Finset.single_le_sum (fun _ _ => measureReal_nonneg) hg))
-            measureReal_nonneg
-        have hqH0 : ∑ g ∈ H, q g = 0 := Finset.sum_eq_zero fun g hg => by simp [q, hwH0 g hg]
-        linarith [hqH_ge, hqH0]
-      have hkl_ge := kl_two_cell_lower_bound (fun _ => measureReal_nonneg) hw_sum hq_nn hq_sum
-        (fun g h => by simp [q, w, h]) H hpH_pos
-      have hlog_inv : cε * (n : ℝ) ≤ Real.log (1 / ∑ g ∈ H, w g) := by
-        rw [one_div, Real.log_inv]
-        have := Real.log_le_log hpH_pos hpH_le
-        rw [Real.log_exp] at this; linarith
-      have hkl_eq := planted_logZ_sub_log_firstMoment_eq_kl hadm.2.2 hk
-      have hkl_lt : finKLDivergence q w < (cε / 4) * (n : ℝ) := by
-        have habs : |finKLDivergence q w / (n : ℝ)| < cε / 4 := by
-          rw [Real.dist_eq, sub_zero, hkl_eq] at hnkl; exact hnkl
-        have := mul_lt_mul_of_pos_right (abs_lt.mp habs).2 hn_pos
-        rwa [div_mul_cancel₀ _ hn_pos.ne'] at this
-      have hmul_ge : (1 / 2) * (cε * (n : ℝ)) ≤ (∑ g ∈ H, q g) * Real.log (1 / ∑ g ∈ H, w g) :=
-        mul_le_mul hqH_ge hlog_inv (by positivity) (by linarith)
-      linarith
-    filter_upwards [hupper_ev, hlower_ev] with n hu hl
-    rw [Real.dist_eq, sub_zero]; exact abs_lt.mpr ⟨hl, hu⟩
   -- Step 2: `F_n / n →_p 0` under `CM_{n,d}`.
   have hprob_cm_zero : ∀ ε > 0, Tendsto (fun n : ℕ =>
       (cmMeasure d n).real {g | ε ≤ |Real.log (partialPartitionFn bk g t) / (n : ℝ)|})
@@ -995,6 +1019,40 @@ theorem cm_log_partialPartitionFn_concentration_hardcore {d : ℕ} (hd : 1 ≤ d
   rw [hmeas_eq]
   exact hconc n hn u hu
 
+/-- Taking the logarithm of the Potts canonical identity on a pairing separates
+the deterministic Bethe term from the logarithm of the normalized partition function. -/
+theorem potts_log_pairing_eq_shift {d n q : ℕ} (hq : 2 ≤ q) {β : ℝ}
+    (hβ0 : 0 < β) (hβ1 : β ≤ 1) (g : RegPairing d n) (hg : SimpleGraph.IsPairing g) :
+    Real.log (pottsPartitionFnPairing g q (β : ℂ)).re =
+      (n : ℝ) * (pottsPhi d q (β : ℂ)).re +
+        Real.log (partialPartitionFn (pottsKernel d q) g β) := by
+  have hk := safeBetheKernel_potts d hq hβ0 hβ1
+  have hqR : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
+  have hdenR : (0 : ℝ) < (q : ℝ) - 1 + β := by linarith
+  have hdenC : (q : ℂ) - 1 + (β : ℂ) ≠ 0 := by exact_mod_cast hdenR.ne'
+  have hφ_im : ((pottsKernel d q).φ (β : ℂ)).im = 0 := by
+    simp only [pottsKernel, pottsPhi]
+    have hq_im : (Complex.log (q : ℂ)).im = 0 := by
+      rw [← Complex.ofReal_natCast, ← Complex.ofReal_log (by linarith : (0 : ℝ) ≤ (q : ℝ)),
+        Complex.ofReal_im]
+    rw [show (((q : ℂ) - 1 + (β : ℂ)) / (q : ℂ)) =
+          ((((q : ℝ) - 1 + β) / (q : ℝ) : ℝ) : ℂ) by push_cast; rfl,
+      ← Complex.ofReal_log (by positivity : (0 : ℝ) ≤ ((q : ℝ) - 1 + β) / (q : ℝ))]
+    simp [hq_im]
+  let shift : ℝ := (n : ℝ) * ((pottsKernel d q).φ (β : ℂ)).re
+  have hcan := pottsPartitionFnPairing_eq_canonical (d := d) (by omega) hg hdenC
+  rw [canonicalPartitionFnPairing, Fintype.card_fin] at hcan
+  have hC_pow : (pottsKernel d q).C (β : ℂ) ^ n = ((Real.exp shift : ℝ) : ℂ) := by
+    have hφ_eq : (pottsKernel d q).φ (β : ℂ) = (((pottsKernel d q).φ (β : ℂ)).re : ℂ) :=
+      Complex.ext rfl hφ_im
+    rw [BetheKernel.C, hφ_eq, ← Complex.ofReal_exp, ← Complex.ofReal_pow, ← Real.exp_nat_mul]
+  have hre : (pottsPartitionFnPairing g q (β : ℂ)).re =
+      Real.exp shift * partialPartitionFn (pottsKernel d q) g β := by
+    rw [hcan, hC_pow, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
+      ← partialPartitionFn_eq_normPartitionFnPairing_re (pottsKernel d q) hg hk.P_real]
+  change _ = shift + _
+  rw [hre, Real.log_mul (Real.exp_pos _).ne' (hk.partialPartitionFn_pos g).ne', Real.log_exp]
+
 /-- Gaussian switching concentration for `log (partialPartitionFn (pottsKernel d q) g β)` under
 `cmMeasure d n` (`d ≥ 1`, `q ≥ 2`, `β ∈ (0, 1]`). -/
 theorem cm_log_partialPartitionFn_concentration_potts {d q : ℕ} (hd : 1 ≤ d) (hq : 2 ≤ q) {β : ℝ}
@@ -1052,34 +1110,8 @@ theorem cm_log_partialPartitionFn_concentration_potts {d q : ℕ} (hd : 1 ≤ d)
       cmPartialMeasure_max_eq_cmMeasure heven
     have hprob : IsProbabilityMeasure (cmMeasure d n) := by
       rw [← hcm_eq]; exact isProbabilityMeasure_cmPartialMeasure hj
-    have hk := safeBetheKernel_potts d hq hβ0 hβ1
-    have hqR : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
-    have hdenR : (0 : ℝ) < (q : ℝ) - 1 + β := by linarith
-    have hdenC : (q : ℂ) - 1 + (β : ℂ) ≠ 0 := by exact_mod_cast hdenR.ne'
-    have hφ_im : ((pottsKernel d q).φ (β : ℂ)).im = 0 := by
-      simp only [pottsKernel, pottsPhi]
-      have hq_im : (Complex.log (q : ℂ)).im = 0 := by
-        rw [← Complex.ofReal_natCast, ← Complex.ofReal_log (by linarith : (0 : ℝ) ≤ (q : ℝ)),
-          Complex.ofReal_im]
-      rw [show (((q : ℂ) - 1 + (β : ℂ)) / (q : ℂ)) =
-            ((((q : ℝ) - 1 + β) / (q : ℝ) : ℝ) : ℂ) by push_cast; rfl,
-        ← Complex.ofReal_log (by positivity : (0 : ℝ) ≤ ((q : ℝ) - 1 + β) / (q : ℝ))]
-      simp [hq_im]
-    let shift : ℝ := (n : ℝ) * ((pottsKernel d q).φ (β : ℂ)).re
-    have hshift : ∀ g : RegPairing d n, SimpleGraph.IsPairing g →
-        Real.log (pottsPartitionFnPairing g q (β : ℂ)).re =
-          shift + Real.log (partialPartitionFn (pottsKernel d q) g β) := fun g hg => by
-      have hcan := pottsPartitionFnPairing_eq_canonical (d := d) (by omega) hg hdenC
-      rw [canonicalPartitionFnPairing, Fintype.card_fin] at hcan
-      have hC_pow : (pottsKernel d q).C (β : ℂ) ^ n = ((Real.exp shift : ℝ) : ℂ) := by
-        have hφ_eq : (pottsKernel d q).φ (β : ℂ) = (((pottsKernel d q).φ (β : ℂ)).re : ℂ) :=
-          Complex.ext rfl hφ_im
-        rw [BetheKernel.C, hφ_eq, ← Complex.ofReal_exp, ← Complex.ofReal_pow, ← Real.exp_nat_mul]
-      have hre : (pottsPartitionFnPairing g q (β : ℂ)).re =
-          Real.exp shift * partialPartitionFn (pottsKernel d q) g β := by
-        rw [hcan, hC_pow, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
-          ← partialPartitionFn_eq_normPartitionFnPairing_re (pottsKernel d q) hg hk.P_real]
-      rw [hre, Real.log_mul (Real.exp_pos _).ne' (hk.partialPartitionFn_pos g).ne', Real.log_exp]
+    let shift : ℝ := (n : ℝ) * (pottsPhi d q (β : ℂ)).re
+    have hshift := potts_log_pairing_eq_shift (d := d) (n := n) hq hβ0 hβ1
     have hsupp : ∀ g : RegPairing d n, (cmMeasure d n).real {g} ≠ 0 → SimpleGraph.IsPairing g := by
       intro g hg
       by_contra hnot
@@ -1126,7 +1158,7 @@ theorem cm_log_partialPartitionFn_concentration_potts {d q : ℕ} (hd : 1 ≤ d)
       · simp [h0]
       · have hP : SimpleGraph.IsPairing g := hsupp g h0
         have hiff : P1 g ↔ P2 g := by
-          simp only [P1, P2, hshift g hP, hint_eq, add_sub_add_left_eq_sub]
+          simp only [P1, P2, hshift g hP, hint_eq, shift, add_sub_add_left_eq_sub]
         simp [hiff]
     rw [hmeas_eq]
     exact hconc n hn u hu

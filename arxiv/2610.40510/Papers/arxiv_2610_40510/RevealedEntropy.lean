@@ -26,7 +26,8 @@ Assembles the main planted-model entropy and two-replica overlap theorems of Che
 1. **Lemma 4.20 (`lem:revealed-entropy-bound`, Eq. `eq:planted-free-energy-bound`)**:
    `eventually_planted_pinnedLogLik_div_le`, `lemma_4_20_revealed_entropy_bound`, and the `s = 0`
    KL-divergence corollary (`partialFirstMoment_log_div_n_tendsto_zero`,
-   `planted_kl_div_n_tendsto_zero`) consumed by `VariationalRSConverse`.
+   `planted_kl_div_n_tendsto_zero`) used in Lemma 4.16. The version without uniqueness
+   of the maximizer also gives the equality case of Lemma A.4.
 2. **Lemma 5.6 (`lem:exponential-overlap`, Section 5.2)**:
    `lemma_5_6_exponential_overlap`, its concrete instantiations `hardcore_planted_overlap_exp`
    and `potts_planted_overlap_exp` matching `PlantedOverlapExpHyp`, and the one-replica bridge
@@ -209,20 +210,18 @@ theorem partialFirstMoment_log_div_n_tendsto_zero {d : ℕ} (hd : 1 ≤ d)
     rwa [mul_div_cancel₀ _ hC.ne'] at this
   linarith
 
-/-- **`s = 0` corollary of Lemma 4.20** matching `VariationalRSConverse`: under
-`SafeBetheKernel bk t` and `UniqueVariationalMaximizer bk d t`,
-`n⁻¹ (𝔼_{ℚ_n}[log 𝒵_G] - log a_n) → 0` along `admissibleFilter d`. -/
-theorem planted_kl_div_n_tendsto_zero {d : ℕ} (hd : 1 ≤ d)
+/-- At zero reveal density, variational nonpositivity suffices for sublinear planted
+relative entropy. This includes parameter values with several maximizers. -/
+theorem planted_kl_div_n_tendsto_zero_of_variational {d : ℕ} (hd : 1 ≤ d)
     {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
     {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t)
-    (huniq : UniqueVariationalMaximizer bk d t) :
+    (hvar : IsVariationalRS bk d t) :
     Tendsto (fun n : ℕ =>
         ((∫ y, Real.log (partialPartitionFn bk y.1 t) ∂plantedMeasure d n bk t) -
           Real.log (partialFirstMoment d n (d * n / 2) bk t)) / (n : ℝ))
       (admissibleFilter d) (𝓝 0) := by
   classical
   have : Nonempty Ω := hk.nonempty
-  let π₀ : Simplex Ω := ⟨fun a => (bk.π (t : ℂ) a).re, hk.π_nonneg, hk.π_sum⟩
   have hmax0 : maxRevealedBethe bk d t 0 = 0 := by
     refine le_antisymm ?_ (maxRevealedBethe_nonneg hk d 0)
     obtain ⟨ν₀, hν₀_mem, _, hmax_eq⟩ := exists_maximizer_revealedBetheFunctional hk d 0
@@ -230,11 +229,7 @@ theorem planted_kl_div_n_tendsto_zero {d : ℕ} (hd : 1 ≤ d)
     have hrew : revealedBetheFunctional bk d t 0 ν₀ = betheFunctionalInt bk d t ν₀ := by
       simp [revealedBetheFunctional]
     rw [hrew]
-    by_cases hdir : ν₀ = diracMessageDist π₀
-    · rw [hdir]; simpa using (betheFunctional_dirac bk hk.P_real hk.π_pos hk.π_sum (d : ℝ)).le
-    · refine (huniq ν₀ hν₀_mem fun π' hπ' hEq => hdir ?_).le
-      have hπeq : π' = π₀ := Subtype.ext hπ'
-      exact hπeq ▸ hEq
+    simpa only [betheFunctional_natCast] using hvar ν₀ hν₀_mem
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨N₁, _, hFE0⟩ := eventually_planted_pinnedFreeEnergy_le hd hk (s := 0) le_rfl zero_le_one
@@ -290,6 +285,27 @@ theorem planted_kl_div_n_tendsto_zero {d : ℕ} (hd : 1 ≤ d)
     rwa [Real.dist_eq, sub_zero] at hna
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hlo, sub_div]
   linarith [(abs_lt.mp hna_abs).1]
+
+/-- **`s = 0` corollary of Lemma 4.20** matching `VariationalRSConverse`: under
+`SafeBetheKernel bk t` and `UniqueVariationalMaximizer bk d t`,
+`n⁻¹ (𝔼_{ℚ_n}[log 𝒵_G] - log a_n) → 0` along `admissibleFilter d`. -/
+theorem planted_kl_div_n_tendsto_zero {d : ℕ} (hd : 1 ≤ d)
+    {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    {bk : BetheKernel Ω} {t : ℝ} (hk : SafeBetheKernel bk t)
+    (huniq : UniqueVariationalMaximizer bk d t) :
+    Tendsto (fun n : ℕ =>
+        ((∫ y, Real.log (partialPartitionFn bk y.1 t) ∂plantedMeasure d n bk t) -
+          Real.log (partialFirstMoment d n (d * n / 2) bk t)) / (n : ℝ))
+      (admissibleFilter d) (𝓝 0) := by
+  refine planted_kl_div_n_tendsto_zero_of_variational hd hk fun ν hν => ?_
+  let π₀ : Simplex Ω := ⟨fun a => (bk.π (t : ℂ) a).re, hk.π_nonneg, hk.π_sum⟩
+  by_cases hdir : ν = diracMessageDist π₀
+  · rw [hdir]
+    exact (betheFunctional_dirac bk hk.P_real hk.π_pos hk.π_sum (d : ℝ)).le
+  rw [betheFunctional_natCast]
+  refine (huniq ν hν fun π' hπ' hEq => hdir ?_).le
+  have hπeq : π' = π₀ := Subtype.ext hπ'
+  exact hπeq ▸ hEq
 
 end Lemma420
 

@@ -7,6 +7,7 @@ arXiv:2610.40510v2, https://arxiv.org/abs/2610.40510 (author-contributed under t
 Apache-2.0).
 -/
 
+public import Papers.arxiv_2610_40510.BipartitePotts
 public import Papers.arxiv_2610_40510.PhaseTransitions
 public import Papers.arxiv_2610_40510.ZeroFreenessCounting
 
