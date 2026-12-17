@@ -24,7 +24,7 @@ of Chen–Wang–Zhang (arXiv:2610.40510v2):
 
 1. **Hardcore RSB threshold asymptotics (Eq. 2)**:
    `d * α_RSB(d) = 2 log d - 2 log log d + 2 - 2 log 2 + o_d(1)`, combining the lower bound from
-   `GerencserHarangi2025Hyp` (Lemma 4.28) + `LelargeOulamara2018Hyp` with the unconditional sharp
+   `GerencserHarangi2025Hyp` (Lemma 4.28) with the unconditional sharp
    hard-field trial upper bound.
 2. **Proper `q`-coloring RSB threshold asymptotics (Eq. 3)**:
    `d_RSB(q) = (2 q - 1) log q - 2 log 2 + o_q(1)`, combining the Poisson-Jensen lower bound from
@@ -307,10 +307,10 @@ count `N_n(α d) = indepSetSizeCount g (α d)` has positive expectation eventual
           (∫ g, (indepSetSizeCount g (α d) : ℝ) ∂cmMeasure d n) ^ 2) / (n : ℝ))
         (admissibleFilter d) (𝓝 0)
 
-/-- **Hardcore asymptotic lower bound (Section 4.5)**: under `GerencserHarangi2025Hyp` and
-`LelargeOulamara2018Hyp`, for every `ε > 0` and all sufficiently large `d`,
+/-- **Hardcore asymptotic lower bound (Section 4.5)**: under `GerencserHarangi2025Hyp`,
+for every `ε > 0` and all sufficiently large `d`,
 `2 log d - 2 log log d + 2 - 2 log 2 - ε ≤ d * α_RSB(d)`. -/
-theorem alphaRSB_lower_asymptotic (hGH : GerencserHarangi2025Hyp) (hLO : LelargeOulamara2018Hyp) :
+theorem alphaRSB_lower_asymptotic (hGH : GerencserHarangi2025Hyp) :
     ∀ ε > 0, ∀ᶠ d : ℕ in atTop,
       2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2 - ε ≤
         (d : ℝ) * alphaRSB d := by
@@ -321,7 +321,7 @@ theorem alphaRSB_lower_asymptotic (hGH : GerencserHarangi2025Hyp) (hLO : Lelarge
   have hα_le : α d ≤ alphaRSB d := by
     by_contra hlt; push Not at hlt
     rcases hardcore_mem_witnessSet_of_alphaRSB_lt hd3 hlt hα2 with ⟨_, _, ν, hν, hpos⟩
-    obtain ⟨δ, hδ, _, hexp_rrg⟩ := strict_free_energy_gap_hardcore hLO hd3 hα0 hα2 hν hpos
+    obtain ⟨δ, hδ, _, hexp_rrg⟩ := strict_free_energy_gap_hardcore hd3 hα0 hα2 hν hpos
     have hd1 : 1 ≤ d := by omega
     let lam : ℝ := α d * (1 - α d) ^ (d - 1) / (1 - 2 * α d) ^ d
     have hlam_pos : 0 < lam := by
@@ -595,13 +595,13 @@ theorem alphaRSB_upper_asymptotic_sharp :
 
 /-- **Hardcore RSB threshold asymptotic (Eq. 2)**:
 `d * α_RSB(d) = 2 log d - 2 log log d + 2 - 2 log 2 + o_d(1)`. -/
-theorem alphaRSB_asymptotic (hGH : GerencserHarangi2025Hyp) (hLO : LelargeOulamara2018Hyp) :
+theorem alphaRSB_asymptotic (hGH : GerencserHarangi2025Hyp) :
     Tendsto (fun d : ℕ => (d : ℝ) * alphaRSB d -
       (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2))
       atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
-  have hev := (alphaRSB_lower_asymptotic hGH hLO (ε / 2) (half_pos hε)).and
+  have hev := (alphaRSB_lower_asymptotic hGH (ε / 2) (half_pos hε)).and
     (alphaRSB_upper_asymptotic_sharp (ε / 2) (half_pos hε))
   rcases Filter.eventually_atTop.mp hev with ⟨N, hN⟩
   refine ⟨N, fun d hd => ?_⟩

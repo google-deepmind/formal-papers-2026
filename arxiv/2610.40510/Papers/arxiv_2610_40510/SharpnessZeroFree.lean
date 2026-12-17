@@ -759,10 +759,10 @@ private lemma isThermoRS_to_rrg_prob {Ω : Type*} [Fintype Ω] (bk : BetheKernel
   simpa [hcanon n G hGdeg] using hGcan
 
 /-- **Hardcore zero-free sharpness (Remark 4.4)**: for `d ≥ 3` and every `r > 0`, under
-`LelargeOulamara2018Hyp` and thermodynamic replica symmetry on `(0, alphaRSB d)`, the probability
+thermodynamic replica symmetry on `(0, alphaRSB d)`, the probability
 under `rrgMeasure d n` that `hardcoreZ d G` is zero-free on `Metric.ball (alphaRSB d : ℂ) r`
 tends to `0` along `admissibleFilter d`. -/
-theorem hardcore_zero_free_sharpness (hLO : LelargeOulamara2018Hyp) {d : ℕ} (hd : 3 ≤ d)
+theorem hardcore_zero_free_sharpness {d : ℕ} (hd : 3 ≤ d)
     (hTRS : ∀ α : ℝ, 0 < α → α < alphaRSB d → IsThermoRS (hardcoreKernel d) d α)
     {r : ℝ} (hr : 0 < r) :
     Tendsto (fun n ↦ (rrgMeasure d n).real
@@ -949,7 +949,7 @@ theorem hardcore_zero_free_sharpness (hLO : LelargeOulamara2018Hyp) {d : ℕ} (h
     constructor <;> dsimp only [t₁] <;> linarith
   obtain ⟨_, _, ν, hν, hν_pos⟩ := hardcore_mem_witnessSet_of_alphaRSB_lt hd ht₁_gt ht₁_half
   obtain ⟨ε₁, hε₁, hRSB, _⟩ :=
-    strict_free_energy_gap_hardcore hLO hd (hα_pos.trans ht₁_gt) ht₁_half hν hν_pos
+    strict_free_energy_gap_hardcore hd (hα_pos.trans ht₁_gt) ht₁_half hν hν_pos
   have hRS : ∀ k : ℕ, ∀ ε > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | 0 < (hardcoreZ d G (ts k : ℂ)).re ∧
         |Real.log (hardcoreZ d G (ts k : ℂ)).re / (n : ℝ) - (hardcorePhi d (ts k : ℂ)).re| < ε})
@@ -970,10 +970,10 @@ theorem hardcore_zero_free_sharpness (hLO : LelargeOulamara2018Hyp) {d : ℕ} (h
   exact measureReal_mono fun G hG z hz ↦ hG z (Metric.ball_subset_ball hR_le_r hz)
 
 /-- **Antiferromagnetic Potts zero-free sharpness (Remark 4.4)**: for `d ≥ 3`, `q ≥ 2` with
-`0 < betaRSB d q`, and every `r > 0`, under `CojaOghlanBipartitePottsHyp` and thermodynamic replica
+`0 < betaRSB d q`, and every `r > 0`, under thermodynamic replica
 symmetry on `(betaRSB d q, 1)`, the probability under `rrgMeasure d n` that `pottsPartitionFn G q`
 is zero-free on `Metric.ball (betaRSB d q : ℂ) r` tends to `0` along `admissibleFilter d`. -/
-theorem potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ}
+theorem potts_zero_free_sharpness {d q : ℕ}
     (hd : 3 ≤ d) (hq : 2 ≤ q) (hβ_pos : 0 < betaRSB d q)
     (hTRS : ∀ β : ℝ, betaRSB d q < β → β < 1 → IsThermoRS (pottsKernel d q) d β)
     {r : ℝ} (hr : 0 < r) :
@@ -1133,7 +1133,7 @@ theorem potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp) {d q : �
     constructor <;> dsimp only [t₁] <;> linarith
   obtain ⟨_, _, ν, hν, hν_pos⟩ := potts_mem_witnessSet_of_lt_betaRSB hd hq ht₁_pos ht₁_lt
   obtain ⟨ε₁, hε₁, hRSB, _⟩ :=
-    strict_free_energy_gap_potts hBip hd hq ht₁_pos (ht₁_lt.trans hβ_lt1) hν hν_pos
+    strict_free_energy_gap_potts hd hq ht₁_pos (ht₁_lt.trans hβ_lt1) hν hν_pos
   have hRS : ∀ k : ℕ, ∀ ε > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | 0 < (pottsPartitionFn G q (ts k : ℂ)).re ∧
         |Real.log (pottsPartitionFn G q (ts k : ℂ)).re / (n : ℝ) -
@@ -1156,11 +1156,11 @@ theorem potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp) {d q : �
   exact measureReal_mono fun G hG z hz ↦ hG z (Metric.ball_subset_ball hR_le_r hz)
 
 /-- **Antiferromagnetic Ising zero-free sharpness (Remark 4.4 + Eq. 5)**: for `d ≥ 3` and every
-`r > 0`, under `CojaOghlanBipartitePottsHyp` and
+`r > 0`, under
 thermodynamic replica symmetry above the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)`,
 the probability that `isingPartitionFn G` is zero-free on the disk of radius `r` around the
 Kesten–Stigum threshold tends to `0`. -/
-theorem ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
+theorem ising_zero_free_sharpness
     {d : ℕ} (hd : 3 ≤ d)
     (hTRS : ∀ β : ℝ,
       (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
@@ -1181,7 +1181,7 @@ theorem ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
   have hTRS' : ∀ β : ℝ, betaRSB d 2 < β → β < 1 → IsThermoRS (pottsKernel d 2) d β := by
     rw [heq]; exact hTRS
   simpa only [heq, isingPartitionFn] using
-    potts_zero_free_sharpness hBip hd (le_refl 2) hβ_pos hTRS' hr
+    potts_zero_free_sharpness hd (le_refl 2) hβ_pos hTRS' hr
 
 end ModelSharpness
 

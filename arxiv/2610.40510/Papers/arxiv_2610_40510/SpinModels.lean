@@ -959,6 +959,27 @@ private lemma hcEdgeWeight_pos {V : Type*} [Fintype V] [DecidableEq V] {d : V �
       lam ^ #(Finset.univ.filter fun v : V => σ v = true))
       (fun _ _ => pow_nonneg hlam.le _) hmem)
 
+/-- Any positive softening of the forbidden hard-core interaction that retains unit weight
+on the allowed spin pairs increases the partition function, including on multigraphs. -/
+theorem hardcorePairing_le_soft {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ}
+    (g : Equiv.Perm (SimpleGraph.HalfEdge d)) {lam : ℝ} (hlam : 0 < lam)
+    (w : (V → Bool) → Sym2 (SimpleGraph.HalfEdge d) → ℝ)
+    (hp : ∀ σ e, 0 < w σ e) (ho : ∀ σ (x y : SimpleGraph.HalfEdge d),
+      (!(σ x.1 && σ y.1)) = true → w σ s(x, y) = 1) :
+    0 < (hardcorePartitionFnPairing g (lam : ℂ)).re ∧
+    (hardcorePartitionFnPairing g (lam : ℂ)).re ≤
+      ∑ σ : V → Bool, (∏ v, if σ v then lam else 1) * ∏ e ∈ pairingEdges g, w σ e := by
+  rw [hardcore_re_eq_hcEdgeWeight]
+  refine ⟨hcEdgeWeight_pos _ hlam, ?_⟩
+  rw [hcEdgeWeight, Finset.sum_filter]
+  refine Finset.sum_le_sum fun σ _ => ?_
+  rw [← Finset.prod_filter, Finset.prod_const]
+  split
+  · next h =>
+      rw [Finset.prod_eq_one (s := pairingEdges g) (f := w σ) fun e he => by
+        induction e using Sym2.ind with | _ x y => exact ho σ x y (h _ he), mul_one]
+  · exact mul_nonneg (pow_nonneg hlam.le _) (Finset.prod_nonneg fun e _ => (hp _ e).le)
+
 private lemma hcEdgeWeight_insert_le {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ}
     (E : Finset (Sym2 (SimpleGraph.HalfEdge d))) (u v : SimpleGraph.HalfEdge d)
     {lam : ℝ} (hlam : 0 < lam) :

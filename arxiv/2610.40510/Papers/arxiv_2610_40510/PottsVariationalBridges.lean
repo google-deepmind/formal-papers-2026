@@ -4,7 +4,7 @@ module
 arXiv:2610.40510v2, https://arxiv.org/abs/2610.40510 (author-contributed under the Google CLA and
 Apache-2.0). -/
 
-public import Papers.arxiv_2610_40510.VariationalBridges
+public import Papers.arxiv_2610_40510.InterpolationPotts
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
@@ -21,10 +21,8 @@ Companion to `VariationalBridges.lean`, formalizing:
 2. **Proper-Coloring Fractional-Moment Gap** (Section 4.4: Lemma 4.25, Lemma 4.24, and
    Corollary 4.23 for proper `q`-colorings at `d, q ≥ 3`).
 
-External literature results encapsulated as explicit `: Prop` hypotheses:
-* `CojaOghlanBipartitePottsHyp` (Lemma A.4, citing Coja-Oghlan, Hahn-Klimroth, Loick, Müller,
-  Panagiotou, and Pasch, arXiv:2007.07494, conference version STACS 2021);
-* `AyreCojaOghlanGreenhill2022Hyp` (Lemma 4.25, citing Ayre–Coja-Oghlan–Greenhill 2022).
+The fractional-moment interpolation implies both the loop-free free-energy criterion and
+the simple-graph upper bound. The derivative argument is common to all temperatures.
 -/
 
 public section
@@ -34,127 +32,9 @@ namespace Papers.arxiv_2610_40510
 open Filter MeasureTheory ProbabilityTheory Set Topology
 open scoped BigOperators ENNReal Finset ProbabilityTheory Papers.arxiv_2610_40510
 
-/-! ### 1. Shared Potts Kernel Real-Part, Bound, and Continuity Helpers -/
+open Interpolation
 
-section PottsHelpers
-
-private lemma simplex_coord_cont {Ω : Type*} [Fintype Ω] (a : Ω) :
-    Continuous (fun μ : Simplex Ω => μ.1 a) :=
-  (continuous_apply a).comp continuous_subtype_val
-
-private lemma simplex_coord_le_one_potts {Ω : Type*} [Fintype Ω] (μ : Simplex Ω) (a : Ω) :
-    μ.1 a ≤ 1 :=
-  (Finset.single_le_sum (fun b _ => μ.2.1 b) (Finset.mem_univ a)).trans_eq μ.2.2
-
-private lemma pottsPhi_re (d : ℕ) {q : ℕ} (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 ≤ β) :
-    (pottsPhi d q (β : ℂ)).re =
-      Real.log (q : ℝ) + ((d : ℝ) / 2) * Real.log (((q : ℝ) - 1 + β) / (q : ℝ)) := by
-  have hq0 : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hden : 0 < (q : ℝ) - 1 + β := by have : (2 : ℝ) ≤ q := Nat.cast_le.mpr hq; linarith
-  have hC : pottsPhi d q (β : ℂ) =
-      ((Real.log (q : ℝ) + ((d : ℝ) / 2) * Real.log (((q : ℝ) - 1 + β) / (q : ℝ)) : ℝ) : ℂ) := by
-    simp only [pottsPhi, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_div,
-      Complex.ofReal_natCast, Complex.ofReal_ofNat]
-    rw [show (q : ℂ) = ((q : ℝ) : ℂ) by simp, ← Complex.ofReal_log hq0.le,
-      show (((q : ℝ) : ℂ) - 1 + (β : ℂ)) / ((q : ℝ) : ℂ) =
-        ((((q : ℝ) - 1 + β) / (q : ℝ) : ℝ) : ℂ) by push_cast; ring,
-      ← Complex.ofReal_log (div_nonneg hden.le hq0.le)]
-  rw [hC, Complex.ofReal_re]
-
-private lemma pottsKernel_real_props (d : ℕ) {q : ℕ} (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 ≤ β) :
-    (∀ a b : Fin q, ((pottsKernel d q).P (β : ℂ) a b).im = 0) ∧
-    (∀ a : Fin q, ((pottsKernel d q).π (β : ℂ) a).re = 1 / (q : ℝ)) ∧
-    (∀ a : Fin q, 0 < ((pottsKernel d q).π (β : ℂ) a).re) ∧
-    (∑ a : Fin q, ((pottsKernel d q).π (β : ℂ) a).re = 1) ∧
-    (∀ a b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re =
-      (q : ℝ) * (if a = b then β else 1) / ((q : ℝ) - 1 + β)) := by
-  have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hdenR : 0 < (q : ℝ) - 1 + β := by have : (2 : ℝ) ≤ q := Nat.cast_le.mpr hq; linarith
-  have hdenC : (q : ℂ) - 1 + (β : ℂ) ≠ 0 := by exact_mod_cast hdenR.ne'
-  have hπ : ∀ a : Fin q, ((pottsKernel d q).π (β : ℂ) a).re = 1 / (q : ℝ) := fun a => by
-    rw [pottsKernel_π d (by omega) hdenC a,
-      show (1 : ℂ) / (q : ℂ) = ((1 / (q : ℝ) : ℝ) : ℂ) by push_cast; rfl, Complex.ofReal_re]
-  refine ⟨fun a b => ?_, hπ, fun a => by rw [hπ a]; positivity, ?_, fun a b => ?_⟩
-  · have hC : (pottsKernel d q).P (β : ℂ) a b =
-        (((if a = b then β else 1) / ((q : ℝ) * ((q : ℝ) - 1 + β)) : ℝ) : ℂ) := by
-      simp only [pottsKernel]; split_ifs <;> push_cast <;> rfl
-    rw [hC, Complex.ofReal_im]
-  · simp_rw [hπ]; simp [hq_pos.ne']
-  · rw [pottsKernel_M d (by omega) hdenC a b]
-    have hC : (q : ℂ) * (if a = b then (β : ℂ) else 1) / ((q : ℂ) - 1 + (β : ℂ)) =
-        (((q : ℝ) * (if a = b then β else 1) / ((q : ℝ) - 1 + β) : ℝ) : ℂ) := by
-      split_ifs <;> push_cast <;> rfl
-    rw [hC, Complex.ofReal_re]
-
-private lemma potts_cavity_bounds (d : ℕ) {q : ℕ} (hq : 2 ≤ q) {β : ℝ}
-    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
-    (∀ μ : Fin d → Simplex (Fin q),
-      0 ≤ cavityVertexFactor (pottsKernel d q) d β μ ∧
-      cavityVertexFactor (pottsKernel d q) d β μ ≤ ((q : ℝ) / ((q : ℝ) - 1)) ^ d) ∧
-    (∀ μ₁ μ₂ : Simplex (Fin q),
-      0 ≤ cavityEdgeFactor (pottsKernel d q) β μ₁ μ₂ ∧
-      cavityEdgeFactor (pottsKernel d q) β μ₁ μ₂ ≤ (q : ℝ) / ((q : ℝ) - 1)) := by
-  have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hqm1 : 0 < (q : ℝ) - 1 := by have : (2 : ℝ) ≤ q := Nat.cast_le.mpr hq; linarith
-  have hden : 0 < (q : ℝ) - 1 + β := by linarith
-  obtain ⟨_, hπ, _, hπsum, hM⟩ := pottsKernel_real_props d hq hβ0
-  have hM_nn : ∀ a b : Fin q, 0 ≤ ((pottsKernel d q).M (β : ℂ) a b).re := fun a b => by
-    rw [hM a b]; split_ifs <;> positivity
-  have hM_le : ∀ a b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re ≤ (q : ℝ) / ((q : ℝ) - 1) :=
-    fun a b => by
-      rw [hM a b]
-      have hite : (if a = b then β else (1 : ℝ)) ≤ 1 := by split_ifs <;> linarith
-      calc (q : ℝ) * (if a = b then β else 1) / ((q : ℝ) - 1 + β)
-          ≤ (q : ℝ) * 1 / ((q : ℝ) - 1 + β) :=
-            div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hite hq_pos.le) hden.le
-        _ ≤ (q : ℝ) / ((q : ℝ) - 1) := by
-            rw [mul_one]; exact div_le_div_of_nonneg_left hq_pos.le hqm1 (by linarith)
-  have hrow_nn : ∀ (a : Fin q) (μ : Simplex (Fin q)),
-      0 ≤ ∑ b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re * μ.1 b := fun a μ =>
-    Finset.sum_nonneg fun b _ => mul_nonneg (hM_nn a b) (μ.2.1 b)
-  have hrow_le : ∀ (a : Fin q) (μ : Simplex (Fin q)),
-      ∑ b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re * μ.1 b ≤ (q : ℝ) / ((q : ℝ) - 1) :=
-    fun a μ => by
-      calc ∑ b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re * μ.1 b
-          ≤ ∑ b : Fin q, ((q : ℝ) / ((q : ℝ) - 1)) * μ.1 b :=
-            Finset.sum_le_sum fun b _ => mul_le_mul_of_nonneg_right (hM_le a b) (μ.2.1 b)
-        _ = (q : ℝ) / ((q : ℝ) - 1) := by rw [← Finset.mul_sum, μ.2.2, mul_one]
-  refine ⟨fun μ => ⟨?_, ?_⟩, fun μ₁ μ₂ => ⟨?_, ?_⟩⟩
-  · exact Finset.sum_nonneg fun a _ => mul_nonneg (by rw [hπ a]; positivity)
-      (Finset.prod_nonneg fun i _ => hrow_nn a (μ i))
-  · calc cavityVertexFactor (pottsKernel d q) d β μ
-        ≤ ∑ a : Fin q, ((pottsKernel d q).π (β : ℂ) a).re *
-            ∏ _ : Fin d, ((q : ℝ) / ((q : ℝ) - 1)) :=
-          Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left
-            (Finset.prod_le_prod₀ (fun i _ => hrow_nn a (μ i)) (fun i _ => hrow_le a (μ i)))
-            (by rw [hπ a]; positivity)
-      _ = ((q : ℝ) / ((q : ℝ) - 1)) ^ d := by
-          simp_rw [Finset.prod_const, Finset.card_fin, ← Finset.sum_mul, hπsum, one_mul]
-  · exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
-      mul_nonneg (mul_nonneg (μ₁.2.1 a) (hM_nn a b)) (μ₂.2.1 b)
-  · calc cavityEdgeFactor (pottsKernel d q) β μ₁ μ₂
-        = ∑ a : Fin q, μ₁.1 a * ∑ b : Fin q, ((pottsKernel d q).M (β : ℂ) a b).re * μ₂.1 b := by
-          simp_rw [cavityEdgeFactor, mul_assoc, ← Finset.mul_sum]
-      _ ≤ ∑ a : Fin q, μ₁.1 a * ((q : ℝ) / ((q : ℝ) - 1)) :=
-          Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hrow_le a μ₂) (μ₁.2.1 a)
-      _ = (q : ℝ) / ((q : ℝ) - 1) := by rw [← Finset.sum_mul, μ₁.2.2, one_mul]
-
-private lemma continuous_pottsVertex (d q : ℕ) (β : ℝ) :
-    Continuous (cavityVertexFactor (pottsKernel d q) d β) :=
-  continuous_finsetSum _ fun _ _ => continuous_const.mul (continuous_finsetProd _ fun i _ =>
-    continuous_finsetSum _ fun b _ =>
-      continuous_const.mul ((simplex_coord_cont b).comp (continuous_apply i)))
-
-private lemma continuous_pottsEdge (d q : ℕ) (β : ℝ) :
-    Continuous (fun p : Simplex (Fin q) × Simplex (Fin q) =>
-      cavityEdgeFactor (pottsKernel d q) β p.1 p.2) :=
-  continuous_finsetSum _ fun a _ => continuous_finsetSum _ fun b _ =>
-    (((simplex_coord_cont a).comp continuous_fst).mul continuous_const).mul
-      ((simplex_coord_cont b).comp continuous_snd)
-
-end PottsHelpers
-
-/-! ### 2. Potts Bipartite Factor-Graph Bridge (Appendix A.4, Lemma 4.13(ii), Cor. 4.14) -/
+/-! ### 1. Potts fractional moments and the bipartite factor-graph bridge -/
 
 section PottsBridge
 
@@ -181,20 +61,6 @@ Appendix A.4). -/
       (ζ * cavityEdgeFactor (pottsKernel d q) β p.1 p.2) *
         Real.log (ζ * cavityEdgeFactor (pottsKernel d q) β p.1 p.2)
       ∂((ν : Measure (Simplex (Fin q))).prod (ν : Measure (Simplex (Fin q)))))
-
-/-- **External literature hypothesis (Lemma A.4, citing Lemma 16.1 and Theorem 17.2 of
-A. Coja-Oghlan, M. Hahn-Klimroth, P. Loick, N. Müller, K. Panagiotou, and M. Pasch, *Inference and
-mutual information on random factor graphs*, arXiv:2007.07494; conference version STACS 2021)**:
-for `d ≥ 3`, `q ≥ 2`, and `β ∈ (0, 1)`, if there exists `ν ∈ 𝒫_{U_q}` with
-`ℬ_bip(ν) > φ_{d,q}(β)`, then the quenched Potts free energy under the loop-free
-configuration-model law `cmLoopFreeMeasure d n` stays strictly below `φ_{d,q}(β)`. -/
-@[expose] def CojaOghlanBipartitePottsHyp : Prop :=
-  ∀ (d q : ℕ), 3 ≤ d → 2 ≤ q → ∀ (β : ℝ), 0 < β → β < 1 →
-    (∃ ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re),
-      (pottsPhi d q (β : ℂ)).re < pottsBipBetheFunctional d q β ν) →
-    ∃ δ > 0, ∀ᶠ (n : ℕ) in admissibleFilter d,
-      (1 / (n : ℝ)) * ∫ g, Real.log (pottsPartitionFnPairing g q (β : ℂ)).re
-        ∂cmLoopFreeMeasure d n ≤ (pottsPhi d q (β : ℂ)).re - δ
 
 /-- **Bipartite-to-marked Potts Bethe identity (Appendix A.4, proof of Lemma A.3)**:
 for `q ≥ 2`, `β ∈ [0, 1]`, and `ν ∈ 𝒫_{U_q}`, `ℬ_bip(ν) = φ_{d,q}(β) + ℬ_{d,β}(ν)`. -/
@@ -293,10 +159,59 @@ theorem pottsBipBetheFunctional_eq {d q : ℕ} (hq : 2 ≤ q) {β : ℝ}
   rw [pottsBipBetheFunctional, hV_term, hE_term, pottsPhi_re d hq hβ0, betheFunctionalInt]
   ring
 
+private lemma potts_frac_lt {d q : ℕ} (hq : 2 ≤ q) {β : ℝ}
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) {ν : ProbabilityMeasure (Simplex (Fin q))}
+    (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re))
+    (hpos : 0 < betheFunctionalInt (pottsKernel d q) d β ν) :
+    ∃ m ∈ Ioo (0 : ℝ) 1, pottsFracUpper d q β m ν < (pottsPhi d q (β : ℂ)).re := by
+  obtain ⟨hPreal0, _, hπpos0, hπsum0, _⟩ := pottsKernel_real_props d hq hβ0
+  obtain ⟨hVbd0, hEbd0⟩ := potts_cavity_bounds d hq hβ0 hβ1
+  have hV1 := integral_cavityVertexFactor_eq_one (pottsKernel d q) d hPreal0 hπpos0 hπsum0 hν
+  have hE1 := integral_cavityEdgeFactor_eq_one (pottsKernel d q) hPreal0 hπpos0 hπsum0 hν
+  have hdV := hasDerivWithinAt_inv_mul_log_integral_rpow (continuous_pottsVertex d q β).measurable
+    (fun μ => (hVbd0 μ).1) (fun μ => (hVbd0 μ).2) hV1
+  have hdE := hasDerivWithinAt_inv_mul_log_integral_rpow (continuous_pottsEdge d q β).measurable
+    (fun p => (hEbd0 p.1 p.2).1) (fun p => (hEbd0 p.1 p.2).2) hE1
+  have hdH : HasDerivWithinAt (fun m : ℝ => pottsFracUpper d q β m ν)
+      (betheFunctionalInt (pottsKernel d q) d β ν) (Set.Iio 1) 1 := by
+    have hcomb := ((hasDerivWithinAt_const (1 : ℝ) (Set.Iio 1)
+      (pottsPhi d q (β : ℂ)).re).add hdV).sub (hdE.const_mul ((d : ℝ) / 2))
+    rw [zero_add] at hcomb
+    exact hcomb.congr
+      (fun m _ => by dsimp only [pottsFracUpper, Pi.add_apply, Pi.sub_apply]; ring)
+      (by dsimp only [pottsFracUpper, Pi.add_apply, Pi.sub_apply]; ring)
+  obtain ⟨m, hm_Ioo, hHm_lt⟩ := exists_lt_of_hasDerivWithinAt_Iio_pos hdH hpos
+  have hH1 : pottsFracUpper d q β 1 ν = (pottsPhi d q (β : ℂ)).re := by
+    simp [pottsFracUpper, hV1, hE1]
+  rw [hH1] at hHm_lt
+  exact ⟨m, hm_Ioo, hHm_lt⟩
+
+/-- **Lemma A.4**. A bipartite Bethe value above the replica-symmetric one gives a
+strict free-energy gap for the loop-free configuration law. -/
+theorem bipartite_potts_free_energy_criterion {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
+    {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
+    (hw : ∃ ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re),
+      (pottsPhi d q (β : ℂ)).re < pottsBipBetheFunctional d q β ν) :
+    ∃ δ > 0, ∀ᶠ (n : ℕ) in admissibleFilter d,
+      (1 / (n : ℝ)) * ∫ g, Real.log (pottsPartitionFnPairing g q (β : ℂ)).re
+        ∂cmLoopFreeMeasure d n ≤ (pottsPhi d q (β : ℂ)).re - δ := by
+  obtain ⟨ν, hν, hgt⟩ := hw
+  rw [pottsBipBetheFunctional_eq hq hβ0.le hβ1.le hν] at hgt
+  obtain ⟨m, hm, hlt⟩ := potts_frac_lt hq hβ0.le hβ1.le hν (by linarith)
+  obtain ⟨c, hc, htail⟩ :=
+    (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos hβ0 hβ1.ne).2
+  have hp := half_pos (sub_pos.mpr hlt)
+  refine ⟨_, hp, ?_⟩
+  filter_upwards [conditional_free_energy_upper hd
+    (X := fun _ g => Real.log (pottsPartitionFnPairing g q (β : ℂ)).re) hc htail
+    (potts_fractional_cm d hq hβ0 hβ1 hν hm.1 hm.2)
+    (fun _ => {g | IsLoopFreePairing g}) (fun _ _ hg => ⟨hg.1, hg.2.1⟩) _ hp] with n hn
+  exact hn.trans_eq (by ring)
+
 /-- **Lemma A.3 (Potts free-energy criterion)**: if `ℬ_{d,β}(ν) > 0` for some `ν ∈ 𝒫_{U_q}`
-at `β ∈ (0, 1)`, then under `CojaOghlanBipartitePottsHyp` the quenched Potts free energy under
+at `β ∈ (0, 1)`, then the quenched Potts free energy under
 `𝒢_{n,d}` stays strictly below `φ_{d,q}(β)`. -/
-theorem local_potts_free_energy_criterion (hBip : CojaOghlanBipartitePottsHyp)
+theorem local_potts_free_energy_criterion
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re))
@@ -304,80 +219,18 @@ theorem local_potts_free_energy_criterion (hBip : CojaOghlanBipartitePottsHyp)
     ∃ δ > 0, ∀ᶠ (n : ℕ) in admissibleFilter d,
       (1 / (n : ℝ)) * ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n ≤
         (pottsPhi d q (β : ℂ)).re - δ := by
-  have hbip_gt : (pottsPhi d q (β : ℂ)).re < pottsBipBetheFunctional d q β ν := by
-    rw [pottsBipBetheFunctional_eq hq hβ0.le hβ1.le hν]; linarith
-  obtain ⟨δ, hδ, hbip_ev⟩ := hBip d q hd hq β hβ0 hβ1 ⟨ν, hν, hbip_gt⟩
-  obtain ⟨p₀, hp₀, hsimp⟩ := simplicity_prob_lower hd
-  obtain ⟨c, hc, htail⟩ :=
-    (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos hβ0 hβ1.ne).2
-  have hsqrt0 : Tendsto (fun n : ℕ => (2 * gaussianL1Const c / p₀) / Real.sqrt (n : ℝ))
-      atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  refine ⟨δ / 2, half_pos hδ, ?_⟩
-  filter_upwards [Filter.mem_inf_of_right (Filter.mem_principal_self _),
-    Filter.mem_inf_of_left hsimp,
-    Filter.mem_inf_of_left (hsqrt0.eventually (gt_mem_nhds (half_pos hδ))),
-    hbip_ev] with n hadm hsp hsq hbip_n
-  have hn1 : 1 ≤ n := by have := hadm.1; have := hadm.2.1; omega
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hs_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn_pos
-  have : IsProbabilityMeasure (cmMeasure d n) := isProbabilityMeasure_cmMeasure hadm
-  let A₁ : Set (RegPairing d n) := {σ | SimpleGraph.IsSimplePairing σ}
-  let A₂ : Set (RegPairing d n) := {σ | IsLoopFreePairing σ}
-  have hA₁ : p₀ ≤ (cmMeasure d n).real A₁ := hsp hadm
-  have hA₂ : p₀ ≤ (cmMeasure d n).real A₂ :=
-    hA₁.trans (measureReal_mono fun _ h => ⟨h.1, h.2.1⟩)
-  let X : RegPairing d n → ℝ := fun g => Real.log (pottsPartitionFnPairing g q (β : ℂ)).re
-  have hd₁ := abs_integral_cond_sub_le_of_gaussian_tail hc hn1 (htail n hn1)
-    (lt_of_lt_of_le hp₀ hA₁)
-  have hd₂ := abs_integral_cond_sub_le_of_gaussian_tail hc hn1 (htail n hn1)
-    (lt_of_lt_of_le hp₀ hA₂)
-  rw [← integral_rrg_eq_integral_cond_simple (Y := fun G =>
-      Real.log (pottsPartitionFn G q (β : ℂ)).re)
-    (fun g hg => by rw [pottsPartitionFnPairing_eq_of_isSimplePairing hg])] at hd₁
-  have h1 : (gaussianL1Const c / (cmMeasure d n).real A₁) * Real.sqrt (n : ℝ) ≤
-      (gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) :=
-    mul_le_mul_of_nonneg_right
-      (div_le_div_of_nonneg_left (gaussianL1Const_nonneg c) hp₀ hA₁) hs_pos.le
-  have h2 : (gaussianL1Const c / (cmMeasure d n).real A₂) * Real.sqrt (n : ℝ) ≤
-      (gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) :=
-    mul_le_mul_of_nonneg_right
-      (div_le_div_of_nonneg_left (gaussianL1Const_nonneg c) hp₀ hA₂) hs_pos.le
-  have hdiff : ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-      ∫ g, X g ∂cmLoopFreeMeasure d n ≤ (2 * gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) := by
-    have htri : ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-        ∫ g, X g ∂cmLoopFreeMeasure d n ≤
-        |∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-          ∫ τ, X τ ∂cmMeasure d n| +
-        |∫ g, X g ∂cmLoopFreeMeasure d n - ∫ τ, X τ ∂cmMeasure d n| := by
-      have := (abs_le.mp (le_refl |∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-        ∫ τ, X τ ∂cmMeasure d n|)).2
-      have := (abs_le.mp (le_refl |∫ g, X g ∂cmLoopFreeMeasure d n - ∫ τ, X τ ∂cmMeasure d n|)).1
-      linarith
-    have hd₂' : |∫ g, X g ∂cmLoopFreeMeasure d n - ∫ τ, X τ ∂cmMeasure d n| ≤
-        (gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) := hd₂.trans h2
-    calc ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-          ∫ g, X g ∂cmLoopFreeMeasure d n
-        ≤ (gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) +
-            (gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) :=
-          htri.trans (add_le_add (hd₁.trans h1) hd₂')
-      _ = (2 * gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) := by ring
-  have hdiv_le : (1 / (n : ℝ)) *
-      (∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n -
-        ∫ g, X g ∂cmLoopFreeMeasure d n) ≤ δ / 2 := by
-    have hmul : (2 * gaussianL1Const c / p₀) * Real.sqrt (n : ℝ) ≤ (δ / 2) * (n : ℝ) := by
-      have h3 := (div_lt_iff₀ hs_pos).mp hsq
-      have h4 : Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
-      nlinarith
-    rw [one_div, inv_mul_eq_div, div_le_iff₀ hn_pos]; exact hdiff.trans hmul
-  rw [mul_sub] at hdiv_le
-  linarith
+  obtain ⟨m, hm, hlt⟩ := potts_frac_lt hq hβ0.le hβ1.le hν hpos
+  have hp := half_pos (sub_pos.mpr hlt)
+  refine ⟨_, hp, ?_⟩
+  filter_upwards [potts_fractional_moment_bound d q hd hq β hβ0 hβ1 ν hν m hm.1 hm.2 _ hp]
+    with n hn
+  exact hn.trans_eq (by ring)
 
 /-- **Lemma 4.13(ii) (Strict free-energy gap, antiferromagnetic Potts)**: if `ℬ_{d,β}(ν) > 0`
-for some `ν ∈ 𝒫_{U_q}` at `β ∈ (0, 1)`, then under `CojaOghlanBipartitePottsHyp` there exists
+for some `ν ∈ 𝒫_{U_q}` at `β ∈ (0, 1)`, then there exists
 `ε > 0` such that both `ℙ_{𝒢_{n,d}}(n⁻¹ log Z_{G,q}(β) ≤ φ_{d,q}(β) - ε) → 1` and
 `n⁻¹ 𝔼[log Z_{G,q}(β)] ≤ φ_{d,q}(β) - ε` eventually. -/
-theorem strict_free_energy_gap_potts (hBip : CojaOghlanBipartitePottsHyp)
+theorem strict_free_energy_gap_potts
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re))
@@ -389,7 +242,7 @@ theorem strict_free_energy_gap_potts (hBip : CojaOghlanBipartitePottsHyp)
       ∀ᶠ (n : ℕ) in admissibleFilter d,
         (1 / (n : ℝ)) * ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n ≤
           (pottsPhi d q (β : ℂ)).re - ε := by
-  obtain ⟨δ, hδ, hexp⟩ := local_potts_free_energy_criterion hBip hd hq hβ0 hβ1 hν hpos
+  obtain ⟨δ, hδ, hexp⟩ := local_potts_free_energy_criterion hd hq hβ0 hβ1 hν hpos
   obtain ⟨c, hc, htail⟩ :=
     (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos hβ0 hβ1.ne).2
   have hexp2 : ∀ᶠ (n : ℕ) in admissibleFilter d,
@@ -424,8 +277,8 @@ theorem betheFunctional_potts_one (d : ℕ) {q : ℕ} (hq : 2 ≤ q) (r : ℝ)
   simp [betheFunctional, hInt]
 
 /-- **Corollary 4.14 (Antiferromagnetic Potts)**: thermodynamic replica symmetry implies
-variational replica symmetry at every `β ∈ (0, 1]` (assuming `CojaOghlanBipartitePottsHyp`). -/
-theorem thermodynamic_implies_variational_potts (hBip : CojaOghlanBipartitePottsHyp)
+variational replica symmetry at every `β ∈ (0, 1]`. -/
+theorem thermodynamic_implies_variational_potts
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1)
     (hTRS : IsThermoRS (pottsKernel d q) d β) :
     IsVariationalRS (pottsKernel d q) (d : ℝ) β := by
@@ -435,7 +288,7 @@ theorem thermodynamic_implies_variational_potts (hBip : CojaOghlanBipartitePotts
   · rw [betheFunctional_natCast]
     by_contra hlt
     push Not at hlt
-    obtain ⟨ε, hε, hgap, _⟩ := strict_free_energy_gap_potts hBip hd hq hβ0 hβlt hν hlt
+    obtain ⟨ε, hε, hgap, _⟩ := strict_free_energy_gap_potts hd hq hβ0 hβlt hν hlt
     have hgap' := tendsto_rrg_of_subset hd
       (B := fun n => {G : SimpleGraph (Fin n) | (pottsPartitionFn G q (β : ℂ)).re = 0 ∨
         Real.log (pottsPartitionFn G q (β : ℂ)).re / (n : ℝ) ≤ (pottsPhi d q (β : ℂ)).re - ε})
@@ -451,32 +304,9 @@ theorem thermodynamic_implies_variational_potts (hBip : CojaOghlanBipartitePotts
 
 end PottsBridge
 
-/-! ### 3. Proper-Coloring Fractional-Moment Gap (Section 4.4: Lemmas 4.24–4.25, Cor. 4.23) -/
+/-! ### 2. Proper-Coloring Fractional-Moment Gap (Section 4.4: Lemmas 4.24–4.25, Cor. 4.23) -/
 
 section ColoringBridge
-
-/-- Fractional-moment Potts upper-bound functional `H_m(β)` (Section 4.4, Eq. 33). -/
-@[expose] noncomputable def pottsFracUpper (d q : ℕ) (β m : ℝ)
-    (ν : ProbabilityMeasure (Simplex (Fin q))) : ℝ :=
-  (pottsPhi d q (β : ℂ)).re +
-    (1 / m) * Real.log (∫ μ : Fin d → Simplex (Fin q),
-      (cavityVertexFactor (pottsKernel d q) d β μ) ^ m
-      ∂Measure.pi (fun _ : Fin d => (ν : Measure (Simplex (Fin q))))) -
-    ((d : ℝ) / (2 * m)) * Real.log (∫ p : Simplex (Fin q) × Simplex (Fin q),
-      (cavityEdgeFactor (pottsKernel d q) β p.1 p.2) ^ m
-      ∂((ν : Measure (Simplex (Fin q))).prod (ν : Measure (Simplex (Fin q)))))
-
-/-- **External literature hypothesis (Lemma 4.25, citing Ayre–Coja-Oghlan–Greenhill 2022)**:
-for `d, q ≥ 3`, `β ∈ (0, 1)`, `m ∈ (0, 1)`, and `ν ∈ 𝒫_{U_q}`,
-`limsup_{n → ∞} n⁻¹ 𝔼_{𝒢_{n,d}}[log Z_{G,q}(β)] ≤ H_m(β)`. -/
-@[expose] def AyreCojaOghlanGreenhill2022Hyp : Prop :=
-  ∀ (d q : ℕ), 3 ≤ d → 3 ≤ q → ∀ (β : ℝ), 0 < β → β < 1 →
-    ∀ (ν : ProbabilityMeasure (Simplex (Fin q))),
-      ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (β : ℂ) a).re) →
-    ∀ (m : ℝ), 0 < m → m < 1 →
-    ∀ ε > 0, ∀ᶠ (n : ℕ) in admissibleFilter d,
-      (1 / (n : ℝ)) * ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n ≤
-        pottsFracUpper d q β m ν + ε
 
 private lemma tendsto_pottsFracUpper_right (d : ℕ) {q : ℕ} (hq : 2 ≤ q) {m : ℝ}
     (hm0 : 0 < m) (hm1 : m ≤ 1) {ν : ProbabilityMeasure (Simplex (Fin q))}
@@ -600,9 +430,9 @@ private lemma pottsPartitionFn_zero_le_re {V : Type*} [Fintype V] [DecidableEq V
   | succ k => simp [zero_pow (Nat.succ_ne_zero k), pow_nonneg hβ]
 
 /-- **Lemma 4.24 (Proper-coloring strict free-energy gap)**: if `ℬ_{d,0}(ν) > 0` for some
-`ν ∈ 𝒫_{U_q}` (`d, q ≥ 3`), then under `AyreCojaOghlanGreenhill2022Hyp` there exists `ε > 0`
+`ν ∈ 𝒫_{U_q}` (`d, q ≥ 3`), then there exists `ε > 0`
 such that `ℙ_{𝒢_{n,d}}(Z_{G,q}(0) = 0 ∨ n⁻¹ log Z_{G,q}(0) ≤ φ_{d,q}(0) - ε) → 1`. -/
-theorem coloring_free_energy_gap (hACG : AyreCojaOghlanGreenhill2022Hyp)
+theorem coloring_free_energy_gap
     {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q) {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel d q).π (0 : ℂ) a).re))
     (hpos : 0 < betheFunctionalInt (pottsKernel d q) d 0 ν) :
@@ -612,26 +442,9 @@ theorem coloring_free_energy_gap (hACG : AyreCojaOghlanGreenhill2022Hyp)
           Real.log (pottsPartitionFn G q (0 : ℂ)).re / (n : ℝ) ≤ (pottsPhi d q (0 : ℂ)).re - ε})
         (admissibleFilter d) (𝓝 1) := by
   have hq2 : 2 ≤ q := by omega
-  obtain ⟨hPreal0, _, hπpos0, hπsum0, _⟩ := pottsKernel_real_props d hq2 le_rfl
-  obtain ⟨hVbd0, hEbd0⟩ := potts_cavity_bounds d hq2 le_rfl zero_le_one
-  have hV1 := integral_cavityVertexFactor_eq_one (pottsKernel d q) d hPreal0 hπpos0 hπsum0 hν
-  have hE1 := integral_cavityEdgeFactor_eq_one (pottsKernel d q) hPreal0 hπpos0 hπsum0 hν
-  have hdV := hasDerivWithinAt_inv_mul_log_integral_rpow (continuous_pottsVertex d q 0).measurable
-    (fun μ => (hVbd0 μ).1) (fun μ => (hVbd0 μ).2) hV1
-  have hdE := hasDerivWithinAt_inv_mul_log_integral_rpow (continuous_pottsEdge d q 0).measurable
-    (fun p => (hEbd0 p.1 p.2).1) (fun p => (hEbd0 p.1 p.2).2) hE1
-  have hdH : HasDerivWithinAt (fun m : ℝ => pottsFracUpper d q 0 m ν)
-      (betheFunctionalInt (pottsKernel d q) d 0 ν) (Set.Iio 1) 1 := by
-    have hcomb := ((hasDerivWithinAt_const (1 : ℝ) (Set.Iio 1)
-      (pottsPhi d q ((0 : ℝ) : ℂ)).re).add hdV).sub (hdE.const_mul ((d : ℝ) / 2))
-    rw [zero_add] at hcomb
-    exact hcomb.congr
-      (fun m _ => by dsimp only [pottsFracUpper, Pi.add_apply, Pi.sub_apply]; ring)
-      (by dsimp only [pottsFracUpper, Pi.add_apply, Pi.sub_apply]; ring)
-  obtain ⟨m, hm_Ioo, hHm_lt⟩ := exists_lt_of_hasDerivWithinAt_Iio_pos hdH hpos
-  have hH1 : pottsFracUpper d q 0 1 ν = (pottsPhi d q (0 : ℂ)).re := by
-    simp [pottsFracUpper, hV1, hE1]
-  rw [hH1] at hHm_lt
+  obtain ⟨m, hm_Ioo, hHm_lt⟩ := potts_frac_lt hq2 (β := 0) le_rfl zero_le_one
+    (by simpa using hν) hpos
+  rw [Complex.ofReal_zero] at hHm_lt
   let ε : ℝ := ((pottsPhi d q (0 : ℂ)).re - pottsFracUpper d q 0 m ν) / 4
   have hε : 0 < ε := by dsimp [ε]; linarith
   have ht := tendsto_pottsFracUpper_right d hq2 hm_Ioo.1 hm_Ioo.2.le hν
@@ -648,8 +461,8 @@ theorem coloring_free_energy_gap (hACG : AyreCojaOghlanGreenhill2022Hyp)
   have hexp2 : ∀ᶠ (n : ℕ) in admissibleFilter d,
       (1 / (n : ℝ)) * ∫ G, Real.log (pottsPartitionFn G q (β₀ : ℂ)).re ∂rrgMeasure d n ≤
         (pottsPhi d q (0 : ℂ)).re - 2 * ε := by
-    filter_upwards [hACG d q hd hq β₀ hβ₀_Ioo.1 hβ₀_Ioo.2 ν hν_β₀ m hm_Ioo.1 hm_Ioo.2 ε hε] with
-      n hn
+    filter_upwards [potts_fractional_moment_bound d q hd hq2 β₀ hβ₀_Ioo.1 hβ₀_Ioo.2 ν hν_β₀
+      m hm_Ioo.1 hm_Ioo.2 ε hε] with n hn
     linarith
   obtain ⟨c, hc, htail⟩ :=
     (regular_logz_concentration (d := d) (by omega) (q := q) (by omega) one_pos
@@ -668,9 +481,8 @@ theorem coloring_free_energy_gap (hACG : AyreCojaOghlanGreenhill2022Hyp)
     exact (div_le_div_of_nonneg_right hlog (Nat.cast_nonneg n)).trans hG
 
 /-- **Corollary 4.23 (Proper coloring)**: thermodynamic replica symmetry implies variational
-replica symmetry for proper `q`-colorings (`d, q ≥ 3`, assuming
-`AyreCojaOghlanGreenhill2022Hyp`). -/
-theorem thermodynamic_implies_variational_coloring (hACG : AyreCojaOghlanGreenhill2022Hyp)
+replica symmetry for proper `q`-colorings (`d, q ≥ 3`). -/
+theorem thermodynamic_implies_variational_coloring
     {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
     (hTRS : IsThermoRS (pottsKernel d q) d 0) :
     IsVariationalRS (pottsKernel d q) (d : ℝ) 0 := by
@@ -678,7 +490,7 @@ theorem thermodynamic_implies_variational_coloring (hACG : AyreCojaOghlanGreenhi
   rw [betheFunctional_natCast]
   by_contra hlt
   push Not at hlt
-  obtain ⟨ε, hε, hgap⟩ := coloring_free_energy_gap hACG hd hq hν hlt
+  obtain ⟨ε, hε, hgap⟩ := coloring_free_energy_gap hd hq hν hlt
   have hdenC : (q : ℂ) - 1 + (0 : ℂ) ≠ 0 := by
     have : (0 : ℝ) < (q : ℝ) - 1 + 0 := by have : (3 : ℝ) ≤ q := Nat.cast_le.mpr hq; linarith
     exact_mod_cast this.ne'

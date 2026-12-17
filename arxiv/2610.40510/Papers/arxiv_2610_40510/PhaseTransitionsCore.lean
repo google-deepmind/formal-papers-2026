@@ -319,19 +319,19 @@ end PottsEndpointAndColorability
 
 section HardcorePhaseTransition
 
-/-- Under `LelargeOulamara2018Hyp`, geometric replica symmetry in the hardcore model implies
+/-- Geometric replica symmetry in the hardcore model implies
 convergence of the expected quenched free-energy density to `(hardcorePhi d α).re`. -/
-theorem hardcore_quenched_free_energy_of_rs (hLO : LelargeOulamara2018Hyp)
+theorem hardcore_quenched_free_energy_of_rs
     {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (hα2 : α < 1 / 2)
     (hrs : IsReplicaSymmetric (hardcoreKernel d) d α) :
     Tendsto (fun n : ℕ => (1 / (n : ℝ)) *
         ∫ G, Real.log (hardcoreZ d G (α : ℂ)).re ∂rrgMeasure d n)
       (admissibleFilter d) (𝓝 (hardcorePhi d (α : ℂ)).re) := by
-  have hbStar_eq := hcBStar_eq_hardcorePhi_re hLO hd hα hα2 hrs
+  have hbStar_eq := hcBStar_eq_hardcorePhi_re hd hα hα2 hrs
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hlo := hc_rs_cavity_lower hd hα hα2 hrs (ε / 2) (by positivity)
-  have hhi := hc_fractional_upper_bStar hLO hd hα hα2 (ε / 2) (by positivity)
+  have hhi := hc_fractional_upper_bStar hd hα hα2 (ε / 2) (by positivity)
   filter_upwards [hlo, hhi] with n hlo_n hhi_n
   rw [hbStar_eq] at hlo_n hhi_n
   rw [Real.dist_eq, abs_lt]
@@ -352,7 +352,7 @@ private lemma not_tendsto_of_eventually_le_sub {α : Type*} {l : Filter α} [l.N
 
 /-- On the hardcore RSB side `α ∈ (α_RSB(d), 1/2)`, all three notions of replica symmetry (and the
 quenched free-energy identity) fail and a strict free-energy gap holds. -/
-theorem hardcore_rsb_side_failure (hLO : LelargeOulamara2018Hyp)
+theorem hardcore_rsb_side_failure
     {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα_gt : alphaRSB d < α) (hα2 : α < 1 / 2) :
     ¬ IsReplicaSymmetric (hardcoreKernel d) d α ∧
       ¬ IsVariationalRS (hardcoreKernel d) (d : ℝ) α ∧
@@ -375,10 +375,10 @@ theorem hardcore_rsb_side_failure (hLO : LelargeOulamara2018Hyp)
     rw [betheFunctional_natCast] at hle
     linarith
   have hnotTRS : ¬ IsThermoRS (hardcoreKernel d) d α := fun hT =>
-    hnotVar (thermodynamic_implies_variational_hardcore hLO hd hα0 hα2 hT)
+    hnotVar (thermodynamic_implies_variational_hardcore hd hα0 hα2 hT)
   have hnotRS : ¬ IsReplicaSymmetric (hardcoreKernel d) d α := fun hR =>
-    hnotTRS (hardcore_pointwise_rs_free_energy hLO hd hα0 hα2 hR)
-  have hgap := strict_free_energy_gap_hardcore hLO hd hα0 hα2 hν hpos
+    hnotTRS (hardcore_pointwise_rs_free_energy hd hα0 hα2 hR)
+  have hgap := strict_free_energy_gap_hardcore hd hα0 hα2 hν hpos
   rcases hgap with ⟨ε, hε, hgap_prob, hgap_mean⟩
   have : (admissibleFilter d).NeBot := neBot_admissibleFilter hd
   have hnotMean : ¬ Tendsto (fun n : ℕ => (1 / (n : ℝ)) *
@@ -388,11 +388,11 @@ theorem hardcore_rsb_side_failure (hLO : LelargeOulamara2018Hyp)
   exact ⟨hnotRS, hnotVar, hnotTRS, hnotMean, ⟨ε, hε, hgap_prob, hgap_mean⟩⟩
 
 /-- **Theorem 4.1 & Remark 4.4 (Hardcore phase transition, parameterized by converse arrow)**:
-for fixed `d ≥ 3`, given `LelargeOulamara2018Hyp` and the variational-to-geometric converse arrow
+for fixed `d ≥ 3`, given the variational-to-geometric converse arrow
 on `(0, α_RSB(d))`, all three forms of replica symmetry and the quenched free-energy identity hold
 on `(0, α_RSB(d))`, fail (with strict gap) on `(α_RSB(d), 1/2)`, are pairwise equivalent away from
 `α_RSB(d)`, and no zero-free disk extends across `α_RSB(d)`. -/
-theorem hardcore_three_characterizations_of_converse (hLO : LelargeOulamara2018Hyp)
+theorem hardcore_three_characterizations_of_converse
     {d : ℕ} (hd : 3 ≤ d)
     (hConv : ∀ α : ℝ, 0 < α → α < alphaRSB d → IsReplicaSymmetric (hardcoreKernel d) d α) :
     (0 < alphaRSB d ∧ alphaRSB d < 1 / 2) ∧
@@ -440,10 +440,10 @@ theorem hardcore_three_characterizations_of_converse (hLO : LelargeOulamara2018H
     have hα2 : α < 1 / 2 := lt_trans hα (alphaRSB_lt_half hd)
     have hrs := hConv α hα0 hα
     exact ⟨hrs, hardcore_isVariationalRS_of_lt_alphaRSB hd hα0 hα,
-      hardcore_pointwise_rs_free_energy hLO hd hα0 hα2 hrs,
-      hardcore_quenched_free_energy_of_rs hLO hd hα0 hα2 hrs⟩
+      hardcore_pointwise_rs_free_energy hd hα0 hα2 hrs,
+      hardcore_quenched_free_energy_of_rs hd hα0 hα2 hrs⟩
   have hRSB : ∀ α : ℝ, alphaRSB d < α → α < 1 / 2 → _ :=
-    fun α hα_gt hα2 => hardcore_rsb_side_failure hLO hd hα_gt hα2
+    fun α hα_gt hα2 => hardcore_rsb_side_failure hd hα_gt hα2
   have hIff : ∀ α : ℝ, 0 < α → α < 1 / 2 → α ≠ alphaRSB d →
       (IsReplicaSymmetric (hardcoreKernel d) d α ↔
         IsVariationalRS (hardcoreKernel d) (d : ℝ) α) ∧
@@ -462,12 +462,12 @@ theorem hardcore_three_characterizations_of_converse (hLO : LelargeOulamara2018H
       Tendsto (fun n => (rrgMeasure d n).real
           {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball (alphaRSB d : ℂ) r, hardcoreZ d G z ≠ 0})
         (admissibleFilter d) (𝓝 0) := fun r hr =>
-    hardcore_zero_free_sharpness hLO hd (fun α hα0 hα => (hRS α hα0 hα).2.2.1) hr
+    hardcore_zero_free_sharpness hd (fun α hα0 hα => (hRS α hα0 hα).2.2.1) hr
   exact ⟨⟨alphaRSB_pos hd, alphaRSB_lt_half hd⟩, hRS, hRSB, hIff, hSharp⟩
 
 /-- Full **Theorem 4.1** across all `d ≥ 3` including the Eq. (2) threshold asymptotic. -/
 theorem hardcore_three_characterizations_with_asymptotic_of_converse
-    (hLO : LelargeOulamara2018Hyp) (hGH : GerencserHarangi2025Hyp)
+    (hGH : GerencserHarangi2025Hyp)
     (hConv : ∀ d : ℕ, 3 ≤ d → ∀ α : ℝ, 0 < α → α < alphaRSB d →
       IsReplicaSymmetric (hardcoreKernel d) d α) :
     (∀ d : ℕ, 3 ≤ d →
@@ -493,9 +493,9 @@ theorem hardcore_three_characterizations_with_asymptotic_of_converse
     Tendsto (fun d : ℕ => (d : ℝ) * alphaRSB d -
       (2 * Real.log (d : ℝ) - 2 * Real.log (Real.log (d : ℝ)) + 2 - 2 * Real.log 2))
       atTop (𝓝 0) := by
-  refine ⟨fun d hd => ?_, alphaRSB_asymptotic hGH hLO⟩
+  refine ⟨fun d hd => ?_, alphaRSB_asymptotic hGH⟩
   obtain ⟨hbd, hRS, hRSB, _, hSharp⟩ :=
-    hardcore_three_characterizations_of_converse hLO hd (hConv d hd)
+    hardcore_three_characterizations_of_converse hd (hConv d hd)
   exact ⟨hbd, hRS, fun α hα hα2 => by
     obtain ⟨h1, h2, h3, h4, _⟩ := hRSB α hα hα2; exact ⟨h1, h2, h3, h4⟩, hSharp⟩
 
@@ -508,7 +508,7 @@ section PottsPhaseTransition
 /-- On the Potts RSB side `β ∈ (0, β_RSB(d, q))`, all three notions of replica symmetry (and the
 quenched free-energy identity) fail and a strict free-energy gap holds. -/
 theorem potts_rsb_side_failure (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
+    {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {β : ℝ} (hβ0 : 0 < β) (hβ_lt : β < betaRSB d q) :
     ¬ IsReplicaSymmetric (pottsKernel d q) d β ∧
       ¬ IsVariationalRS (pottsKernel d q) (d : ℝ) β ∧
@@ -532,10 +532,10 @@ theorem potts_rsb_side_failure (hCP : CojaOghlanPerkins2019Hyp)
     rw [betheFunctional_natCast] at hle
     linarith
   have hnotTRS : ¬ IsThermoRS (pottsKernel d q) d β := fun hT =>
-    hnotVar (thermodynamic_implies_variational_potts hBip hd hq hβ0 hβ1.le hT)
+    hnotVar (thermodynamic_implies_variational_potts hd hq hβ0 hβ1.le hT)
   have hnotRS : ¬ IsReplicaSymmetric (pottsKernel d q) d β := fun hR =>
     hnotTRS (potts_pointwise_rs_free_energy hCP hd hq hβ0 hβ1.le hR).1
-  have hgap := strict_free_energy_gap_potts hBip hd hq hβ0 hβ1 hν hpos
+  have hgap := strict_free_energy_gap_potts hd hq hβ0 hβ1 hν hpos
   rcases hgap with ⟨ε, hε, hgap_prob, hgap_mean⟩
   have : (admissibleFilter d).NeBot := neBot_admissibleFilter hd
   have hnotMean : ¬ Tendsto (fun n : ℕ => (1 / (n : ℝ)) *
@@ -545,14 +545,14 @@ theorem potts_rsb_side_failure (hCP : CojaOghlanPerkins2019Hyp)
   exact ⟨hnotRS, hnotVar, hnotTRS, hnotMean, ⟨ε, hε, hgap_prob, hgap_mean⟩⟩
 
 /-- **Theorem 4.2 & Remark 4.4 (Antiferromagnetic Potts phase transition, parameterized by converse
-arrow)**: for fixed `d ≥ 3, q ≥ 2`, given `CojaOghlanPerkins2019Hyp`,
-`CojaOghlanBipartitePottsHyp`, and the variational-to-geometric converse arrow on
+arrow)**: for fixed `d ≥ 3, q ≥ 2`, given `CojaOghlanPerkins2019Hyp`
+and the variational-to-geometric converse arrow on
 `(β_RSB(d, q), 1)`, all three forms of replica symmetry and the quenched free-energy identity hold
 on `(β_RSB(d, q), 1]` (including `β = 1`), fail (with strict gap) on `(0, β_RSB(d, q))`, are
 pairwise equivalent away from `β_RSB(d, q)`, and whenever `β_RSB(d, q) > 0` no zero-free disk
 extends across `β_RSB(d, q)`. -/
 theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp) {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
+    {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     (hConv : ∀ β : ℝ, betaRSB d q < β → β < 1 → IsReplicaSymmetric (pottsKernel d q) d β) :
     (0 ≤ betaRSB d q ∧ betaRSB d q < 1) ∧
       (∀ β : ℝ, betaRSB d q < β → β ≤ 1 →
@@ -605,7 +605,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
       exact ⟨hrs, potts_isVariationalRS_of_betaRSB_lt hq hβ hβ1, hT.1, hT.2⟩
     · exact potts_all_rs_at_one hd hq
   have hRSB : ∀ β : ℝ, 0 < β → β < betaRSB d q → _ :=
-    fun β hβ0 hβ_lt => potts_rsb_side_failure hCP hBip hd hq hβ0 hβ_lt
+    fun β hβ0 hβ_lt => potts_rsb_side_failure hCP hd hq hβ0 hβ_lt
   have hIff : ∀ β : ℝ, 0 < β → β ≤ 1 → β ≠ betaRSB d q →
       (IsReplicaSymmetric (pottsKernel d q) d β ↔
         IsVariationalRS (pottsKernel d q) (d : ℝ) β) ∧
@@ -625,7 +625,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
           {G : SimpleGraph (Fin n) |
             ∀ z ∈ Metric.ball (betaRSB d q : ℂ) r, pottsPartitionFn G q z ≠ 0})
         (admissibleFilter d) (𝓝 0) := fun hpos r hr =>
-    potts_zero_free_sharpness hBip hd hq hpos
+    potts_zero_free_sharpness hd hq hpos
       (fun β hβ hβ1 => (hRS β hβ hβ1.le).2.2.1) hr
   exact ⟨⟨betaRSB_nonneg d q, betaRSB_lt_one hd hq⟩, hRS, hRSB, hIff, hSharp⟩
 
@@ -633,7 +633,6 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and gives the sharp three-way
 phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp)
     {d : ℕ} (hd : 3 ≤ d)
     (hConv : ∀ β : ℝ, (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β →
       β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β) :
@@ -670,13 +669,13 @@ theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
   have hConv' : ∀ β : ℝ, betaRSB d 2 < β → β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β :=
     fun β hβ hβ1 => hConv β (by rw [hβeq] at hβ; exact hβ) hβ1
   obtain ⟨_, hRS, hRSB, _, _⟩ :=
-    potts_three_characterizations_of_converse hCP hBip hd (by omega) hConv'
+    potts_three_characterizations_of_converse hCP hd (by omega) hConv'
   have hTRS : ∀ β : ℝ, β_KS < β → β < 1 → IsThermoRS (pottsKernel d 2) d β :=
     fun β hβ hβ1 => (hRS β (by rwa [hβeq]) hβ1.le).2.2.1
   refine ⟨⟨hβeq, hβ_pos, hβ_lt1⟩,
     fun β hβ hβ1 => hRS β (by rwa [hβeq]) hβ1,
     fun β hβ0 hβ => ?_,
-    fun r hr => ising_zero_free_sharpness hBip hd hTRS hr⟩
+    fun r hr => ising_zero_free_sharpness hd hTRS hr⟩
   obtain ⟨h1, h2, h3, h4, _⟩ := hRSB β hβ0 (by rwa [hβeq])
   exact ⟨h1, h2, h3, h4⟩
 
@@ -689,7 +688,7 @@ section ColoringPhaseTransition
 /-- On the coloring RSB side `d > d_RSB(q)`, variational RS, thermodynamic RS, and the joint
 geometric property (`IsColorableWHP ∧ IsReplicaSymmetric`) all fail, and a strict coloring
 free-energy gap holds. -/
-theorem coloring_rsb_side_failure (hACG : AyreCojaOghlanGreenhill2022Hyp)
+theorem coloring_rsb_side_failure
     {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q) (hd_gt : dRSB q < ((d : ℝ) : EReal))
     (hGeoThermo : IsColorableWHP d q → IsReplicaSymmetric (pottsKernel d q) d 0 →
       IsThermoRS (pottsKernel d q) d 0) :
@@ -713,20 +712,20 @@ theorem coloring_rsb_side_failure (hACG : AyreCojaOghlanGreenhill2022Hyp)
     rw [betheFunctional_natCast] at hle
     linarith
   have hnotTRS : ¬ IsThermoRS (pottsKernel d q) d 0 := fun hT =>
-    hnotVar (thermodynamic_implies_variational_coloring hACG hd hq hT)
+    hnotVar (thermodynamic_implies_variational_coloring hd hq hT)
   have hnotGeo : ¬ (IsColorableWHP d q ∧ IsReplicaSymmetric (pottsKernel d q) d 0) :=
     fun ⟨hcol, hrs⟩ => hnotTRS (hGeoThermo hcol hrs)
-  exact ⟨hnotGeo, hnotVar, hnotTRS, coloring_free_energy_gap hACG hd hq hν_d hpos_int⟩
+  exact ⟨hnotGeo, hnotVar, hnotTRS, coloring_free_energy_gap hd hq hν_d hpos_int⟩
 
 /-- **Theorem 4.3 (Proper `q`-colorings phase transition, parameterized by arrows)**:
-for fixed `q ≥ 3`, given `AyreCojaOghlanGreenhill2022Hyp`, the geometric-to-thermodynamic arrow
+for fixed `q ≥ 3`, given the geometric-to-thermodynamic arrow
 (Lemma 4.22), and the variational-to-geometric arrow for `d < d_RSB(q)` (Lemma 4.26):
 - `3 ≤ d_RSB(q) < ⊤`;
 - for every integer `d ≥ 3` with `d < d_RSB(q)`, `G ~ 𝒢_{n,d}` is whp `q`-colorable and all three
   forms of replica symmetry hold at `β = 0`;
 - for every integer `d ≥ 3` with `d > d_RSB(q)`, all three fail (with strict coloring gap);
 - away from `d_RSB(q)`, all three forms are pairwise equivalent. -/
-theorem coloring_three_characterizations_of_arrows (hACG : AyreCojaOghlanGreenhill2022Hyp)
+theorem coloring_three_characterizations_of_arrows
     {q : ℕ} (hq : 3 ≤ q)
     (hGeoThermo : ∀ d : ℕ, 3 ≤ d → IsColorableWHP d q →
       IsReplicaSymmetric (pottsKernel d q) d 0 → IsThermoRS (pottsKernel d q) d 0)
@@ -762,7 +761,7 @@ theorem coloring_three_characterizations_of_arrows (hACG : AyreCojaOghlanGreenhi
     have hvar := (coloring_variational_conditions_of_lt_dRSB hq hd hd_lt).2.1
     exact ⟨hcol, hrs, hvar, hGeoThermo d hd hcol hrs⟩
   have hRSB : ∀ d : ℕ, 3 ≤ d → dRSB q < ((d : ℝ) : EReal) → _ :=
-    fun d hd hd_gt => coloring_rsb_side_failure hACG hd hq hd_gt (hGeoThermo d hd)
+    fun d hd hd_gt => coloring_rsb_side_failure hd hq hd_gt (hGeoThermo d hd)
   have hIff : ∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) ≠ dRSB q →
       ((IsColorableWHP d q ∧ IsReplicaSymmetric (pottsKernel d q) d 0) ↔
         IsVariationalRS (pottsKernel d q) (d : ℝ) 0) ∧
@@ -777,7 +776,7 @@ theorem coloring_three_characterizations_of_arrows (hACG : AyreCojaOghlanGreenhi
 
 /-- Full **Theorem 4.3** across all `q ≥ 3` including the Eq. (3) threshold asymptotic. -/
 theorem coloring_three_characterizations_with_asymptotic_of_arrows
-    (hACG : AyreCojaOghlanGreenhill2022Hyp) (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
+    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
     (hGeoThermo : ∀ q : ℕ, 3 ≤ q → ∀ d : ℕ, 3 ≤ d → IsColorableWHP d q →
       IsReplicaSymmetric (pottsKernel d q) d 0 → IsThermoRS (pottsKernel d q) d 0)
     (hVarGeo : ∀ q : ℕ, 3 ≤ q → ∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) < dRSB q →
@@ -798,7 +797,7 @@ theorem coloring_three_characterizations_with_asymptotic_of_arrows
       atTop (𝓝 0) := by
   refine ⟨fun q hq => ?_, dRSB_asymptotic hCKPZ⟩
   obtain ⟨hbd, hRS, hRSB, _⟩ :=
-    coloring_three_characterizations_of_arrows hACG hq (hGeoThermo q hq) (hVarGeo q hq)
+    coloring_three_characterizations_of_arrows hq (hGeoThermo q hq) (hVarGeo q hq)
   exact ⟨hbd, hRS, fun d hd hd_gt => by
     obtain ⟨h1, h2, h3, _⟩ := hRSB d hd hd_gt; exact ⟨h1, h2, h3⟩⟩
 
@@ -814,11 +813,8 @@ replica-symmetric phase across all three models (hardcore, antiferromagnetic Pot
 `q`-colorings) together with threshold bounds, Remark 4.4 zero-free sharpness, and Eq. (2)–(3)
 threshold asymptotics. -/
 theorem charting_replica_symmetric_phase_of_arrows
-    (hLO : LelargeOulamara2018Hyp)
     (hGH : GerencserHarangi2025Hyp)
     (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp)
-    (hACG : AyreCojaOghlanGreenhill2022Hyp)
     (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
     (hHCConv : ∀ d : ℕ, 3 ≤ d → ∀ α : ℝ, 0 < α → α < alphaRSB d →
       IsReplicaSymmetric (hardcoreKernel d) d α)
@@ -890,12 +886,12 @@ theorem charting_replica_symmetric_phase_of_arrows
       Tendsto (fun q : ℕ =>
         dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
         atTop (𝓝 0)) := by
-  refine ⟨hardcore_three_characterizations_with_asymptotic_of_converse hLO hGH hHCConv,
+  refine ⟨hardcore_three_characterizations_with_asymptotic_of_converse hGH hHCConv,
     fun d q hd hq => ?_,
-    coloring_three_characterizations_with_asymptotic_of_arrows hACG hCKPZ
+    coloring_three_characterizations_with_asymptotic_of_arrows hCKPZ
       hColGeoThermo hColVarGeo⟩
   obtain ⟨hbd, hRS, hRSB, _, hSharp⟩ :=
-    potts_three_characterizations_of_converse hCP hBip hd hq (hPottsConv d q hd hq)
+    potts_three_characterizations_of_converse hCP hd hq (hPottsConv d q hd hq)
   exact ⟨hbd, hRS, fun β hβ0 hβ => by
     obtain ⟨h1, h2, h3, h4, _⟩ := hRSB β hβ0 hβ; exact ⟨h1, h2, h3, h4⟩, hSharp⟩
 

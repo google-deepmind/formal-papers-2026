@@ -38,9 +38,8 @@ compactness, and Hoeffding `0⁺` slope analysis into:
 - `hcEmpiricalMsgMeasure`: empirical directed-edge BP message distribution `η_G` on `ℐ_λ`;
 - **Lemma 4.6 (`hc_rs_cavity_lower`)**: asymptotic lower bound `liminf n⁻¹ 𝔼[log Z_G] ≥ b_*`
   under `IsReplicaSymmetric (hardcoreKernel d) d α`;
-- **Lemma 4.5 (`hc_fractional_upper_bStar`)**: asymptotic upper bound `limsup n⁻¹ 𝔼[log Z_G] ≤ b_*`
-  under `LelargeOulamara2018Hyp`;
-- **Lemma 4.11 (`hardcore_pointwise_rs_free_energy`)**: under `LelargeOulamara2018Hyp`,
+- **Lemma 4.5 (`hc_fractional_upper_bStar`)**: asymptotic upper bound `limsup n⁻¹ 𝔼[log Z_G] ≤ b_*`;
+- **Lemma 4.11 (`hardcore_pointwise_rs_free_energy`)**:
   `IsReplicaSymmetric (hardcoreKernel d) d α → IsThermoRS (hardcoreKernel d) d α`.
 -/
 
@@ -523,11 +522,10 @@ theorem hc_rs_cavity_lower {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (h
     linarith
   exact hdiv_le.trans (mul_le_mul_of_nonneg_left hFn_lo (by positivity))
 
-/-- **Lemma 4.5 (`lem:hc-fractional-upper-bstar`)**: under the Lelarge–Oulamara fractional-moment
-upper bound `LelargeOulamara2018Hyp`, the expected free energy density is asymptotically bounded
-above by the BP fixed-point infimum `b_*`:
+/-- **Lemma 4.5 (`lem:hc-fractional-upper-bstar`)**. The expected free energy density is
+asymptotically bounded above by the BP fixed-point infimum `b_*`.
 `∀ ε > 0, ∀ᶠ n in admissibleFilter d, (1 / n) * 𝔼[log Z_G(α)] ≤ b_* + ε`. -/
-theorem hc_fractional_upper_bStar (hLO : LelargeOulamara2018Hyp)
+theorem hc_fractional_upper_bStar
     {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (hα2 : α < 1 / 2) :
     ∀ ε > 0, ∀ᶠ (n : ℕ) in admissibleFilter d,
       (1 / (n : ℝ)) * ∫ G, Real.log (hardcoreZ d G (α : ℂ)).re ∂rrgMeasure d n ≤
@@ -545,7 +543,7 @@ theorem hc_fractional_upper_bStar (hLO : LelargeOulamara2018Hyp)
     hlim.eventually (gt_mem_nhds hlt_eps)
   have hev2 : ∀ᶠ m : ℝ in 𝓝[>] 0, m ∈ Set.Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
   obtain ⟨m, hm_lt, hm_Ioo⟩ := (hev1.and hev2).exists
-  have hup := hLO d hd α hα hα2 (hcMsgToReal η)
+  have hup := hardcore_fractional_moment_bound d hd α hα hα2 (hcMsgToReal η)
     (hcMsgToReal_isCompactlySupportedInUnitHalfOpen hlam η) m hm_Ioo.1 hm_Ioo.2 (ε / 2)
     (by positivity)
   filter_upwards [hup] with n hn
@@ -557,9 +555,9 @@ end MainBounds
 
 section PointwiseRSFreeEnergy
 
-/-- Under `LelargeOulamara2018Hyp` and `IsReplicaSymmetric (hardcoreKernel d) d α`, the BP
+/-- Under `IsReplicaSymmetric (hardcoreKernel d) d α`, the BP
 fixed-point infimum `b_*` equals the Bethe free energy `(hardcorePhi d α).re`. -/
-theorem hcBStar_eq_hardcorePhi_re (hLO : LelargeOulamara2018Hyp)
+theorem hcBStar_eq_hardcorePhi_re
     {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (hα2 : α < 1 / 2)
     (hrs : IsReplicaSymmetric (hardcoreKernel d) d α) :
     hcBStar d α (by omega) hα hα2 = (hardcorePhi d (α : ℂ)).re := by
@@ -573,7 +571,7 @@ theorem hcBStar_eq_hardcorePhi_re (hLO : LelargeOulamara2018Hyp)
       hardcoreFracFunctional d α m (hcMsgToReal η)) / 3
     have hδ : 0 < δ := by dsimp only [δ]; linarith
     have hlo := hc_rs_cavity_lower hd hα hα2 hrs δ hδ
-    have hhi := hLO d hd α hα hα2 (hcMsgToReal η)
+    have hhi := hardcore_fractional_moment_bound d hd α hα hα2 (hcMsgToReal η)
       (hcMsgToReal_isCompactlySupportedInUnitHalfOpen hlam η) m hm0 hm1 δ hδ
     have : (admissibleFilter d).NeBot := neBot_admissibleFilter hd
     obtain ⟨n, hlo_n, hhi_n⟩ := (hlo.and hhi).exists
@@ -583,19 +581,19 @@ theorem hcBStar_eq_hardcorePhi_re (hLO : LelargeOulamara2018Hyp)
   rw [← hη_eq]
   exact (hcDirac_fixed_point_unique (by omega) hα hα2 hη_fp).2
 
-/-- **Lemma 4.11 (`lem:hc-pointwise-rs-free-energy`)**: under the Lelarge–Oulamara fractional
-upper bound `LelargeOulamara2018Hyp`, pointwise replica symmetry at `(d, α)` implies
+/-- **Lemma 4.11 (`lem:hc-pointwise-rs-free-energy`)**. Pointwise replica symmetry at
+`(d, α)` implies
 thermodynamic replica symmetry (`n⁻¹ log Z_G(α) →_p φ_hc(α)` in probability). -/
-theorem hardcore_pointwise_rs_free_energy (hLO : LelargeOulamara2018Hyp)
+theorem hardcore_pointwise_rs_free_energy
     {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα : 0 < α) (hα2 : α < 1 / 2)
     (hrs : IsReplicaSymmetric (hardcoreKernel d) d α) :
     IsThermoRS (hardcoreKernel d) d α := by
-  have hbStar_eq := hcBStar_eq_hardcorePhi_re hLO hd hα hα2 hrs
+  have hbStar_eq := hcBStar_eq_hardcorePhi_re hd hα hα2 hrs
   refine isThermoRS_of_mean_log_hcZ_tendsto hd hα hα2 ?_
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hlo := hc_rs_cavity_lower hd hα hα2 hrs (ε / 2) (by positivity)
-  have hhi := hc_fractional_upper_bStar hLO hd hα hα2 (ε / 2) (by positivity)
+  have hhi := hc_fractional_upper_bStar hd hα hα2 (ε / 2) (by positivity)
   filter_upwards [hlo, hhi] with n hlo_n hhi_n
   rw [hbStar_eq] at hlo_n hhi_n
   rw [Real.dist_eq, abs_lt]
