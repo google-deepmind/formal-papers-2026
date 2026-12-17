@@ -18,11 +18,12 @@ import Mathlib.Topology.Algebra.Monoid
 /-!
 # Global Entropy Coercivity Interface and Permutation Lift (Appendix B)
 
-Formalization of the Lemma B.1 interface and the permutation lift of Appendix B of
+Formalization of the definitions entering Lemma B.1 and of the permutation lift of Appendix B of
 Chen--Wang--Zhang (arXiv:2610.40510v2):
-1. **Lemma B.1 (`lem:global-entropy-coercivity`)**: product-of-symmetric-groups expectation,
-   entropy, restriction events (`card_restrictionEvent`), conditional `L²` norm, transposition
-   Dirichlet form, and the hypothesis `GlobalEntropyCoercivityHyp` stating Lemma B.1.
+1. **Setup for Lemma B.1 (`lem:global-entropy-coercivity`)**: product-of-symmetric-groups
+   expectation, entropy, restriction events (`card_restrictionEvent`), conditional `L²` norm, and
+   transposition Dirichlet form. Lemma B.1 itself is proved as `global_entropy_coercivity` in
+   `GlobalEntropyCoercivity.lean`.
 2. **Step 2 of the proof of Lemma 4.22**: canonical permutation lift `liftPairing`, constant
    fiber size (`card_liftPairing_fiber`), restriction-event fiber bound
    (`card_liftPairing_restriction_le`), and vertex-permutation averaging
@@ -168,24 +169,6 @@ theorem card_restrictionEvent {b : ℕ} {N : Fin b → ℕ}
   (1 / 2 : ℝ) * ∑ a : Fin b, prodPermExpect N fun ω ↦
     ((N a : ℝ) * ((N a : ℝ) - 1))⁻¹ * ∑ x : Fin (N a), ∑ y : Fin (N a),
       if x ≠ y then (g (Function.update ω a (ω a * Equiv.swap x y)) - g ω) ^ 2 else 0
-
-/-- **Lemma B.1 (`lem:global-entropy-coercivity`)**: global-density entropy coercivity on products
-of symmetric groups. The source proves it in Appendix B from the sharp hypercontractivity theorems
-of Keevash and Lifshitz (arXiv:2307.15030, Theorem 1.10) and Keller, Lifshitz, and Marcus
-(J. Eur. Math. Soc. 2026, Theorem 4.10 of arXiv:2307.01356v2). It is not proved here. -/
-@[expose] def GlobalEntropyCoercivityHyp : Prop :=
-  ∀ (b : ℕ), 1 ≤ b → ∀ (c₀ C₀ L A K δ : ℝ),
-    0 < c₀ → 0 < C₀ → 0 < L → 1 ≤ A → 0 ≤ K → 0 < δ →
-    ∃ η > 0, ∃ n₀ : ℕ, ∀ (n : ℕ), n₀ ≤ n → ∀ (N : Fin b → ℕ),
-      (∀ a : Fin b, c₀ * (n : ℝ) ≤ (N a : ℝ) ∧ (N a : ℝ) ≤ C₀ * (n : ℝ)) →
-      ∀ (f : ProdPerm N → ℝ),
-        (∀ ω, 0 ≤ f ω ∧ f ω ≤ Real.exp (L * (n : ℝ))) →
-        prodPermExpect N f = 1 →
-        (∀ S, IsConsistentRestriction S →
-          prodPermCondL2 S (fun ω ↦ Real.sqrt (f ω)) ≤
-            (n : ℝ) ^ (K / 2) * A ^ (restrictionSize S)) →
-        δ * (n : ℝ) ≤ prodPermEntropy N f →
-        η ≤ prodPermDirichlet N (fun ω ↦ Real.sqrt (f ω))
 
 end GlobalEntropyCoercivity
 

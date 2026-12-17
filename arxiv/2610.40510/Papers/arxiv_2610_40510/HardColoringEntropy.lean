@@ -12,6 +12,7 @@ Source sections: Appendix B (KL chain rule) and Section 4 (Lemma 4.22
 public import Papers.arxiv_2610_40510.HardColoringCoercivity
 public import Mathlib.Probability.ConditionalProbability
 
+import Papers.arxiv_2610_40510.GlobalEntropyCoercivity
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Algebra.Monoid
@@ -24,9 +25,9 @@ Formalization of the KL chain rule and Lemma 4.22 (`lem:coloring-pointwise-rs-fr
 of Chen--Wang--Zhang (arXiv:2610.40510v2):
 1. `klDivQuenchedPlanted`, `klDivQuenchedPlanted_eq`, `klDivQuenchedPlanted_nonneg`, and
    `klDivQuenchedPlanted_div_n_tendsto_zero`.
-2. **Lemma 4.22 (`coloring_pointwise_rs_free_energy`)**: `IsColorableWHP`, `IsReplicaSymmetric`,
-   and `GlobalEntropyCoercivityHyp` imply `IsThermoRS (pottsKernel d q) d 0` and convergence of
-   the conditional quenched free energy to `coloringBethePhi d q`.
+2. **Lemma 4.22 (`coloring_pointwise_rs_free_energy`)**: `IsColorableWHP` and
+   `IsReplicaSymmetric` imply `IsThermoRS (pottsKernel d q) d 0` and convergence of the conditional
+   quenched free energy to `coloringBethePhi d q`.
 -/
 
 public section
@@ -470,11 +471,11 @@ private lemma sum_retained_fiber_le {d n q : ℕ}
     hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2))]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun p _ _ ↦ hH p
 
-/-- **Main Appendix B entropy theorem**: under `IsColorableWHP`, `IsReplicaSymmetric`, and
-`GlobalEntropyCoercivityHyp`, `(1/n) * D_KL(ℙ_col ‖ ℚ̂_n) → 0` along `admissibleFilter d`. -/
+/-- **Main Appendix B entropy theorem**: under `IsColorableWHP` and `IsReplicaSymmetric`,
+`(1/n) * D_KL(ℙ_col ‖ ℚ̂_n) → 0` along `admissibleFilter d`, by Lemma B.1
+(`global_entropy_coercivity`). -/
 theorem klDivQuenchedPlanted_div_n_tendsto_zero {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
-    (hcol : IsColorableWHP d q) (hrs : IsReplicaSymmetric (pottsKernel d q) d 0)
-    (hcoerc : GlobalEntropyCoercivityHyp) :
+    (hcol : IsColorableWHP d q) (hrs : IsReplicaSymmetric (pottsKernel d q) d 0) :
     Tendsto (fun n : ℕ ↦ (1 / (n : ℝ)) * klDivQuenchedPlanted d n q)
       (admissibleFilter d) (𝓝 0) := by
   obtain ⟨cstar, hcstar, hcp⟩ := exists_simpleColorableProb_lower hd (by omega) hcol
@@ -503,8 +504,8 @@ theorem klDivQuenchedPlanted_div_n_tendsto_zero {d q : ℕ} (hd : 3 ≤ d) (hq :
       by_contra h0; push Not at h0; simp [Nat.eq_zero_of_le_zero h0] at hpos)
     exact mul_nonneg (by positivity) (klDivQuenchedPlanted_nonneg hne)
   rw [Metric.tendsto_nhds]; intro ε hε
-  obtain ⟨η, hη, n₀, hcoerc_app⟩ := hcoerc q (by omega) ((d : ℝ) * c₀) (d : ℝ) L_ent A_ent
-    ((K₀ + 1 : ℕ) : ℝ) (ε / 4) (by positivity) (by positivity) hL_pos hA_ge1 (by positivity)
+  obtain ⟨η, hη, n₀, hcoerc_app⟩ := global_entropy_coercivity q (by omega) ((d : ℝ) * c₀) (d : ℝ)
+    L_ent A_ent ((K₀ + 1 : ℕ) : ℝ) (ε / 4) (by positivity) (by positivity) hL_pos hA_ge1
     (by linarith)
   have hprof := (profile_neg_log_planted_tendsto_zero hd hq hcol hrs).eventually
     (Iio_mem_nhds (show 0 < ε / 4 by linarith))
@@ -809,12 +810,11 @@ private lemma integral_quenchedColoringMeasure_logZ {d n q : ℕ}
   rw [← Finset.sum_mul, hrow]
 
 /-- **Lemma 4.22 (`lem:coloring-pointwise-rs-free-energy`)**: for `d, q ≥ 3`, if `G ~ 𝒢_{n,d}` is
-`q`-colorable w.h.p. and satisfies geometric replica symmetry at `β = 0`, then (assuming Lemma B.1)
-it satisfies thermodynamic replica symmetry at `β = 0` and the conditional quenched free energy
+`q`-colorable w.h.p. and satisfies geometric replica symmetry at `β = 0`, then it
+satisfies thermodynamic replica symmetry at `β = 0` and the conditional quenched free energy
 converges to `φ_{d,q}(0)`. -/
 theorem coloring_pointwise_rs_free_energy {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
-    (hcol : IsColorableWHP d q) (hrs : IsReplicaSymmetric (pottsKernel d q) d 0)
-    (hcoerc : GlobalEntropyCoercivityHyp) :
+    (hcol : IsColorableWHP d q) (hrs : IsReplicaSymmetric (pottsKernel d q) d 0) :
     IsThermoRS (pottsKernel d q) d 0 ∧
       Tendsto (fun n : ℕ ↦ (1 / (n : ℝ)) *
           ∫ G, Real.log (canonicalPartitionFn (pottsKernel d q) G 0).re
@@ -851,7 +851,7 @@ theorem coloring_pointwise_rs_free_energy {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤
         ∫ p, Real.log (coloringCountPairing (q := q) p.1 : ℝ) ∂quenchedColoringMeasure d n q)
       (admissibleFilter d) (𝓝 (coloringBethePhi d q)) := by
     have hlim := ((expected_coloringCount_log_tendsto hd hq).sub hlog_c_zero).sub
-      (klDivQuenchedPlanted_div_n_tendsto_zero hd hq hcol hrs hcoerc)
+      (klDivQuenchedPlanted_div_n_tendsto_zero hd hq hcol hrs)
     rw [sub_zero, sub_zero] at hlim
     refine hlim.congr' ?_
     filter_upwards [hcp] with n hcn

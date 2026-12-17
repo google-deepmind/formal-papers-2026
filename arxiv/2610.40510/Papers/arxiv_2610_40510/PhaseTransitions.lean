@@ -205,23 +205,23 @@ theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
 /-! ### 3. Theorem 4.3: Proper `q`-Colorings -/
 
 /-- Conditional quenched free-energy convergence for proper `q`-colorings when `d < d_RSB(q)`. -/
-theorem coloring_cond_quenched_free_energy_of_lt_dRSB (hcoerc : GlobalEntropyCoercivityHyp)
-    {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q) (hd_lt : ((d : ℝ) : EReal) < dRSB q) :
+theorem coloring_cond_quenched_free_energy_of_lt_dRSB {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
+    (hd_lt : ((d : ℝ) : EReal) < dRSB q) :
     Tendsto (fun n : ℕ ↦ (1 / (n : ℝ)) *
         ∫ G, Real.log (canonicalPartitionFn (pottsKernel d q) G 0).re
           ∂((rrgMeasure d n)[|{G : SimpleGraph (Fin n) |
             0 < (canonicalPartitionFn (pottsKernel d q) G 0).re}]))
       (admissibleFilter d) (𝓝 (coloringBethePhi d q)) := by
   obtain ⟨hcol, hrs⟩ := coloring_variational_rs_converse hd hq hd_lt
-  exact (coloring_pointwise_rs_free_energy hd hq hcol hrs hcoerc).2
+  exact (coloring_pointwise_rs_free_energy hd hq hcol hrs).2
 
 /-- **Theorem 4.3 (`thm:coloring-three-characterizations`)** at fixed `q ≥ 3`:
-given `AyreCojaOghlanGreenhill2022Hyp` and `GlobalEntropyCoercivityHyp`, `d_RSB(q) ∈ [3, ∞)`
-separates integer degrees `d < d_RSB(q)` (whp `q`-colorable and all three RS forms hold) from
-`d > d_RSB(q)` (all three fail with strict coloring gap), and all three are pairwise equivalent
-for every `d ≥ 3` with `d ≠ d_RSB(q)`. -/
-theorem thm_coloring_three_characterizations (hACG : AyreCojaOghlanGreenhill2022Hyp)
-    (hcoerc : GlobalEntropyCoercivityHyp) {q : ℕ} (hq : 3 ≤ q) :
+given `AyreCojaOghlanGreenhill2022Hyp`, `d_RSB(q) ∈ [3, ∞)` separates integer degrees
+`d < d_RSB(q)` (whp `q`-colorable and all three RS forms hold) from `d > d_RSB(q)` (all three fail
+with strict coloring gap), and all three are pairwise equivalent for every `d ≥ 3` with
+`d ≠ d_RSB(q)`. -/
+theorem thm_coloring_three_characterizations (hACG : AyreCojaOghlanGreenhill2022Hyp) {q : ℕ}
+    (hq : 3 ≤ q) :
     ((3 : EReal) ≤ dRSB q ∧ dRSB q < ⊤) ∧
       (∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) < dRSB q →
         IsColorableWHP d q ∧
@@ -244,15 +244,14 @@ theorem thm_coloring_three_characterizations (hACG : AyreCojaOghlanGreenhill2022
         (IsVariationalRS (pottsKernel d q) (d : ℝ) 0 ↔
           IsThermoRS (pottsKernel d q) d 0)) :=
   coloring_three_characterizations_of_arrows hACG hq
-    (fun _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs hcoerc).1)
+    (fun _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)
     (fun _ hd hd_lt => coloring_variational_rs_converse hd hq hd_lt)
 
 /-- Full **Theorem 4.3 (`thm:coloring-three-characterizations`)** across all `q ≥ 3` including
 the Eq. (3) threshold asymptotic `d_RSB(q) = (2q - 1) log q - 2 log 2 + o_q(1)`. -/
 theorem thm_coloring_three_characterizations_with_asymptotic
     (hACG : AyreCojaOghlanGreenhill2022Hyp)
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
-    (hcoerc : GlobalEntropyCoercivityHyp) :
+    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
     (∀ q : ℕ, 3 ≤ q →
       ((3 : EReal) ≤ dRSB q ∧ dRSB q < ⊤) ∧
       (∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) < dRSB q →
@@ -268,7 +267,7 @@ theorem thm_coloring_three_characterizations_with_asymptotic
       dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
       atTop (𝓝 0) :=
   coloring_three_characterizations_with_asymptotic_of_arrows hACG hCKPZ
-    (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs hcoerc).1)
+    (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)
     (fun _ hq _ hd hd_lt => coloring_variational_rs_converse hd hq hd_lt)
 
 /-! ### 4. Remark 4.4: Sharpness of the Zero-Free Regions -/
@@ -325,8 +324,7 @@ theorem thm_charting_replica_symmetric_phase
     (hCP : CojaOghlanPerkins2019Hyp)
     (hBip : CojaOghlanBipartitePottsHyp)
     (hACG : AyreCojaOghlanGreenhill2022Hyp)
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
-    (hcoerc : GlobalEntropyCoercivityHyp) :
+    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
     -- (1) Hardcore model (Theorem 4.1 + Eq. 2 + Remark 4.4)
     ((∀ d : ℕ, 3 ≤ d →
         (0 < alphaRSB d ∧ alphaRSB d < 1 / 2) ∧
@@ -392,7 +390,7 @@ theorem thm_charting_replica_symmetric_phase
   charting_replica_symmetric_phase_of_arrows hLO hGH hCP hBip hACG hCKPZ
     (fun _ hd _ hα0 hα => (hardcore_rs_of_lt_alphaRSB hd hα0 hα).1)
     (fun _ _ hd hq _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
-    (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs hcoerc).1)
+    (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)
     (fun _ hq _ hd hd_lt => coloring_variational_rs_converse hd hq hd_lt)
 
 end Papers.arxiv_2610_40510
