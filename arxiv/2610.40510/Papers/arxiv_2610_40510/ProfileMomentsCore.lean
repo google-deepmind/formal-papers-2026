@@ -247,18 +247,38 @@ private lemma nat_mul_log_scale {k : ℕ} {S : ℝ} (hS : 0 < S) :
     field_simp [hS.ne']
     ring
 
-/-- **Uniform Stirling upper bound** on the expected number of spin assignments realizing a
-feasible integer profile `(vCount, E)` under `cmMeasure d n` (Lemma C.2 + Robbins). -/
-theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
+private noncomputable def factErr (n : ℕ) : ℝ :=
+  Real.log (n ! : ℝ) - ((n : ℝ) * Real.log n - n)
+
+private noncomputable def diagErr (n : ℕ) : ℝ :=
+  Real.log (n‼ : ℝ) - ((n : ℝ) / 2 * Real.log n - n / 2)
+
+private noncomputable def matchingErr (n : ℕ) : ℝ :=
+  Real.log ((n - 1)‼ : ℝ) - ((n : ℝ) / 2 * Real.log n - n / 2)
+
+private lemma double_err_sum {n : ℕ} (hn : Even n) : matchingErr n + diagErr n = factErr n := by
+  have heq : (n ! : ℝ) = (n‼ : ℝ) * ((n - 1)‼ : ℝ) := by
+    obtain ⟨k, hk⟩ := hn
+    rw [show n = 2 * k by omega]
+    exact_mod_cast factorial_two_mul_eq k
+  unfold matchingErr diagErr factErr
+  rw [heq, Real.log_mul (Nat.cast_pos.mpr (Nat.doubleFactorial_pos _)).ne'
+    (Nat.cast_pos.mpr (Nat.doubleFactorial_pos _)).ne']
+  ring
+
+private lemma profile_expansion {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
     (hS : Even (d * n)) {vCount : Fin m → ℕ} {E : Fin m → Fin m → ℕ}
     (hfeas : IsFeasibleProfile n d m vCount E) :
     let ρ := profileVertexDensity n m vCount
     let Q := profileEdgeDensity n d m E
-    let C : ℝ := ((m : ℝ) + 1) + 2 * (m : ℝ) * Real.log (d : ℝ) + 4 * ((m : ℝ) + 1)
-    ∫ g, (#(Finset.univ.filter fun σ : Fin n → Fin m ↦ spinProfile σ g = (vCount, E)) : ℝ)
-        ∂cmMeasure d n ≤
-      Real.exp ((n : ℝ) * profileEntropicRate d ρ Q + C * Real.log ((n : ℝ) + 1)) := by
-  intro ρ Q C
+    let X := ∫ g, (#(Finset.univ.filter fun σ : Fin n → Fin m ↦ spinProfile σ g = (vCount, E)) : ℝ)
+      ∂cmMeasure d n
+    0 < X ∧ Real.log X = (n : ℝ) * profileEntropicRate d ρ Q +
+      (factErr n + ∑ a, factErr (d * vCount a)) -
+        (matchingErr (d * n) + ∑ a, factErr (vCount a) +
+          ((∑ p ∈ strictUpperPairs m, factErr (E p.1 p.2)) + ∑ a, diagErr (E a a))) := by
+  intro ρ Q
+  dsimp only
   let _ := instMeasurableSpaceRegPairing d n
   let _ := instDiscreteMeasurableSpaceRegPairing d n
   have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -275,8 +295,7 @@ theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (h
         (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _)))
       (mul_pos (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _))
         (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.doubleFactorial_pos _)))
-  rw [← Real.exp_log (div_pos hnum_pos hden_pos)]
-  apply Real.exp_le_exp.mpr
+  refine ⟨div_pos hnum_pos hden_pos, ?_⟩
   rw [Real.log_div hnum_pos.ne' hden_pos.ne',
     Real.log_mul (Nat.cast_pos.mpr (Nat.factorial_pos n)).ne'
       (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _)).ne',
@@ -293,39 +312,6 @@ theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (h
     Real.log_prod fun _ _ ↦ (Nat.cast_pos.mpr (Nat.factorial_pos _)).ne',
     Real.log_prod fun _ _ ↦ (Nat.cast_pos.mpr (Nat.factorial_pos _)).ne',
     Real.log_prod fun _ _ ↦ (Nat.cast_pos.mpr (Nat.doubleFactorial_pos _)).ne']
-  -- Upper bounds on numerator terms.
-  have h1 : Real.log (n ! : ℝ) ≤ (n : ℝ) * Real.log (n : ℝ) - (n : ℝ) +
-      Real.log ((n : ℝ) + 1) + 2 := factorial_log_le n
-  have h2 : ∑ a : Fin m, Real.log ((d * vCount a)! : ℝ) ≤
-      ∑ a : Fin m, (((d * vCount a : ℕ) : ℝ) * Real.log ((d * vCount a : ℕ) : ℝ) -
-        ((d * vCount a : ℕ) : ℝ) + Real.log (d : ℝ) + Real.log ((n : ℝ) + 1) + 2) := by
-    refine Finset.sum_le_sum fun a _ ↦ ?_
-    have hva_le : vCount a ≤ n := hfeas.1 ▸
-      Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)
-    have hle1 : ((d * vCount a : ℕ) : ℝ) + 1 ≤ (d : ℝ) * ((n : ℝ) + 1) := by
-      have h1' : (vCount a : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hva_le
-      have hd1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
-      push_cast; nlinarith
-    have hlog_le : Real.log (((d * vCount a : ℕ) : ℝ) + 1) ≤
-        Real.log (d : ℝ) + Real.log ((n : ℝ) + 1) := by
-      rw [← Real.log_mul hd_pos.ne' (by positivity)]
-      exact Real.log_le_log (by positivity) hle1
-    linarith [factorial_log_le (d * vCount a)]
-  -- Lower bounds on denominator terms.
-  have h3 : (((d * n : ℕ) : ℝ) / 2) * Real.log ((d * n : ℕ) : ℝ) - (((d * n : ℕ) : ℝ) / 2) ≤
-      Real.log (((d * n - 1)‼ : ℕ) : ℝ) :=
-    doubleFactorial_odd_pred_log_ge hS (Nat.mul_pos (by omega) (by omega))
-  have h4 : ∑ a : Fin m, ((vCount a : ℝ) * Real.log (vCount a : ℝ) - (vCount a : ℝ)) ≤
-      ∑ a : Fin m, Real.log ((vCount a)! : ℝ) :=
-    Finset.sum_le_sum fun a _ ↦ factorial_log_ge (vCount a)
-  have h5 : ∑ p ∈ strictUpperPairs m,
-        ((E p.1 p.2 : ℝ) * Real.log (E p.1 p.2 : ℝ) - (E p.1 p.2 : ℝ)) ≤
-      ∑ p ∈ strictUpperPairs m, Real.log ((E p.1 p.2)! : ℝ) :=
-    Finset.sum_le_sum fun p _ ↦ factorial_log_ge (E p.1 p.2)
-  have h6 : ∑ a : Fin m, (((E a a : ℝ) / 2) * Real.log (E a a : ℝ) - (E a a : ℝ) / 2) ≤
-      ∑ a : Fin m, Real.log (((E a a)‼ : ℕ) : ℝ) :=
-    Finset.sum_le_sum fun a _ ↦ doubleFactorial_even_log_ge (hfeas.2.2.2 a)
-  -- Combine `h5` and `h6` via `sum_symm_split_real`.
   have hE_symm : ∀ a b : Fin m, (E a b : ℝ) * Real.log (E a b : ℝ) - (E a b : ℝ) =
       (E b a : ℝ) * Real.log (E b a : ℝ) - (E b a : ℝ) := fun a b ↦ by rw [hfeas.2.1 a b]
   have hE_comb : (1 / 2 : ℝ) * ∑ a : Fin m, ∑ b : Fin m,
@@ -370,6 +356,54 @@ theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (h
           ((d : ℝ) * (n : ℝ)) * (Q a b * Real.log (Q a b)) := fun a b ↦
       nat_mul_log_scale (k := E a b) hdn_pos
     simp_rw [hpt, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hsum_E]
+  unfold profileEntropicRate factErr matchingErr diagErr
+  simp only [Finset.sum_sub_distrib] at hE_comb ⊢
+  rw [hsum_E, hscale_E] at hE_comb
+  rw [hsum_v, hsum_dv, hscale_dv, hscale_v, Nat.cast_mul]
+  linarith only [hE_comb]
+
+/-- **Uniform Stirling upper bound** on the expected number of spin assignments realizing a
+feasible integer profile `(vCount, E)` under `cmMeasure d n` (Lemma C.2 + Robbins). -/
+theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
+    (hS : Even (d * n)) {vCount : Fin m → ℕ} {E : Fin m → Fin m → ℕ}
+    (hfeas : IsFeasibleProfile n d m vCount E) :
+    let ρ := profileVertexDensity n m vCount
+    let Q := profileEdgeDensity n d m E
+    let C : ℝ := ((m : ℝ) + 1) + 2 * (m : ℝ) * Real.log (d : ℝ) + 4 * ((m : ℝ) + 1)
+    ∫ g, (#(Finset.univ.filter fun σ : Fin n → Fin m ↦ spinProfile σ g = (vCount, E)) : ℝ)
+        ∂cmMeasure d n ≤
+      Real.exp ((n : ℝ) * profileEntropicRate d ρ Q + C * Real.log ((n : ℝ) + 1)) := by
+  intro ρ Q C
+  obtain ⟨hp, he⟩ := profile_expansion hd hn hS hfeas
+  rw [← Real.log_le_iff_le_exp hp, he]
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (by omega)
+  have h1 : factErr n ≤ Real.log ((n : ℝ) + 1) + 2 := by
+    unfold factErr
+    linarith [factorial_log_le n]
+  have h2 : ∑ a : Fin m, factErr (d * vCount a) ≤
+      ∑ _ : Fin m, (Real.log (d : ℝ) + Real.log ((n : ℝ) + 1) + 2) := by
+    unfold factErr
+    refine Finset.sum_le_sum fun a _ ↦ ?_
+    have hva_le : vCount a ≤ n := hfeas.1 ▸
+      Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)
+    have hle1 : ((d * vCount a : ℕ) : ℝ) + 1 ≤ (d : ℝ) * ((n : ℝ) + 1) := by
+      have h1' : (vCount a : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hva_le
+      have hd1 : (1 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+      push_cast; nlinarith
+    have hlog_le : Real.log (((d * vCount a : ℕ) : ℝ) + 1) ≤
+        Real.log (d : ℝ) + Real.log ((n : ℝ) + 1) := by
+      rw [← Real.log_mul hd_pos.ne' (by positivity)]
+      exact Real.log_le_log (by positivity) hle1
+    linarith [factorial_log_le (d * vCount a)]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h2
+  have h3 : 0 ≤ matchingErr (d * n) := sub_nonneg.mpr
+    (doubleFactorial_odd_pred_log_ge hS (Nat.mul_pos (by omega) (by omega)))
+  have h4 : 0 ≤ ∑ a : Fin m, factErr (vCount a) :=
+    Finset.sum_nonneg fun _ _ ↦ sub_nonneg.mpr (factorial_log_ge _)
+  have h5 : 0 ≤ ∑ p ∈ strictUpperPairs m, factErr (E p.1 p.2) :=
+    Finset.sum_nonneg fun _ _ ↦ sub_nonneg.mpr (factorial_log_ge _)
+  have h6 : 0 ≤ ∑ a : Fin m, diagErr (E a a) :=
+    Finset.sum_nonneg fun a _ ↦ sub_nonneg.mpr (doubleFactorial_even_log_ge (hfeas.2.2.2 a))
   -- Simplify error bound using `1 / 2 ≤ log 2 ≤ log (n + 1)`.
   have hlog_n1 : (1 / 2 : ℝ) ≤ Real.log ((n : ℝ) + 1) := by
     have h2le : (2 : ℝ) ≤ (n : ℝ) + 1 := by
@@ -377,32 +411,70 @@ theorem stirling_expected_profile_assignments_le {n d m : ℕ} (hd : 1 ≤ d) (h
       linarith
     exact half_le_log_two.trans (Real.log_le_log (by norm_num) h2le)
   have hlog_d_nn : 0 ≤ Real.log (d : ℝ) := Real.log_nonneg (by exact_mod_cast hd)
-  have hsum2 : ∑ a : Fin m, (((d * vCount a : ℕ) : ℝ) * Real.log ((d * vCount a : ℕ) : ℝ) -
-        ((d * vCount a : ℕ) : ℝ) + Real.log (d : ℝ) + Real.log ((n : ℝ) + 1) + 2) =
-      (∑ a : Fin m, ((d * vCount a : ℕ) : ℝ) * Real.log ((d * vCount a : ℕ) : ℝ)) -
-        (d : ℝ) * (n : ℝ) + (m : ℝ) * Real.log (d : ℝ) + (m : ℝ) * Real.log ((n : ℝ) + 1) +
-        2 * (m : ℝ) := by
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, hsum_dv]
-    ring
-  have hsum4 : ∑ a : Fin m, ((vCount a : ℝ) * Real.log (vCount a : ℝ) - (vCount a : ℝ)) =
-      (∑ a : Fin m, (vCount a : ℝ) * Real.log (vCount a : ℝ)) - (n : ℝ) := by
-    rw [Finset.sum_sub_distrib, hsum_v]
-  have hsumE_sub : ∑ a : Fin m, ∑ b : Fin m, ((E a b : ℝ) * Real.log (E a b : ℝ) - (E a b : ℝ)) =
-      (∑ a : Fin m, ∑ b : Fin m, (E a b : ℝ) * Real.log (E a b : ℝ)) - (d : ℝ) * (n : ℝ) := by
-    simp_rw [Finset.sum_sub_distrib, hsum_E]
-  have hdn_cast : ((d * n : ℕ) : ℝ) = (d : ℝ) * (n : ℝ) := by push_cast; rfl
-  rw [hsum2, hscale_dv] at h2
-  rw [hdn_cast] at h3
-  rw [hsum4, hscale_v] at h4
-  rw [hsumE_sub, hscale_E] at hE_comb
   have herr : ((m : ℝ) + 1) * Real.log ((n : ℝ) + 1) + (m : ℝ) * Real.log (d : ℝ) +
       2 * ((m : ℝ) + 1) ≤ C * Real.log ((n : ℝ) + 1) := by
     have hmd_nn : 0 ≤ (m : ℝ) * Real.log (d : ℝ) := mul_nonneg (Nat.cast_nonneg m) hlog_d_nn
     dsimp only [C]
     nlinarith [Nat.cast_nonneg (α := ℝ) m, hmd_nn]
-  unfold profileEntropicRate
   linarith
+
+/-- The lower Stirling bound, uniform also at profiles with zero diagonal entries.
+Together with the upper bound, this determines the exponential rate of a profile. -/
+theorem stirling_expected_profile_assignments_ge {n d m : ℕ} (hd : 1 ≤ d) (hn : 1 ≤ n)
+    (hS : Even (d * n)) {vCount : Fin m → ℕ} {E : Fin m → Fin m → ℕ}
+    (hfeas : IsFeasibleProfile n d m vCount E) :
+    let ρ := profileVertexDensity n m vCount
+    let Q := profileEdgeDensity n d m E
+    (n : ℝ) * profileEntropicRate d ρ Q -
+        (1 + 2 * m + ((m : ℝ) ^ 2)) * (Real.log (((d * n : ℕ) : ℝ) + 1) + 2) ≤
+      Real.log (∫ g, (#(Finset.univ.filter fun σ : Fin n → Fin m ↦
+        spinProfile σ g = (vCount, E)) : ℝ) ∂cmMeasure d n) := by
+  intro ρ Q
+  obtain ⟨_, he⟩ := profile_expansion hd hn hS hfeas
+  rw [he]
+  let B := Real.log (((d * n : ℕ) : ℝ) + 1) + 2
+  have hf {k : ℕ} (hk : k ≤ d * n) : factErr k ≤ B := by
+    have h := Real.log_le_log (by positivity : 0 < (k : ℝ) + 1)
+      (add_le_add_left (Nat.cast_le.mpr hk) 1)
+    unfold factErr
+    dsimp only [B]
+    linarith [factorial_log_le k]
+  have hv (a) : vCount a ≤ n := hfeas.1 ▸
+    Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ a)
+  have hE (a b) : E a b ≤ d * n := calc
+    _ ≤ ∑ c, E a c := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ b)
+    _ = d * vCount a := hfeas.2.2.1 a
+    _ ≤ _ := Nat.mul_le_mul_left d (hv a)
+  have h1 : 0 ≤ factErr n := sub_nonneg.mpr (factorial_log_ge _)
+  have h2 : 0 ≤ ∑ a : Fin m, factErr (d * vCount a) :=
+    Finset.sum_nonneg fun _ _ => sub_nonneg.mpr (factorial_log_ge _)
+  have h3 : matchingErr (d * n) ≤ B := by
+    have := double_err_sum hS
+    have hnn : 0 ≤ diagErr (d * n) := sub_nonneg.mpr (doubleFactorial_even_log_ge hS)
+    linarith [hf (le_refl (d * n))]
+  have h4 : ∑ a : Fin m, factErr (vCount a) ≤ (m : ℝ) * B := by
+    simpa using Finset.sum_le_sum (s := Finset.univ)
+      (fun a _ => hf ((hv a).trans (Nat.le_mul_of_pos_left _ hd)))
+  have h5 : ∑ p ∈ strictUpperPairs m, factErr (E p.1 p.2) ≤ (m : ℝ) ^ 2 * B := by
+    have hle := Finset.sum_le_sum (s := strictUpperPairs m) (fun p _ => hf (hE p.1 p.2))
+    have hnn : 0 ≤ B := (sub_nonneg.mpr (factorial_log_ge _)).trans (hf (le_refl (d * n)))
+    refine hle.trans ?_
+    simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_mul, sq] using
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ (strictUpperPairs m))
+        (f := fun _ => B) (fun _ _ _ => hnn)
+  have h6 : ∑ a : Fin m, diagErr (E a a) ≤ (m : ℝ) * B := by
+    have hdiag (a) : diagErr (E a a) ≤ B := by
+      by_cases hz : E a a = 0
+      · rw [hz]
+        simpa [diagErr, factErr] using hf (Nat.zero_le (d * n))
+      have := double_err_sum (hfeas.2.2.2 a)
+      have hnn : 0 ≤ matchingErr (E a a) := sub_nonneg.mpr
+        (doubleFactorial_odd_pred_log_ge (hfeas.2.2.2 a) (Nat.pos_of_ne_zero hz))
+      linarith [hf (hE a a)]
+    simpa using Finset.sum_le_sum (s := Finset.univ) (fun a _ => hdiag a)
+  change (n : ℝ) * profileEntropicRate d ρ Q - (1 + 2 * m + ((m : ℝ) ^ 2)) * B ≤ _
+  linarith only [h1, h2, h3, h4, h5, h6]
 
 /-- Complex configuration weight of any spin assignment with feasible profile `(vCount, E)`. -/
 @[expose] noncomputable def profileComplexWeight {m : ℕ} (bk : BetheKernel (Fin m)) (z : ℂ)

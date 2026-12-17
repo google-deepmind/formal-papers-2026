@@ -226,24 +226,12 @@ private lemma avgPairTVOf_le_one {n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableE
           (Finset.filter_subset _ _) fun _ _ _ => zero_le_one)).trans_eq (by simp [sq])
     rw [one_div, inv_mul_le_iff₀ (sq_pos_of_pos hn_pos)]; linarith
 
-/-- Upper bound on the normalized squared Frobenius norm `‖Σ_ν‖_F² / n²` in terms of the average
-pairwise TV distance `avgPairTVOf ν` plus the diagonal `2 / n` error. -/
-theorem covFrobSq_div_le_avgPairTVOf {n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
+/-- The ordered sum includes both orientations of every distinct pair and the diagonal. -/
+theorem sum_pairCorrelationTV_le {n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
     (hn : 1 ≤ n) {ν : (Fin n → Ω) → ℝ} (hν : IsSpinPMF ν) :
-    covFrobSq ν / ((n : ℝ) ^ 2) ≤ 4 * avgPairTVOf ν + 2 / (n : ℝ) := by
+    ∑ u : Fin n, ∑ v : Fin n, pairCorrelationTV ν u v ≤
+      2 * (n : ℝ) ^ 2 * avgPairTVOf ν + n := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
-  have hle1 : covFrobSq ν ≤ 2 * ∑ u : Fin n, ∑ v : Fin n, pairCorrelationTV ν u v := by
-    rw [show covFrobSq ν = ∑ u : Fin n, ∑ v : Fin n, ∑ a : Ω, ∑ b : Ω,
-        (spinCov ν (u, a) (v, b)) ^ 2 by
-      simp only [covFrobSq, Fintype.sum_prod_type]
-      exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm, Finset.mul_sum]
-    refine Finset.sum_le_sum fun u _ => ?_; rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun v _ => ?_
-    rw [show 2 * pairCorrelationTV ν u v = ∑ a : Ω, ∑ b : Ω, |spinCov ν (u, a) (v, b)| by
-      simp only [pairCorrelationTV, tvDist, Fintype.sum_prod_type, spinCov]; ring]
-    exact Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => by
-      nlinarith [abs_spinCov_le_one hν (u, a) (v, b), sq_abs (spinCov ν (u, a) (v, b)),
-        abs_nonneg (spinCov ν (u, a) (v, b))]
   have hsplit : ∑ u : Fin n, ∑ v : Fin n, pairCorrelationTV ν u v =
       2 * (∑ u : Fin n, ∑ v ∈ Finset.univ.filter (fun v : Fin n => u < v),
         pairCorrelationTV ν u v) + ∑ u : Fin n, pairCorrelationTV ν u u := by
@@ -269,9 +257,31 @@ theorem covFrobSq_div_le_avgPairTVOf {n : ℕ} {Ω : Type*} [Fintype Ω] [Decida
         by_cases h : v < u <;> simp [h, pairCorrelationTV_symm]]; ring
   have hdiag : ∑ u : Fin n, pairCorrelationTV ν u u ≤ (n : ℝ) :=
     (Finset.sum_le_sum fun u _ => pairCorrelationTV_le_one hν u u).trans_eq (by simp)
-  rw [div_le_iff₀ (sq_pos_of_pos hn_pos), avgPairTVOf, add_mul, mul_assoc 4,
-    mul_comm (1 / (n : ℝ) ^ 2), mul_assoc, one_div_mul_cancel (sq_pos_of_pos hn_pos).ne',
-    mul_one, div_mul_eq_mul_div, sq, ← mul_assoc, mul_div_cancel_right₀ _ hn_pos.ne']
+  rw [hsplit, avgPairTVOf, ← mul_assoc, ← mul_div_assoc, mul_one,
+    mul_div_cancel_right₀ _ (sq_pos_of_pos hn_pos).ne']
+  exact add_le_add_right hdiag _
+
+/-- Upper bound on the normalized squared Frobenius norm `‖Σ_ν‖_F² / n²` in terms of the average
+pairwise TV distance `avgPairTVOf ν` plus the diagonal `2 / n` error. -/
+theorem covFrobSq_div_le_avgPairTVOf {n : ℕ} {Ω : Type*} [Fintype Ω] [DecidableEq Ω]
+    (hn : 1 ≤ n) {ν : (Fin n → Ω) → ℝ} (hν : IsSpinPMF ν) :
+    covFrobSq ν / ((n : ℝ) ^ 2) ≤ 4 * avgPairTVOf ν + 2 / (n : ℝ) := by
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
+  have hle1 : covFrobSq ν ≤ 2 * ∑ u : Fin n, ∑ v : Fin n, pairCorrelationTV ν u v := by
+    rw [show covFrobSq ν = ∑ u : Fin n, ∑ v : Fin n, ∑ a : Ω, ∑ b : Ω,
+        (spinCov ν (u, a) (v, b)) ^ 2 by
+      simp only [covFrobSq, Fintype.sum_prod_type]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm, Finset.mul_sum]
+    refine Finset.sum_le_sum fun u _ => ?_; rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun v _ => ?_
+    rw [show 2 * pairCorrelationTV ν u v = ∑ a : Ω, ∑ b : Ω, |spinCov ν (u, a) (v, b)| by
+      simp only [pairCorrelationTV, tvDist, Fintype.sum_prod_type, spinCov]; ring]
+    exact Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun b _ => by
+      nlinarith [abs_spinCov_le_one hν (u, a) (v, b), sq_abs (spinCov ν (u, a) (v, b)),
+        abs_nonneg (spinCov ν (u, a) (v, b))]
+  have htotal := sum_pairCorrelationTV_le hn hν
+  rw [div_le_iff₀ (sq_pos_of_pos hn_pos), add_mul, div_mul_eq_mul_div, sq,
+    ← mul_assoc (2 : ℝ), mul_div_cancel_right₀ _ hn_pos.ne']
   linarith
 
 /-- Upper bound on the average pairwise TV distance `avgPairTVOf ν` from the normalized Frobenius
@@ -327,7 +337,9 @@ private lemma spinExpect_linear_ind (ν : (V → Ω) → ℝ) (w : V × Ω → �
   refine Finset.sum_congr rfl fun x _ => ?_
   simp_rw [mul_left_comm (ν _) (w x), ← Finset.mul_sum]
   exact congrArg (w x * ·) (spinExpect_indicator ν x)
-private lemma spinCov_eq_expect {ν : (V → Ω) → ℝ} (hν : IsSpinPMF ν) (x y : V × Ω) :
+
+/-- Covariance is the expectation of the product of the centered indicators. -/
+lemma spinCov_eq_expect {ν : (V → Ω) → ℝ} (hν : IsSpinPMF ν) (x y : V × Ω) :
     spinCov ν x y = ∑ σ : V → Ω, ν σ *
       ((if σ x.1 = x.2 then (1 : ℝ) else 0) - marginal1 ν x.1 x.2) *
       ((if σ y.1 = y.2 then (1 : ℝ) else 0) - marginal1 ν y.1 y.2) := by

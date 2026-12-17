@@ -33,8 +33,8 @@ completes Steps 2–3 and the final theorem `potts_pointwise_rs_free_energy`:
    color symmetry `μ_{G,v} = U_q` of the Potts Gibbs single-site marginals.
 2. **Coja-Oghlan–Perkins (2019) Bethe-state decomposition**: defines `PottsBetheStateDecomp`,
    cavity boundary sets, overlap events, reweighted state weights `z_{G,h}`, the Bethe free-energy
-   functional `ℬ_CP(G)`, and the explicit named literature hypothesis `CojaOghlanPerkins2019Hyp`
-   (Coja-Oghlan & Perkins 2019, Theorems 2.5–2.6 & 7.4–7.5).
+   functional `ℬ_CP(G)`, and the finite-sample errors in Appendix A.3. The final implication
+   follows directly from switching and entropy estimates in `PottsEntropyLimit.lean`.
 3. **Step 1 of Lemma 4.12 (`step1_potts_directed_edge_message_avg`)**: proves state-weighted
    directed-edge cavity message convergence to `U_q` (Eq. 29 / Appendix A.3).
 -/
@@ -577,29 +577,6 @@ via the 2-to-1 orientation map. -/
     ((1 / (#E : ℝ)) * ∑ p ∈ E,
       tvDist (condMarginal2 μ (D.stateEvent h.succ) p.1 p.2)
         (pottsEdgeKernelPair β (D.cavityMsg h p.1 p.2) (D.cavityMsg h p.2 p.1)))
-
-/-- **External literature hypothesis (Coja-Oghlan–Perkins 2019, Theorems 2.5–2.6 & 7.4–7.5)**:
-for `d ≥ 3`, `q ≥ 2`, `β ∈ (0, 1)`, and every diverging state-count budget `L_n → ∞`, there
-exists a Bethe-state decomposition `D_n(G)` of `[q]^n` with at most `L_n` states such that:
-1. the exceptional class has vanishing expected mass `𝔼[μ_G(S₀)] → 0`;
-2. conditional two-point edge marginals match `R_{μ_{u→v}, μ_{v→u}}` in state-and-edge average;
-3. the quenched Potts free energy satisfies the Bethe-state cavity formula
-   `lim_{n → ∞} n⁻¹ 𝔼[log Z_{G,q}(β)] = liminf_{ω → ∞} liminf_{n → ∞} 𝔼[ℬ_CP(G)]`. -/
-@[expose] def CojaOghlanPerkins2019Hyp : Prop :=
-  ∀ (d q : ℕ), 3 ≤ d → 2 ≤ q → ∀ (β : ℝ), 0 < β → β < 1 →
-    ∀ (L : ℕ → ℕ), Tendsto L atTop atTop →
-    ∃ (D : ∀ n, SimpleGraph (Fin n) → PottsBetheStateDecomp q n (L n)),
-      Tendsto (fun n => ∫ G, pottsCPExceptionalMass d G (D n G) β ∂rrgMeasure d n)
-        (admissibleFilter d) (𝓝 0) ∧
-      Tendsto (fun n => ∫ G, pottsCPEdgeApproxErr d G (D n G) β ∂rrgMeasure d n)
-        (admissibleFilter d) (𝓝 0) ∧
-      Tendsto (fun n : ℕ => (1 / (n : ℝ)) *
-          ∫ G, Real.log (pottsPartitionFn G q (β : ℂ)).re ∂rrgMeasure d n)
-        (admissibleFilter d)
-        (𝓝 (Filter.liminf (fun ω : ℝ =>
-          Filter.liminf (fun n : ℕ =>
-            ∫ G, pottsCPBetheFunctional d G (D n G) β ω ∂rrgMeasure d n)
-            (admissibleFilter d)) atTop))
 
 end CojaOghlanPerkins
 

@@ -20,11 +20,11 @@ Lean 4 formalization of *"Zero-freeness for Random Regular Graphs up to the Repl
 | Corollary 1.5 (Potts & coloring FPTAS) | `cor_potts_counting`, `cor_coloring_counting`, `cor_potts_and_coloring_counting` | `ZeroFreenessCounting` | None (unconditional) |
 | Corollary 1.6 (Antiferromagnetic Ising zero-free) | `cor_ising_zero_free` | `ZeroFreenessCounting` | None (unconditional) |
 | Corollary 1.7 (Antiferromagnetic Ising FPTAS) | `cor_ising_counting` | `ZeroFreenessCounting` | None (unconditional) |
-| Theorem 1.8 (Charting the RS phase) | `thm_charting_replica_symmetric_phase` | `PhaseTransitions` | 3 named hypotheses (see below) |
+| Theorem 1.8 (Charting the RS phase) | `thm_charting_replica_symmetric_phase` | `PhaseTransitions` | 2 named hypotheses for the threshold asymptotics (see below) |
 | Theorem 3.2 (Reinforced small subgraph conditioning) | `reinforced_small_subgraph_conditioning` | `ReinforcedSSC` | None (unconditional) |
 | Theorem 3.6 (Janson small subgraph conditioning) | `janson_small_subgraph_conditioning` | `JansonSSC` | None (unconditional) |
 | Theorem 4.1 (Hardcore three RS characterizations) | `thm_hardcore_three_characterizations`, `thm_hardcore_three_characterizations_with_asymptotic` | `PhaseTransitions` | None for Theorem 4.1. Eq. (2) uses `GerencserHarangi2025Hyp`. |
-| Theorem 4.2 (Potts three RS characterizations) | `thm_potts_three_characterizations`, `thm_ising_three_characterizations` | `PhaseTransitions` | `CojaOghlanPerkins2019Hyp` |
+| Theorem 4.2 (Potts three RS characterizations) | `thm_potts_three_characterizations`, `thm_ising_three_characterizations` | `PhaseTransitions` | None (unconditional) |
 | Theorem 4.3 (Coloring three RS characterizations) | `thm_coloring_three_characterizations`, `thm_coloring_three_characterizations_with_asymptotic` | `PhaseTransitions` | None for Theorem 4.3. Eq. (3) uses `CojaOghlanKrzakalaPerkinsZdeborova2018Hyp`. |
 | Remark 4.4 (Sharpness of zero-free regions) | `rem_hardcore_zero_free_sharpness`, `rem_potts_zero_free_sharpness`, `rem_ising_zero_free_sharpness` | `PhaseTransitions` | None (unconditional) |
 | Theorem 5.1 (Variational zero-freeness) | `thm_variational_zero_free`, `thm_variational_zero_free_{hardcore,potts,coloring}` | `ZeroFreenessCounting` | None (unconditional) |
@@ -34,7 +34,7 @@ Lean 4 formalization of *"Zero-freeness for Random Regular Graphs up to the Repl
 All 82 labeled statements of `arXiv:2610.40510v2` (across Sections 1–5 and Appendices A–E) are formalized in the modules under `Papers.arxiv_2610_40510` with zero `sorry` and standard Lean axioms only:
 
 - **100% Unconditional Core Results:** All headline zero-freeness and deterministic polynomial-time approximate counting results for hardcore, antiferromagnetic Potts, and proper `q`-colorings (**Theorems 1.2, 1.4, 5.1** and **Corollaries 1.3, 1.5–1.7**), the complete Reinforced Small Subgraph Conditioning and Janson SSC framework (**Theorems 3.2, 3.6**, Lemmas 3.3–3.5), the variational-to-geometric RS converse (**Lemmas 4.16, 4.26**), typical-graph truncation (**Lemma 4.21**), all variational conditions and unconditional threshold bounds (`0 < alphaRSB d < 1/2`, `0 ≤ betaRSB d q < 1`, `3 ≤ dRSB q < ∞`, sharp 2nd-order upper bounds, **Lemmas 4.17, 4.27**), replica-symmetry measure equivalences (**Lemmas A.1, 4.18**), hardcore two-root cavity coupling & Hoeffding slope analysis (**Lemmas 4.6–4.7, Facts 4.8–4.10, Fact A.2, Proposition 4.15**), entropy coercivity and hard-coloring edge-type concentration (**Lemmas B.1–B.2**), and **all of Appendices C, D, and E** (**Lemma C.1**, **Lemma C.2**, **Theorem C.3**, **Lemma C.4**, **Lemmas D.1–D.3**, **Proposition 5.3**, **Lemmas 5.5–5.9**, **Lemmas E.1–E.4**, **Lemma 4.20**).
-- **Replica-symmetry implications.** The proofs of Theorems 4.1 and 4.3 and all three sharpness statements in Remark 4.4 are unconditional. Theorem 4.2 uses one published input for the implication from geometric to thermodynamic replica symmetry. Two other inputs occur in the threshold asymptotics in Theorem 1.8.
+- **Replica-symmetry implications.** Theorems 4.1–4.3 and all three sharpness statements in Remark 4.4 are unconditional. The two remaining inputs occur in the threshold asymptotics in Theorem 1.8.
 
 ## Conditional Hypotheses
 
@@ -42,7 +42,6 @@ Each hypothesis below is a `: Prop` definition that appears as an explicit binde
 
 | Hypothesis (module) | Source statement | Cited result and status | Theorems assuming it |
 | :--- | :--- | :--- | :--- |
-| `CojaOghlanPerkins2019Hyp` (`PottsCavityCore`) | Bethe-state decomposition and cavity free-energy formula used in the proof of Lemma 4.12 (Appendix A.3) | A. Coja-Oghlan and W. Perkins, *Spin systems on Bethe lattices*, Commun. Math. Phys. 372 (2019), Theorems 2.6 and 7.5. Published. | `thm_potts_three_characterizations`, `thm_ising_three_characterizations`, `thm_charting_replica_symmetric_phase` |
 | `GerencserHarangi2025Hyp` (`ThresholdAsymptotics`) | Lemma 4.28, the boosted second-moment bound for independent sets | B. Gerencsér and V. Harangi, *Boosted second moment method in random regular graphs*, arXiv:2510.12600v3 (2026), Theorems 1.3 and 11.1. Unrefereed preprint. | `thm_hardcore_three_characterizations_with_asymptotic`, `thm_charting_replica_symmetric_phase` |
 | `CojaOghlanKrzakalaPerkinsZdeborova2018Hyp` (`ThresholdAsymptotics`) | Lemma 4.29, the Poisson-degree coloring Bethe functional bound | A. Coja-Oghlan, F. Krzakala, W. Perkins, and L. Zdeborová, *Information-theoretic thresholds from the cavity method*, Adv. Math. 333 (2018), Theorem 1.2. Published. The source proves Lemma 4.29 from this theorem. | `thm_coloring_three_characterizations_with_asymptotic`, `thm_charting_replica_symmetric_phase`, `witness_coloring_headline` |
 
@@ -60,7 +59,8 @@ All modules live under `Papers/arxiv_2610_40510/`.
 - **Section 4.1 & Appendices A.1–A.3 (Geometric RS ⇒ Thermodynamic RS):**
   - `RSMeasureProperties.lean`: Lemma A.1 (`rs_measure_properties`), Lemma 4.18 (`rs_overlap_characterization`), and Gibbs/`rrgMeasure` bridges.
   - `HardcoreFiniteGraph.lean`, `HardcoreCavitySurgery.lean`, `HardcoreCavityCoupling.lean`, `HardcoreCavitySwitch.lean`, `HardcoreCavityMarginals.lean`, `HardcoreCavityFactorization.lean`, `HardcoreCavityRoot.lean`, `HardcoreCavityFacts.lean`, `HardcoreCavityBP.lean`, `HardcoreCavityHoeffding.lean`, `HardcoreCavitySlope.lean`, `HardcoreCavity.lean`: Two-root cavity coupling, Fact A.2, Lemma 4.7, Facts 4.8–4.10, Hoeffding decomposition & Eq. (22) strict slope, Lemma 4.6, and Lemma 4.11 (`hardcore_pointwise_rs_free_energy`).
-  - `PottsCavityCore.lean`, `PottsCavityTransfer.lean`, `PottsCavity.lean`: Appendix A.3 three-step proof of Lemma 4.12 (`potts_pointwise_rs_free_energy`) under `CojaOghlanPerkins2019Hyp`.
+  - `PottsCavityCore.lean`, `PottsCavityTransfer.lean` and `PottsCavity.lean` formalize the Appendix A.3 cavity estimates, the concentration upgrade and Lemma 4.12 (`potts_pointwise_rs_free_energy`).
+  - `PottsEntropyLimit.lean` proves the mean limit in Lemma 4.12 directly. `PottsCorrelations` and `PottsEdgeLimit` use switches to prove concentration of the color and edge profiles. `PottsProfileRigidity` and `PottsProfileLimit` show that their weighted entropy rate converges to the Bethe value. `PottsEntropyBound` sums the conditional permutation entropy inequality over all profiles. `PottsSmoothing`, `PottsDefect` and `PottsDefectMean` control conditioning on simplicity. `PottsFreeEnergyUpper` supplies the other inequality from interpolation.
 - **Section 4.2, Appendix A.4 & Section 4.4 Gap (Thermodynamic RS ⇒ Variational RS):**
   - `InterpolationKernel.lean`, `InterpolationStep.lean`, `InterpolationPath.lean`, `InterpolationOrder.lean`, `InterpolationPairings.lean`, and `InterpolationMeasures.lean` prove the fractional-moment interpolation inequality for arbitrary field laws. The finite-graph estimate averages paths with a reserve of unmatched half-edges and controls the boundary terms before passing to the limit.
   - `ConditionedFreeEnergy.lean` transfers the configuration-model estimate to simple and loop-free pairings by switching concentration.

@@ -10,6 +10,7 @@ used in Steps 2--3 of the proof of Lemma 4.22).
 -/
 
 public import Papers.arxiv_2610_40510.HardColoringProfile
+import Papers.arxiv_2610_40510.PlantedPinningCore
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Fintype.Perm
@@ -671,92 +672,52 @@ theorem liftPairing_update_swap {d n q : ℕ} (σ₀ : Fin n → Fin q) (m₀ : 
 
 private lemma liftPairing_surj {d n q : ℕ} {σ₀ : Fin n → Fin q} {E : Fin q → Fin q → ℕ}
     {m₀ m : RegPairing d n} (hm₀ : m₀ ∈ compatiblePairings d σ₀ E)
-    (hm : m ∈ compatiblePairings d σ₀ E) (hdiag : ∀ a, E a a = 0) :
+    (hm : m ∈ compatiblePairings d σ₀ E) :
     ∃ ω : ProdPerm (fun a : Fin q ↦ d * vertexSpinCount σ₀ a), liftPairing σ₀ m₀ ω = m := by
   classical
   have hm₀P := SimpleGraph.mem_pairingFinset.mp (Finset.mem_filter.mp hm₀).1
   have hmP := SimpleGraph.mem_pairingFinset.mp (Finset.mem_filter.mp hm).1
-  have hE₀ := (Finset.mem_filter.mp hm₀).2
-  have hEm := (Finset.mem_filter.mp hm).2
-  let H₀ (a b : Fin q) := {h : RegHalfEdge d n // σ₀ h.1 = a ∧ σ₀ (m₀ h).1 = b}
-  let Hm (a b : Fin q) := {h : RegHalfEdge d n // σ₀ h.1 = a ∧ σ₀ (m h).1 = b}
-  have hcard (a b : Fin q) : Fintype.card (H₀ a b) = Fintype.card (Hm a b) := by
-    rw [Fintype.card_subtype, Fintype.card_subtype]
-    exact (congrFun (congrFun hE₀ a) b).trans (congrFun (congrFun hEm a) b).symm
-  let φ_lt (a b : Fin q) : H₀ a b ≃ Hm a b := Fintype.equivOfCardEq (hcard a b)
-  let swap₀ (a b : Fin q) : H₀ a b ≃ H₀ b a :=
-    ⟨fun ⟨h, h1, h2⟩ ↦ ⟨m₀ h, h2, by rw [hm₀P.apply_apply]; exact h1⟩,
-     fun ⟨h, h1, h2⟩ ↦ ⟨m₀ h, h2, by rw [hm₀P.apply_apply]; exact h1⟩,
-     fun _ ↦ Subtype.ext (hm₀P.apply_apply _), fun _ ↦ Subtype.ext (hm₀P.apply_apply _)⟩
-  let swapm (a b : Fin q) : Hm a b ≃ Hm b a :=
-    ⟨fun ⟨h, h1, h2⟩ ↦ ⟨m h, h2, by rw [hmP.apply_apply]; exact h1⟩,
-     fun ⟨h, h1, h2⟩ ↦ ⟨m h, h2, by rw [hmP.apply_apply]; exact h1⟩,
-     fun _ ↦ Subtype.ext (hmP.apply_apply _), fun _ ↦ Subtype.ext (hmP.apply_apply _)⟩
-  let ψ (a b : Fin q) : H₀ a b ≃ Hm a b :=
-    if a < b then φ_lt a b else if b < a then (swap₀ a b).trans ((φ_lt b a).trans (swapm b a))
-    else φ_lt a b
-  have hψ_conj (a b : Fin q) (x : H₀ a b) : (ψ b a (swap₀ a b x)).1 = m (ψ a b x).1 := by
-    rcases lt_trichotomy a b with hlt | rfl | hgt
-    · have h1 : ¬ b < a := not_lt.mpr (le_of_lt hlt)
-      simp only [ψ, hlt, h1, ↓reduceIte, Equiv.trans_apply]
-      change m (φ_lt a b ((swap₀ b a) (swap₀ a b x))).1 = m (φ_lt a b x).1
-      rw [show swap₀ b a (swap₀ a b x) = x from Subtype.ext (hm₀P.apply_apply x.1)]
-    · exfalso
-      have h0 : halfEdgeEdgeCount (fun h ↦ σ₀ h.1) m₀ a a = 0 :=
-        (congrFun (congrFun hE₀ a) a).trans (hdiag a)
-      exact (Finset.card_pos.mpr ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩).ne' h0
-    · have h1 : ¬ a < b := not_lt.mpr (le_of_lt hgt)
-      simp only [ψ, hgt, h1, ↓reduceIte, Equiv.trans_apply]
-      exact (hmP.apply_apply (φ_lt b a (swap₀ a b x)).1).symm
-  let e₀ (a : Fin q) : {h : RegHalfEdge d n // σ₀ h.1 = a} ≃ Σ b : Fin q, H₀ a b :=
-    ⟨fun ⟨h, ha⟩ ↦ ⟨σ₀ (m₀ h).1, ⟨h, ha, rfl⟩⟩, fun ⟨_, ⟨h, ha, _⟩⟩ ↦ ⟨h, ha⟩,
-     fun _ ↦ rfl, fun ⟨_, ⟨_, _, rfl⟩⟩ ↦ rfl⟩
-  let em (a : Fin q) : {h : RegHalfEdge d n // σ₀ h.1 = a} ≃ Σ b : Fin q, Hm a b :=
-    ⟨fun ⟨h, ha⟩ ↦ ⟨σ₀ (m h).1, ⟨h, ha, rfl⟩⟩, fun ⟨_, ⟨h, ha, _⟩⟩ ↦ ⟨h, ha⟩,
-     fun _ ↦ rfl, fun ⟨_, ⟨_, _, rfl⟩⟩ ↦ rfl⟩
-  let ω : ProdPerm (fun a : Fin q ↦ d * vertexSpinCount σ₀ a) := fun a ↦
-    (colorHalfEdgeEquiv σ₀ a).trans ((e₀ a).trans
-      ((Equiv.sigmaCongrRight (ψ a)).trans ((em a).symm.trans (colorHalfEdgeEquiv σ₀ a).symm)))
-  refine ⟨ω, Equiv.ext fun h ↦ ?_⟩
-  have hcol (u : RegHalfEdge d n) :
-      colorPerm σ₀ ω u = (ψ (σ₀ u.1) (σ₀ (m₀ u).1) ⟨u, rfl, rfl⟩).1 := by
-    let a := σ₀ u.1; let x := (colorHalfEdgeEquiv σ₀ a).symm ⟨u, rfl⟩
-    have hx : u = (colorHalfEdgeEquiv σ₀ a x).1 := by simp [x]
-    conv_lhs => rw [hx, colorPerm_apply]
-    simp only [ω, Equiv.trans_apply, Equiv.apply_symm_apply]
-    change (ψ a (σ₀ (m₀ (colorHalfEdgeEquiv σ₀ a x).1).1)
-      ⟨(colorHalfEdgeEquiv σ₀ a x).1, (colorHalfEdgeEquiv σ₀ a x).2, rfl⟩).1 =
-      (ψ (σ₀ u.1) (σ₀ (m₀ u).1) ⟨u, rfl, rfl⟩).1
-    have hstep : ∀ {b₁ b₂ : Fin q} (_ : b₁ = b₂) {x₁ : H₀ a b₁} {x₂ : H₀ a b₂},
-        x₁.1 = x₂.1 → (ψ a b₁ x₁).1 = (ψ a b₂ x₂).1 := by
-      rintro b _ rfl x₁ x₂ h1; rw [Subtype.ext h1]
-    exact hstep (congrArg (fun v : RegHalfEdge d n ↦ σ₀ (m₀ v).1) hx.symm) hx.symm
-  change colorPerm σ₀ ω (m₀ ((colorPerm σ₀ ω).symm h)) = m h
-  set u := (colorPerm σ₀ ω).symm h
-  have hu : colorPerm σ₀ ω u = h := (colorPerm σ₀ ω).apply_symm_apply h
-  rw [← hu, hcol (m₀ u), hcol u]
-  have hconj := hψ_conj (σ₀ u.1) (σ₀ (m₀ u).1) ⟨u, rfl, rfl⟩
-  rw [← hconj]
-  have hstep : ∀ {b a₁ a₂ : Fin q} (_ : a₁ = a₂) {x₁ : H₀ b a₁} {x₂ : H₀ b a₂},
-      x₁.1 = x₂.1 → (ψ b a₁ x₁).1 = (ψ b a₂ x₂).1 := by
-    rintro b a _ rfl x₁ x₂ hx; rw [Subtype.ext hx]
-  exact hstep (congrArg (fun v : RegHalfEdge d n ↦ σ₀ v.1) (hm₀P.apply_apply u)) rfl
+  have he (g : RegPairing d n) (hg : g ∈ compatiblePairings d σ₀ E) :
+      intProfileOf g σ₀ = ⟨vertexSpinCount σ₀, E, fun _ => 0⟩ := by
+    have hp := SimpleGraph.mem_pairingFinset.mp (Finset.mem_filter.mp hg).1
+    refine IntProfile.ext rfl ?_ ?_
+    · change _ = E
+      rw [← (Finset.mem_filter.mp hg).2]
+      funext a b
+      simp [intProfileOf, halfEdgeEdgeCount, hp.apply_ne]
+    · funext a
+      simp [intProfileOf, hp.apply_ne]
+  obtain ⟨α, hα, hmα⟩ := exists_typePreserving_conj (IsPartialPairing.of_isPairing hm₀P)
+    (IsPartialPairing.of_isPairing hmP) σ₀ ((he m hm).trans (he m₀ hm₀).symm)
+  let liftBlock (a : Fin q) : Equiv.Perm {h : RegHalfEdge d n // σ₀ h.1 = a} :=
+    α.subtypeEquiv (by intro h; rw [hα])
+  let ω : ProdPerm (fun a : Fin q ↦ d * vertexSpinCount σ₀ a) :=
+    fun a ↦ (colorHalfEdgeEquiv σ₀ a).symm.permCongr (liftBlock a)
+  have hω : colorPerm σ₀ ω = α := by
+    refine Equiv.ext fun h ↦ ?_
+    let a := σ₀ h.1
+    let x := (colorHalfEdgeEquiv σ₀ a).symm ⟨h, rfl⟩
+    have hx : h = (colorHalfEdgeEquiv σ₀ a x).1 := by simp [x]
+    rw [hx, colorPerm_apply]
+    simp [ω, liftBlock, Equiv.permCongr_apply]
+  exact ⟨ω, by rw [liftPairing, hω, hmα]⟩
 
-/-- Every compatible pairing has constant `liftPairing`-fiber size `∏_{a < b} E_{ab}!`. -/
-theorem card_liftPairing_fiber {d n q : ℕ} {σ₀ : Fin n → Fin q} {E : Fin q → Fin q → ℕ}
+/-- Every compatible pairing has the same number of lifts, including profiles with
+monochromatic edges. -/
+theorem card_liftPairing_fiber_general {d n q : ℕ} {σ₀ : Fin n → Fin q} {E : Fin q → Fin q → ℕ}
     {m₀ m : RegPairing d n} (hm₀ : m₀ ∈ compatiblePairings d σ₀ E)
     (hm : m ∈ compatiblePairings d σ₀ E)
-    (hfeas : IsFeasibleProfile n d q (vertexSpinCount σ₀) E) (hdiag : ∀ a, E a a = 0) :
+    (hfeas : IsFeasibleProfile n d q (vertexSpinCount σ₀) E) :
     #((Finset.univ : Finset (ProdPerm (fun a : Fin q ↦ d * vertexSpinCount σ₀ a))).filter
         fun ω ↦ liftPairing σ₀ m₀ ω = m) =
-      ∏ p ∈ strictUpperPairs q, (E p.1 p.2)! := by
+      (∏ p ∈ strictUpperPairs q, (E p.1 p.2)!) * ∏ a : Fin q, (E a a)‼ := by
   let N : Fin q → ℕ := fun a ↦ d * vertexSpinCount σ₀ a
   have hconst (m₁ m₂ : RegPairing d n) (hm₁ : m₁ ∈ compatiblePairings d σ₀ E)
       (hm₂ : m₂ ∈ compatiblePairings d σ₀ E) :
       #((Finset.univ : Finset (ProdPerm N)).filter fun ω ↦ liftPairing σ₀ m₀ ω = m₁) =
         #((Finset.univ : Finset (ProdPerm N)).filter fun ω ↦ liftPairing σ₀ m₀ ω = m₂) := by
-    obtain ⟨ω₁, hω₁⟩ := liftPairing_surj hm₀ hm₁ hdiag
-    obtain ⟨ω₂, hω₂⟩ := liftPairing_surj hm₀ hm₂ hdiag
+    obtain ⟨ω₁, hω₁⟩ := liftPairing_surj hm₀ hm₁
+    obtain ⟨ω₂, hω₂⟩ := liftPairing_surj hm₀ hm₂
     have hact (ρ₁ ρ₂ ω : ProdPerm N)
         (heq : (colorPerm σ₀ ω).permCongr m₀ = (colorPerm σ₀ ρ₁).permCongr m₀) :
         liftPairing σ₀ m₀ (ρ₂ * ρ₁⁻¹ * ω) = (colorPerm σ₀ ρ₂).permCongr m₀ := by
@@ -782,11 +743,19 @@ theorem card_liftPairing_fiber {d n q : ℕ} {σ₀ : Fin n → Fin q} {E : Fin 
       ∏ a : Fin q, (d * vertexSpinCount σ₀ a)! := Finset.prod_congr rfl fun a _ ↦ by
     rw [Fintype.card_perm, Fintype.card_fin]
   have hmul := card_compatiblePairings_mul d σ₀ E hfeas
-  rw [show (∏ a : Fin q, (E a a)‼) = 1 from Finset.prod_eq_one fun a _ ↦ by simp [hdiag a],
-    mul_one] at hmul
   rw [hcard_prod, ← hmul] at hsum
   have hpos : 0 < #(compatiblePairings d σ₀ E) := Finset.card_pos.mpr ⟨m, hm⟩
   exact Nat.eq_of_mul_eq_mul_left hpos hsum.symm
+
+/-- Every compatible pairing has constant `liftPairing`-fiber size `∏_{a < b} E_{ab}!`. -/
+theorem card_liftPairing_fiber {d n q : ℕ} {σ₀ : Fin n → Fin q} {E : Fin q → Fin q → ℕ}
+    {m₀ m : RegPairing d n} (hm₀ : m₀ ∈ compatiblePairings d σ₀ E)
+    (hm : m ∈ compatiblePairings d σ₀ E)
+    (hfeas : IsFeasibleProfile n d q (vertexSpinCount σ₀) E) (hdiag : ∀ a, E a a = 0) :
+    #((Finset.univ : Finset (ProdPerm (fun a : Fin q ↦ d * vertexSpinCount σ₀ a))).filter
+        fun ω ↦ liftPairing σ₀ m₀ ω = m) =
+      ∏ p ∈ strictUpperPairs q, (E p.1 p.2)! := by
+  simpa [hdiag] using card_liftPairing_fiber_general hm₀ hm hfeas
 
 /-- **Step 2 fiber bound**: for any consistent restriction `S` on `ProdPerm (d * n_a)` and any
 `m ∈ compatiblePairings d σ₀ E`, every doubly-pinned edge of `m₀` is forced into `m`, and the

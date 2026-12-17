@@ -5,6 +5,7 @@ arXiv:2610.40510v2, https://arxiv.org/abs/2610.40510 (author-contributed under t
 Apache-2.0). -/
 
 public import Papers.arxiv_2610_40510.PottsCavityTransfer
+public import Papers.arxiv_2610_40510.PottsEntropyLimit
 
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Exponential
@@ -23,8 +24,9 @@ import TauCeti.Combinatorics.SimpleGraph.Measurable
 Completes the formalization of **Lemma 4.12** (`lem:potts-pointwise-rs-free-energy`) and **Step 3**
 of **Appendix A.3** (`subsec:app-potts-rs`) of Chen–Wang–Zhang, *Zero-freeness for Random Regular
 Graphs up to the Replica Symmetry Breaking Threshold* (arXiv:2610.40510v2), building on
-`PottsCavityCore.lean` (edge-kernel uniqueness/stability, color symmetry,
-`CojaOghlanPerkins2019Hyp`, and Step 1) and `PottsCavityTransfer.lean` (Step 2):
+`PottsCavityCore.lean` (edge-kernel uniqueness/stability, color symmetry and Step 1) and
+`PottsCavityTransfer.lean` (Step 2). The final theorem uses a direct proof of the mean limit
+from `PottsEntropyLimit.lean`, independent of the Bethe-state decomposition.
 
 1. **Factor bounds, Lipschitz continuity, and reweighted Bethe-state bounds**
    (`pottsCPStateWeight_bounds`, `abs_pottsCPCavityIntegrand_sub_phi_le`): bounds the vertex and
@@ -1115,11 +1117,10 @@ theorem isThermoRS_potts_of_mean_tendsto {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ 
         rw [rrgMeasure_real_prescribedDegreeSet_compl, zero_add, hcompl1, hcompl2]
 
 /-- **Lemma 4.12 (`lem:potts-pointwise-rs-free-energy`)**: for every `d ≥ 3`, `q ≥ 2`, and
-`β ∈ (0, 1]`, assuming the Coja-Oghlan–Perkins Bethe-state decomposition
-(`CojaOghlanPerkins2019Hyp`), geometric replica symmetry `IsReplicaSymmetric (pottsKernel d q) d β`
+`β ∈ (0, 1]`, geometric replica symmetry `IsReplicaSymmetric (pottsKernel d q) d β`
 implies both thermodynamic replica symmetry `IsThermoRS (pottsKernel d q) d β` and convergence of
 the quenched free energy `n⁻¹ 𝔼[log Z_{G,q}(β)] → φ_{d,q}(β)`. -/
-theorem potts_pointwise_rs_free_energy (hCP : CojaOghlanPerkins2019Hyp)
+theorem potts_pointwise_rs_free_energy
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1)
     (hRS : IsReplicaSymmetric (pottsKernel d q) d β) :
     IsThermoRS (pottsKernel d q) d β ∧
@@ -1128,18 +1129,7 @@ theorem potts_pointwise_rs_free_energy (hCP : CojaOghlanPerkins2019Hyp)
         (admissibleFilter d) (𝓝 (pottsPhi d q (β : ℂ)).re) := by
   have : Nonempty (Fin q) := ⟨⟨0, by omega⟩⟩
   rcases lt_or_eq_of_le hβ1 with hβlt | rfl
-  · have hcov : Tendsto (fun n => ∫ G, covOpNorm (gibbsProb (pottsKernel d q) G β) / (n : ℝ)
-        ∂rrgMeasure d n) (admissibleFilter d) (𝓝 0) :=
-      isReplicaSymmetric_implies_covOpNorm (pottsKernel d q) hd β
-        (Eventually.of_forall fun _ G => normConfigWeight_potts_re_nonneg d (by omega) G hβ0.le) hRS
-    have hcov_nn : ∀ n, 0 ≤ ∫ G, covOpNorm (gibbsProb (pottsKernel d q) G β) / (n : ℝ)
-        ∂rrgMeasure d n := fun n =>
-      integral_nonneg fun G => div_nonneg (covOpNorm_nonneg _) (Nat.cast_nonneg n)
-    obtain ⟨L, hL_top, hL_op⟩ := exists_slow_growth_of_tendsto_zero hcov_nn hcov
-    obtain ⟨D, hEx, hEdge, hFree⟩ := hCP d q hd hq β hβ0 hβlt L hL_top
-    have hMsg := step1_potts_directed_edge_message_avg hd hq hβ0 hβlt hL_op D hEdge
-    have hLim := pottsCPBetheFunctional_liminf_eq_phi hd hq hβ0 hβlt D hEx hMsg
-    rw [hLim] at hFree
+  · have hFree := PottsEntropy.freeEnergy_limit hd hq hβ0 hβlt hRS
     exact ⟨isThermoRS_potts_of_mean_tendsto hd hq hβ0 hβlt hFree, hFree⟩
   · have hq0 : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
     have hphi1 : (pottsPhi d q (1 : ℂ)).re = Real.log (q : ℝ) := by

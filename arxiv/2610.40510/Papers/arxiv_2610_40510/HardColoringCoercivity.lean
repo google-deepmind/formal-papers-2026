@@ -58,11 +58,12 @@ private lemma actColoring_actColoring_symm {n q : ℕ} (π : Equiv.Perm (Fin n))
 
 /-- Vertex-permutation invariant averages over `compatiblePairings` depend only on
 `vertexSpinCount`. -/
-theorem sum_compatiblePairings_invariant {d n q : ℕ} {σ₀ σ : Fin n → Fin q}
+theorem sum_compatiblePairings_congr {d n q : ℕ} {σ₀ σ : Fin n → Fin q}
     {E : Fin q → Fin q → ℕ} (hσ : vertexSpinCount σ = vertexSpinCount σ₀)
-    (F : RegPairing d n → ℝ) (hF : ∀ π : Equiv.Perm (Fin n), ∀ m, F (actPairing π m) = F m) :
-    ∑ m ∈ compatiblePairings d σ E, quenchedColoringPMF d n q (m, σ) * F m =
-      ∑ m ∈ compatiblePairings d σ₀ E, quenchedColoringPMF d n q (m, σ₀) * F m := by
+    (F : RegPairing d n → (Fin n → Fin q) → ℝ)
+    (hF : ∀ π : Equiv.Perm (Fin n), ∀ m τ, F (actPairing π m) (actColoring π τ) = F m τ) :
+    ∑ m ∈ compatiblePairings d σ E, F m σ =
+      ∑ m ∈ compatiblePairings d σ₀ E, F m σ₀ := by
   obtain ⟨π, hπ⟩ := exists_perm_actColoring hσ
   subst hπ
   refine Finset.sum_bij (fun m _ ↦ actPairing π.symm m) (fun m hm ↦ ?_)
@@ -71,8 +72,7 @@ theorem sum_compatiblePairings_invariant {d n q : ℕ} {σ₀ σ : Fin n → Fin
       rwa [actPairing_actPairing_symm, actPairing_actPairing_symm] at this)
     (fun m hm ↦ ⟨actPairing π m, ?_, actPairing_symm_actPairing π m⟩)
     (fun m _ ↦ by
-      rw [hF, ← actPairing_quenchedColoringPMF π.symm m (actColoring π σ₀),
-        actColoring_symm_actColoring])
+      rw [← hF π.symm m (actColoring π σ₀), actColoring_symm_actColoring])
   · rw [compatiblePairings, Finset.mem_filter, SimpleGraph.mem_pairingFinset] at hm ⊢
     refine ⟨(SimpleGraph.isPairing_permCongr_iff _ _).mpr hm.1, ?_⟩
     have hsp := congrArg Prod.snd (actPairing_spinProfile π.symm m (actColoring π σ₀))
@@ -81,6 +81,17 @@ theorem sum_compatiblePairings_invariant {d n q : ℕ} {σ₀ σ : Fin n → Fin
   · rw [compatiblePairings, Finset.mem_filter, SimpleGraph.mem_pairingFinset] at hm ⊢
     refine ⟨(SimpleGraph.isPairing_permCongr_iff _ _).mpr hm.1, ?_⟩
     exact (congrArg Prod.snd (actPairing_spinProfile π m σ₀)).trans hm.2
+
+/-- Vertex-permutation invariant averages over `compatiblePairings` depend only on
+`vertexSpinCount`. -/
+theorem sum_compatiblePairings_invariant {d n q : ℕ} {σ₀ σ : Fin n → Fin q}
+    {E : Fin q → Fin q → ℕ} (hσ : vertexSpinCount σ = vertexSpinCount σ₀)
+    (F : RegPairing d n → ℝ) (hF : ∀ π : Equiv.Perm (Fin n), ∀ m, F (actPairing π m) = F m) :
+    ∑ m ∈ compatiblePairings d σ E, quenchedColoringPMF d n q (m, σ) * F m =
+      ∑ m ∈ compatiblePairings d σ₀ E, quenchedColoringPMF d n q (m, σ₀) * F m := by
+  apply sum_compatiblePairings_congr hσ (fun m τ => quenchedColoringPMF d n q (m, τ) * F m)
+  intro π m τ
+  rw [actPairing_quenchedColoringPMF, hF]
 
 /-- Factorization of `quenchedProfileProb` and `plantedProfileProb` over colorings with fixed
 counts. -/

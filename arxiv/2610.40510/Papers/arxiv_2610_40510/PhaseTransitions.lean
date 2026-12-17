@@ -126,11 +126,11 @@ theorem thm_hardcore_three_characterizations_with_asymptotic
 /-! ### 2. Theorem 4.2: Antiferromagnetic Potts & Ising Models -/
 
 /-- **Theorem 4.2 (`thm:potts-three-characterizations`)** at fixed `d ≥ 3, q ≥ 2`:
-given `CojaOghlanPerkins2019Hyp`, `β_RSB(d, q) ∈ [0, 1)`
+`β_RSB(d, q) ∈ [0, 1)`
 separates the RS phase `(β_RSB(d, q), 1]` (including `β = 1`) from the RSB phase
 `(0, β_RSB(d, q))`, all four characterizations are pairwise equivalent away from `β_RSB(d, q)`,
 and whenever `β_RSB(d, q) > 0` no zero-free disk extends across `β_RSB(d, q)`. -/
-theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
+theorem thm_potts_three_characterizations
     {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) :
     (0 ≤ betaRSB d q ∧ betaRSB d q < 1) ∧
       (∀ β : ℝ, betaRSB d q < β → β ≤ 1 →
@@ -169,13 +169,13 @@ theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
             {G : SimpleGraph (Fin n) |
               ∀ z ∈ Metric.ball (betaRSB d q : ℂ) r, pottsPartitionFn G q z ≠ 0})
           (admissibleFilter d) (𝓝 0)) :=
-  potts_three_characterizations_of_converse hCP hd hq
+  potts_three_characterizations_of_converse hd hq
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
 
 /-- **Antiferromagnetic Ising (`q = 2`) specialization of Theorem 4.2 & Remark 4.4**:
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and establishes the complete
 three-way phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
-theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
+theorem thm_ising_three_characterizations
     {d : ℕ} (hd : 3 ≤ d) :
     let β_KS := (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1)
     (betaRSB d 2 = β_KS ∧ 0 < β_KS ∧ β_KS < 1) ∧
@@ -197,7 +197,7 @@ theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
         Tendsto (fun n => (rrgMeasure d n).real
             {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball (β_KS : ℂ) r, isingPartitionFn G z ≠ 0})
           (admissibleFilter d) (𝓝 0)) :=
-  ising_three_characterizations_of_converse hCP hd
+  ising_three_characterizations_of_converse hd
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd (by omega)
       (by rwa [ising_betaRSB_eq hd]) hβ1).1)
 
@@ -315,7 +315,6 @@ including threshold bounds, Remark 4.4 zero-free sharpness, and Eq. (2)–(3) th
 asymptotics. -/
 theorem thm_charting_replica_symmetric_phase
     (hGH : GerencserHarangi2025Hyp)
-    (hCP : CojaOghlanPerkins2019Hyp)
     (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
     -- (1) Hardcore model (Theorem 4.1 + Eq. 2 + Remark 4.4)
     ((∀ d : ℕ, 3 ≤ d →
@@ -379,7 +378,7 @@ theorem thm_charting_replica_symmetric_phase
       Tendsto (fun q : ℕ =>
         dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
         atTop (𝓝 0)) :=
-  charting_replica_symmetric_phase_of_arrows hGH hCP hCKPZ
+  charting_replica_symmetric_phase_of_arrows hGH hCKPZ
     (fun _ hd _ hα0 hα => (hardcore_rs_of_lt_alphaRSB hd hα0 hα).1)
     (fun _ _ hd hq _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
     (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)

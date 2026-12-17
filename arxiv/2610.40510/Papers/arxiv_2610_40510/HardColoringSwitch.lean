@@ -261,6 +261,19 @@ theorem simpleColorableProb_eq_div (d n q : ℕ) :
     ext m; simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and,
       simpleColorablePairingsFinset, simplePairingsFinset, SimpleGraph.mem_pairingFinset]; tauto))
 
+/-- Simplicity probability in terms of the sizes of the two pairing spaces. -/
+theorem simplicity_prob_eq_card_ratio (d n : ℕ) :
+    (cmMeasure d n).real {m | SimpleGraph.IsSimplePairing m} =
+    (#(simplePairingsFinset d n) : ℝ) / (#(SimpleGraph.pairingFinset (RegHalfEdge d n)) : ℝ) := by
+  classical
+  rw [cmMeasure, SimpleGraph.configPairingMeasure_def, measureReal_def,
+    show ({m : RegPairing d n | SimpleGraph.IsSimplePairing m} : Set _) =
+      ((Finset.univ.filter fun m : RegPairing d n ↦ SimpleGraph.IsSimplePairing m) : Set _) by
+      ext; simp, ProbabilityTheory.uniformOn_apply_finset, ENNReal.toReal_div,
+    ENNReal.toReal_natCast, ENNReal.toReal_natCast]
+  congr 1; exact congrArg (Nat.cast (R := ℝ)) (congrArg Finset.card (by
+    ext m; simp [simplePairingsFinset]))
+
 /-- Factorization `simpleColorableProb = ℙ_{CM}(simple) * ℙ_{𝒢_{n,d}}(colorable)`. -/
 theorem simpleColorableProb_eq_mul {d n q : ℕ} (hq : 2 ≤ q) :
     simpleColorableProb d n q = (cmMeasure d n).real {m | SimpleGraph.IsSimplePairing m} *
@@ -268,22 +281,13 @@ theorem simpleColorableProb_eq_mul {d n q : ℕ} (hq : 2 ≤ q) :
         {G : SimpleGraph (Fin n) | 0 < (canonicalPartitionFn (pottsKernel d q) G 0).re} := by
   classical
   rw [simpleColorableProb_eq_div, rrgMeasure_real_eq_card_simplePairings]
-  have hsimp : (cmMeasure d n).real {m | SimpleGraph.IsSimplePairing m} =
-      (#(simplePairingsFinset d n) : ℝ) / (#(SimpleGraph.pairingFinset (RegHalfEdge d n)) : ℝ) := by
-    rw [cmMeasure, SimpleGraph.configPairingMeasure_def, measureReal_def,
-      show ({m : RegPairing d n | SimpleGraph.IsSimplePairing m} : Set _) =
-        ((Finset.univ.filter fun m : RegPairing d n ↦ SimpleGraph.IsSimplePairing m) : Set _) by
-        ext; simp, ProbabilityTheory.uniformOn_apply_finset, ENNReal.toReal_div,
-      ENNReal.toReal_natCast, ENNReal.toReal_natCast]
-    congr 1; exact congrArg (Nat.cast (R := ℝ)) (congrArg Finset.card (by
-      ext m; simp [simplePairingsFinset]))
   have hfilt : (simplePairingsFinset d n).filter (fun m ↦ SimpleGraph.pairingToSimpleGraph m ∈
       {G : SimpleGraph (Fin n) | 0 < (canonicalPartitionFn (pottsKernel d q) G 0).re}) =
       simpleColorablePairingsFinset d n q := by
     ext m; simp only [Finset.mem_filter, Set.mem_ofPred_eq, simpleColorablePairingsFinset]
     exact and_congr_right fun hm ↦ by
       rw [← coloringCountPairing_eq_canonical_re hq (Finset.mem_filter.mp hm).2]; exact Nat.cast_pos
-  rw [hsimp, hfilt]
+  rw [simplicity_prob_eq_card_ratio, hfilt]
   by_cases h0 : #(simplePairingsFinset d n) = 0
   · have hsc0 : #(simpleColorablePairingsFinset d n q) = 0 :=
       Nat.eq_zero_of_le_zero (h0 ▸ Finset.card_le_card (Finset.filter_subset _ _))

@@ -607,6 +607,20 @@ theorem hardcoreKernel_eigenvalue (d : ℕ) {α : ℂ} (hα : α ≠ 0) (h1α : 
   ∑ e ∈ pairingEdges g, Sym2.lift ⟨fun x y : SimpleGraph.HalfEdge d =>
     if σ x.1 = σ y.1 then (1 : ℕ) else 0, fun _ _ => by simp [eq_comm]⟩ e
 
+/-- Each monochromatic edge contributes twice in the sum over half-edges. -/
+theorem two_mul_pottsMonoCountPairing {V : Type*} [Fintype V] [DecidableEq V]
+    {d : V → ℕ} {q : ℕ} {g : Equiv.Perm (SimpleGraph.HalfEdge d)}
+    (hg : SimpleGraph.IsPairing g) (σ : V → Fin q) :
+    2 * pottsMonoCountPairing g σ =
+      ∑ x : SimpleGraph.HalfEdge d, if σ x.1 = σ (g x).1 then (1 : ℕ) else 0 := by
+  rw [pottsMonoCountPairing, Finset.mul_sum,
+    ← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (g := fun x => s(x, g x))
+      (t := pairingEdges g) (fun x _ => Finset.mem_image_of_mem _ (Finset.mem_univ x))]
+  refine Finset.sum_congr rfl fun e he => ?_
+  obtain ⟨x, rfl⟩ := mem_pairingEdges_iff.mp he
+  rw [filter_sym2_eq_pair hg x, Finset.sum_pair (hg.apply_ne x).symm, hg.apply_apply]
+  by_cases h : σ x.1 = σ (g x).1 <;> simp [h, eq_comm]
+
 /-- Potts partition function `Z_{G,q}(β) = ∑_{σ : V → Fin q} β^{m_G(σ)}` on a simple graph `G`. -/
 @[expose] noncomputable def pottsPartitionFn {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (q : ℕ) (β : ℂ) : ℂ := ∑ σ : V → Fin q, β ^ pottsMonoCount G σ
@@ -691,15 +705,13 @@ theorem pottsPartitionFn_zero_eq_card_colorings {V : Type*} [Fintype V] [Decidab
   · rw [hiff.mpr hc, pow_zero, ite_eq_left_iff.mpr (fun h => False.elim (h hc)), Nat.cast_one]
   · simp [hc, zero_pow (mt hiff.mp hc)]
 
-/-- Normalized Potts partition function on any pairing `g` (Section 2.4). -/
-theorem normPartitionFnPairing_potts {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ}
+/-- Normalization of each individual Potts spin assignment on a pairing. -/
+theorem normConfigWeightPairing_potts {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ}
     (d₀ : ℕ) {q : ℕ} (hq : 1 ≤ q) (g : Equiv.Perm (SimpleGraph.HalfEdge d))
-    {β : ℂ} (hβ : (q : ℂ) - 1 + β ≠ 0) :
-    normPartitionFnPairing (pottsKernel d₀ q) g β =
+    {β : ℂ} (hβ : (q : ℂ) - 1 + β ≠ 0) (τ : V → Fin q) :
+    normConfigWeightPairing (pottsKernel d₀ q) g β τ =
       ((1 / (q : ℂ)) ^ Fintype.card V * ((q : ℂ) / ((q : ℂ) - 1 + β)) ^ #(pairingEdges g)) *
-        pottsPartitionFnPairing g q β := by
-  rw [pottsPartitionFnPairing, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun τ _ => ?_
+        β ^ pottsMonoCountPairing g τ := by
   simp only [normConfigWeightPairing, pottsKernel_π d₀ hq hβ, Finset.prod_const, Finset.card_univ]
   have hrew : (∏ e ∈ pairingEdges g, Sym2.lift ⟨fun x y : SimpleGraph.HalfEdge d =>
         (pottsKernel d₀ q).M β (τ x.1) (τ y.1), fun _ _ => (pottsKernel d₀ q).M_symm β _ _⟩ e) =
@@ -712,6 +724,16 @@ theorem normPartitionFnPairing_potts {V : Type*} [Fintype V] [DecidableEq V] {d 
         by_cases h : τ x.1 = τ y.1 <;> [ (simp only [h, ↓reduceIte, pow_one]; ring); simp [h] ]
   rw [hrew, Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_pow_eq_pow_sum]
   unfold pottsMonoCountPairing; ring
+
+/-- Normalized Potts partition function on any pairing `g` (Section 2.4). -/
+theorem normPartitionFnPairing_potts {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ}
+    (d₀ : ℕ) {q : ℕ} (hq : 1 ≤ q) (g : Equiv.Perm (SimpleGraph.HalfEdge d))
+    {β : ℂ} (hβ : (q : ℂ) - 1 + β ≠ 0) :
+    normPartitionFnPairing (pottsKernel d₀ q) g β =
+      ((1 / (q : ℂ)) ^ Fintype.card V * ((q : ℂ) / ((q : ℂ) - 1 + β)) ^ #(pairingEdges g)) *
+        pottsPartitionFnPairing g q β := by
+  rw [pottsPartitionFnPairing, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun τ _ => normConfigWeightPairing_potts d₀ hq g hβ τ
 
 /-- Bethe canonical identity for Potts on any `d`-regular pairing `g`: `Z = C^|V| 𝒵`. -/
 theorem pottsPartitionFnPairing_eq_canonical {V : Type*} [Fintype V] [DecidableEq V] {d q : ℕ}
@@ -1161,7 +1183,8 @@ theorem betheFunctional_natCast {Ω : Type*} [Fintype Ω] (bk : BetheKernel Ω)
     (k : ℕ) (t : ℝ) (ν : ProbabilityMeasure (Simplex Ω)) :
     betheFunctional bk (k : ℝ) t ν = betheFunctionalInt bk k t ν := by simp [betheFunctional]
 
-private lemma pi_dirac {ι α : Type*} [Fintype ι] [MeasurableSpace α] (a : ι → α) :
+/-- A finite product of point masses is the point mass at the corresponding tuple. -/
+theorem pi_diracMessage {ι α : Type*} [Fintype ι] [MeasurableSpace α] (a : ι → α) :
     Measure.pi (fun i => Measure.dirac (a i)) = Measure.dirac a := by
   refine Measure.pi_eq (μ := fun i => Measure.dirac (a i)) fun s hs => ?_
   classical
@@ -1200,7 +1223,8 @@ theorem betheFunctional_dirac {Ω : Type*} [Fintype Ω] (bk : BetheKernel Ω) {t
     have hE : cavityEdgeFactor bk t π₀ π₀ = 1 := by
       simp_rw [cavityEdgeFactor, mul_assoc, ← Finset.mul_sum, hMπ, mul_one]; exact hπsum
     simp only [betheFunctionalInt, diracMessageDist, ProbabilityMeasure.coe_mk]
-    rw [pi_dirac (fun _ : Fin k => π₀), Measure.dirac_prod_dirac, integral_dirac, integral_dirac,
+    rw [pi_diracMessage (fun _ : Fin k => π₀), Measure.dirac_prod_dirac,
+      integral_dirac, integral_dirac,
       hV, hE, Real.log_one, mul_zero, mul_zero, sub_self]
   simp [betheFunctional, hInt]
 
