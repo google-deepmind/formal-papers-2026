@@ -775,7 +775,6 @@ theorem coloring_three_characterizations_of_arrows
 
 /-- Full **Theorem 4.3** across all `q ≥ 3` including the Eq. (3) threshold asymptotic. -/
 theorem coloring_three_characterizations_with_asymptotic_of_arrows
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
     (hGeoThermo : ∀ q : ℕ, 3 ≤ q → ∀ d : ℕ, 3 ≤ d → IsColorableWHP d q →
       IsReplicaSymmetric (pottsKernel d q) d 0 → IsThermoRS (pottsKernel d q) d 0)
     (hVarGeo : ∀ q : ℕ, 3 ≤ q → ∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) < dRSB q →
@@ -794,7 +793,7 @@ theorem coloring_three_characterizations_with_asymptotic_of_arrows
     Tendsto (fun q : ℕ =>
       dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
       atTop (𝓝 0) := by
-  refine ⟨fun q hq => ?_, dRSB_asymptotic hCKPZ⟩
+  refine ⟨fun q hq => ?_, dRSB_asymptotic⟩
   obtain ⟨hbd, hRS, hRSB, _⟩ :=
     coloring_three_characterizations_of_arrows hq (hGeoThermo q hq) (hVarGeo q hq)
   exact ⟨hbd, hRS, fun d hd hd_gt => by
@@ -813,7 +812,6 @@ replica-symmetric phase across all three models (hardcore, antiferromagnetic Pot
 threshold asymptotics. -/
 theorem charting_replica_symmetric_phase_of_arrows
     (hGH : GerencserHarangi2025Hyp)
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp)
     (hHCConv : ∀ d : ℕ, 3 ≤ d → ∀ α : ℝ, 0 < α → α < alphaRSB d →
       IsReplicaSymmetric (hardcoreKernel d) d α)
     (hPottsConv : ∀ d q : ℕ, 3 ≤ d → 2 ≤ q → ∀ β : ℝ, betaRSB d q < β → β < 1 →
@@ -886,7 +884,7 @@ theorem charting_replica_symmetric_phase_of_arrows
         atTop (𝓝 0)) := by
   refine ⟨hardcore_three_characterizations_with_asymptotic_of_converse hGH hHCConv,
     fun d q hd hq => ?_,
-    coloring_three_characterizations_with_asymptotic_of_arrows hCKPZ
+    coloring_three_characterizations_with_asymptotic_of_arrows
       hColGeoThermo hColVarGeo⟩
   obtain ⟨hbd, hRS, hRSB, _, hSharp⟩ :=
     potts_three_characterizations_of_converse hd hq (hPottsConv d q hd hq)

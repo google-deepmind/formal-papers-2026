@@ -131,11 +131,10 @@ theorem witness_ising_headline_d3 :
     cor_ising_counting hd hδ_pos hδ_lt⟩
 
 /-- Non-degeneracy witness for **Theorem 1.4(2)**, **Corollary 1.5(2)**, and **Theorem 4.3** on
-proper `q`-colorings: unconditionally confirms `3 ≤ dRSB 3 < ⊤`, and under
-`CojaOghlanKrzakalaPerkinsZdeborova2018Hyp` produces a concrete `q ≥ 3` with `(3 : EReal) < dRSB q`
-where both zero-freeness on `[0, 1]` and polynomial-time counting of proper `q`-colorings hold. -/
-theorem witness_coloring_headline
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+proper `q`-colorings. Confirms `3 ≤ dRSB 3 < ⊤` and proves the existence of a `q ≥ 3`
+with `(3 : EReal) < dRSB q` where both zero-freeness on `[0, 1]` and polynomial-time
+counting of proper `q`-colorings hold. -/
+theorem witness_coloring_headline :
     ((3 : EReal) ≤ dRSB 3 ∧ dRSB 3 < ⊤) ∧
     ∃ q : ℕ, 3 ≤ q ∧ ((3 : ℝ) : EReal) < dRSB q ∧
       (∃ η > 0, Tendsto (fun n ↦ (rrgMeasure 3 n).real
@@ -144,7 +143,7 @@ theorem witness_coloring_headline
         (admissibleFilter 3) (𝓝 1)) ∧
       PottsFPTAS 3 q 0 := by
   refine ⟨⟨three_le_dRSB 3, dRSB_lt_top (by decide)⟩, ?_⟩
-  have hlow := dRSB_toReal_asymptotic hCKPZ
+  have hlow := dRSB_toReal_asymptotic
   have hbig : ∀ᶠ q : ℕ in atTop,
       (5 : ℝ) < (2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 := by
     filter_upwards [Filter.eventually_ge_atTop (Nat.ceil (Real.exp 2) + 10)] with q hq

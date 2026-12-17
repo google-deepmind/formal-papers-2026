@@ -8,7 +8,7 @@ public import Papers.arxiv_2610_40510.IsingVariational
 public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.VariationalBridges
 public import Papers.arxiv_2610_40510.PottsVariationalBridges
-public import Mathlib.Probability.Distributions.Poisson.Basic
+public import Papers.arxiv_2610_40510.ColoringPoisson
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
@@ -28,7 +28,7 @@ of Chen–Wang–Zhang (arXiv:2610.40510v2):
    hard-field trial upper bound.
 2. **Proper `q`-coloring RSB threshold asymptotics (Eq. 3)**:
    `d_RSB(q) = (2 q - 1) log q - 2 log 2 + o_q(1)`, combining the Poisson-Jensen lower bound from
-   `CojaOghlanKrzakalaPerkinsZdeborova2018Hyp` (Lemma 4.29) with the unconditional sharp
+   `coloring_poisson_bethe` (Lemma 4.29) with the unconditional sharp
    hard-field factorial-moment upper bound.
 3. **Antiferromagnetic Ising RSB threshold (Eq. 5)**:
    `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1)` for every `d ≥ 3`.
@@ -42,7 +42,7 @@ namespace Papers.arxiv_2610_40510
 open Filter MeasureTheory ProbabilityTheory Set Topology
 open scoped BigOperators ENNReal Finset NNReal ProbabilityTheory
 
-/-! ### 1. Analytic, Paley–Zygmund, and Poisson Helpers -/
+/-! ### 1. Analytic and Paley–Zygmund Helpers -/
 
 section Helpers
 
@@ -181,29 +181,6 @@ private lemma paley_zygmund_half_finite {α : Type*} [Finite α] [MeasurableSpac
   rw [show (1 / 4 : ℝ) * (E ^ 2 / ∫ g, (Y g) ^ 2 ∂P) = (E / 2) ^ 2 / ∫ g, (Y g) ^ 2 ∂P by ring,
     div_le_iff₀ hE2_pos]
   exact hsq_le
-
-private lemma poissonMeasure_integral_natCast (r : ℝ≥0) :
-    Integrable (fun k : ℕ => (k : ℝ)) (poissonMeasure r) ∧
-      ∫ k : ℕ, (k : ℝ) ∂poissonMeasure r = (r : ℝ) := by
-  have h1 : HasSum (fun n : ℕ => (r : ℝ) * (Real.exp (-(r : ℝ)) * (r : ℝ) ^ n / (n.factorial : ℝ)))
-      (r : ℝ) := by simpa using (hasSum_one_poissonMeasure r).mul_left (r : ℝ)
-  have hshift : HasSum (fun n : ℕ =>
-      (Real.exp (-(r : ℝ)) * (r : ℝ) ^ (n + 1) / ((n + 1).factorial : ℝ)) * ((n + 1 : ℕ) : ℝ))
-      (r : ℝ) := h1.congr_fun fun n => by
-    rw [Nat.factorial_succ, Nat.cast_mul, pow_succ]
-    have hne : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-    have hfne : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-    field_simp [hne, hfne]
-  have hsum : HasSum (fun k : ℕ =>
-      (Real.exp (-(r : ℝ)) * (r : ℝ) ^ k / (k.factorial : ℝ)) * (k : ℝ)) (r : ℝ) := by
-    rw [← hasSum_nat_add_iff' 1]
-    simpa [Finset.sum_range_one] using hshift
-  have hint : Integrable (fun k : ℕ => (k : ℝ)) (poissonMeasure r) := by
-    rw [integrable_poissonMeasure_iff]
-    simpa [Real.norm_of_nonneg (Nat.cast_nonneg _)] using hsum.summable
-  refine ⟨hint, ?_⟩
-  rw [integral_poissonMeasure' hint]
-  simpa [smul_eq_mul] using hsum.tsum_eq
 
 end Helpers
 
@@ -615,17 +592,6 @@ end HardcoreAsymptotics
 
 section ColoringAsymptotics
 
-/-- **External literature hypothesis (Lemma 4.29, citing Coja-Oghlan–Krzakala–Perkins–Zdeborová
-2018)**: there exists `ε : ℕ → ℝ` with `ε q → 0` such that for all sufficiently large `q` and all
-real `3 ≤ r < (2 q - 1) log q - 2 log 2 + ε q`, every `ν ∈ 𝒫_{U_q}` satisfies
-`𝔼_{K ∼ Poisson(r)}[ℬ_{K,0}(ν)] ≤ 0`. -/
-@[expose] def CojaOghlanKrzakalaPerkinsZdeborova2018Hyp : Prop :=
-  ∃ ε : ℕ → ℝ, Tendsto ε atTop (𝓝 0) ∧
-    ∀ᶠ q : ℕ in atTop, ∀ r : ℝ, 3 ≤ r →
-      r < (2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 + ε q →
-      ∀ ν ∈ CavityMessageDist (fun a => ((pottsKernel 3 q).π (0 : ℂ) a).re),
-        ∫ k : ℕ, betheFunctionalInt (pottsKernel 3 q) k 0 ν ∂poissonMeasure r.toNNReal ≤ 0
-
 private lemma coloring_betheFunctional_continuousOn_Ici {q : ℕ} (hq : 2 ≤ q)
     {ν : ProbabilityMeasure (Simplex (Fin q))}
     (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel 3 q).π (0 : ℂ) a).re)) :
@@ -649,83 +615,13 @@ private lemma coloring_betheFunctional_continuousOn_Ici {q : ℕ} (hq : 2 ≤ q)
     rw [interior_Ici] at hopen
     exact (hopen.continuousAt (Ioi_mem_nhds hs_pos)).continuousWithinAt
 
-private lemma abs_coloring_betheFunctionalInt_le {q : ℕ} (hq : 2 ≤ q)
-    {ν : ProbabilityMeasure (Simplex (Fin q))}
-    (hν : ν ∈ CavityMessageDist (fun a => ((pottsKernel 3 q).π (0 : ℂ) a).re)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ k : ℕ, |betheFunctionalInt (pottsKernel 3 q) k 0 ν| ≤ C * (k : ℝ) := by
-  let E0 : ℝ := ∫ p : Simplex (Fin q) × Simplex (Fin q),
-    cavityEdgeFactor (pottsKernel 3 q) 0 p.1 p.2 *
-      Real.log (cavityEdgeFactor (pottsKernel 3 q) 0 p.1 p.2)
-    ∂((ν : Measure (Simplex (Fin q))).prod (ν : Measure (Simplex (Fin q))))
-  refine ⟨Real.log 2 + |E0| / 2, by positivity, fun k => ?_⟩
-  let Pd : Measure (Fin k → Simplex (Fin q)) :=
-    Measure.pi (fun _ : Fin k => (ν : Measure (Simplex (Fin q))))
-  let V : (Fin k → Simplex (Fin q)) → ℝ := cavityVertexFactor (pottsKernel 3 q) k 0
-  have hV_bd : ∀ μ, 0 ≤ V μ ∧ V μ ≤ 2 ^ k := fun μ =>
-    potts_vertex_bounds 3 k hq le_rfl zero_le_one μ
-  have hV_cont : Continuous V :=
-    continuous_finsetSum _ fun _ _ => continuous_const.mul (continuous_finsetProd _ fun i _ =>
-      continuous_finsetSum _ fun b _ =>
-        continuous_const.mul ((continuous_simplex_coord b).comp (continuous_apply i)))
-  have hV_int : Integrable V Pd :=
-    Integrable.of_bound hV_cont.aestronglyMeasurable (2 ^ k)
-      (ae_of_all _ fun μ => by rw [Real.norm_of_nonneg (hV_bd μ).1]; exact (hV_bd μ).2)
-  have hVlog_int : Integrable (fun μ => V μ * Real.log (V μ)) Pd := by
-    obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 2 ^ k)).exists_bound_of_continuousOn
-      Real.continuous_mul_log.continuousOn
-    exact Integrable.of_bound (Real.continuous_mul_log.comp hV_cont).aestronglyMeasurable M
-      (ae_of_all _ fun μ => hM _ ⟨(hV_bd μ).1, (hV_bd μ).2⟩)
-  have hV_mean : ∫ μ, V μ ∂Pd = 1 := by
-    have hqR : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (by omega)
-    have hPreal : ∀ a b : Fin q, ((pottsKernel 3 q).P ((0 : ℝ) : ℂ) a b).im = 0 := fun a b => by
-      have hC : (pottsKernel 3 q).P ((0 : ℝ) : ℂ) a b =
-          (((if a = b then (0 : ℝ) else 1) / ((q : ℝ) * ((q : ℝ) - 1 + 0)) : ℝ) : ℂ) := by
-        simp only [pottsKernel]; split_ifs <;> push_cast <;> rfl
-      rw [hC, Complex.ofReal_im]
-    have hπ : ∀ a : Fin q, ((pottsKernel 3 q).π ((0 : ℝ) : ℂ) a).re = 1 / (q : ℝ) :=
-      pottsKernel_π_re 3 hq le_rfl
-    exact integral_cavityVertexFactor_eq_one (pottsKernel 3 q) k hPreal
-      (fun a => by rw [hπ a]; positivity) (by simp_rw [hπ]; simp [hqR.ne']) (by simpa using hν)
-  have hV_lo : 0 ≤ ∫ μ, V μ * Real.log (V μ) ∂Pd := by
-    have h1 : Integrable (fun μ => V μ - 1) Pd := hV_int.sub (integrable_const 1)
-    have hmono := integral_mono h1 hVlog_int fun μ => by
-      rcases eq_or_lt_of_le (hV_bd μ).1 with h0 | hpos
-      · rw [← h0]; simp
-      · have h2 := Real.log_le_sub_one_of_pos (inv_pos.mpr hpos)
-        rw [Real.log_inv] at h2
-        have h3 := mul_le_mul_of_nonneg_left h2 hpos.le
-        rw [mul_sub, mul_inv_cancel₀ hpos.ne', mul_one] at h3
-        linarith
-    rwa [integral_sub hV_int (integrable_const 1), hV_mean, integral_const, probReal_univ,
-      one_smul, sub_self] at hmono
-  have hV_hi : ∫ μ, V μ * Real.log (V μ) ∂Pd ≤ (k : ℝ) * Real.log 2 := by
-    have hmono := integral_mono hVlog_int (hV_int.const_mul ((k : ℝ) * Real.log 2)) fun μ => by
-      rcases eq_or_lt_of_le (hV_bd μ).1 with h0 | hpos
-      · rw [← h0]; simp
-      · have hlog : Real.log (V μ) ≤ (k : ℝ) * Real.log 2 := by
-          rw [← Real.log_pow]
-          exact Real.log_le_log hpos (hV_bd μ).2
-        calc V μ * Real.log (V μ) ≤ V μ * ((k : ℝ) * Real.log 2) :=
-              mul_le_mul_of_nonneg_left hlog hpos.le
-          _ = (k : ℝ) * Real.log 2 * V μ := mul_comm _ _
-    rwa [integral_const_mul, hV_mean, mul_one] at hmono
-  have hV_abs : |∫ μ, V μ * Real.log (V μ) ∂Pd| ≤ Real.log 2 * (k : ℝ) := by
-    rw [abs_of_nonneg hV_lo]; linarith
-  have hE_abs : |((k : ℝ) / 2) * E0| = |E0| / 2 * (k : ℝ) := by
-    rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (k : ℝ) / 2)]; ring
-  change |(∫ μ, V μ * Real.log (V μ) ∂Pd) - ((k : ℝ) / 2) * E0| ≤ _
-  calc |(∫ μ, V μ * Real.log (V μ) ∂Pd) - ((k : ℝ) / 2) * E0|
-      ≤ |∫ μ, V μ * Real.log (V μ) ∂Pd| + |((k : ℝ) / 2) * E0| := abs_sub _ _
-    _ ≤ Real.log 2 * (k : ℝ) + |E0| / 2 * (k : ℝ) := by linarith [hV_abs, hE_abs]
-    _ = (Real.log 2 + |E0| / 2) * (k : ℝ) := by ring
-
-/-- **Proper `q`-coloring asymptotic lower bound (Section 4.5, Lemma 4.29)**: under
-`CojaOghlanKrzakalaPerkinsZdeborova2018Hyp`, for every `ε > 0` and all sufficiently large `q`,
-`(2 q - 1) log q - 2 log 2 - ε ≤ d_RSB(q)`. -/
-theorem dRSB_lower_asymptotic (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+/-- **Proper `q`-coloring asymptotic lower bound (Section 4.5)**. Jensen's inequality
+applied to the Poisson bound in Lemma 4.29 gives, for every `ε > 0` and all sufficiently
+large `q`, the bound `(2 q - 1) log q - 2 log 2 - ε ≤ d_RSB(q)`. -/
+theorem dRSB_lower_asymptotic :
     ∀ ε > 0, ∀ᶠ q : ℕ in atTop,
       (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 - ε : ℝ) : EReal) ≤ dRSB q := by
-  rcases hCKPZ with ⟨δ, hδ_lim, hδ_ev⟩
+  rcases coloring_poisson_bethe with ⟨δ, hδ_lim, hδ_ev⟩
   intro ε hε
   filter_upwards [eventually_ge_atTop 3, hδ_ev,
     hδ_lim.eventually (Metric.ball_mem_nhds 0 hε)] with q hq3 hq_po hδ_ball
@@ -736,21 +632,18 @@ theorem dRSB_lower_asymptotic (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp
   rw [EReal.coe_le_coe_iff]
   by_contra hlt; push Not at hlt
   have hr_lt : r < (2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 + δ q := by linarith
-  have hpo := hq_po r hr3 hr_lt ν hν
+  have hpo := (hq_po r hr3 hr_lt).2 (Set.mem_image_of_mem _ hν)
   let μ : Measure ℕ := poissonMeasure r.toNNReal
   have hr0 : 0 ≤ r := by linarith
-  obtain ⟨hnat_int, hnat_mean⟩ := poissonMeasure_integral_natCast r.toNNReal
+  obtain ⟨hnat_int, hnat_mean⟩ := ColorEntropy.poisson_nat r.toNNReal
   rw [Real.coe_toNNReal r hr0] at hnat_mean
   have hν' : ν ∈ CavityMessageDist (fun a => ((pottsKernel 3 q).π ((0 : ℝ) : ℂ) a).re) := by
     simpa using hν
   have hconv := (coloring_betheFunctional_convexOn 3 (by omega) hν').1
   have hcont := coloring_betheFunctional_continuousOn_Ici (by omega) hν
-  obtain ⟨C, hC0, hCbd⟩ := abs_coloring_betheFunctionalInt_le (by omega) hν
+  have hb := ColorEntropy.balanced_of_mem (by omega) hν
   have hg_int : Integrable (fun k : ℕ => betheFunctional (pottsKernel 3 q) (k : ℝ) 0 ν) μ := by
-    refine (hnat_int.const_mul C).mono' (Measurable.of_discrete).aestronglyMeasurable
-      (ae_of_all _ fun k => ?_)
-    rw [Real.norm_eq_abs, betheFunctional_natCast]
-    exact hCbd k
+    simpa only [betheFunctional_natCast] using ColorEntropy.integrable_bethe (by omega) hb 3 r
   have hjensen := hconv.map_integral_le hcont isClosed_Ici
     (ae_of_all _ fun k : ℕ => Nat.cast_nonneg k) hnat_int hg_int
   rw [hnat_mean] at hjensen
@@ -1329,14 +1222,14 @@ theorem dRSB_upper_asymptotic_sharp :
 
 /-- **Proper `q`-coloring RSB threshold asymptotic in `ℝ` (Eq. 3)**:
 `(d_RSB(q)).toReal = (2 q - 1) log q - 2 log 2 + o_q(1)`. -/
-theorem dRSB_toReal_asymptotic (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+theorem dRSB_toReal_asymptotic :
     Tendsto (fun q : ℕ =>
       (dRSB q).toReal - ((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2))
       atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
   have hev := (eventually_ge_atTop 3).and
-    ((dRSB_lower_asymptotic hCKPZ (ε / 2) (half_pos hε)).and
+    ((dRSB_lower_asymptotic (ε / 2) (half_pos hε)).and
       (dRSB_upper_asymptotic_sharp (ε / 2) (half_pos hε)))
   rcases Filter.eventually_atTop.mp hev with ⟨Q, hQ⟩
   refine ⟨Q, fun q hq => ?_⟩
@@ -1350,13 +1243,13 @@ theorem dRSB_toReal_asymptotic (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hy
 
 /-- **Proper `q`-coloring RSB threshold asymptotic in `EReal` (Eq. 3)**:
 `d_RSB(q) - ((2 q - 1) log q - 2 log 2) → 0` as `q → ∞`. -/
-theorem dRSB_asymptotic (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+theorem dRSB_asymptotic :
     Tendsto (fun q : ℕ =>
       dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
       atTop (𝓝 0) := by
   have h1 : Tendsto (fun q : ℕ =>
       (((dRSB q).toReal - ((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2) : ℝ) : EReal))
-      atTop (𝓝 ((0 : ℝ) : EReal)) := EReal.tendsto_coe.mpr (dRSB_toReal_asymptotic hCKPZ)
+      atTop (𝓝 ((0 : ℝ) : EReal)) := EReal.tendsto_coe.mpr dRSB_toReal_asymptotic
   refine h1.congr' ?_
   filter_upwards [eventually_ge_atTop 3] with q hq3
   have htop : dRSB q ≠ ⊤ := (dRSB_lt_top hq3).ne

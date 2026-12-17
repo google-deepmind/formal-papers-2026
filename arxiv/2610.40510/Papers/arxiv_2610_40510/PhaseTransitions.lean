@@ -248,8 +248,7 @@ theorem thm_coloring_three_characterizations {q : ℕ}
 
 /-- Full **Theorem 4.3 (`thm:coloring-three-characterizations`)** across all `q ≥ 3` including
 the Eq. (3) threshold asymptotic `d_RSB(q) = (2q - 1) log q - 2 log 2 + o_q(1)`. -/
-theorem thm_coloring_three_characterizations_with_asymptotic
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+theorem thm_coloring_three_characterizations_with_asymptotic :
     (∀ q : ℕ, 3 ≤ q →
       ((3 : EReal) ≤ dRSB q ∧ dRSB q < ⊤) ∧
       (∀ d : ℕ, 3 ≤ d → ((d : ℝ) : EReal) < dRSB q →
@@ -264,7 +263,7 @@ theorem thm_coloring_three_characterizations_with_asymptotic
     Tendsto (fun q : ℕ =>
       dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
       atTop (𝓝 0) :=
-  coloring_three_characterizations_with_asymptotic_of_arrows hCKPZ
+  coloring_three_characterizations_with_asymptotic_of_arrows
     (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)
     (fun _ hq _ hd hd_lt => coloring_variational_rs_converse hd hq hd_lt)
 
@@ -314,8 +313,7 @@ hardcore model, the antiferromagnetic Potts model, and proper `q`-colorings on `
 including threshold bounds, Remark 4.4 zero-free sharpness, and Eq. (2)–(3) threshold
 asymptotics. -/
 theorem thm_charting_replica_symmetric_phase
-    (hGH : GerencserHarangi2025Hyp)
-    (hCKPZ : CojaOghlanKrzakalaPerkinsZdeborova2018Hyp) :
+    (hGH : GerencserHarangi2025Hyp) :
     -- (1) Hardcore model (Theorem 4.1 + Eq. 2 + Remark 4.4)
     ((∀ d : ℕ, 3 ≤ d →
         (0 < alphaRSB d ∧ alphaRSB d < 1 / 2) ∧
@@ -378,7 +376,7 @@ theorem thm_charting_replica_symmetric_phase
       Tendsto (fun q : ℕ =>
         dRSB q - (((2 * (q : ℝ) - 1) * Real.log (q : ℝ) - 2 * Real.log 2 : ℝ) : EReal))
         atTop (𝓝 0)) :=
-  charting_replica_symmetric_phase_of_arrows hGH hCKPZ
+  charting_replica_symmetric_phase_of_arrows hGH
     (fun _ hd _ hα0 hα => (hardcore_rs_of_lt_alphaRSB hd hα0 hα).1)
     (fun _ _ hd hq _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd hq hβ hβ1).1)
     (fun _ hq _ hd hcol hrs => (coloring_pointwise_rs_free_energy hd hq hcol hrs).1)

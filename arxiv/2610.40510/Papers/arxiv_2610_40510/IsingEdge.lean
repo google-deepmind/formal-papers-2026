@@ -8,6 +8,7 @@ Symmetry Breaking Threshold" by Zejia Chen, Chunyang Wang and Xinyuan Zhang
 
 public import Papers.arxiv_2610_40510.BetheVariation
 public import Papers.arxiv_2610_40510.PottsColoringVariational
+import Papers.arxiv_2610_40510.EntropySeries
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -89,21 +90,6 @@ lemma mem_of_mean_bias {μ : Law} (h : (∫ x, bias x ∂(μ : Measure Msg)) = 0
   · change (∫ x : Msg, x.1 1 ∂(μ : Measure Msg)) = 1 / 2
     linarith
 
-private lemma entropy_sum {x : ℝ} (hx : |x| < 1) :
-    HasSum (fun n : ℕ => x ^ (n + 2) / (((n : ℝ) + 1) * (n + 2)))
-      ((1 - x) * Real.log (1 - x) + x) := by
-  have h := Real.hasSum_pow_div_log_of_abs_lt_one hx
-  have h' := (hasSum_nat_add_iff' 1).mpr h
-  simp only [Finset.sum_range_one, zero_add, Nat.cast_zero, pow_one, div_one] at h'
-  have hs := (h.mul_left x).sub h'
-  rw [show x * -Real.log (1 - x) - (-Real.log (1 - x) - x) =
-    (1 - x) * Real.log (1 - x) + x by ring] at hs
-  refine hs.congr_fun fun n => ?_
-  simp only [Nat.cast_add, Nat.cast_one, show n + 1 + 1 = n + 2 by rfl]
-  rw [show (n : ℝ) + 1 + 1 = n + 2 by ring, pow_succ' x (n + 1)]
-  field_simp
-  ring
-
 private noncomputable def moment (μ : Law) (n : ℕ) : ℝ :=
   ∫ x, bias x ^ (n + 2) ∂(μ : Measure Msg)
 
@@ -127,7 +113,7 @@ private lemma pair_sum {θ : ℝ} (hθ : 0 < θ) (h1 : θ < 1)
     refine hasSum_integral_of_dominated_convergence (F := F) (fun n _ => θ ^ n)
       (fun n => ((hz.pow _).div_const _).aestronglyMeasurable) (fun n =>
         ae_of_all _ fun p => ?_) (ae_of_all _ fun _ => summable_geometric_of_lt_one hθ.le h1)
-      (integrable_const _) (ae_of_all _ fun p => entropy_sum ((hb p).trans_lt h1))
+      (integrable_const _) (ae_of_all _ fun p => shiftedEntropy_hasSum ((hb p).trans_lt h1))
     dsimp only [F]
     rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_pos (by positivity :
         (0 : ℝ) < ((n : ℝ) + 1) * (n + 2))]
