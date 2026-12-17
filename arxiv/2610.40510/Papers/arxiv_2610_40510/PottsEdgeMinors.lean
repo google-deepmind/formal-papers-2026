@@ -125,7 +125,7 @@ lemma edgeColors_switch (hg : SimpleGraph.IsPairing g) (hi : g i ≠ j)
       cross (edgeColors g σ i, edgeColors g σ j) := by
   simp only [edgeColors, (switchPairing_apply hg hi).1, (switchPairing_apply hg hi).2.1, cross]
 
-private lemma avg_edge (g : RegPairing d n) (σ : Fin n → Fin q) (f : Fin q × Fin q → ℝ) :
+lemma avg_edge (g : RegPairing d n) (σ : Fin n → Fin q) (f : Fin q × Fin q → ℝ) :
     (∑ i, f (edgeColors g σ i)) / ((d * n : ℕ) : ℝ) =
       ∑ x, edgeColorFreq g σ x.1 x.2 * f x := by
   rw [← sum_fiberwise_of_maps_to (g := edgeColors g σ) (t := univ) (fun _ _ => mem_univ _),

@@ -20,7 +20,7 @@ import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Combinatorics.SimpleGraph.Measurable
 
 /-!
-# Potts Bethe-State Cavity Core (Definitions, `[CP19]` Hypothesis, and Step 1)
+# Potts Bethe-State Cavity Core (Definitions and Step 1)
 
 Core foundations for **Lemma 4.12** (`lem:potts-pointwise-rs-free-energy`) and **Appendix A.3**
 (`subsec:app-potts-rs`) of Chen–Wang–Zhang, *Zero-freeness for Random Regular Graphs up to the
@@ -35,6 +35,8 @@ completes Steps 2–3 and the final theorem `potts_pointwise_rs_free_energy`:
    cavity boundary sets, overlap events, reweighted state weights `z_{G,h}`, the Bethe free-energy
    functional `ℬ_CP(G)`, and the finite-sample errors in Appendix A.3. The final implication
    follows directly from switching and entropy estimates in `PottsEntropyLimit.lean`.
+   `PottsBetheState.lean` proves the decomposition and cavity formula in the
+   replica-symmetric setting of Appendix A.3.
 3. **Step 1 of Lemma 4.12 (`step1_potts_directed_edge_message_avg`)**: proves state-weighted
    directed-edge cavity message convergence to `U_q` (Eq. 29 / Appendix A.3).
 -/
@@ -399,7 +401,7 @@ theorem marginal1_gibbsProb_potts {V : Type*} [Fintype V] [DecidableEq V]
 
 end PottsEdgeKernel
 
-/-! ### 2. Bethe-State Decomposition, Cavity Construction, and `[CP19]` Hypothesis -/
+/-! ### 2. Bethe-State Decomposition and Cavity Construction -/
 
 section CojaOghlanPerkins
 

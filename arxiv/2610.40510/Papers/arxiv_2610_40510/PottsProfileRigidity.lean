@@ -120,16 +120,22 @@ lemma profile_rigidity (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
   (pottsPhi d q (β : ℂ)).re - (profileEntropicRate d ρ Q +
     (d : ℝ) / 2 * (∑ a, Q a a) * Real.log β)
 
-lemma loss_zero (d : ℕ) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
+/-- The unique simultaneous zero gives both the vertex and edge laws. -/
+lemma laws_of_zero (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
     (hm : IsEdgeMarginal ρ Q) (h : imbalance ρ + residual β Q = 0) :
-    loss d β ρ Q = 0 := by
+    (∀ a, ρ a = 1 / (q : ℝ)) ∧ ∀ a b, Q a b = K β a b / ((q : ℝ) * ((q : ℝ) - 1 + β)) := by
   have him : 0 ≤ imbalance ρ := sum_nonneg fun _ _ => sq_nonneg _
   have hr := residual_nonneg β Q
   have hu (a) : ρ a = 1 / (q : ℝ) := by
     have h0 : imbalance ρ = 0 := by linarith
     exact sub_eq_zero.mp (sq_eq_zero_iff.mp ((sum_eq_zero_iff_of_nonneg
       (f := fun b => (ρ b - 1 / (q : ℝ)) ^ 2) (fun _ _ => sq_nonneg _)).mp h0 a (mem_univ _)))
-  have he := profile_rigidity hq hb hb1 hm hu (show residual β Q = 0 by linarith)
+  exact ⟨hu, profile_rigidity hq hb hb1 hm hu (show residual β Q = 0 by linarith)⟩
+
+lemma loss_zero (d : ℕ) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
+    (hm : IsEdgeMarginal ρ Q) (h : imbalance ρ + residual β Q = 0) :
+    loss d β ρ Q = 0 := by
+  obtain ⟨hu, he⟩ := laws_of_zero hq hb hb1 hm h
   let c := (q : ℝ) - 1 + β
   have hc : 0 < c := by
     have : (2 : ℝ) ≤ q := Nat.cast_le.mpr hq

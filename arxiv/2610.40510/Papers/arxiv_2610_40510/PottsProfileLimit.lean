@@ -79,34 +79,41 @@ private lemma cont_deviation (q : ℕ) (β : ℝ) :
     (continuous_finsetSum _ fun p _ => (((h p).mul continuous_const).sub
       ((h (cross p)).mul continuous_const)).pow 2)
 
-lemma loss_bounded (d q : ℕ) (β : ℝ) :
-    ∃ M : ℝ, 0 ≤ M ∧ ∀ (ρ : Fin q → ℝ) Q, IsEdgeMarginal ρ Q → |loss d β ρ Q| ≤ M := by
+private lemma test_bounded (F : (Fin q → ℝ) → (Fin q → Fin q → ℝ) → ℝ)
+    (hcont : Continuous fun x : (Fin q → ℝ) × (Fin q → Fin q → ℝ) => |F x.1 x.2|) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (ρ : Fin q → ℝ) Q, IsEdgeMarginal ρ Q → |F ρ Q| ≤ M := by
   obtain ⟨M, hM⟩ :=
-    (compact_profiles q).exists_bound_of_continuousOn (cont_loss d q β).continuousOn
+    (compact_profiles q).exists_bound_of_continuousOn hcont.continuousOn
   refine ⟨max 0 M, le_max_left _ _, fun ρ Q hm => ?_⟩
   have h := hM (ρ, Q) hm
   rw [Real.norm_eq_abs, abs_abs] at h
   exact h.trans (le_max_right _ _)
 
-private lemma loss_le (d : ℕ) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
+lemma loss_bounded (d q : ℕ) (β : ℝ) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ (ρ : Fin q → ℝ) Q, IsEdgeMarginal ρ Q → |loss d β ρ Q| ≤ M := by
+  exact test_bounded (loss d β) (cont_loss d q β)
+
+private lemma test_le (F : (Fin q → ℝ) → (Fin q → Fin q → ℝ) → ℝ)
+    (hcont : Continuous fun x : (Fin q → ℝ) × (Fin q → Fin q → ℝ) => |F x.1 x.2|)
+    (hz : ∀ ρ Q, IsEdgeMarginal ρ Q → imbalance ρ + residual β Q = 0 → F ρ Q = 0)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (ρ : Fin q → ℝ) Q, IsEdgeMarginal ρ Q →
-      |loss d β ρ Q| ≤ ε + C * (imbalance ρ + residual β Q) := by
+      |F ρ Q| ≤ ε + C * (imbalance ρ + residual β Q) := by
   let S := {x : Space q | IsEdgeMarginal x.1 x.2} ∩
-    {x : Space q | ε ≤ |loss d β x.1 x.2|}
+    {x : Space q | ε ≤ |F x.1 x.2|}
   have hS : IsCompact S := (compact_profiles q).inter_right
-    (isClosed_le continuous_const (cont_loss d q β))
+    (isClosed_le continuous_const hcont)
   by_cases hne : S.Nonempty
   · obtain ⟨x, hx, hmin⟩ := hS.exists_isMinOn hne (cont_deviation q β).continuousOn
-    obtain ⟨M, hM, hm⟩ := loss_bounded d q β
+    obtain ⟨M, hM, hm⟩ := test_bounded F hcont
     have hp : 0 < imbalance x.1 + residual β x.2 := by
       refine lt_of_le_of_ne (add_nonneg (sum_nonneg fun _ _ => sq_nonneg _)
         (residual_nonneg _ _)) fun he => ?_
-      have h : ε ≤ |loss d β x.1 x.2| := hx.2
-      rw [loss_zero d hq hb hb1 hx.1 he.symm, abs_zero] at h
+      have h : ε ≤ |F x.1 x.2| := hx.2
+      rw [hz _ _ hx.1 he.symm, abs_zero] at h
       exact hε.not_ge h
     refine ⟨M / (imbalance x.1 + residual β x.2), by positivity, fun ρ Q h => ?_⟩
-    by_cases ht : ε ≤ |loss d β ρ Q|
+    by_cases ht : ε ≤ |F ρ Q|
     · refine (hm ρ Q h).trans (le_add_of_nonneg_of_le hε.le ?_)
       exact (le_of_eq (div_mul_cancel₀ M hp.ne').symm).trans
         (mul_le_mul_of_nonneg_left (hmin (show (ρ, Q) ∈ S from ⟨h, ht⟩)) (by positivity))
@@ -146,11 +153,13 @@ lemma avgError_le (hd : 1 ≤ d) (hn : 1 ≤ n) (hq : 2 ≤ q) (hb : 0 < β)
     (prob_pos hq hb g σ).le).trans_eq ?_
   rw [← sum_mul, prob_sum hq hb, one_mul]
 
-private lemma mean_error_le (hd : 1 ≤ d) (hn : 1 ≤ n) (hq : 2 ≤ q) (hb : 0 < β)
+private lemma mean_test_le (F : (Fin q → ℝ) → (Fin q → Fin q → ℝ) → ℝ)
+    (hd : 1 ≤ d) (hn : 1 ≤ n) (hq : 2 ≤ q) (hb : 0 < β)
     {ε C : ℝ} (hε : 0 < ε)
     (hc : ∀ (ρ : Fin q → ℝ) Q, IsEdgeMarginal ρ Q →
-      |loss d β ρ Q| ≤ ε + C * (imbalance ρ + residual β Q)) :
-    mean (d := d) (n := n) (avgError q β) ≤ ε + C *
+      |F ρ Q| ≤ ε + C * (imbalance ρ + residual β Q)) :
+    mean (d := d) (n := n) (fun g => ∑ σ, prob q β g σ *
+      |F (profileVertexDensity n q (vertexSpinCount σ)) (edgeColorFreq g σ)|) ≤ ε + C *
       (mean (d := d) (n := n) (fun g => ∑ σ, prob q β g σ *
         imbalance (profileVertexDensity n q (vertexSpinCount σ))) +
       mean (d := d) (n := n) fun g => ∑ σ, prob q β g σ * residual β (edgeColorFreq g σ)) := by
@@ -163,19 +172,33 @@ private lemma mean_error_le (hd : 1 ≤ d) (hn : 1 ≤ n) (hq : 2 ≤ q) (hb : 0
   rw [← sum_mul, prob_sum hq hb, one_mul]
   simp only [mul_sum, mul_left_comm C]
 
-/-- The mean absolute profile error goes to zero under replica symmetry. -/
-theorem avgError_limit (hd : 1 ≤ d) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
-    (hrs : IsReplicaSymmetric (pottsKernel d q) d β) :
-    Tendsto (fun n => mean (d := d) (n := n) (avgError q β)) (admissibleFilter d) (𝓝 0) := by
+/-- Every continuous observable vanishing at the rigid profile has vanishing
+expected absolute value under geometric replica symmetry. -/
+theorem profile_test_limit (hd : 1 ≤ d) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
+    (hrs : IsReplicaSymmetric (pottsKernel d q) d β)
+    (F : (Fin q → ℝ) → (Fin q → Fin q → ℝ) → ℝ)
+    (hcont : Continuous fun x : (Fin q → ℝ) × (Fin q → Fin q → ℝ) => |F x.1 x.2|)
+    (hz : ∀ ρ Q, IsEdgeMarginal ρ Q → imbalance ρ + residual β Q = 0 → F ρ Q = 0) :
+    Tendsto (fun n => mean (d := d) (n := n) (fun g => ∑ σ, prob q β g σ *
+      |F (profileVertexDensity n q (vertexSpinCount σ)) (edgeColorFreq g σ)|))
+      (admissibleFilter d) (𝓝 0) := by
   refine tendsto_order.mpr ⟨fun _ ha => Eventually.of_forall fun _ =>
-    ha.trans_le (mean_nonneg fun g _ => avgError_nonneg hq hb g), fun ε hε => ?_⟩
-  obtain ⟨C, _, hc⟩ := loss_le d hq hb hb1 (half_pos hε)
+    ha.trans_le (mean_nonneg fun g _ =>
+      sum_nonneg fun σ _ => mul_nonneg (prob_pos hq hb g σ).le (abs_nonneg _)), fun ε hε => ?_⟩
+  obtain ⟨C, _, hc⟩ := test_le F hcont hz (half_pos hε)
   have ht := ((imbalance_limit hq hb hrs).add
     (residual_limit hd hq hb hb1 hrs)).const_mul C
   rw [add_zero, mul_zero] at ht
   filter_upwards [ht.eventually (gt_mem_nhds (half_pos hε)),
     Eventually.filter_mono inf_le_left (eventually_ge_atTop 1)] with n h hn
-  exact (mean_error_le hd hn hq hb (half_pos hε) hc).trans_lt
+  exact (mean_test_le F hd hn hq hb (half_pos hε) hc).trans_lt
     ((add_lt_add_right h _).trans_eq (add_halves ε))
+
+/-- The mean absolute profile error goes to zero under replica symmetry. -/
+theorem avgError_limit (hd : 1 ≤ d) (hq : 2 ≤ q) (hb : 0 < β) (hb1 : β ≤ 1)
+    (hrs : IsReplicaSymmetric (pottsKernel d q) d β) :
+    Tendsto (fun n => mean (d := d) (n := n) (avgError q β)) (admissibleFilter d) (𝓝 0) := by
+  exact profile_test_limit hd hq hb hb1 hrs (loss d β) (cont_loss d q β)
+    (fun _ _ hm h => loss_zero d hq hb hb1 hm h)
 
 end Papers.arxiv_2610_40510.PottsEntropy

@@ -12,7 +12,7 @@ public import Papers.arxiv_2610_40510.ThresholdAsymptotics
 public import Papers.arxiv_2610_40510.VariationalBridges
 public import Papers.arxiv_2610_40510.PottsVariationalBridges
 public import Papers.arxiv_2610_40510.HardcoreCavity
-public import Papers.arxiv_2610_40510.PottsCavity
+public import Papers.arxiv_2610_40510.PottsBetheState
 public import Papers.arxiv_2610_40510.SharpnessZeroFree
 public import Papers.arxiv_2610_40510.HardColoringSwitch
 
