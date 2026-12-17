@@ -123,7 +123,7 @@ theorem pt_precision_binary : ComputableInPolyTime precision encRat encNat := by
     fun_prop
   exact h.of_enc_eq fun _ => rfl
 
-private lemma two_pow_size_le (n : ℕ) : 2 ^ n.size ≤ 2 * n + 1 := by
+lemma two_pow_size_le (n : ℕ) : 2 ^ n.size ≤ 2 * n + 1 := by
   by_cases hn : n = 0
   · simp [hn]
   rw [Nat.size_eq_log_two_add_one hn, pow_succ']

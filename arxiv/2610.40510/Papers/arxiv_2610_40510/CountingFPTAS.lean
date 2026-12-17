@@ -7,7 +7,8 @@ Apache-2.0). -/
 public import Papers.arxiv_2610_40510.SpinModels
 public import Papers.arxiv_2610_40510.EndpointZeroFree
 public import Papers.arxiv_2610_40510.BarvinokInterpolation
-public import Papers.arxiv_2610_40510.BitInterpolation
+public import Papers.arxiv_2610_40510.BitFixedInput
+public import Papers.arxiv_2610_40510.BitTaylorOrder
 public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.ThresholdAsymptotics
 
@@ -29,7 +30,7 @@ Lemma 5.8 (`BitInterpolation`), Lemma 5.9 (`BitTaylorTime`), and Eq. (5)
    real interval `[a, b]` to a uniform open sleeve `complexNbhd (realIccC a b) η`, and specializes
    the endpoints `α = 0` and `β = 1` via Lemma 5.7 (`EndpointZeroFree`).
 3. **Bit complexity**. The machines from `BitCountingTime` compute exact rational
-   approximations on binary inputs. The proof uses `BitCounting.exists_plan` and the
+   approximations on binary inputs. The proof uses `BitCounting.plan_correct` and the
    coefficient correctness theorems from `BitPatelRegts`.
 4. **Probabilistic `whp` FPTAS & Ising Corollaries**: lifts `whp` sleeve zero-freeness under
    `rrgMeasure d n` to the exact counting guarantees of Corollaries 1.3, 1.5, 1.6, and 1.7.
@@ -710,7 +711,8 @@ private lemma scale_approx {z y t ε : ℝ} (ht : 0 < t)
 /-- Deterministic approximation from a zero-free normalized hardcore polynomial.
 The same machine handles every rational parameter in the indicated range. -/
 theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
+    let p := makePlan (RationalSleeve.index η)
+    FPTASTime (hardcoreCountAlg d p) ∧
       ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) < 1 / 2 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
@@ -719,8 +721,9 @@ theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0
         let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
         (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
-  obtain ⟨p, _, hp⟩ := exists_plan hη
-  refine ⟨p, hardcore_time d p, fun α hα0 hα n G _ hdeg ε he he1 hnz => ?_⟩
+  intro p
+  have hp := plan_correct hη
+  refine ⟨hardcore_time d p, fun α hα0 hα n G _ hdeg ε he he1 hnz => ?_⟩
   let N := d * n + 1
   let m := BitCounting.degree p.factor N (precision ε)
   have hdg : (hardcoreNormalizedPoly G d).natDegree ≤ N :=
@@ -736,7 +739,8 @@ theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0
 
 /-- The corresponding reduction directly from the hardcore partition function. -/
 theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
+    let p := makePlan (RationalSleeve.index η)
+    FPTASTime (hardcoreCountAlg d p) ∧
       ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) + η ≤ 1 / 2 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
@@ -744,8 +748,9 @@ theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ
         let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
         (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
-  obtain ⟨p, ht, hF⟩ := hardcore_fptas_of_zero_free hd hη
-  refine ⟨p, ht, fun α hα0 hαη n G _ hdeg ε hε0 hε1 hZF => ?_⟩
+  intro p
+  obtain ⟨ht, hF⟩ := hardcore_fptas_of_zero_free hd hη
+  refine ⟨ht, fun α hα0 hαη n G _ hdeg ε hε0 hε1 hZF => ?_⟩
   refine hF α hα0 (by linarith) n G hdeg ε hε0 hε1 fun z hz => ?_
   have hne : (realIccC 0 (α : ℝ)).Nonempty := ⟨(0 : ℂ), 0, ⟨le_rfl, hα0.le⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩
@@ -761,7 +766,8 @@ theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ
 /-- Deterministic approximation for all Potts parameters, including the proper colouring case
 and the exactly evaluable endpoint `β = 1`. -/
 theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 < η) :
-    ∃ p : Plan, FPTASTime (pottsCountAlg d q p) ∧
+    let p := makePlan (RationalSleeve.index η)
+    FPTASTime (pottsCountAlg d q p) ∧
       ∀ β : ℚ, 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
@@ -769,9 +775,10 @@ theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 
         let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
         (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by
-  obtain ⟨p, _, hp⟩ := exists_plan hη
+  intro p
+  have hp := plan_correct hη
   have hq0 : 0 < q := by omega
-  refine ⟨p, potts_time d hq0 p, fun β hβ0 hβ1 n G _ hdeg ε he he1 hnz => ?_⟩
+  refine ⟨potts_time d hq0 p, fun β hβ0 hβ1 n G _ hdeg ε he he1 hnz => ?_⟩
   have hqp : (0 : ℝ) < (q : ℝ) ^ n := by positivity
   by_cases hb : β = 1
   · have hβ_eq1 : (β : ℝ) = 1 := by simp [hb]
@@ -814,31 +821,35 @@ section WhpFPTAS
 
 open BitCounting
 
-/-- A single polynomial-time machine for the full rational hardcore interval, with success
-probability tending to one for each fixed parameter and accuracy. -/
+/-- The integer reciprocal-width bound fixes a single machine. With probability tending
+to one the same graph admits correct answers for every rational parameter and accuracy. -/
 @[expose] def HardcoreFPTAS (d : ℕ) (upper : ℝ) : Prop :=
-  ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
-    ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) ≤ upper →
-    ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
-      Tendsto (fun n => (rrgMeasure d n).real
-        {G : SimpleGraph (Fin n) | open scoped Classical in
+  ∃ k : ℕ, 0 < k ∧
+    let p := makePlan k
+    FPTASTime (hardcoreCountAlg d p) ∧
+    Tendsto (fun n => (rrgMeasure d n).real
+      {G : SimpleGraph (Fin n) | open scoped Classical in
+        ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) ≤ upper →
+        ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
           let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
           (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
           res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
-        (admissibleFilter d) (𝓝 1)
+      (admissibleFilter d) (𝓝 1)
 
 /-- The same bit-complexity and accuracy guarantee for the Potts interval `[lower, 1]`.
 Taking `lower = 0` includes proper colourings. Taking `q = 2` gives the Ising model. -/
 @[expose] def PottsFPTAS (d q : ℕ) (lower : ℝ) : Prop :=
-  ∃ p : Plan, FPTASTime (pottsCountAlg d q p) ∧
-    ∀ β : ℚ, lower ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-    ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
-      Tendsto (fun n => (rrgMeasure d n).real
-        {G : SimpleGraph (Fin n) | open scoped Classical in
+  ∃ k : ℕ, 0 < k ∧
+    let p := makePlan k
+    FPTASTime (pottsCountAlg d q p) ∧
+    Tendsto (fun n => (rrgMeasure d n).real
+      {G : SimpleGraph (Fin n) | open scoped Classical in
+        ∀ β : ℚ, lower ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
+        ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
           let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
           (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
           res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-        (admissibleFilter d) (𝓝 1)
+      (admissibleFilter d) (𝓝 1)
 
 /-- Corollary 1.3 from Theorem 1.2. -/
 theorem hardcore_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
@@ -851,11 +862,8 @@ theorem hardcore_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
   have hlt_half : alphaRSB d - δ < 1 / 2 := by linarith [alphaRSB_lt_half hd]
   let η' : ℝ := min η ((1 / 2 - (alphaRSB d - δ)) / 2)
   have hη'_pos : 0 < η' := lt_min hη (by linarith)
-  obtain ⟨p, ht, hF⟩ := hardcore_fptas_of_hardcoreZ_zero_free (d := d) (by omega) hη'_pos
-  refine ⟨p, ht, fun α hα0 hα_le ε hε0 hε1 ↦ ?_⟩
-  have hαη' : (α : ℝ) + η' ≤ 1 / 2 := by
-    have : η' ≤ (1 / 2 - (alphaRSB d - δ)) / 2 := min_le_right _ _
-    linarith
+  obtain ⟨ht, hF⟩ := hardcore_fptas_of_hardcoreZ_zero_free (d := d) (by omega) hη'_pos
+  refine ⟨RationalSleeve.index η', Nat.ceil_pos.mpr (by positivity), ht, ?_⟩
   have hinter := tendsto_rrg_biInter_of_finset hd ({true, false} : Finset Bool)
     (A := fun b n ↦ if b then
         SimpleGraph.prescribedDegreeSet (fun _ : Fin n ↦ d)
@@ -877,6 +885,10 @@ theorem hardcore_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
     have h1 := SimpleGraph.mem_prescribedDegreeSet.mp hGdeg u
     rw [← SimpleGraph.coe_neighborFinset, Set.ncard_coe_finset] at h1
     exact h1.le
+  intro α hα0 hα_le ε hε0 hε1
+  have hαη' : (α : ℝ) + η' ≤ 1 / 2 := by
+    have : η' ≤ (1 / 2 - (alphaRSB d - δ)) / 2 := min_le_right _ _
+    linarith
   refine hF α hα0 hαη' n G hdeg ε hε0 hε1 fun z hz ↦ hGzf z ?_
   have hne : (realIccC 0 (α : ℝ)).Nonempty := ⟨(0 : ℂ), 0, ⟨le_rfl, hα0.le⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩
@@ -892,9 +904,8 @@ theorem potts_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 2 �
         ∀ z ∈ complexNbhd (realIccC β_lo 1) η, pottsPartitionFn G q z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
     PottsFPTAS d q β_lo := by
-  obtain ⟨p, ht, hF⟩ := potts_fptas_of_zero_free (d := d) (q := q) hq hη
-  refine ⟨p, ht, fun β hβ_lo hβ1 ε hε0 hε1 ↦ ?_⟩
-  have hβ0 : 0 ≤ (β : ℝ) := hβ_lo0.trans hβ_lo
+  obtain ⟨ht, hF⟩ := potts_fptas_of_zero_free (d := d) (q := q) hq hη
+  refine ⟨RationalSleeve.index η, Nat.ceil_pos.mpr (by positivity), ht, ?_⟩
   have hinter := tendsto_rrg_biInter_of_finset hd ({true, false} : Finset Bool)
     (A := fun b n ↦ if b then
         SimpleGraph.prescribedDegreeSet (fun _ : Fin n ↦ d)
@@ -916,6 +927,8 @@ theorem potts_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 2 �
     have h1 := SimpleGraph.mem_prescribedDegreeSet.mp hGdeg u
     rw [← SimpleGraph.coe_neighborFinset, Set.ncard_coe_finset] at h1
     exact h1.le
+  intro β hβ_lo hβ1 ε hε0 hε1
+  have hβ0 : 0 ≤ (β : ℝ) := hβ_lo0.trans hβ_lo
   refine hF β hβ0 hβ1 n G hdeg ε hε0 hε1 fun z hz ↦ hGzf z ?_
   have hne : (realIccC (β : ℝ) 1).Nonempty := ⟨(1 : ℂ), 1, ⟨hβ1, le_rfl⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩

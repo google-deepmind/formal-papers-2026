@@ -6,7 +6,7 @@ Symmetry Breaking Threshold" by Zejia Chen, Chunyang Wang and Xinyuan Zhang
 (arXiv:2610.40510v2).
 -/
 
-public import Papers.arxiv_2610_40510.BitCountingTime
+public import Papers.arxiv_2610_40510.BitPlan
 
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.FieldSimp
@@ -29,47 +29,47 @@ namespace Papers.arxiv_2610_40510.BitCounting
 
 open scoped Polynomial
 
-private lemma integer_polynomial (P : ℚ[X]) :
-    ∃ b : List ℤ, ∃ D : ℕ, 0 < D ∧ ∀ i : ℕ, (D : ℚ)⁻¹ * (b.getD i 0 : ℚ) = P.coeff i := by
-  let D := ∏ i ∈ Finset.range (P.natDegree + 1), (P.coeff i).den
-  have hD : 0 < D := Finset.prod_pos fun _ _ => Rat.den_pos _
-  let f : ℕ → ℤ := fun i => (P.coeff i).num * ((D / (P.coeff i).den : ℕ) : ℤ)
-  refine ⟨(List.range (P.natDegree + 1)).map f, D, hD, fun i => ?_⟩
-  by_cases hi : i ≤ P.natDegree
-  · rw [get_range_map _ _ hi]
-    have hd : (P.coeff i).den ∣ D := Finset.dvd_prod_of_mem (fun j => (P.coeff j).den)
-      (Finset.mem_range_succ_iff.mpr hi)
-    have hmul : (D : ℚ) = ((P.coeff i).den : ℚ) * ((D / (P.coeff i).den : ℕ) : ℚ) := by
-      exact_mod_cast (Nat.mul_div_cancel' hd).symm
-    have hne : (D : ℚ) ≠ 0 := by positivity
-    dsimp only [f]
-    rw [Int.cast_mul, Int.cast_natCast, ← div_eq_inv_mul, div_eq_iff hne]
-    conv_rhs => rhs; rw [hmul]
-    have hv := (div_eq_iff (by exact_mod_cast (P.coeff i).den_ne_zero :
-      ((P.coeff i).den : ℚ) ≠ 0)).mp (Rat.num_div_den (P.coeff i))
-    rw [hv]; ring
-  · rw [List.getD_eq_default _ _ (by simp; omega),
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
-    simp
+open RationalSleeve
 
-private noncomputable def changePoly (δ : ℝ) : ℚ[X] :=
-  (Complex.intervalConformalPoly δ).comp
-    (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
+private lemma log_size {x : ℝ} (hx : 0 < x) {n : ℕ} (h : x ≤ (n : ℝ)) :
+    Real.log x ≤ (n.size : ℝ) := by
+  have hpow : (n : ℝ) ≤ 2 ^ n.size := by exact_mod_cast (Nat.lt_size_self n).le
+  refine (Real.log_le_log hx (h.trans hpow)).trans ?_
+  rw [Real.log_pow]
+  have hlog2 : Real.log 2 ≤ 1 := by
+    linarith [Real.log_le_sub_one_of_pos (by norm_num : 0 < (2 : ℝ))]
+  exact mul_le_of_le_one_right (by positivity) hlog2
 
 private noncomputable def sleeveBound (δ : ℝ) : ℝ :=
-  max (4 * (Complex.intervalConformalScale δ : ℝ) * (Complex.intervalConformalDeg δ : ℝ))
+  max (4 * (RationalSleeve.scale δ : ℝ) * (RationalSleeve.deg δ : ℝ))
     (4 * (1 + 1 / δ))
 
-private lemma adjusted_tolerance {δ : ℝ} (hδ : 0 < δ) :
-    ∃ L : ℕ, ∀ N : ℕ, 0 < N → ∀ ε : ℚ, 0 < (ε : ℝ) → ∀ z : ℝ, 0 < z →
+private lemma sleeveBound_le (δ : ℝ) :
+    sleeveBound δ ≤ (degreePrefactor (index δ) : ℝ) := by
+  have hk : 1 / δ ≤ (index δ : ℝ) := Nat.le_ceil _
+  rw [sleeveBound]
+  refine max_le ?_ ?_
+  · exact_mod_cast (le_max_left (4 * order (index δ) * order (index δ))
+      (4 * (1 + index δ)))
+  · refine (mul_le_mul_of_nonneg_left (add_le_add_right hk 1) (by norm_num : (0 : ℝ) ≤ 4)).trans ?_
+    exact_mod_cast (le_max_right (4 * order (index δ) * order (index δ))
+      (4 * (1 + index δ)))
+
+/-- The integer rule gives precisely the analytic order at a tighter tolerance. -/
+lemma adjusted_tolerance {δ : ℝ} (hδ : 0 < δ) :
+    ∀ N : ℕ, 0 < N → ∀ ε : ℚ, 0 < (ε : ℝ) → ∀ z : ℝ, 0 < z →
       ∃ ε' : ℝ, 0 < ε' ∧ ε' ≤ (ε : ℝ) ∧
-        barvinokDeg N z (z * δ) ε' = degree L N (precision ε) := by
-  let S := Complex.intervalConformalScale δ
+        barvinokDeg N z (z * δ) ε' = degree (degreeFactor (index δ)) N (precision ε) := by
+  let S := RationalSleeve.scale δ
   let B := sleeveBound δ
-  have hs : 0 < (S : ℝ) := Nat.cast_pos.mpr (Complex.intervalConformalScale_pos hδ)
+  have hs : 0 < (S : ℝ) := Nat.cast_pos.mpr (RationalSleeve.scale_pos δ)
   have hb : 0 < B := (by positivity : 0 < 4 * (1 + 1 / δ)).trans_le (le_max_right _ _)
-  obtain ⟨L, hL⟩ := exists_nat_gt ((S : ℝ) * (Real.log B + 1))
-  refine ⟨L, fun N hN ε hε z hz => ?_⟩
+  let L := degreeFactor (index δ)
+  have hL : (S : ℝ) * (Real.log B + 1) ≤ (L : ℝ) := by
+    unfold L degreeFactor
+    rw [Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+    exact mul_le_mul_of_nonneg_left (add_le_add_left (log_size hb (sleeveBound_le δ)) 1) hs.le
+  intro N hN ε hε z hz
   let X := (N + 1) * precision ε
   have hεq : 0 < ε := by exact_mod_cast hε
   have hprec : 1 / (ε : ℝ) ≤ (precision ε : ℝ) := by
@@ -78,13 +78,7 @@ private lemma adjusted_tolerance {δ : ℝ} (hδ : 0 < δ) :
   have hsize : 1 ≤ (X.size : ℝ) := by
     have h : 0 < X.size := Nat.lt_size.mpr (by rw [pow_zero]; exact hx)
     exact_mod_cast (show 1 ≤ X.size from h)
-  have hlogX : Real.log (X : ℝ) ≤ (X.size : ℝ) := by
-    have hX2 : (X : ℝ) ≤ 2 ^ X.size := by exact_mod_cast (Nat.lt_size_self X).le
-    refine (Real.log_le_log (by positivity) hX2).trans ?_
-    rw [Real.log_pow]
-    have hlog2 : Real.log 2 ≤ 1 := by
-      linarith [Real.log_le_sub_one_of_pos (by norm_num : 0 < (2 : ℝ))]
-    exact mul_le_of_le_one_right (by positivity) hlog2
+  have hlogX := log_size (Nat.cast_pos.mpr hx) le_rfl
   have hb1 : 1 ≤ B := le_trans (by have := one_div_pos.mpr hδ; linarith :
       1 ≤ 4 * (1 + 1 / δ)) (le_max_right _ _)
   have hlog : Real.log (B * ((N + 1 : ℕ) : ℝ) / ε) ≤ ((L * X.size : ℕ) : ℝ) / S := by
@@ -99,7 +93,7 @@ private lemma adjusted_tolerance {δ : ℝ} (hδ : 0 < δ) :
     calc
       _ ≤ (Real.log B + 1) * X.size * S := mul_le_mul_of_nonneg_right hle' hs.le
       _ = (S : ℝ) * (Real.log B + 1) * X.size := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hL.le (by positivity)
+      _ ≤ _ := mul_le_mul_of_nonneg_right hL (by positivity)
   let Y := Real.exp (((L * X.size : ℕ) : ℝ) / S)
   have hy : 0 < Y := Real.exp_pos _
   have hy' : B * ((N + 1 : ℕ) : ℝ) / ε ≤ Y := by
@@ -142,8 +136,8 @@ private lemma seed_ratCast_congr (z₀ : ℚ) (δ : ℝ) (m : ℕ)
   by_cases hm : m = 0
   · simp [barvinokSeed, hm]
   · simp only [barvinokSeed, hm, ↓reduceIte]
-    set ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
-      (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
+    set ψ : ℚ[X] := (RationalSleeve.poly δ).comp
+      (Polynomial.C (RationalSleeve.target δ) * Polynomial.X)
     have hcoeffQ : (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k)) = fun k ↦ ψ.coeff k := rfl
     have hcoeffR : (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k)) =
         fun k ↦ (ψ.map (algebraMap ℚ ℝ)).coeff k := funext fun k ↦ by simp
@@ -178,36 +172,31 @@ private lemma seed_ratCast_congr (z₀ : ℚ) (δ : ℝ) (m : ℕ)
       hhatL]
 
 /-- One fixed rational coefficient vector works for every order and target. -/
-theorem plan_base (δ : ℝ) (L : ℕ) :
-    ∃ p : Plan, 0 < p.denominator ∧ p.factor = L ∧
-      ∀ (m : ℕ) (z : ℚ) (a : List ℚ) (f : ℕ → ℝ),
-        (∀ j ≤ m, (a.getD j 0 : ℝ) = f j) →
-        (estimateBase p m z a : ℝ) = barvinokSeed (z : ℝ) δ m f := by
-  obtain ⟨b, D, hD, hb⟩ := integer_polynomial (changePoly δ)
-  let p : Plan := ⟨L, b, D⟩
-  refine ⟨p, hD, rfl, fun m z a f ha => ?_⟩
+theorem plan_base (δ : ℝ) :
+    let p := makePlan (index δ)
+    ∀ (m : ℕ) (z : ℚ) (a : List ℚ) (f : ℕ → ℝ),
+      (∀ j ≤ m, (a.getD j 0 : ℝ) = f j) →
+      (estimateBase p m z a : ℝ) = barvinokSeed (z : ℝ) δ m f := by
+  intro p m z a f ha
   by_cases hm : m = 0
   · simp [estimateBase, barvinokSeed, hm]
-  rw [base_eq p δ hb hm z a (fun j => a.getD j 0) (fun _ _ => rfl)]
+  rw [base_eq p δ (makePlan_coeff δ) hm z a (fun j => a.getD j 0) (fun _ _ => rfl)]
   exact seed_ratCast_congr z δ m _ _ ha
 
 /-- For a fixed sleeve width one finite plan suffices for all targets in `(0, 1]`,
 all degree bounds, and all requested rational accuracies. -/
-theorem exists_plan {δ : ℝ} (hδ : 0 < δ) :
-    ∃ p : Plan, 0 < p.denominator ∧
-      ∀ N : ℕ, 0 < N → ∀ z : ℚ, 0 < (z : ℝ) → (z : ℝ) ≤ 1 →
-      ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
-      ∀ P : ℚ[X], P.natDegree ≤ N → P.eval 0 = 1 →
-      (∀ w ∈ complexNbhd (realIccC 0 (z : ℝ)) δ, (P.map (algebraMap ℚ ℂ)).eval w ≠ 0) →
-      let m := degree p.factor N (precision ε)
-      ∀ a : List ℚ, (∀ j ≤ m, a.getD j 0 = logSeriesCoeff P j) →
-        (1 - (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) ≤ (estimate p m z a : ℝ) ∧
-        (estimate p m z a : ℝ) ≤ (1 + (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) := by
-  obtain ⟨L, hL⟩ := adjusted_tolerance hδ
-  obtain ⟨p, hD, rfl, hb⟩ := plan_base δ L
-  refine ⟨p, hD, fun N hN z hz hz1 ε hε hε1 P hdeg h0 hnz => ?_⟩
-  intro m a ha
-  obtain ⟨e, he, heε, heq⟩ := hL N hN ε hε z hz
+theorem plan_correct {δ : ℝ} (hδ : 0 < δ) :
+    let p := makePlan (index δ)
+    ∀ N : ℕ, 0 < N → ∀ z : ℚ, 0 < (z : ℝ) → (z : ℝ) ≤ 1 →
+    ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+    ∀ P : ℚ[X], P.natDegree ≤ N → P.eval 0 = 1 →
+    (∀ w ∈ complexNbhd (realIccC 0 (z : ℝ)) δ, (P.map (algebraMap ℚ ℂ)).eval w ≠ 0) →
+    let m := degree p.factor N (precision ε)
+    ∀ a : List ℚ, (∀ j ≤ m, a.getD j 0 = logSeriesCoeff P j) →
+      (1 - (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) ≤ (estimate p m z a : ℝ) ∧
+      (estimate p m z a : ℝ) ≤ (1 + (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) := by
+  intro p N hN z hz hz1 ε hε hε1 P hdeg h0 hnz m a ha
+  obtain ⟨e, he, heε, heq⟩ := adjusted_tolerance hδ N hN ε hε z hz
   let R := P.map (algebraMap ℚ ℝ)
   have hR0 : R.eval 0 = 1 := by
     simpa [R, h0] using Polynomial.eval_map_apply (p := P) (algebraMap ℚ ℝ) 0
@@ -235,7 +224,7 @@ theorem exists_plan {δ : ℝ} (hδ : 0 < δ) :
   have hv : (estimate p m z a : ℝ) =
       barvinokTaylorEval (1 : ℝ) (z : ℝ) δ m (logSeriesCoeff R) := by
     rw [estimate, Rat.cast_pow, barvinokTaylorEval, one_mul]
-    exact congrArg (· ^ (2 ^ m : ℕ)) (hb m z a _ (fun j hj => by rw [ha j hj, hlog j hj]))
+    exact congrArg (· ^ (2 ^ m : ℕ)) (plan_base δ m z a _ (fun j hj => by rw [ha j hj, hlog j hj]))
   rw [hv]
   exact ⟨(mul_le_mul_of_nonneg_right (by linarith : 1 - (ε : ℝ) ≤ 1 - e / 2)
       hres.1.le).trans hres.2.2.1,

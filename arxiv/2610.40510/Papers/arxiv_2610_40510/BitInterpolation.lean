@@ -101,6 +101,35 @@ private lemma rounding_relative {m : ℕ} {ε y : ℝ} (he : 0 < ε) (hy : 0 < y
   exact mul_le_mul_of_nonneg_right (by nlinarith [show 0 < 1 / (8 * (2 : ℝ) ^ m) by positivity])
     hy.le
 
+/-- Relative guarantee for the algorithm when given the analytic truncation order. -/
+theorem interpolate_correct (z : ℚ) (hz : 0 ≤ (z : ℝ)) {η ε : ℝ} (hη : 0 < η)
+    (he : 0 < ε) (he1 : ε < 1) {N : ℕ} (P : ℝ[X]) (hdeg : P.natDegree ≤ N)
+    (h0 : 0 < P.eval 0)
+    (hnz : ∀ w ∈ complexNbhd (realIccC 0 z) η, (P.map (algebraMap ℝ ℂ)).eval w ≠ 0)
+    (a₀ : ℚ) (a : List ℚ) (ha₀ : (a₀ : ℝ) = P.eval 0)
+    (ha : ∀ j ≤ barvinokDeg N (z : ℝ) η ε,
+      (a.getD j 0 : ℝ) = logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P) j) :
+    let p := makePlan (RationalSleeve.index (η / (z : ℝ)))
+    let m := barvinokDeg N (z : ℝ) η ε
+    let y := readValue (interpolate p (m, z, a₀, a))
+    (1 - ε) * P.eval (z : ℝ) ≤ y ∧ y ≤ (1 + ε) * P.eval (z : ℝ) := by
+  intro p m
+  have hp := plan_base (η / (z : ℝ))
+  obtain ⟨_, _, h⟩ := barvinok_taylor_interpolation hz hη
+  obtain ⟨hy, _, hl, hu, hs, hc⟩ := h N ε he he1 P hdeg h0 hnz
+  have hbase := hp m z a _ ha
+  change (estimateBase p m z a : ℝ) = barvinokSeed (z : ℝ) (η / (z : ℝ))
+    (barvinokDeg N (z : ℝ) η ε) _ at hbase
+  rw [← hbase] at hs
+  rw [barvinokTaylorEval, ← hbase, ← ha₀] at hl hu
+  by_cases hm : m = 0
+  · have hm' : barvinokDeg N (z : ℝ) η ε = 0 := hm
+    simp only [hm', hm, estimateBase, ↓reduceIte, Rat.cast_one, one_pow, mul_one] at hl hu
+    simp only [hm, interpolate, ↓reduceIte, readValue, zpow_zero, mul_one]
+    exact ⟨(mul_le_mul_of_nonneg_right (by linarith : 1 - ε ≤ 1 - ε / 2) hy.le).trans hl, hu⟩
+  · rw [read_interpolate hm]
+    exact rounding_relative he hy (hc.resolve_left hm) (ha₀.symm ▸ h0) hs hl hu
+
 end BitCounting
 
 open BitCounting
@@ -119,24 +148,12 @@ theorem barvinok_taylor_bits (z : ℚ) (hz : 0 ≤ (z : ℝ)) {η : ℝ} (hη : 
             (∀ j ≤ m, (a.getD j 0 : ℝ) = logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P) j) →
             let y := readValue (interpolate p (m, z, a₀, a))
             (1 - ε) * P.eval (z : ℝ) ≤ y ∧ y ≤ (1 + ε) * P.eval (z : ℝ) := by
-  obtain ⟨p, _, _, hp⟩ := plan_base (η / (z : ℝ)) 0
+  let p := makePlan (RationalSleeve.index (η / (z : ℝ)))
   obtain ⟨C, hC, h⟩ := barvinok_taylor_interpolation hz hη
   refine ⟨p, interpolate_time p, C, hC, fun N ε he he1 => ?_⟩
   let m := barvinokDeg N (z : ℝ) η ε
   have hd := h N ε he he1 1 (by simp) (by simp) (by simp)
   refine ⟨m, hd.2.1, fun P hdeg h0 hnz a₀ a ha₀ ha => ?_⟩
-  obtain ⟨hy, _, hl, hu, hs, hc⟩ := h N ε he he1 P hdeg h0 hnz
-  have hbase := hp m z a _ ha
-  change (estimateBase p m z a : ℝ) = barvinokSeed (z : ℝ) (η / (z : ℝ))
-    (barvinokDeg N (z : ℝ) η ε) _ at hbase
-  rw [← hbase] at hs
-  rw [barvinokTaylorEval, ← hbase, ← ha₀] at hl hu
-  by_cases hm : m = 0
-  · have hm' : barvinokDeg N (z : ℝ) η ε = 0 := hm
-    simp only [hm', hm, estimateBase, ↓reduceIte, Rat.cast_one, one_pow, mul_one] at hl hu
-    simp only [hm, interpolate, ↓reduceIte, readValue, zpow_zero, mul_one]
-    exact ⟨(mul_le_mul_of_nonneg_right (by linarith : 1 - ε ≤ 1 - ε / 2) hy.le).trans hl, hu⟩
-  · rw [read_interpolate hm]
-    exact rounding_relative he hy (hc.resolve_left hm) (ha₀.symm ▸ h0) hs hl hu
+  exact interpolate_correct z hz hη he he1 P hdeg h0 hnz a₀ a ha₀ ha
 
 end Papers.arxiv_2610_40510

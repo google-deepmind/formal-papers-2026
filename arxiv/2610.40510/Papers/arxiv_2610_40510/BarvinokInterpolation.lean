@@ -7,6 +7,7 @@ Formalizes Lemma 5.8 (Barvinok Taylor interpolation and truncated log-series alg
 by Zejia Chen, Chunyang Wang, and Xinyuan Zhang (arXiv:2610.40510v2).
 -/
 
+public import Papers.arxiv_2610_40510.RationalSleeve
 public import PaperLib.Analysis.Complex.LogTaylorSleeve
 public import PaperLib.Analysis.Complex.ZeroFreePoly.LogApprox
 public import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -32,6 +33,8 @@ import TauCeti.Analysis.Calculus.Deriv.Polynomial
 The analytic part of Lemma 5.8 gives the approximation guarantee of
 `barvinok_taylor_interpolation` from the truncated log series. The executable
 algorithms and their Turing-machine bounds are in the bit-complexity modules.
+`RationalSleeve` supplies a rational change of variables whose coefficients
+are computable from an integer bound on the reciprocal sleeve width.
 -/
 
 public section
@@ -441,8 +444,8 @@ lemma truncSeriesComp_spec {K : Type*} [CommRing K] (m : ℕ) (ℓ : ℕ → K) 
 @[expose] noncomputable def barvinokDeg (N : ℕ) (z₀ η ε : ℝ) : ℕ :=
   if 0 < z₀ ∧ 0 < η ∧ 0 < ε ∧ 1 ≤ N then
     let δ := η / z₀
-    let S := Complex.intervalConformalScale δ
-    let D := Complex.intervalConformalDeg δ
+    let S := RationalSleeve.scale δ
+    let D := RationalSleeve.deg δ
     let B : ℝ := max (4 * (S : ℝ) * (D : ℝ)) (4 * (1 + 1 / δ))
     Nat.ceil ((S : ℝ) * Real.log (B * ((N + 1 : ℕ) : ℝ) / ε)) + 2
   else 0
@@ -452,8 +455,8 @@ lemma truncSeriesComp_spec {K : Type*} [CommRing K] (m : ℕ) (ℓ : ℕ → K) 
     (z₀ : K) (δ : ℝ) (m : ℕ) (ℓ : ℕ → K) : K :=
   if m = 0 then 1
   else
-    let φ := Complex.intervalConformalPoly δ
-    let w₀ := Complex.intervalConformalTarget δ
+    let φ := RationalSleeve.poly δ
+    let w₀ := RationalSleeve.target δ
     let ψ := φ.comp (Polynomial.C w₀ * Polynomial.X)
     let comp := truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ K (ψ.coeff k))
     expSeed m (2 * m + 4) (∑ k ∈ Finset.Icc 1 m, comp k)
@@ -825,33 +828,35 @@ private lemma barvinok_combine_exp {P0 Pz0 ε hatL δ B : ℝ} {N m : ℕ}
 private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀) (hη : 0 < η)
     (hε0 : 0 < ε) (hN : 1 ≤ N) {P : ℝ[X]} (hdeg : P.natDegree ≤ N) (hP0 : 0 < P.eval 0)
     (hPnz : ∀ z ∈ complexNbhd (realIccC 0 z₀) η, (P.map (algebraMap ℝ ℂ)).eval z ≠ 0)
-    (hm_ge : (Complex.intervalConformalScale (η / z₀) : ℝ) *
-      Real.log (max (4 * (Complex.intervalConformalScale (η / z₀) : ℝ) *
-          (Complex.intervalConformalDeg (η / z₀) : ℝ)) (4 * (1 + 1 / (η / z₀))) *
+    (hm_ge : (RationalSleeve.scale (η / z₀) : ℝ) *
+      Real.log (max (4 * (RationalSleeve.scale (η / z₀) : ℝ) *
+          (RationalSleeve.deg (η / z₀) : ℝ)) (4 * (1 + 1 / (η / z₀))) *
         ((N + 1 : ℕ) : ℝ) / ε) ≤ (m : ℝ)) :
     let δ := η / z₀
-    let ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
-      (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
+    let ψ : ℚ[X] := (RationalSleeve.poly δ).comp
+      (Polynomial.C (RationalSleeve.target δ) * Polynomial.X)
     let ℓ : ℕ → ℝ := logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P)
     let hatL : ℝ := ∑ k ∈ Finset.Icc 1 m,
       (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))) k
     0 < P.eval z₀ ∧ |Real.log (P.eval z₀ / P.eval 0) - hatL| ≤ ε / 4 := by
   intro δ ψ ℓ hatL
   have hδ : 0 < δ := div_pos hη hz₀
-  set S := Complex.intervalConformalScale δ; set D := Complex.intervalConformalDeg δ
-  have hS_pos : (0 : ℝ) < S := Nat.cast_pos.mpr (Complex.intervalConformalScale_pos hδ)
-  have hD_ge1 : (1 : ℝ) ≤ D := by exact_mod_cast Complex.intervalConformalDeg_pos hδ
+  set S := RationalSleeve.scale δ; set D := RationalSleeve.deg δ
+  have hS_pos : (0 : ℝ) < S := Nat.cast_pos.mpr (RationalSleeve.scale_pos δ)
+  have hD_ge1 : (1 : ℝ) ≤ D := by exact_mod_cast RationalSleeve.deg_pos δ
   set B : ℝ := max (4 * (S : ℝ) * (D : ℝ)) (4 * (1 + 1 / δ))
   have hB_pos : 0 < B := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   obtain ⟨hp_deg, hp0, hp_nz⟩ := rescale_poly_props hz₀ hdeg hP0 hPnz
   set p : ℝ[X] := Polynomial.C (P.eval 0)⁻¹ * P.comp (Polynomial.C z₀ * Polynomial.X)
-  set φ := Complex.intervalConformalPoly δ; set w₀ := Complex.intervalConformalTarget δ
+  set φ := RationalSleeve.poly δ; set w₀ := RationalSleeve.target δ
   set β : ℝ := (w₀ : ℝ)⁻¹
-  have hw0_pos : 0 < (w₀ : ℝ) := Complex.intervalConformalTarget_pos hδ
-  have hβ_gt1 : 1 < β := (one_lt_inv₀ hw0_pos).mpr (Complex.intervalConformalTarget_lt_one hδ)
-  have hψ0 : ψ.coeff 0 = 0 := by rw [Polynomial.coeff_zero_eq_eval_zero]; simp [ψ]
+  have hw0_pos : 0 < (w₀ : ℝ) := RationalSleeve.target_pos δ
+  have hβ_gt1 : 1 < β := (one_lt_inv₀ hw0_pos).mpr (RationalSleeve.target_lt_one δ)
+  have hψ0 : ψ.coeff 0 = 0 := by
+    rw [Polynomial.coeff_zero_eq_eval_zero]
+    simp [ψ, RationalSleeve.poly_eval_zero]
   have hψ1 : ψ.eval 1 = 1 := by
-    simp [ψ, Complex.intervalConformalPoly_eval_target hδ]
+    simp [ψ, RationalSleeve.poly_eval_target δ]
   set gR : ℝ[X] := p.comp (ψ.map (algebraMap ℚ ℝ))
   set gC : ℂ[X] := gR.map (algebraMap ℝ ℂ)
   have hgR0 : gR.eval 0 = 1 := by
@@ -870,13 +875,13 @@ private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀)
         ((φ.map (algebraMap ℚ ℂ)).eval ((w₀ : ℂ) * u)) := by
       simp [gC, gR, Polynomial.map_comp, ψ, φ, w₀, Polynomial.eval_comp, Polynomial.map_map,
         hcomp_alg]
-    rw [hev]; exact hp_nz _ (Complex.intervalConformalPoly_mapsTo hδ hw_le)
+    rw [hev]; exact hp_nz _ (RationalSleeve.poly_mapsTo hδ hw_le)
   have hgC_deg : gC.natDegree ≤ N * D := by
     have h3 : (ψ.map (algebraMap ℚ ℝ)).natDegree ≤ D :=
       Polynomial.natDegree_map_le.trans (Polynomial.natDegree_comp_le.trans (by
         have hlin : (Polynomial.C w₀ * Polynomial.X).natDegree ≤ 1 :=
           Polynomial.natDegree_mul_le.trans (by simp)
-        simpa using Nat.mul_le_mul (Complex.intervalConformalPoly_natDegree_le δ) hlin))
+        simpa using Nat.mul_le_mul (RationalSleeve.poly_natDegree_le δ) hlin))
     exact Polynomial.natDegree_map_le.trans
       (Polynomial.natDegree_comp_le.trans (Nat.mul_le_mul hp_deg h3))
   obtain ⟨f, hf_diff, hf_exp, hf0, hf_err⟩ :=
@@ -933,13 +938,13 @@ private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀)
   rw [hf1_eq, hgR1_eq, ← hhatL_eq, ← Complex.ofReal_sub, Complex.norm_real,
     Real.norm_eq_abs] at herr
   have hβ_sub : (S : ℝ)⁻¹ ≤ β - 1 :=
-    (Complex.one_sub_intervalConformalTarget_ge hδ).trans (by
+    (RationalSleeve.one_sub_target_ge δ).trans (by
       have : (w₀ : ℝ)⁻¹ - 1 = (1 - (w₀ : ℝ)) / (w₀ : ℝ) := by field_simp
       rw [show β - 1 = (w₀ : ℝ)⁻¹ - 1 from rfl, this, le_div_iff₀ hw0_pos]
-      nlinarith [Complex.intervalConformalTarget_lt_one hδ])
+      nlinarith [RationalSleeve.target_lt_one δ])
   have hlogβ : (S : ℝ)⁻¹ ≤ Real.log β := by
     rw [show Real.log β = -Real.log (w₀ : ℝ) by rw [Real.log_inv]]
-    linarith [Real.log_le_sub_one_of_pos hw0_pos, Complex.one_sub_intervalConformalTarget_ge hδ]
+    linarith [Real.log_le_sub_one_of_pos hw0_pos, RationalSleeve.one_sub_target_ge δ]
   have hβm : 4 * (S : ℝ) * (D : ℝ) * ((N + 1 : ℕ) : ℝ) / ε ≤ β ^ m := by
     have hdiv1 : Real.log (B * ((N + 1 : ℕ) : ℝ) / ε) ≤ (m : ℝ) / (S : ℝ) :=
       (le_div_iff₀ hS_pos).mpr (by linarith)
@@ -999,11 +1004,11 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
       by simp [barvinokTaylorEval, barvinokSeed, hm0]; nlinarith,
       by norm_num [barvinokSeed, hm0], Or.inl hm0⟩
   · set δ := η / z₀; have hδ : 0 < δ := div_pos hη hz₀_pos
-    set S := Complex.intervalConformalScale δ; set D := Complex.intervalConformalDeg δ
-    have hS_pos : (0 : ℝ) < S := Nat.cast_pos.mpr (Complex.intervalConformalScale_pos hδ)
+    set S := RationalSleeve.scale δ; set D := RationalSleeve.deg δ
+    have hS_pos : (0 : ℝ) < S := Nat.cast_pos.mpr (RationalSleeve.scale_pos δ)
     have hS_ge2 : (2 : ℝ) ≤ S := by
-      have := Complex.intervalConformalScale_ge hδ; exact_mod_cast (by omega : 2 ≤ S)
-    have hD_ge1 : (1 : ℝ) ≤ D := by exact_mod_cast Complex.intervalConformalDeg_pos hδ
+      have := RationalSleeve.scale_ge δ; exact_mod_cast (by omega : 2 ≤ S)
+    have hD_ge1 : (1 : ℝ) ≤ D := by exact_mod_cast RationalSleeve.deg_pos δ
     set B : ℝ := max (4 * (S : ℝ) * (D : ℝ)) (4 * (1 + 1 / δ))
     have hB_ge4 : (4 : ℝ) ≤ B := le_trans (by nlinarith) (le_max_left _ _)
     have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -1062,8 +1067,8 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
         barvinok_log_err hz₀_pos hη hε0 hN1_nat hdeg hP0 hPnz hm_ge
       obtain ⟨hp_deg, hp0, hp_nz⟩ := rescale_poly_props hz₀_pos hdeg hP0 hPnz
       set p : ℝ[X] := Polynomial.C (P.eval 0)⁻¹ * P.comp (Polynomial.C z₀ * Polynomial.X)
-      set ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
-        (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
+      set ψ : ℚ[X] := (RationalSleeve.poly δ).comp
+        (Polynomial.C (RationalSleeve.target δ) * Polynomial.X)
       set ℓ : ℕ → ℝ := logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P)
       set comp := truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j)
         (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))
