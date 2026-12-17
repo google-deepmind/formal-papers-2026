@@ -103,11 +103,11 @@ lemma logCoeffList_spec (b : List ℤ) (D : ℕ) (a : ℕ → ℚ)
 @[expose] def fugSeries (d m : ℕ) : ℕ → ℚ :=
   (truncPolyMul m
     (fun j => if j = 0 then 0 else (-1 : ℚ) ^ (j - 1) * ((d - 1).choose (j - 1) : ℚ))
-    (truncSeriesInv m (fun j => (-2 : ℚ) ^ j * (d.choose j : ℚ))).val).val
+    (truncSeriesInv m (fun j => (-2 : ℚ) ^ j * (d.choose j : ℚ))))
 
 private lemma hcInv_spec (d : ℕ) (hk : k ≤ m) :
     ((hcInv d m).getD k 0 : ℚ) =
-      (truncSeriesInv m (fun j => (-2 : ℚ) ^ j * (d.choose j : ℚ))).val k := by
+      (truncSeriesInv m (fun j => (-2 : ℚ) ^ j * (d.choose j : ℚ))) k := by
   let P := (1 + Polynomial.C (-2 : ℚ) * Polynomial.X) ^ d
   have hP : ∀ j, P.coeff j = (-2 : ℚ) ^ j * (d.choose j : ℚ) :=
     coeff_one_add_C_mul_X_pow (-2) d
@@ -120,7 +120,7 @@ private lemma hcInv_spec (d : ℕ) (hk : k ≤ m) :
     subst j; simp
   let A := ∑ r ∈ Finset.range (m + 1), (1 - P) ^ r
   let B := ∑ j ∈ Finset.range (m + 1),
-    Polynomial.C ((truncSeriesInv m (fun i => P.coeff i)).val j) * Polynomial.X ^ j
+    Polynomial.C ((truncSeriesInv m (fun i => P.coeff i)) j) * Polynomial.X ^ j
   have ha : Polynomial.X ^ (m + 1) ∣ A * P - 1 := by
     have hx : Polynomial.X ∣ 1 - P := by
       rw [Polynomial.X_dvd_iff, Polynomial.coeff_sub, h0]; simp
@@ -161,8 +161,8 @@ lemma hcInner_spec (d : ℕ) (hk : k ≤ m) :
 lemma composeCoeff_spec (a : List ℚ) (b : List ℤ) (D : ℕ) (f : ℕ → ℚ) (P : ℚ[X])
     (ha : ∀ j ≤ m, a.getD j 0 = f j)
     (hb : ∀ j ≤ m, (D : ℚ)⁻¹ * (b.getD j 0 : ℚ) = P.coeff j) (hk : k ≤ m) :
-    composeCoeff m a b D k = (truncSeriesComp m f (fun j => P.coeff j)).val k := by
-  rw [(truncSeriesComp_spec m f P).1 k hk, Polynomial.finsetSum_coeff,
+    composeCoeff m a b D k = (truncSeriesComp m f (fun j => P.coeff j)) k := by
+  rw [truncSeriesComp_spec m f P k hk, Polynomial.finsetSum_coeff,
     composeCoeff, sum_range_list, ← Finset.Ico_add_one_right_eq_Icc,
     Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
   refine Finset.sum_congr rfl fun i hi => ?_
@@ -171,7 +171,7 @@ lemma composeCoeff_spec (a : List ℚ) (b : List ℤ) (D : ℕ) (f : ℕ → ℚ
 
 lemma composeCoeff_hc (d : ℕ) (a : List ℚ) (f : ℕ → ℚ)
     (ha : ∀ j ≤ m, a.getD j 0 = f j) (hk : k ≤ m) :
-    composeCoeff m a (hcInner d m) 1 k = (truncSeriesComp m f (fugSeries d m)).val k := by
+    composeCoeff m a (hcInner d m) 1 k = (truncSeriesComp m f (fugSeries d m)) k := by
   let P := ∑ i ∈ Finset.range (m + 1), Polynomial.C (fugSeries d m i) * Polynomial.X ^ i
   have hP : (fun j => P.coeff j) = fugSeries d m := by
     funext j

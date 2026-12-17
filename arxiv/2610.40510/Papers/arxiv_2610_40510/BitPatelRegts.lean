@@ -73,7 +73,7 @@ private lemma potts_zero (hq : 0 < q) (T : Finset (Fin n)) :
 
 theorem hcFugCoeffs_spec (hdeg : ∀ u : Fin n, G.degree u ≤ d) (hK : budget d q m ≤ K)
     (hk : k ≤ m) :
-    (hcFugCoeffs (matrixBits G) m K).getD k 0 = (patelRegtsHardcoreFugAlg G d m).val k := by
+    (hcFugCoeffs (matrixBits G) m K).getD k 0 = (patelRegtsHardcoreFugAlg G m) k := by
   rw [hcFugCoeffs, get_range_map _ _ hk]
   by_cases hk0 : k = 0
   · simp [patelRegtsHardcoreFugAlg, hk0]
@@ -95,7 +95,7 @@ theorem hcCoeffs_spec (hdeg : ∀ u : Fin n, G.degree u ≤ d) (hK : budget d q 
   by_cases hk0 : k = 0
   · simp [hk0, patelRegtsHardcoreAlg]
   simp only [hk0, hk, ↓reduceIte, patelRegtsHardcoreAlg]
-  rw [composeCoeff_hc d _ (patelRegtsHardcoreFugAlg G d m).val
+  rw [composeCoeff_hc d _ (patelRegtsHardcoreFugAlg G m)
     (fun _ hj => hcFugCoeffs_spec G hdeg hK hj) hk]
   rfl
 
@@ -103,7 +103,7 @@ theorem pottsCoeffs_spec (hdeg : ∀ u : Fin n, G.degree u ≤ d) (hq : 0 < q)
     (hK : budget d q m ≤ K) (hk : k ≤ m) :
     (pottsCoeffs q (matrixBits G) m K).getD k 0 =
       logSeriesCoeff (pottsNormalizedPoly G q) k := by
-  rw [← patelRegtsPottsAlg_exact hq G d m hk, pottsCoeffs, get_range_map _ _ hk]
+  rw [← patelRegtsPottsAlg_exact hq G m hk, pottsCoeffs, get_range_map _ _ hk]
   by_cases hk0 : k = 0
   · simp [patelRegtsPottsAlg, hk0]
   simp only [hk0, hk, ↓reduceIte, patelRegtsPottsAlg]

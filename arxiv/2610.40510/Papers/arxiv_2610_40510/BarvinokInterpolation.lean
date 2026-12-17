@@ -29,10 +29,9 @@ import TauCeti.Analysis.Calculus.Deriv.Polynomial
 /-!
 # Barvinok Taylor Interpolation and Truncated Log-Series Algebra
 
-Formalizes Lemma 5.8 (`barvinok_taylor_interpolation`) of arXiv:2610.40510v2 together with
-the step-counted computation model `Costed`, truncated log-series algebra (`logSeriesCoeff`,
-`truncPolyMul`, `truncSeriesComp`, `truncSeriesInv`), and the bridge `barvinok_logApprox_bridge`
-to `PaperLib.Analysis.Complex.ZeroFreePoly.LogApprox` and `LogTaylorSleeve`.
+The analytic part of Lemma 5.8 gives the approximation guarantee of
+`barvinok_taylor_interpolation` from the truncated log series. The executable
+algorithms and their Turing-machine bounds are in the bit-complexity modules.
 -/
 
 public section
@@ -41,7 +40,7 @@ open scoped BigOperators Polynomial
 
 namespace Papers.arxiv_2610_40510
 
-/-! ### 1. Complex Neighborhoods, Step-Counted Computation, and Log-Series Coefficients -/
+/-! ### 1. Complex Neighborhoods and Log-Series Coefficients -/
 
 section BarvinokCore
 
@@ -52,27 +51,6 @@ section BarvinokCore
 /-- Closed real interval `[a, b]` embedded into `ℂ`. -/
 @[expose] def realIccC (a b : ℝ) : Set ℂ :=
   ((↑) : ℝ → ℂ) '' Set.Icc a b
-
-
-/-- Explicit deterministic computation pairing a value `val : α` with its total step count
-`steps : ℕ`. -/
-structure Costed (α : Type*) where
-  /-- The deterministic output value. -/
-  val : α
-  /-- Total step count charged during the deterministic computation. -/
-  steps : ℕ
-
-/-- Return a value with zero additional step charge. -/
-@[expose] def Costed.pure {α : Type*} (a : α) : Costed α := ⟨a, 0⟩
-
-/-- Sequential composition of step-counted computations, summing step counts. -/
-@[expose] def Costed.bind {α β : Type*} (c : Costed α) (f : α → Costed β) : Costed β :=
-  let r := f c.val
-  ⟨r.val, c.steps + r.steps⟩
-
-/-- Add an explicit bookkeeping/arithmetic step charge `k` to a step-counted computation. -/
-@[expose] def Costed.charge {α : Type*} (k : ℕ) (c : Costed α) : Costed α :=
-  ⟨c.val, c.steps + k⟩
 
 /-- Exact degree-`k` Taylor coefficient of `log P` at `0` from the coefficient sequence
 `a : ℕ → K` (with `a 0 = 1`), via Newton's recurrence
@@ -376,23 +354,22 @@ lemma logSeriesCoeff_eq_iteratedDeriv {P : ℂ[X]} (hP0 : P.coeff 0 = 1)
       rw [Polynomial.iteratedDeriv_eval_zero, show r - (r - j) = j by omega, hfac_rj, ← hchoose]
       field_simp [hjf, hrf2, hrj_ne, hch_ne])
 
-/-- Step-counted truncated polynomial multiplication modulo `X^(m + 1)`. -/
-@[expose] def truncPolyMul {K : Type*} [CommSemiring K] (m : ℕ) (a b : ℕ → K) : Costed (ℕ → K) :=
-  ⟨fun k ↦ if k ≤ m then ∑ j ∈ Finset.range (k + 1), a j * b (k - j) else 0,
-   (m + 1) * (m + 1)⟩
+/-- Truncated polynomial multiplication modulo `X^(m + 1)`. -/
+@[expose] def truncPolyMul {K : Type*} [CommSemiring K] (m : ℕ) (a b : ℕ → K) : ℕ → K :=
+  fun k ↦ if k ≤ m then ∑ j ∈ Finset.range (k + 1), a j * b (k - j) else 0
 
 /-- Recursive accumulator for `truncSeriesComp`, accumulating
 `∑_{j=m-r+1}^m ℓ_j ψ^j mod X^(m + 1)`. -/
 @[expose] def truncSeriesCompGo {K : Type*} [CommSemiring K] (m : ℕ) (ℓ ψ : ℕ → K) :
-    ℕ → (ℕ → K) → (ℕ → K) → Costed (ℕ → K)
-  | 0, _, acc => Costed.pure acc
+    ℕ → (ℕ → K) → (ℕ → K) → ℕ → K
+  | 0, _, acc => acc
   | j + 1, curPow, acc =>
       let step1 := truncPolyMul m curPow ψ
-      let nextAcc : ℕ → K := fun k ↦ acc k + ℓ (m - j) * step1.val k
-      (truncSeriesCompGo m ℓ ψ j step1.val nextAcc).charge (step1.steps + (m + 1))
+      let nextAcc : ℕ → K := fun k ↦ acc k + ℓ (m - j) * step1 k
+      truncSeriesCompGo m ℓ ψ j step1 nextAcc
 
-/-- Step-counted truncated series composition `(∑_{j=1}^m ℓ_j ψ^j) mod X^(m + 1)`. -/
-@[expose] def truncSeriesComp {K : Type*} [CommSemiring K] (m : ℕ) (ℓ ψ : ℕ → K) : Costed (ℕ → K) :=
+/-- Truncated series composition `(∑_{j=1}^m ℓ_j ψ^j) mod X^(m + 1)`. -/
+@[expose] def truncSeriesComp {K : Type*} [CommSemiring K] (m : ℕ) (ℓ ψ : ℕ → K) : ℕ → K :=
   truncSeriesCompGo m ℓ ψ m (fun k ↦ if k = 0 then 1 else 0) (fun _ ↦ 0)
 
 /-- Exact truncated series inverse `a⁻¹ mod X^(m + 1)` for `a 0 = 1`. -/
@@ -405,66 +382,60 @@ decreasing_by
   have hj := (Finset.mem_Icc.mp j.2).1
   omega
 
-/-- Step-counted truncated series inverse modulo `X^(m + 1)` in `(m + 1)^2` steps. -/
-@[expose] def truncSeriesInv {K : Type*} [CommRing K] (m : ℕ) (a : ℕ → K) : Costed (ℕ → K) :=
-  ⟨fun k ↦ if k ≤ m then truncSeriesInvAux a k else 0, (m + 1) * (m + 1)⟩
+/-- Truncated series inverse modulo `X^(m + 1)`. -/
+@[expose] def truncSeriesInv {K : Type*} [CommRing K] (m : ℕ) (a : ℕ → K) : ℕ → K :=
+  fun k ↦ if k ≤ m then truncSeriesInvAux a k else 0
 
-private lemma truncPolyMul_val_eq {K : Type*} [CommSemiring K] (m : ℕ) (P Q : K[X]) {k : ℕ}
+private lemma truncPolyMul_eq {K : Type*} [CommSemiring K] (m : ℕ) (P Q : K[X]) {k : ℕ}
     (hk : k ≤ m) :
-    (truncPolyMul m (fun j ↦ P.coeff j) (fun j ↦ Q.coeff j)).val k = (P * Q).coeff k := by
+    (truncPolyMul m (fun j ↦ P.coeff j) (fun j ↦ Q.coeff j)) k = (P * Q).coeff k := by
   simp only [truncPolyMul, hk, ↓reduceIte, Polynomial.coeff_mul]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦ P.coeff a * Q.coeff b)]
 
 lemma truncSeriesComp_spec {K : Type*} [CommRing K] (m : ℕ) (ℓ : ℕ → K) (ψ : K[X]) :
-    (∀ k ≤ m, (truncSeriesComp m ℓ (fun j ↦ ψ.coeff j)).val k =
-      (∑ j ∈ Finset.Icc 1 m, Polynomial.C (ℓ j) * ψ ^ j).coeff k) ∧
-    (truncSeriesComp m ℓ (fun j ↦ ψ.coeff j)).steps ≤ 2 * (m + 1) ^ 3 := by
+    ∀ k ≤ m, truncSeriesComp m ℓ (fun j ↦ ψ.coeff j) k =
+      (∑ j ∈ Finset.Icc 1 m, Polynomial.C (ℓ j) * ψ ^ j).coeff k := by
   have hgo : ∀ (r : ℕ) (_hr : r ≤ m) (curPow acc : ℕ → K),
       (∀ k ≤ m, curPow k = (ψ ^ (m - r)).coeff k) →
-      (∀ k ≤ m, (truncSeriesCompGo m ℓ (fun j ↦ ψ.coeff j) r curPow acc).val k =
-        acc k + ∑ j ∈ Finset.Icc (m - r + 1) m, ℓ j * (ψ ^ j).coeff k) ∧
-      (truncSeriesCompGo m ℓ (fun j ↦ ψ.coeff j) r curPow acc).steps =
-        r * ((m + 1) * (m + 1) + (m + 1)) := by
+      ∀ k ≤ m, truncSeriesCompGo m ℓ (fun j ↦ ψ.coeff j) r curPow acc k =
+        acc k + ∑ j ∈ Finset.Icc (m - r + 1) m, ℓ j * (ψ ^ j).coeff k := by
     intro r
     induction r with
     | zero =>
       intro _ curPow acc _
-      refine ⟨fun k _ ↦ by simp [truncSeriesCompGo, Costed.pure],
-        by simp [truncSeriesCompGo, Costed.pure]⟩
+      simp [truncSeriesCompGo]
     | succ r ih =>
       intro hr curPow acc hcur
       have hnext : ∀ k ≤ m,
-          (truncPolyMul m curPow (fun j ↦ ψ.coeff j)).val k = (ψ ^ (m - r)).coeff k := by
+          (truncPolyMul m curPow (fun j ↦ ψ.coeff j)) k = (ψ ^ (m - r)).coeff k := by
         intro k hk
         rw [show ψ ^ (m - r) = ψ ^ (m - (r + 1)) * ψ by
-          rw [← pow_succ, show m - (r + 1) + 1 = m - r by omega], ← truncPolyMul_val_eq m _ _ hk]
+          rw [← pow_succ, show m - (r + 1) + 1 = m - r by omega], ← truncPolyMul_eq m _ _ hk]
         simp only [truncPolyMul, hk, ↓reduceIte]
         exact Finset.sum_congr rfl fun j hj ↦ by
           rw [hcur j (by have := Finset.mem_range.mp hj; omega)]
       have hih := ih (by omega) _ (fun k ↦ acc k + ℓ (m - r) *
-        (truncPolyMul m curPow (fun j ↦ ψ.coeff j)).val k) hnext
-      refine ⟨fun k hk ↦ ?_, ?_⟩
-      · simp only [truncSeriesCompGo, Costed.charge]
-        rw [hih.1 k hk, hnext k hk]
-        have hsplit : Finset.Icc (m - (r + 1) + 1) m =
-            insert (m - r) (Finset.Icc (m - r + 1) m) := by
-          ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hsplit, Finset.sum_insert (by simp), add_assoc]
-      · simp only [truncSeriesCompGo, Costed.charge]
-        rw [hih.2]; simp only [truncPolyMul]; ring
+        (truncPolyMul m curPow (fun j ↦ ψ.coeff j)) k) hnext
+      intro k hk
+      simp only [truncSeriesCompGo]
+      rw [hih k hk, hnext k hk]
+      have hsplit : Finset.Icc (m - (r + 1) + 1) m =
+          insert (m - r) (Finset.Icc (m - r + 1) m) := by
+        ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      rw [hsplit, Finset.sum_insert (by simp), add_assoc]
   have h0 := hgo m le_rfl (fun k ↦ if k = 0 then 1 else 0) (fun _ ↦ 0) (fun k _ ↦ by
     simp [Polynomial.coeff_one])
-  refine ⟨fun k hk ↦ ?_, ?_⟩
-  · rw [truncSeriesComp, h0.1 k hk, zero_add, Nat.sub_self, zero_add, Polynomial.finsetSum_coeff]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [Polynomial.coeff_C_mul]
-  · rw [truncSeriesComp, h0.2]; nlinarith
+  intro k hk
+  rw [truncSeriesComp, h0 k hk, zero_add, Nat.sub_self, zero_add, Polynomial.finsetSum_coeff]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [Polynomial.coeff_C_mul]
 
-/-- Step-counted rational exponential approximation `(∑_{j=0}^t (x / 2^r)^j / j!)^(2^r)` using
-`r` repeated squarings and degree-`t` Taylor evaluation. -/
-@[expose] def barvinokExpApprox {K : Type*} [Field K] (r t : ℕ) (x : K) : Costed K :=
-  let y : K := x / ((2 : K) ^ r)
-  let s : K := ∑ j ∈ Finset.range (t + 1), y ^ j / (j.factorial : K)
-  ⟨s ^ (2 ^ r), r + 2 * t + 3⟩
+/-- Taylor approximation to `exp(x / 2^r)`, before squaring. -/
+@[expose] def expSeed {K : Type*} [Field K] (r t : ℕ) (x : K) : K :=
+  ∑ j ∈ Finset.range (t + 1), (x / (2 : K) ^ r) ^ j / (j.factorial : K)
+
+/-- Exact power of the rational exponential approximation. -/
+@[expose] def barvinokExpApprox {K : Type*} [Field K] (r t : ℕ) (x : K) : K :=
+  expSeed r t x ^ (2 ^ r)
 
 /-- Explicit truncation degree `m(N, z₀, η, ε)` for Lemma 5.8 (`lem:barvinok-interpolation`). -/
 @[expose] noncomputable def barvinokDeg (N : ℕ) (z₀ η ε : ℝ) : ℕ :=
@@ -476,25 +447,28 @@ lemma truncSeriesComp_spec {K : Type*} [CommRing K] (m : ℕ) (ℓ : ℕ → K) 
     Nat.ceil ((S : ℝ) * Real.log (B * ((N + 1 : ℕ) : ℝ) / ε)) + 2
   else 0
 
-/-- Purely algebraic/rational Barvinok evaluator computing `Ẑ` from `P(0)` and the degree-`m`
-Taylor coefficients `ℓ` of `log P` at `0` in `≤ 15 * (m + 1)^3` arithmetic steps. -/
-@[expose] noncomputable def barvinokTaylorEval {K : Type*} [Field K] [Algebra ℚ K]
-    (P0 z₀ : K) (δ : ℝ) (m : ℕ) (ℓ : ℕ → K) : Costed K :=
-  if m = 0 then ⟨P0, 1⟩
+/-- Base of the final power in the analytic approximation. -/
+@[expose] noncomputable def barvinokSeed {K : Type*} [Field K] [Algebra ℚ K]
+    (z₀ : K) (δ : ℝ) (m : ℕ) (ℓ : ℕ → K) : K :=
+  if m = 0 then 1
   else
     let φ := Complex.intervalConformalPoly δ
     let w₀ := Complex.intervalConformalTarget δ
     let ψ := φ.comp (Polynomial.C w₀ * Polynomial.X)
     let comp := truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ K (ψ.coeff k))
-    let hatL : K := ∑ k ∈ Finset.Icc 1 m, comp.val k
-    let expC := barvinokExpApprox m (2 * m + 4) hatL
-    ⟨P0 * expC.val, comp.steps + expC.steps + 3 * m + 2⟩
+    expSeed m (2 * m + 4) (∑ k ∈ Finset.Icc 1 m, comp k)
+
+/-- Algebraic expression for the exact-power approximation at the target. -/
+@[expose] noncomputable def barvinokTaylorEval {K : Type*} [Field K] [Algebra ℚ K]
+    (P0 z₀ : K) (δ : ℝ) (m : ℕ) (ℓ : ℕ → K) : K :=
+  P0 * barvinokSeed z₀ δ m ℓ ^ (2 ^ m)
 
 private lemma barvinokExpApprox_rel_bounds {x ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1)
     {r t : ℕ} (hr : 2 * |x| ≤ (2 : ℝ) ^ r)
     (ht : (16 : ℝ) * (2 : ℝ) ^ r / ε ≤ (2 : ℝ) ^ t) :
-    (1 - ε / 8) * Real.exp x ≤ (barvinokExpApprox r t x).val ∧
-      (barvinokExpApprox r t x).val ≤ (1 + ε / 4) * Real.exp x := by
+    expSeed r t x ∈ Set.Icc (1 / 4 : ℝ) 4 ∧
+    (1 - ε / 8) * Real.exp x ≤ barvinokExpApprox r t x ∧
+      (barvinokExpApprox r t x) ≤ (1 + ε / 4) * Real.exp x := by
   set y : ℝ := x / (2 : ℝ) ^ r
   set s : ℝ := ∑ j ∈ Finset.range (t + 1), y ^ j / (j.factorial : ℝ)
   have h2r_pos : (0 : ℝ) < (2 : ℝ) ^ r := by positivity
@@ -535,6 +509,21 @@ private lemma barvinokExpApprox_rel_bounds {x ε : ℝ} (hε0 : 0 < ε) (hε1 : 
     have : (1 : ℝ) ≤ (2 : ℝ) ^ r := one_le_pow₀ (by norm_num)
     have : 0 ≤ γ := by positivity
     nlinarith
+  have hseed : s ∈ Set.Icc (1 / 4 : ℝ) 4 := by
+    have hhi : Real.exp y ≤ 2 := by
+      have h := Real.add_one_le_exp (-y)
+      rw [Real.exp_neg] at h
+      exact (le_inv_comm₀ (Real.exp_pos _) (by norm_num : (0 : ℝ) < 1 / 2)).mpr
+        (by linarith [(abs_le.mp hy).2]) |>.trans_eq (by norm_num)
+    have hsmall : ((2 : ℝ) ^ t)⁻¹ ≤ 1 / 4 := by
+      have hle : γ ≤ 1 / 8 := hγ_le.trans
+        ((div_le_div_iff₀ (by positivity) (by norm_num)).mpr (by
+          linarith [one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2) (n := r)]))
+      dsimp only [γ] at hle
+      linarith
+    exact ⟨by linarith [(abs_sub_le_iff.mp hrem).1],
+      by linarith [(abs_sub_le_iff.mp hrem).2]⟩
+  refine ⟨hseed, ?_⟩
   change (1 - ε / 8) * Real.exp x ≤ s ^ (2 ^ r) ∧ s ^ (2 ^ r) ≤ (1 + ε / 4) * Real.exp x
   constructor
   · have hbern : 1 - ((2 ^ r : ℕ) : ℝ) * γ ≤ (1 - γ) ^ (2 ^ r) := by
@@ -781,8 +770,10 @@ private lemma barvinok_combine_exp {P0 Pz0 ε hatL δ B : ℝ} {N m : ℕ}
     (h2m : B * ((N + 1 : ℕ) : ℝ) / ε ≤ (2 : ℝ) ^ m)
     (hlog_bd : |Real.log (Pz0 / P0)| ≤ (N : ℝ) * Real.log (1 + 1 / δ))
     (herr : |Real.log (Pz0 / P0) - hatL| ≤ ε / 4) :
-    (1 - ε) * Pz0 ≤ P0 * (barvinokExpApprox m (2 * m + 4) hatL).val ∧
-      P0 * (barvinokExpApprox m (2 * m + 4) hatL).val ≤ (1 + ε) * Pz0 := by
+    expSeed m (2 * m + 4) hatL ∈ Set.Icc (1 / 4 : ℝ) 4 ∧
+    1 / ε ≤ (2 : ℝ) ^ m ∧
+    (1 - ε / 2) * Pz0 ≤ P0 * barvinokExpApprox m (2 * m + 4) hatL ∧
+      P0 * (barvinokExpApprox m (2 * m + 4) hatL) ≤ (1 + ε) * Pz0 := by
   have hr_pow : 2 * |hatL| ≤ (2 : ℝ) ^ m := by
     have hhat_abs : |hatL| ≤ (N : ℝ) * Real.log (1 + 1 / δ) + ε / 4 := by
       have := abs_sub_abs_le_abs_sub hatL (Real.log (Pz0 / P0))
@@ -794,15 +785,16 @@ private lemma barvinok_combine_exp {P0 Pz0 ε hatL δ B : ℝ} {N m : ℕ}
     have hN_le : (N : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by push_cast; linarith
     have hN1_ge1 : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos N
     nlinarith [div_pos zero_lt_one hδ]
+  have hinv : 1 / ε ≤ (2 : ℝ) ^ m := by
+    have hN1 : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos N
+    exact ((div_le_div_iff_of_pos_right hε0).mpr (by nlinarith)).trans h2m
   have ht_pow : (16 : ℝ) * (2 : ℝ) ^ m / ε ≤ (2 : ℝ) ^ (2 * m + 4) := by
-    have h1e : 1 / ε ≤ (2 : ℝ) ^ m := by
-      have hN1 : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos N
-      exact ((div_le_div_iff_of_pos_right hε0).mpr (by nlinarith)).trans h2m
     calc
       (16 : ℝ) * (2 : ℝ) ^ m / ε = 16 * (2 : ℝ) ^ m * (1 / ε) := by ring
       _ ≤ 16 * (2 : ℝ) ^ m * (2 : ℝ) ^ m := by gcongr
       _ = (2 : ℝ) ^ (2 * m + 4) := by rw [pow_add, two_mul, pow_add]; norm_num; ring
-  have hexp_bd := barvinokExpApprox_rel_bounds hε0 hε1 hr_pow ht_pow
+  obtain ⟨hseed, hexp_bd⟩ := barvinokExpApprox_rel_bounds hε0 hε1 hr_pow ht_pow
+  refine ⟨hseed, hinv, ?_⟩
   have hrat : 0 < Pz0 / P0 := div_pos hPz0 hP0
   have he_neg : 1 - ε / 4 ≤ (Real.exp (ε / 4))⁻¹ := by
     rw [← Real.exp_neg]; linarith [Real.add_one_le_exp (-(ε / 4))]
@@ -812,7 +804,7 @@ private lemma barvinok_combine_exp {P0 Pz0 ε hatL δ B : ℝ} {N m : ℕ}
     rw [Real.exp_sub, Real.exp_log hrat, div_eq_mul_inv] at h1
     have h2 : (1 - ε / 4) * (Pz0 / P0) ≤ Real.exp hatL :=
       (mul_le_mul_of_nonneg_right he_neg hrat.le).trans (by linarith)
-    have h4 : (1 - ε) * (Pz0 / P0) ≤ (barvinokExpApprox m (2 * m + 4) hatL).val := by
+    have h4 : (1 - ε / 2) * (Pz0 / P0) ≤ (barvinokExpApprox m (2 * m + 4) hatL) := by
       nlinarith [hexp_bd.1]
     have h5 := mul_le_mul_of_nonneg_left h4 hP0.le
     rwa [mul_left_comm, mul_div_cancel₀ _ hP0.ne'] at h5
@@ -825,7 +817,7 @@ private lemma barvinok_combine_exp {P0 Pz0 ε hatL δ B : ℝ} {N m : ℕ}
         ((inv_le_iff_one_le_mul₀' (by linarith)).mpr (by nlinarith))
     have h3 : Real.exp hatL ≤ (1 + ε / 2) * (Pz0 / P0) :=
       h1.trans (by rw [mul_comm]; exact mul_le_mul_of_nonneg_right h2 hrat.le)
-    have h4 : (barvinokExpApprox m (2 * m + 4) hatL).val ≤ (1 + ε) * (Pz0 / P0) := by
+    have h4 : (barvinokExpApprox m (2 * m + 4) hatL) ≤ (1 + ε) * (Pz0 / P0) := by
       nlinarith [hexp_bd.2]
     have h5 := mul_le_mul_of_nonneg_left h4 hP0.le
     rwa [mul_left_comm, mul_div_cancel₀ _ hP0.ne'] at h5
@@ -842,7 +834,7 @@ private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀)
       (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
     let ℓ : ℕ → ℝ := logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P)
     let hatL : ℝ := ∑ k ∈ Finset.Icc 1 m,
-      (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))).val k
+      (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))) k
     0 < P.eval z₀ ∧ |Real.log (P.eval z₀ / P.eval 0) - hatL| ≤ ε / 4 := by
   intro δ ψ ℓ hatL
   have hδ : 0 < δ := div_pos hη hz₀
@@ -925,7 +917,7 @@ private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀)
         logSeriesCoeffFrom_map (algebraMap ℝ ℂ) (fun j ↦ gR.coeff j) k
     rw [hcast]; congr 1
     have hcomp_s := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓ j)
-      (ψ.map (algebraMap ℚ ℝ))).1 k hk'.2
+      (ψ.map (algebraMap ℚ ℝ))) k hk'.2
     have hce : (fun j ↦ (ψ.map (algebraMap ℚ ℝ)).coeff j) =
         (fun j ↦ algebraMap ℚ ℝ (ψ.coeff j)) := funext fun j ↦ by simp
     rw [hce] at hcomp_s
@@ -978,14 +970,10 @@ private lemma barvinok_log_err {N m : ℕ} {z₀ η ε : ℝ} (hz₀ : 0 < z₀)
     _ = (ε / 4) * ((4 * (D : ℝ) * ((N + 1 : ℕ) : ℝ)) / ε) := by field_simp
     _ ≤ (ε / 4) * (((m + 1 : ℕ) : ℝ) * β ^ m * (β - 1)) := by gcongr
 
-/-- **Lemma 5.8 (`lem:barvinok-interpolation`)**: for any `z₀ ≥ 0` and `η > 0`, there exists
-`C_deg > 0` depending only on `z₀, η` such that for every degree-`≤ N` real polynomial `P` with
-`P(0) > 0` that is zero-free on `D([0, z₀], η)` and every `ε ∈ (0, 1)`, the deterministic rational
-evaluator `barvinokTaylorEval` of order `m = barvinokDeg N z₀ η ε` satisfies:
-1. `m ≤ C_deg * log((N + 1) / ε)`,
-2. step count `≤ 15 * (m + 1)^3`, and
-3. `(1 - ε) * P(z₀) ≤ Ẑ ≤ (1 + ε) * P(z₀)` from the degree-`m` Taylor coefficients of `log P`
-   at `0`. -/
+/-- **Lemma 5.8, analytic estimate**. For fixed `z₀ ≥ 0` and `η > 0`, the degree is
+`O(log((N + 1) / ε))` and the approximation has relative error at most `ε`. The lower
+bound reserves half the error budget for rounding. The input data are `P(0)` and the
+positive-degree Taylor coefficients of the logarithm. -/
 theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη : 0 < η) :
     ∃ C_deg : ℝ, 0 < C_deg ∧
       ∀ (N : ℕ) (ε : ℝ), 0 < ε → ε < 1 →
@@ -996,9 +984,10 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
           let res := barvinokTaylorEval (P.eval 0) z₀ (η / z₀) m ℓ
           0 < P.eval z₀ ∧
             (m : ℝ) ≤ C_deg * Real.log (((N + 1 : ℕ) : ℝ) / ε) ∧
-            res.steps ≤ 15 * (m + 1) ^ 3 ∧
-            (1 - ε) * P.eval z₀ ≤ res.val ∧
-            res.val ≤ (1 + ε) * P.eval z₀ := by
+            (1 - ε / 2) * P.eval z₀ ≤ res ∧
+            res ≤ (1 + ε) * P.eval z₀ ∧
+            barvinokSeed z₀ (η / z₀) m ℓ ∈ Set.Icc (1 / 4 : ℝ) 4 ∧
+            (m = 0 ∨ 1 / ε ≤ (2 : ℝ) ^ m) := by
   rcases hz₀.eq_or_lt with rfl | hz₀_pos
   · refine ⟨1, zero_lt_one, fun N ε hε0 hε1 P _ hP0 _ ↦ ?_⟩
     have hm0 : barvinokDeg N 0 η ε = 0 := by simp [barvinokDeg]
@@ -1006,8 +995,9 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
     have hlog : 0 ≤ Real.log (((N + 1 : ℕ) : ℝ) / ε) :=
       Real.log_nonneg ((one_le_div hε0).mpr (by linarith))
     refine ⟨hP0, by simp only [hm0, Nat.cast_zero, one_mul]; exact hlog,
-      by simp [barvinokTaylorEval, hm0],
-      by simp [barvinokTaylorEval, hm0]; nlinarith, by simp [barvinokTaylorEval, hm0]; nlinarith⟩
+      by simp [barvinokTaylorEval, barvinokSeed, hm0]; nlinarith,
+      by simp [barvinokTaylorEval, barvinokSeed, hm0]; nlinarith,
+      by norm_num [barvinokSeed, hm0], Or.inl hm0⟩
   · set δ := η / z₀; have hδ : 0 < δ := div_pos hη hz₀_pos
     set S := Complex.intervalConformalScale δ; set D := Complex.intervalConformalDeg δ
     have hS_pos : (0 : ℝ) < S := Nat.cast_pos.mpr (Complex.intervalConformalScale_pos hδ)
@@ -1030,9 +1020,9 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
         Real.log_nonneg ((one_le_div hε0).mpr (by norm_num; linarith))
       refine ⟨by rw [hPconst, Polynomial.eval_C]; exact hP0,
         by simp only [hm0, Nat.cast_zero]; exact mul_nonneg hCdeg_pos.le hlog,
-        by simp [barvinokTaylorEval, hm0],
-        by rw [hPconst, Polynomial.eval_C]; simp [barvinokTaylorEval, hm0]; nlinarith,
-        by rw [hPconst, Polynomial.eval_C]; simp [barvinokTaylorEval, hm0]; nlinarith⟩
+        by rw [hPconst, Polynomial.eval_C]; simp [barvinokTaylorEval, barvinokSeed, hm0]; nlinarith,
+        by rw [hPconst, Polynomial.eval_C]; simp [barvinokTaylorEval, barvinokSeed, hm0]; nlinarith,
+        by norm_num [barvinokSeed, hm0], Or.inl hm0⟩
     · set m := barvinokDeg N z₀ η ε
       have hN1_nat : 1 ≤ N := hN_pos
       have hm_eq : m = Nat.ceil ((S : ℝ) * Real.log (B * ((N + 1 : ℕ) : ℝ) / ε)) + 2 := by
@@ -1077,7 +1067,7 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
       set ℓ : ℕ → ℝ := logSeriesCoeff (Polynomial.C (P.eval 0)⁻¹ * P)
       set comp := truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j)
         (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))
-      set hatL : ℝ := ∑ k ∈ Finset.Icc 1 m, comp.val k
+      set hatL : ℝ := ∑ k ∈ Finset.Icc 1 m, comp k
       have h2m_ge : B * ((N + 1 : ℕ) : ℝ) / ε ≤ (2 : ℝ) ^ m := by
         have h2log2 : (1 : ℝ) ≤ 2 * Real.log 2 := by
           have h4 : Real.exp 1 ≤ (4 : ℝ) := by linarith [Real.exp_one_lt_d9]
@@ -1096,24 +1086,14 @@ theorem barvinok_taylor_interpolation {z₀ η : ℝ} (hz₀ : 0 ≤ z₀) (hη 
         rw [← hp1_eq]
         exact abs_log_eval_one_le hδ hp_deg hp0 (hp1_eq ▸ div_pos hPz0_pos hP0) hp_nz
       have hres_eq : barvinokTaylorEval (P.eval 0) z₀ δ m ℓ =
-          ⟨P.eval 0 * (barvinokExpApprox m (2 * m + 4) hatL).val,
-            comp.steps + (barvinokExpApprox m (2 * m + 4) hatL).steps + 3 * m + 2⟩ := by
-        simp [barvinokTaylorEval, hm_ne, ψ, comp, hatL]
-      have hsteps : (barvinokTaylorEval (P.eval 0) z₀ δ m ℓ).steps ≤ 15 * (m + 1) ^ 3 := by
-        rw [hres_eq]
-        have hcomp_s : comp.steps ≤ 2 * (m + 1) ^ 3 := by
-          have := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓ j) (ψ.map (algebraMap ℚ ℝ))).2
-          have hce : (fun k ↦ (ψ.map (algebraMap ℚ ℝ)).coeff k) =
-              fun k ↦ algebraMap ℚ ℝ (ψ.coeff k) := funext fun k ↦ by simp
-          rwa [hce] at this
-        have hexp_s : (barvinokExpApprox m (2 * m + 4) hatL).steps = m + 2 * (2 * m + 4) + 3 := rfl
-        rw [hexp_s]
-        have hm3 : m + 1 ≤ (m + 1) ^ 3 := Nat.le_self_pow (by decide) (m + 1)
-        nlinarith
+          P.eval 0 * barvinokExpApprox m (2 * m + 4) hatL := by
+        simp [barvinokTaylorEval, barvinokSeed, barvinokExpApprox, hm_ne, ψ, comp, hatL]
       have hfin := barvinok_combine_exp hP0 hPz0_pos hε0 hε1 hδ hB_ge4 (le_max_right _ _) h2m_ge
         hlog_p1 hhatL_err
-      exact ⟨hPz0_pos, hm_le, hsteps, by rw [hres_eq]; exact hfin.1,
-        by rw [hres_eq]; exact hfin.2⟩
+      refine ⟨hPz0_pos, hm_le, by rw [hres_eq]; exact hfin.2.2.1,
+        by rw [hres_eq]; exact hfin.2.2.2, ?_, Or.inr hfin.2.1⟩
+      rw [barvinokSeed, ite_eq_right hm_ne]
+      exact hfin.1
 
 end LogSeriesAndBarvinok
 
@@ -1129,7 +1109,7 @@ lemma coeff_sum_range_C_mul_X_pow {K : Type*} [CommSemiring K] (m : ℕ) (a : �
 lemma truncSeriesInv_spec {K : Type*} [CommRing K] (m : ℕ) (P : K[X])
     (hP0 : P.coeff 0 = 1) :
     let Q : K[X] := ∑ j ∈ Finset.range (m + 1),
-      Polynomial.C ((truncSeriesInv m (fun k ↦ P.coeff k)).val j) * Polynomial.X ^ j
+      Polynomial.C ((truncSeriesInv m (fun k ↦ P.coeff k)) j) * Polynomial.X ^ j
     Polynomial.X ^ (m + 1) ∣ P * Q - 1 := by
   intro Q
   have hQ : ∀ j ≤ m, Q.coeff j = truncSeriesInvAux (fun k ↦ P.coeff k) j := fun j hj ↦ by
@@ -1206,19 +1186,6 @@ lemma logSeriesCoeff_one_sub_two_X_pow (r k : ℕ) (hk : 1 ≤ k) :
         · simp [hkj]
       rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq]; simp [Finset.mem_Icc, hk]
     rw [hbase]; push_cast; ring
-
-
-lemma truncSeriesComp_steps_le {K : Type*} [CommRing K] (m : ℕ) (f g : ℕ → K) :
-    (truncSeriesComp m f g).steps ≤ 2 * (m + 1) ^ 3 := by
-  have hgo : ∀ (r : ℕ) (cp acc : ℕ → K),
-      (truncSeriesCompGo m f g r cp acc).steps = r * ((m + 1) * (m + 1) + (m + 1)) := fun r ↦ by
-    induction r with
-    | zero => intro _ _; simp [truncSeriesCompGo, Costed.pure]
-    | succ r ih =>
-      intro cp acc; simp only [truncSeriesCompGo, Costed.charge]; rw [ih]
-      simp only [truncPolyMul]; ring
-  rw [truncSeriesComp, hgo]; nlinarith
-
 
 lemma logSeriesCoeff_rat_eq_iteratedDeriv {P : ℚ[X]} (hP0 : P.coeff 0 = 1)
     {U : Set ℂ} (hU : IsOpen U) (h0 : (0 : ℂ) ∈ U) {f : ℂ → ℂ}

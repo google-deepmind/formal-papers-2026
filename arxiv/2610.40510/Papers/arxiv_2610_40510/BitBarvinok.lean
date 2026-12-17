@@ -116,48 +116,46 @@ private lemma adjusted_tolerance {δ : ℝ} (hδ : 0 < δ) :
   change ⌈(S : ℝ) * Real.log (B * ((N + 1 : ℕ) : ℝ) / e)⌉₊ + 2 = L * X.size + 2
   rw [heq, show Y = _ from rfl, Real.log_exp, mul_div_cancel₀ _ hs.ne', Nat.ceil_natCast]
 
-private lemma estimate_eq (p : Plan) (δ : ℝ)
+private lemma base_eq (p : Plan) (δ : ℝ)
     (hp : ∀ j, (p.denominator : ℚ)⁻¹ * (p.numerators.getD j 0 : ℚ) = (changePoly δ).coeff j)
     {m : ℕ} (hm : m ≠ 0) (z : ℚ) (a : List ℚ) (f : ℕ → ℚ)
     (ha : ∀ j ≤ m, a.getD j 0 = f j) :
-    estimate p m z a = (barvinokTaylorEval 1 z δ m f).val := by
+    estimateBase p m z a = barvinokSeed z δ m f := by
   let scaled := (List.range (m + 1)).map fun j : ℕ => z ^ j * a.getD j 0
   have hs : ∀ j ≤ m, scaled.getD j 0 = z ^ j * f j := fun j hj => by
     rw [show scaled = _ from rfl, get_range_map _ _ hj, ha j hj]
   have hsum : ((List.range m).map fun k =>
       composeCoeff m scaled p.numerators p.denominator (k + 1)).sum =
       ∑ k ∈ Finset.Icc 1 m, (truncSeriesComp m (fun j => z ^ j * f j)
-        (fun j => algebraMap ℚ ℚ ((changePoly δ).coeff j))).val k := by
+        (fun j => algebraMap ℚ ℚ ((changePoly δ).coeff j))) k := by
     rw [sum_one_to m (composeCoeff m scaled p.numerators p.denominator)]
     refine Finset.sum_congr rfl fun k hk => ?_
     exact composeCoeff_spec _ _ _ _ (changePoly δ) hs (fun j _ => hp j) (Finset.mem_Icc.mp hk).2
-  rw [estimate]
-  change expApprox m _ = _
-  rw [hsum, barvinokTaylorEval, ite_eq_right hm]
-  simp only [expApprox, sum_range_list, barvinokExpApprox, one_mul, changePoly]
+  rw [estimateBase, ite_eq_right hm]
+  change expStart m _ = _
+  rw [hsum, barvinokSeed, ite_eq_right hm]
+  simp only [expStart, sum_range_list, expSeed, changePoly]
 
-private lemma barvinokTaylorEval_val_ratCast_congr (P0 z₀ : ℚ) (δ : ℝ) (m : ℕ)
+private lemma seed_ratCast_congr (z₀ : ℚ) (δ : ℝ) (m : ℕ)
     (ℓQ : ℕ → ℚ) (ℓR : ℕ → ℝ) (hℓ : ∀ k ≤ m, (ℓQ k : ℝ) = ℓR k) :
-    ((barvinokTaylorEval P0 z₀ δ m ℓQ).val : ℝ) =
-      (barvinokTaylorEval (P0 : ℝ) (z₀ : ℝ) δ m ℓR).val := by
+    ((barvinokSeed z₀ δ m ℓQ : ℚ) : ℝ) = barvinokSeed (z₀ : ℝ) δ m ℓR := by
   by_cases hm : m = 0
-  · simp [barvinokTaylorEval, hm]
-  · simp only [barvinokTaylorEval, hm, ↓reduceIte, Rat.cast_mul]
-    congr 1
+  · simp [barvinokSeed, hm]
+  · simp only [barvinokSeed, hm, ↓reduceIte]
     set ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
       (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
     have hcoeffQ : (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k)) = fun k ↦ ψ.coeff k := rfl
     have hcoeffR : (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k)) =
         fun k ↦ (ψ.map (algebraMap ℚ ℝ)).coeff k := funext fun k ↦ by simp
-    have hcompQ := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓQ j) ψ).1
+    have hcompQ := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓQ j) ψ)
     have hcompR := (truncSeriesComp_spec m (fun j ↦ (z₀ : ℝ) ^ j * ℓR j)
-      (ψ.map (algebraMap ℚ ℝ))).1
+      (ψ.map (algebraMap ℚ ℝ)))
     have hhatL : ((∑ k ∈ Finset.Icc 1 m,
           (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓQ j)
-            (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k))).val k : ℚ) : ℝ) =
+            (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k))) k : ℚ) : ℝ) =
         ∑ k ∈ Finset.Icc 1 m,
           (truncSeriesComp m (fun j ↦ (z₀ : ℝ) ^ j * ℓR j)
-            (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))).val k := by
+            (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))) k := by
       rw [Rat.cast_sum]
       refine Finset.sum_congr rfl fun k hk ↦ ?_
       have hkm : k ≤ m := (Finset.mem_Icc.mp hk).2
@@ -173,11 +171,25 @@ private lemma barvinokTaylorEval_val_ratCast_congr (P0 z₀ : ℚ) (δ : ℝ) (m
       have hcm : ((S.coeff k : ℚ) : ℝ) = (S.map (algebraMap ℚ ℝ)).coeff k :=
         (Polynomial.coeff_map (algebraMap ℚ ℝ) k).symm
       exact hcm.trans hmap
-    dsimp only [barvinokExpApprox]
-    rw [Rat.cast_pow, Rat.cast_sum]
-    refine congrArg (· ^ (2 ^ m)) (Finset.sum_congr rfl fun j _ ↦ ?_)
+    dsimp only [expSeed]
+    rw [Rat.cast_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Rat.cast_div, Rat.cast_pow, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_natCast,
       hhatL]
+
+/-- One fixed rational coefficient vector works for every order and target. -/
+theorem plan_base (δ : ℝ) (L : ℕ) :
+    ∃ p : Plan, 0 < p.denominator ∧ p.factor = L ∧
+      ∀ (m : ℕ) (z : ℚ) (a : List ℚ) (f : ℕ → ℝ),
+        (∀ j ≤ m, (a.getD j 0 : ℝ) = f j) →
+        (estimateBase p m z a : ℝ) = barvinokSeed (z : ℝ) δ m f := by
+  obtain ⟨b, D, hD, hb⟩ := integer_polynomial (changePoly δ)
+  let p : Plan := ⟨L, b, D⟩
+  refine ⟨p, hD, rfl, fun m z a f ha => ?_⟩
+  by_cases hm : m = 0
+  · simp [estimateBase, barvinokSeed, hm]
+  rw [base_eq p δ hb hm z a (fun j => a.getD j 0) (fun _ _ => rfl)]
+  exact seed_ratCast_congr z δ m _ _ ha
 
 /-- For a fixed sleeve width one finite plan suffices for all targets in `(0, 1]`,
 all degree bounds, and all requested rational accuracies. -/
@@ -192,12 +204,10 @@ theorem exists_plan {δ : ℝ} (hδ : 0 < δ) :
         (1 - (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) ≤ (estimate p m z a : ℝ) ∧
         (estimate p m z a : ℝ) ≤ (1 + (ε : ℝ)) * (P.map (algebraMap ℚ ℝ)).eval (z : ℝ) := by
   obtain ⟨L, hL⟩ := adjusted_tolerance hδ
-  obtain ⟨b, D, hD, hb⟩ := integer_polynomial (changePoly δ)
-  let p : Plan := ⟨L, b, D⟩
+  obtain ⟨p, hD, rfl, hb⟩ := plan_base δ L
   refine ⟨p, hD, fun N hN z hz hz1 ε hε hε1 P hdeg h0 hnz => ?_⟩
   intro m a ha
   obtain ⟨e, he, heε, heq⟩ := hL N hN ε hε z hz
-  have hm : m ≠ 0 := by dsimp [m, p, degree]; omega
   let R := P.map (algebraMap ℚ ℝ)
   have hR0 : R.eval 0 = 1 := by
     simpa [R, h0] using Polynomial.eval_map_apply (p := P) (algebraMap ℚ ℝ) 0
@@ -223,12 +233,12 @@ theorem exists_plan {δ : ℝ} (hδ : 0 < δ) :
     rw [hc] at h
     exact h
   have hv : (estimate p m z a : ℝ) =
-      (barvinokTaylorEval (1 : ℝ) (z : ℝ) δ m (logSeriesCoeff R)).val := by
-    rw [estimate_eq p δ hb hm z a _ ha]
-    simpa only [Rat.cast_one] using
-      barvinokTaylorEval_val_ratCast_congr 1 z δ m _ _ hlog
+      barvinokTaylorEval (1 : ℝ) (z : ℝ) δ m (logSeriesCoeff R) := by
+    rw [estimate, Rat.cast_pow, barvinokTaylorEval, one_mul]
+    exact congrArg (· ^ (2 ^ m : ℕ)) (hb m z a _ (fun j hj => by rw [ha j hj, hlog j hj]))
   rw [hv]
-  exact ⟨(mul_le_mul_of_nonneg_right (sub_le_sub_left heε 1) hres.1.le).trans hres.2.2.2.1,
-    hres.2.2.2.2.trans (mul_le_mul_of_nonneg_right (add_le_add_right heε 1) hres.1.le)⟩
+  exact ⟨(mul_le_mul_of_nonneg_right (by linarith : 1 - (ε : ℝ) ≤ 1 - e / 2)
+      hres.1.le).trans hres.2.2.1,
+    hres.2.2.2.1.trans (mul_le_mul_of_nonneg_right (add_le_add_right heε 1) hres.1.le)⟩
 
 end Papers.arxiv_2610_40510.BitCounting

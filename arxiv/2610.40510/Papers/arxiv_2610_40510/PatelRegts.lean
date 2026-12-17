@@ -21,10 +21,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Patel–Regts Connected-Subgraph Cumulants for Hardcore and Potts Models
 
-Formalizes Lemma 5.9 (`patel_regts_taylor_coeffs`) of arXiv:2610.40510v2: deterministic
-connected-subgraph cumulant algorithms `patelRegtsHardcoreAlg` and `patelRegtsPottsAlg`
-computing the exact rational degree-`m` Taylor coefficients of `log((1 - 2z)^(d * n) Z_G(z))`
-and `log(q^{-n} Z_{G,q}(1 - z))` at `0` in `≤ C₁ * (n + 1) * exp(C₃ * m)` steps.
+The cumulant formulas compute the Taylor coefficients in Lemma 5.9 for the
+normalized hardcore and Potts partition functions. `BitPatelRegts` implements these
+formulas on bit strings. `BitTaylorTime` gives the combined statement with running time.
 -/
 
 public section
@@ -93,21 +92,18 @@ private lemma exists_erase_connected {V : Type*} [DecidableEq V] (G : SimpleGrap
     hadj_ex⟩
 
 /-- Frontier-expansion enumerator of rooted connected vertex subsets of cardinality `s`
-containing `v` in a graph `G` on `Fin n`, with explicit step count. -/
+containing `v` in a graph `G` on `Fin n`. -/
 @[expose] def enumRootedConn {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d : ℕ) (v : Fin n) : ℕ → Costed (Finset (Finset (Fin n)))
-  | 0 => ⟨∅, 1⟩
-  | 1 => ⟨{{v}}, 1⟩
+    (v : Fin n) : ℕ → Finset (Finset (Fin n))
+  | 0 => ∅
+  | 1 => {{v}}
   | s + 2 =>
-      let prev := enumRootedConn G d v (s + 1)
-      let next : Finset (Finset (Fin n)) :=
-        prev.val.biUnion fun S ↦ S.biUnion fun u ↦
-          ((G.neighborFinset u).filter fun w ↦ w ∉ S).image fun w ↦ insert w S
-      ⟨next, prev.steps + prev.val.card * (s + 1) * (d + 1) + 1⟩
+      (enumRootedConn G v (s + 1)).biUnion fun S ↦ S.biUnion fun u ↦
+        ((G.neighborFinset u).filter fun w ↦ w ∉ S).image fun w ↦ insert w S
 
-private lemma enumRootedConn_val {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d : ℕ) (v : Fin n) (s : ℕ) :
-    (enumRootedConn G d v s).val = PaperLib.SimpleGraph.sizedRootedConnectedSets G v s := by
+private lemma enumRootedConn_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (v : Fin n) (s : ℕ) :
+    (enumRootedConn G v s) = PaperLib.SimpleGraph.sizedRootedConnectedSets G v s := by
   induction s with
   | zero => simp [enumRootedConn]
   | succ s ih =>
@@ -142,9 +138,9 @@ private lemma enumRootedConn_val {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableR
 
 lemma enumRootedConn_card_le {n d : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hdeg : ∀ u : Fin n, G.degree u ≤ d) (v : Fin n) (s : ℕ) :
-    ((enumRootedConn G d v s).val.card : ℝ) ≤
+    ((enumRootedConn G v s).card : ℝ) ≤
       Real.exp 1 * (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s := by
-  rw [enumRootedConn_val]
+  rw [enumRootedConn_eq]
   cases s with
   | zero =>
     simp only [PaperLib.SimpleGraph.sizedRootedConnectedSets_zero, Finset.card_empty, Nat.cast_zero]
@@ -166,141 +162,6 @@ lemma enumRootedConn_card_le {n d : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel
         _ ≤ Real.exp 1 * (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 1) := by
             rw [pow_succ]; exact mul_le_mul_of_nonneg_left
               (le_mul_of_one_le_right (by positivity) h1) (by positivity))
-
-private lemma enumRootedConn_steps_le {n d : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (hdeg : ∀ u : Fin n, G.degree u ≤ d) (v : Fin n) (s : ℕ) :
-    ((enumRootedConn G d v s).steps : ℝ) ≤
-      ((s + 1 : ℕ) : ℝ) ^ 2 * ((d + 1 : ℕ) : ℝ) * Real.exp 1 *
-        (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s + ((s + 1 : ℕ) : ℝ) := by
-  induction s with
-  | zero =>
-    simp only [enumRootedConn, zero_add, Nat.cast_one, one_pow, one_mul, pow_zero, mul_one,
-      le_add_iff_nonneg_left]
-    positivity
-  | succ s ih =>
-    cases s with
-    | zero =>
-      simp only [enumRootedConn, Nat.cast_one]
-      have hpos : (0 : ℝ) ≤ ((0 + 1 + 1 : ℕ) : ℝ) ^ 2 * ((d + 1 : ℕ) : ℝ) * Real.exp 1 *
-          (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (0 + 1) := by positivity
-      have h2 : (1 : ℝ) ≤ ((0 + 1 + 1 : ℕ) : ℝ) := by norm_num
-      linarith
-    | succ s =>
-      have hc := enumRootedConn_card_le G hdeg v (s + 1)
-      have he1 : (1 : ℝ) ≤ Real.exp 1 * ((d + 1 : ℕ) : ℝ) :=
-        one_le_mul_of_one_le_of_one_le (by linarith [Real.add_one_le_exp (1 : ℝ)])
-          (by exact_mod_cast Nat.succ_pos d)
-      have hpow_le : (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 1) ≤
-          (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 2) := by
-        rw [pow_succ]; exact le_mul_of_one_le_right (by positivity) he1
-      have hterm : ((enumRootedConn G d v (s + 1)).val.card : ℝ) *
-            ((s + 1 : ℕ) : ℝ) * ((d + 1 : ℕ) : ℝ) ≤
-          ((s + 1 : ℕ) : ℝ) * ((d + 1 : ℕ) : ℝ) * Real.exp 1 *
-            (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 1) := by
-        have hmul := mul_le_mul_of_nonneg_right hc (by positivity : (0 : ℝ) ≤
-          ((s + 1 : ℕ) : ℝ) * ((d + 1 : ℕ) : ℝ))
-        linarith
-      have hsum_coef : ((s + 2 : ℕ) : ℝ) ^ 2 + ((s + 1 : ℕ) : ℝ) ≤
-          ((s + 3 : ℕ) : ℝ) ^ 2 := by push_cast; nlinarith
-      have h1 : (((s + 2 : ℕ) : ℝ) ^ 2 + ((s + 1 : ℕ) : ℝ)) *
-          (((d + 1 : ℕ) : ℝ) * Real.exp 1 * (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 1)) ≤
-          ((s + 3 : ℕ) : ℝ) ^ 2 *
-          (((d + 1 : ℕ) : ℝ) * Real.exp 1 * (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ (s + 2)) := by
-        gcongr
-      change (((enumRootedConn G d v (s + 1)).steps +
-        (enumRootedConn G d v (s + 1)).val.card * (s + 1) * (d + 1) + 1 : ℕ) : ℝ) ≤ _
-      have hcast : (((enumRootedConn G d v (s + 1)).steps +
-          (enumRootedConn G d v (s + 1)).val.card * (s + 1) * (d + 1) + 1 : ℕ) : ℝ) =
-        ((enumRootedConn G d v (s + 1)).steps : ℝ) +
-          ((enumRootedConn G d v (s + 1)).val.card : ℝ) *
-            ((s + 1 : ℕ) : ℝ) * ((d + 1 : ℕ) : ℝ) + 1 := by push_cast; ring
-      have hadd : ((s + 2 : ℕ) : ℝ) + 1 = ((s + 3 : ℕ) : ℝ) := by push_cast; ring
-      rw [hcast]; linarith
-
-private lemma nat_succ_le_exp (m : ℕ) : ((m + 1 : ℕ) : ℝ) ≤ Real.exp (m : ℝ) := by
-  push_cast; linarith [Real.add_one_le_exp (m : ℝ)]
-
-private lemma sum_enum_steps_le {n d M : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (hdeg : ∀ u : Fin n, G.degree u ≤ d) {B Cw : ℝ} (hB : 1 ≤ B) (hCw : 1 ≤ Cw)
-    (work : ℕ → ℕ)
-    (hwork : ∀ s ∈ Finset.Icc 1 M, (work s : ℝ) ≤ Cw * B ^ s * ((M + 1 : ℕ) : ℝ) ^ 2) :
-    let base : ℝ := B * Real.exp 1 * ((d + 1 : ℕ) : ℝ)
-    ((∑ s ∈ Finset.Icc 1 M, ∑ v : Fin n,
-        ((enumRootedConn G d v s).steps + (enumRootedConn G d v s).val.card * work s) : ℕ) : ℝ) ≤
-      ((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) * ((n + 1 : ℕ) : ℝ) *
-        Real.exp ((Real.log base + 3) * (M : ℝ)) := by
-  intro base
-  have he_ge1 : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-  have hd_ge1 : (1 : ℝ) ≤ ((d + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos d
-  have hbase_ge1 : (1 : ℝ) ≤ base :=
-    one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le hB he_ge1) hd_ge1
-  have hbase_pow : ∀ s ≤ M, base ^ s ≤ Real.exp (Real.log base * (M : ℝ)) := fun s hs ↦
-    (pow_le_pow_right₀ hbase_ge1 hs).trans_eq (by
-      conv_lhs => rw [← Real.exp_log (by linarith : 0 < base)]
-      rw [← Real.exp_nat_mul, mul_comm])
-  have hterm : ∀ s ∈ Finset.Icc 1 M, ∀ v : Fin n,
-      ((enumRootedConn G d v s).steps : ℝ) +
-          ((enumRootedConn G d v s).val.card : ℝ) * (work s : ℝ) ≤
-        ((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) *
-          ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ)) := fun s hs v ↦ by
-    have hsM : s ≤ M := (Finset.mem_Icc.mp hs).2
-    have hst := enumRootedConn_steps_le G hdeg v s
-    have hcd := enumRootedConn_card_le G hdeg v s
-    have hB_le : (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s * B ^ s ≤
-        Real.exp (Real.log base * (M : ℝ)) := by
-      rw [← mul_pow, show Real.exp 1 * ((d + 1 : ℕ) : ℝ) * B = base by dsimp only [base]; ring]
-      exact hbase_pow s hsM
-    have hed_le : (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s ≤ Real.exp (Real.log base * (M : ℝ)) :=
-      (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hB)).trans hB_le
-    have hpart2 : ((enumRootedConn G d v s).val.card : ℝ) * (work s : ℝ) ≤
-        Cw * Real.exp 1 * ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ)) :=
-      (mul_le_mul hcd (hwork s hs) (by positivity) (by positivity)).trans (by
-        have h := mul_le_mul_of_nonneg_left hB_le
-          (by positivity : (0 : ℝ) ≤ Cw * Real.exp 1 * ((M + 1 : ℕ) : ℝ) ^ 2)
-        linarith)
-    have hs1_le : ((s + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ hsM
-    have hM1_ge1 : (1 : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos M
-    have hexp_ge1 : (1 : ℝ) ≤ Real.exp (Real.log base * (M : ℝ)) :=
-      Real.one_le_exp (mul_nonneg (Real.log_nonneg hbase_ge1) (Nat.cast_nonneg M))
-    have hpart1 : ((enumRootedConn G d v s).steps : ℝ) ≤
-        (((d + 1 : ℕ) : ℝ) * Real.exp 1 + 1) * ((M + 1 : ℕ) : ℝ) ^ 2 *
-          Real.exp (Real.log base * (M : ℝ)) := by
-      have h1 : ((s + 1 : ℕ) : ℝ) ^ 2 * ((d + 1 : ℕ) : ℝ) * Real.exp 1 *
-          (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s ≤
-          ((M + 1 : ℕ) : ℝ) ^ 2 * ((d + 1 : ℕ) : ℝ) * Real.exp 1 *
-          Real.exp (Real.log base * (M : ℝ)) := by gcongr
-      have h2 : ((s + 1 : ℕ) : ℝ) ≤ ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ)) :=
-        (hs1_le.trans (by nlinarith)).trans (le_mul_of_one_le_right (by positivity) hexp_ge1)
-      linarith
-    linarith
-  conv_lhs => simp only [Nat.cast_sum, Nat.cast_add, Nat.cast_mul]
-  have hsum : ∑ s ∈ Finset.Icc 1 M, ∑ v : Fin n,
-        (((enumRootedConn G d v s).steps : ℝ) +
-          ((enumRootedConn G d v s).val.card : ℝ) * (work s : ℝ)) ≤
-      ∑ _s ∈ Finset.Icc 1 M, ∑ _v : Fin n,
-        (((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) *
-          ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ))) :=
-    Finset.sum_le_sum fun s hs ↦ Finset.sum_le_sum fun v _ ↦ hterm s hs v
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Nat.card_Icc, nsmul_eq_mul,
-    Nat.add_sub_cancel] at hsum
-  have hM_le : (M : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by push_cast; linarith
-  have hn_le : (n : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by push_cast; linarith
-  have hM3_exp : ((M + 1 : ℕ) : ℝ) ^ 3 * Real.exp (Real.log base * (M : ℝ)) ≤
-      Real.exp ((Real.log base + 3) * (M : ℝ)) := by
-    have h3 : ((M + 1 : ℕ) : ℝ) ^ 3 ≤ Real.exp (3 * (M : ℝ)) :=
-      (pow_le_pow_left₀ (by positivity) (nat_succ_le_exp M) 3).trans_eq
-        (by rw [← Real.exp_nat_mul]; push_cast; ring_nf)
-    exact (mul_le_mul_of_nonneg_right h3 (by positivity)).trans_eq
-      (by rw [← Real.exp_add]; ring_nf)
-  have hC_nn : 0 ≤ ((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) := by positivity
-  calc
-    _ ≤ (M : ℝ) * ((n : ℝ) * (((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) *
-          ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ)))) := hsum
-    _ ≤ ((M + 1 : ℕ) : ℝ) * (((n + 1 : ℕ) : ℝ) * (((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) *
-          ((M + 1 : ℕ) : ℝ) ^ 2 * Real.exp (Real.log base * (M : ℝ)))) := by gcongr
-    _ = ((Cw + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1) * ((n + 1 : ℕ) : ℝ) *
-          (((M + 1 : ℕ) : ℝ) ^ 3 * Real.exp (Real.log base * (M : ℝ))) := by ring
-    _ ≤ _ := by gcongr
 
 /-- Möbius cumulant `κ_f(S) = ∑_{T ⊆ S} (-1)^{|S| - |T|} f(T)` on finite vertex subsets. -/
 @[expose] def mobiusCumulant {V : Type*} (f : Finset V → ℚ) (S : Finset V) : ℚ :=
@@ -701,41 +562,34 @@ private lemma hardcoreInducedPoly_union {n : ℕ} (G : SimpleGraph (Fin n))
 /-- Deterministic Patel–Regts connected-subgraph cumulant algorithm computing the degree-`m`
 Taylor coefficients of `log Z_{G,fug}(X)` at `0`. -/
 @[expose] def patelRegtsHardcoreFugAlg {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d m : ℕ) : Costed (ℕ → ℚ) :=
-  let val : ℕ → ℚ := fun k ↦
+    (m : ℕ) : ℕ → ℚ :=
+  fun k ↦
     if k = 0 then 0
     else if k ≤ m then
       ∑ s ∈ Finset.Icc 1 m, ∑ v : Fin n,
-        ∑ S ∈ (enumRootedConn G d v s).val.filter (fun S ↦ ∀ u ∈ S, v ≤ u),
+        ∑ S ∈ (enumRootedConn G v s).filter (fun S ↦ ∀ u ∈ S, v ≤ u),
           mobiusCumulant (fun T ↦ logSeriesCoeffFrom (hcSubCoeffs G T) k) S
     else 0
-  let steps : ℕ :=
-    ∑ s ∈ Finset.Icc 1 m, ∑ v : Fin n,
-      ((enumRootedConn G d v s).steps +
-        (enumRootedConn G d v s).val.card *
-          (2 ^ s * (2 ^ s * (s * s + 1) + (m + 1) * (m + 1)) + 1))
-  ⟨val, steps⟩
 
 /-- Deterministic Patel–Regts algorithm computing the exact degree-`m` rational Taylor coefficients
-of `log((1 - 2X)^(d * n) Z_G(X))` at `0` in `O_d(n * exp(C_d * m))` steps. -/
+of `log((1 - 2X)^(d * n) Z_G(X))` at `0`. -/
 @[expose] def patelRegtsHardcoreAlg {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d m : ℕ) : Costed (ℕ → ℚ) :=
-  let fug := patelRegtsHardcoreFugAlg G d m
+    (d m : ℕ) : ℕ → ℚ :=
+  let fug := patelRegtsHardcoreFugAlg G m
   let qCoeff : ℕ → ℚ := fun j ↦ (-2 : ℚ) ^ j * (d.choose j : ℚ)
   let qInv := truncSeriesInv m qCoeff
   let rCoeff : ℕ → ℚ := fun j ↦
     if j = 0 then 0 else (-1 : ℚ) ^ (j - 1) * ((d - 1).choose (j - 1) : ℚ)
-  let lSer := truncPolyMul m rCoeff qInv.val
-  let comp := truncSeriesComp m fug.val lSer.val
-  let val : ℕ → ℚ := fun k ↦
+  let lSer := truncPolyMul m rCoeff qInv
+  let comp := truncSeriesComp m fug lSer
+  fun k ↦
     if k = 0 then 0
-    else if k ≤ m then -((d * n : ℕ) : ℚ) * (2 : ℚ) ^ k / (k : ℚ) + comp.val k
+    else if k ≤ m then -((d * n : ℕ) : ℚ) * (2 : ℚ) ^ k / (k : ℚ) + comp k
     else 0
-  ⟨val, fug.steps + qInv.steps + lSer.steps + comp.steps + (m + 1) * (d + 1) + 1⟩
 
 private lemma patelRegtsHardcoreFugAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d m : ℕ) {k : ℕ} (hk : k ≤ m) :
-    (patelRegtsHardcoreFugAlg G d m).val k = logSeriesCoeff (hardcoreFugacityPoly G) k := by
+    (m : ℕ) {k : ℕ} (hk : k ≤ m) :
+    (patelRegtsHardcoreFugAlg G m) k = logSeriesCoeff (hardcoreFugacityPoly G) k := by
   classical
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
   · simp [patelRegtsHardcoreFugAlg, logSeriesCoeff, logSeriesCoeffFrom_zero]
@@ -744,7 +598,7 @@ private lemma patelRegtsHardcoreFugAlg_exact {n : ℕ} (G : SimpleGraph (Fin n))
     have hf_eq : ∀ T : Finset (Fin n),
         logSeriesCoeffFrom (hcSubCoeffs G T) k = logSeriesCoeff (hardcoreInducedPoly G T) k :=
       fun T ↦ logSeriesCoeffFrom_congr (fun j _ ↦ hcSubCoeffs_eq_coeff G T j)
-    simp_rw [enumRootedConn_val, mobiusCumulant, hf_eq]
+    simp_rw [enumRootedConn_eq, mobiusCumulant, hf_eq]
     rw [show hardcoreFugacityPoly G = hardcoreInducedPoly G Finset.univ by
       simp [hardcoreInducedPoly, hardcoreFugacityPoly]]
     symm
@@ -780,7 +634,7 @@ private lemma patelRegtsHardcoreFugAlg_exact {n : ℕ} (G : SimpleGraph (Fin n))
           Finset.mem_filter.mpr ⟨i.2.1, (Finset.mem_filter.mp hi).2⟩⟩, Subtype.ext rfl⟩)
         (fun _ _ ↦ by simp)
 
-private lemma hardcoreNormalizedPoly_coeff_zero {V : Type*} [Fintype V]
+lemma hardcoreNormalizedPoly_coeff_zero {V : Type*} [Fintype V]
     (G : SimpleGraph V) (d : ℕ) : (hardcoreNormalizedPoly G d).coeff 0 = 1 := by
   classical
   rw [Polynomial.coeff_zero_eq_eval_zero, hardcoreNormalizedPoly]
@@ -801,7 +655,7 @@ private lemma hardcoreNormalizedPoly_coeff_zero {V : Type*} [Fintype V]
 
 lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (d m : ℕ) {k : ℕ} (hk : k ≤ m) :
-    (patelRegtsHardcoreAlg G d m).val k = logSeriesCoeff (hardcoreNormalizedPoly G d) k := by
+    (patelRegtsHardcoreAlg G d m) k = logSeriesCoeff (hardcoreNormalizedPoly G d) k := by
   classical
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
   · simp [patelRegtsHardcoreAlg, logSeriesCoeff, logSeriesCoeffFrom_zero]
@@ -822,11 +676,11 @@ lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [Decidable
         exact coeff_one_add_C_mul_X_pow (-1) (d - 1) j
     have hQ0 : Q.coeff 0 = 1 := by rw [hQ_coeff 0]; simp
     set qInv := truncSeriesInv m (fun j ↦ Q.coeff j)
-    set Qinv : ℚ[X] := ∑ j ∈ Finset.range (m + 1), Polynomial.C (qInv.val j) * Polynomial.X ^ j
-    set lSer := truncPolyMul m (fun j ↦ R.coeff j) qInv.val
-    set L : ℚ[X] := ∑ j ∈ Finset.range (m + 1), Polynomial.C (lSer.val j) * Polynomial.X ^ j
-    have hL_coeff : ∀ j, L.coeff j = if j ≤ m then lSer.val j else 0 :=
-      coeff_sum_range_C_mul_X_pow m lSer.val
+    set Qinv : ℚ[X] := ∑ j ∈ Finset.range (m + 1), Polynomial.C (qInv j) * Polynomial.X ^ j
+    set lSer := truncPolyMul m (fun j ↦ R.coeff j) qInv
+    set L : ℚ[X] := ∑ j ∈ Finset.range (m + 1), Polynomial.C (lSer j) * Polynomial.X ^ j
+    have hL_coeff : ∀ j, L.coeff j = if j ≤ m then lSer j else 0 :=
+      coeff_sum_range_C_mul_X_pow m lSer
     have hL0 : L.coeff 0 = 0 := by rw [hL_coeff 0]; simp [lSer, truncPolyMul, hR_coeff 0]
     have hL_sub : Polynomial.X ^ (m + 1) ∣ R * Qinv - L := by
       rw [Polynomial.X_pow_dvd_iff]; intro j hj
@@ -834,7 +688,7 @@ lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [Decidable
       rw [Polynomial.coeff_sub, hL_coeff j, Polynomial.coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦ R.coeff a * Qinv.coeff b)]
       simp only [lSer, truncPolyMul, hjm, ↓reduceIte]
-      have hq : ∀ i ∈ Finset.range (j + 1), Qinv.coeff (j - i) = qInv.val (j - i) := fun i _ ↦ by
+      have hq : ∀ i ∈ Finset.range (j + 1), Qinv.coeff (j - i) = qInv (j - i) := fun i _ ↦ by
         dsimp only [Qinv]; rw [coeff_sum_range_C_mul_X_pow]; simp [show j - i ≤ m by omega]
       rw [Finset.sum_congr rfl fun i hi ↦ by rw [hq i hi], sub_self]
     have hQL_sub_R : Polynomial.X ^ (m + 1) ∣ Q * L - R := by
@@ -875,13 +729,13 @@ lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [Decidable
     rw [hlog_eq, logSeriesCoeff_mul hQn0 hFL0 k,
       show Q ^ n = (1 - Polynomial.C (2 : ℚ) * Polynomial.X) ^ (d * n) by simp [Q, pow_mul],
       logSeriesCoeff_one_sub_two_X_pow (d * n) k hk1, logSeriesCoeff_comp hF0 hL0 hk1 hk]
-    have hcomp_s := (truncSeriesComp_spec m (patelRegtsHardcoreFugAlg G d m).val L).1 k hk
-    have hLc_eq : (fun j ↦ L.coeff j) = (fun j ↦ lSer.val j) := funext fun j ↦ by
+    have hcomp_s := truncSeriesComp_spec m (patelRegtsHardcoreFugAlg G m) L k hk
+    have hLc_eq : (fun j ↦ L.coeff j) = (fun j ↦ lSer j) := funext fun j ↦ by
       rw [hL_coeff j]; by_cases hjm : j ≤ m <;> simp [lSer, truncPolyMul, hjm]
     rw [hLc_eq] at hcomp_s
-    have hval : (patelRegtsHardcoreAlg G d m).val k =
+    have hval : (patelRegtsHardcoreAlg G d m) k =
         -((d * n : ℕ) : ℚ) * (2 : ℚ) ^ k / (k : ℚ) +
-          (truncSeriesComp m (patelRegtsHardcoreFugAlg G d m).val lSer.val).val k := by
+          (truncSeriesComp m (patelRegtsHardcoreFugAlg G m) lSer) k := by
       simp only [patelRegtsHardcoreAlg, hkn, hk, ↓reduceIte]
       have hq : (fun j ↦ (-2 : ℚ) ^ j * (d.choose j : ℚ)) = fun j ↦ Q.coeff j :=
         funext fun j ↦ (hQ_coeff j).symm
@@ -894,68 +748,7 @@ lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [Decidable
     rw [logSeriesPoly, Polynomial.sum_comp]
     refine Finset.sum_congr rfl fun j hj ↦ by
       rw [Polynomial.mul_comp, Polynomial.C_comp, Polynomial.pow_comp, Polynomial.X_comp,
-        patelRegtsHardcoreFugAlg_exact G d m (Finset.mem_Icc.mp hj).2]
-
-
-private lemma patelRegtsHardcoreAlg_steps (d : ℕ) :
-    ∃ C₁ C₃ : ℝ, 0 < C₁ ∧ 0 < C₃ ∧
-      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ m : ℕ,
-        ((patelRegtsHardcoreAlg G d m).steps : ℝ) ≤
-          C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ)) := by
-  set base : ℝ := 4 * Real.exp 1 * ((d + 1 : ℕ) : ℝ)
-  have hbase_ge1 : (1 : ℝ) ≤ base :=
-    one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le (by norm_num)
-      (by linarith [Real.add_one_le_exp (1 : ℝ)])) (by exact_mod_cast Nat.succ_pos d)
-  set C₁ : ℝ := (4 + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + ((d + 1 : ℕ) : ℝ) + 6
-  set C₃ : ℝ := Real.log base + 3
-  refine ⟨C₁, C₃, by positivity, by
-    have := Real.log_nonneg hbase_ge1; linarith, fun n G _ hdeg m ↦ ?_⟩
-  have hfug := sum_enum_steps_le G hdeg (M := m) (B := 4) (Cw := 4) (by norm_num) (by norm_num)
-    (fun s ↦ 2 ^ s * (2 ^ s * (s * s + 1) + (m + 1) * (m + 1)) + 1) fun s hs ↦ by
-      have hsm : (s : ℝ) ≤ m := by exact_mod_cast (Finset.mem_Icc.mp hs).2
-      have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos m
-      have h4eq : (2 : ℝ) ^ s * (2 : ℝ) ^ s = (4 : ℝ) ^ s := by rw [← mul_pow]; norm_num
-      have h2le4 : (2 : ℝ) ^ s ≤ (4 : ℝ) ^ s := pow_le_pow_left₀ (by norm_num) (by norm_num) s
-      have h1le4 : (1 : ℝ) ≤ (4 : ℝ) ^ s := one_le_pow₀ (by norm_num)
-      have hs2 : (s : ℝ) * (s : ℝ) + 1 ≤ ((m + 1 : ℕ) : ℝ) ^ 2 := by push_cast; nlinarith
-      have hm2 : ((m : ℝ) + 1) * ((m : ℝ) + 1) = ((m + 1 : ℕ) : ℝ) ^ 2 := by push_cast; ring
-      push_cast; rw [hm2, mul_add, ← mul_assoc, h4eq]
-      nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 4) s,
-        pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) s, sq_nonneg ((m + 1 : ℕ) : ℝ)]
-  set lVal : ℕ → ℚ := (truncPolyMul m (fun j ↦ if j = 0 then (0 : ℚ) else
-      (-1 : ℚ) ^ (j - 1) * ((d - 1).choose (j - 1) : ℚ))
-      (truncSeriesInv m (fun j ↦ (-2 : ℚ) ^ j * (d.choose j : ℚ))).val).val
-  have hcomp_s := truncSeriesComp_steps_le m (patelRegtsHardcoreFugAlg G d m).val lVal
-  have hrest_n : (m + 1) * (m + 1) + (m + 1) * (m + 1) +
-      (truncSeriesComp m (patelRegtsHardcoreFugAlg G d m).val lVal).steps +
-      (m + 1) * (d + 1) + 1 ≤ (d + 6) * (m + 1) ^ 3 := by
-    have h1 : m + 1 ≤ (m + 1) ^ 3 := Nat.le_self_pow (by decide) (m + 1)
-    have h2 : (m + 1) * (m + 1) ≤ (m + 1) ^ 3 := by nlinarith
-    have h3 : (m + 1) * (d + 1) ≤ (d + 1) * (m + 1) ^ 3 := by
-      rw [mul_comm]; exact Nat.mul_le_mul_left (d + 1) h1
-    nlinarith
-  have hm3 : ((m + 1 : ℕ) : ℝ) ^ 3 ≤ Real.exp (C₃ * (m : ℝ)) :=
-    (pow_le_pow_left₀ (by positivity) (nat_succ_le_exp m) 3).trans (by
-      rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by
-        have := Real.log_nonneg hbase_ge1; dsimp only [C₃]; push_cast; nlinarith))
-  have hrest : (((m + 1) * (m + 1) + (m + 1) * (m + 1) +
-      (truncSeriesComp m (patelRegtsHardcoreFugAlg G d m).val lVal).steps +
-      (m + 1) * (d + 1) + 1 : ℕ) : ℝ) ≤
-      (((d + 1 : ℕ) : ℝ) + 5) * Real.exp (C₃ * (m : ℝ)) :=
-    (by exact_mod_cast hrest_n : _ ≤ (((d + 1 : ℕ) : ℝ) + 5) * ((m + 1 : ℕ) : ℝ) ^ 3).trans
-      (by gcongr)
-  have hstep_eq : (patelRegtsHardcoreAlg G d m).steps =
-      (patelRegtsHardcoreFugAlg G d m).steps + ((m + 1) * (m + 1) + (m + 1) * (m + 1) +
-        (truncSeriesComp m (patelRegtsHardcoreFugAlg G d m).val lVal).steps +
-        (m + 1) * (d + 1) + 1) := by
-    simp only [patelRegtsHardcoreAlg, truncSeriesInv, truncPolyMul, lVal]; omega
-  rw [hstep_eq, Nat.cast_add]
-  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
-  have hrest_n1 : (((d + 1 : ℕ) : ℝ) + 5) * Real.exp (C₃ * (m : ℝ)) ≤
-      (((d + 1 : ℕ) : ℝ) + 5) * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ)) := by
-    nlinarith [Real.exp_pos (C₃ * (m : ℝ))]
-  dsimp only [patelRegtsHardcoreFugAlg, C₁, C₃, base] at hfug hrest hrest_n1 ⊢; linarith
+        patelRegtsHardcoreFugAlg_exact G m (Finset.mem_Icc.mp hj).2]
 
 /-- Computable coefficient sequence of `q^{-|T|} Z_{G[T],q}(1 - X)` for a vertex subset `T`. -/
 @[expose] def pottsSubCoeffs {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
@@ -1215,28 +1008,21 @@ private lemma pottsInducedPoly_fk_expansion {n q : ℕ} (hq : 1 ≤ q) (G : Simp
     (fun A _ ↦ ⟨A.1, Finset.mem_erase.mpr ⟨Finset.nonempty_iff_ne_empty.mp A.2.2,
       Finset.mem_powerset.mpr A.2.1⟩, Subtype.ext rfl⟩) (fun _ _ ↦ rfl)
 
-/-- Deterministic Patel–Regts connected-subgraph cumulant algorithm computing the exact degree-`m`
-rational Taylor coefficients of `log(q^{-n} Z_{G,q}(1 - X))` at `0` in `O_{d,q}(n * exp(C m))`
-steps. -/
+/-- Potts connected-subgraph formula for the exact degree-`m` Taylor coefficients of
+`log(q^{-n} Z_{G,q}(1 - X))` at `0`. -/
 @[expose] def patelRegtsPottsAlg {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (d q m : ℕ) : Costed (ℕ → ℚ) :=
-  let val : ℕ → ℚ := fun k ↦
+    (q m : ℕ) : ℕ → ℚ :=
+  fun k ↦
     if k = 0 then 0
     else if k ≤ m then
       ∑ s ∈ Finset.Icc 1 (2 * m), ∑ v : Fin n,
-        ∑ S ∈ (enumRootedConn G d v s).val.filter (fun S ↦ ∀ u ∈ S, v ≤ u),
+        ∑ S ∈ (enumRootedConn G v s).filter (fun S ↦ ∀ u ∈ S, v ≤ u),
           mobiusCumulant (fun T ↦ logSeriesCoeffFrom (pottsSubCoeffs G q T) k) S
     else 0
-  let steps : ℕ :=
-    ∑ s ∈ Finset.Icc 1 (2 * m), ∑ v : Fin n,
-      ((enumRootedConn G d v s).steps +
-        (enumRootedConn G d v s).val.card *
-          (2 ^ s * (q ^ s * (s * s + m + 1) + (m + 1) * (m + 1)) + 1))
-  ⟨val, steps⟩
 
 lemma patelRegtsPottsAlg_exact {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin n))
-    [DecidableRel G.Adj] (d m : ℕ) {k : ℕ} (hk : k ≤ m) :
-    (patelRegtsPottsAlg G d q m).val k = logSeriesCoeff (pottsNormalizedPoly G q) k := by
+    [DecidableRel G.Adj] (m : ℕ) {k : ℕ} (hk : k ≤ m) :
+    (patelRegtsPottsAlg G q m) k = logSeriesCoeff (pottsNormalizedPoly G q) k := by
   classical
   rcases Nat.eq_zero_or_pos k with rfl | hk_pos
   · simp [patelRegtsPottsAlg, logSeriesCoeff, logSeriesCoeffFrom_zero]
@@ -1245,7 +1031,7 @@ lemma patelRegtsPottsAlg_exact {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin 
     have hf_eq : ∀ T : Finset (Fin n),
         logSeriesCoeffFrom (pottsSubCoeffs G q T) k = logSeriesCoeff (pottsInducedPoly G q T) k :=
       fun T ↦ logSeriesCoeffFrom_congr (fun j _ ↦ pottsSubCoeffs_eq_coeff G q T j)
-    simp_rw [enumRootedConn_val, mobiusCumulant, hf_eq]
+    simp_rw [enumRootedConn_eq, mobiusCumulant, hf_eq]
     rw [← pottsInducedPoly_univ G q]; symm
     refine f_univ_eq_sum_rooted_connected G (M := 2 * m)
       (f := fun T ↦ logSeriesCoeff (pottsInducedPoly G q T) k) ?_ ?_ ?_
@@ -1269,97 +1055,11 @@ lemma patelRegtsPottsAlg_exact {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin 
         (fun i ↦ edgeVerts i.1) (fun i ↦ i.1.card) (fun i ↦ fkWeight q i.1)
         (fun i ↦ card_edgeVerts_le i.1) (pottsInducedPoly_fk_expansion hq G) hk1 hk hS
 
-private lemma patelRegtsPottsAlg_steps (d q : ℕ) (hq : 1 ≤ q) :
-    ∃ C₁ C₃ : ℝ, 0 < C₁ ∧ 0 < C₃ ∧
-      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ m : ℕ,
-        ((patelRegtsPottsAlg G d q m).steps : ℝ) ≤
-          C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ)) := by
-  set base : ℝ := 2 * (q : ℝ) * Real.exp 1 * ((d + 1 : ℕ) : ℝ)
-  have hq_ge1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
-  have hbase_ge1 : (1 : ℝ) ≤ base :=
-    one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le (by linarith)
-      (by linarith [Real.add_one_le_exp (1 : ℝ)])) (by exact_mod_cast Nat.succ_pos d)
-  set C₁ : ℝ := (4 + ((d + 1 : ℕ) : ℝ)) * Real.exp 1 + 1
-  set C₃ : ℝ := 2 * (Real.log base + 3)
-  refine ⟨C₁, C₃, by positivity, by
-    have := Real.log_nonneg hbase_ge1; linarith, fun n G _ hdeg m ↦ ?_⟩
-  have hbd := sum_enum_steps_le G hdeg (M := 2 * m) (B := 2 * (q : ℝ)) (Cw := 4)
-    (by linarith) (by norm_num)
-    (fun s ↦ 2 ^ s * (q ^ s * (s * s + m + 1) + (m + 1) * (m + 1)) + 1) fun s hs ↦ by
-      have hs2m : (s : ℝ) ≤ 2 * (m : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hs).2
-      have h2m1 : (1 : ℝ) ≤ ((2 * m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos (2 * m)
-      have hs2 : (s : ℝ) * (s : ℝ) + (m : ℝ) + 1 ≤ 2 * ((2 * m + 1 : ℕ) : ℝ) ^ 2 := by
-        push_cast; nlinarith
-      have hm2 : ((m : ℝ) + 1) * ((m : ℝ) + 1) ≤ ((2 * m + 1 : ℕ) : ℝ) ^ 2 := by
-        push_cast; nlinarith
-      have hmul : (2 : ℝ) ^ s * (q : ℝ) ^ s = (2 * (q : ℝ)) ^ s := (mul_pow _ _ _).symm
-      have h2le : (2 : ℝ) ^ s ≤ (2 * (q : ℝ)) ^ s := by
-        rw [← hmul]; exact le_mul_of_one_le_right (by positivity) (one_le_pow₀ hq_ge1)
-      have h1le : (1 : ℝ) ≤ (2 * (q : ℝ)) ^ s := one_le_pow₀ (by linarith)
-      have hA : (2 * (q : ℝ)) ^ s * ((s : ℝ) * (s : ℝ) + (m : ℝ) + 1) ≤
-          2 * (2 * (q : ℝ)) ^ s * ((2 * m + 1 : ℕ) : ℝ) ^ 2 := by
-        have := mul_le_mul_of_nonneg_left hs2 (by positivity : (0 : ℝ) ≤ (2 * (q : ℝ)) ^ s)
-        linarith
-      have hB : (2 : ℝ) ^ s * (((m : ℝ) + 1) * ((m : ℝ) + 1)) ≤
-          (2 * (q : ℝ)) ^ s * ((2 * m + 1 : ℕ) : ℝ) ^ 2 :=
-        mul_le_mul h2le hm2 (by positivity) (by positivity)
-      have hC : (1 : ℝ) ≤ (2 * (q : ℝ)) ^ s * ((2 * m + 1 : ℕ) : ℝ) ^ 2 := by nlinarith
-      push_cast at hA hB hC ⊢; rw [mul_add, ← mul_assoc, hmul]; linarith
-  have hexp_eq : (Real.log base + 3) * ((2 * m : ℕ) : ℝ) = C₃ * (m : ℝ) := by
-    dsimp only [C₃]; push_cast; ring
-  exact hbd.trans_eq (by dsimp only [C₁, base]; rw [hexp_eq])
-
-
-/-- **Lemma 5.9 (`lem:patel-regts`)**: for any fixed `d ≥ 1` and `q ≥ 2`, the deterministic
-connected-subgraph cumulant algorithms `patelRegtsHardcoreAlg` and `patelRegtsPottsAlg` compute
-the exact rational degree-`m` Taylor coefficients of `log((1 - 2z)^(d * n) Z_G(z))` and
-`log(q^{-n} Z_{G,q}(1 - z))` at `0` (matching both `logSeriesCoeff` and any analytic branch
-`iteratedDeriv k f 0 / k!`), each in `≤ C₁ * (n + 1) * exp(C₃ * m)` steps. -/
-theorem patel_regts_taylor_coeffs {d q : ℕ} (hd : 1 ≤ d) (hq : 2 ≤ q) :
-    (∃ C₁ C₃ : ℝ, 0 < C₁ ∧ 0 < C₃ ∧
-      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ m : ℕ,
-        (∀ k ≤ m, (patelRegtsHardcoreAlg G d m).val k =
-          logSeriesCoeff (hardcoreNormalizedPoly G d) k) ∧
-        (∀ (U : Set ℂ) (f : ℂ → ℂ), IsOpen U → (0 : ℂ) ∈ U → DifferentiableOn ℂ f U →
-          Set.EqOn (Complex.exp ∘ f) ((hardcoreNormalizedPoly G d).map (algebraMap ℚ ℂ)).eval U →
-          f 0 = 0 → ∀ k ≤ m,
-            (((patelRegtsHardcoreAlg G d m).val k : ℚ) : ℂ) =
-              iteratedDeriv k f 0 / (k.factorial : ℂ)) ∧
-        ((patelRegtsHardcoreAlg G d m).steps : ℝ) ≤
-          C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ))) ∧
-    (∃ C₁ C₃ : ℝ, 0 < C₁ ∧ 0 < C₃ ∧
-      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ m : ℕ,
-        (∀ k ≤ m, (patelRegtsPottsAlg G d q m).val k =
-          logSeriesCoeff (pottsNormalizedPoly G q) k) ∧
-        (∀ (U : Set ℂ) (f : ℂ → ℂ), IsOpen U → (0 : ℂ) ∈ U → DifferentiableOn ℂ f U →
-          Set.EqOn (Complex.exp ∘ f) ((pottsNormalizedPoly G q).map (algebraMap ℚ ℂ)).eval U →
-          f 0 = 0 → ∀ k ≤ m,
-            (((patelRegtsPottsAlg G d q m).val k : ℚ) : ℂ) =
-              iteratedDeriv k f 0 / (k.factorial : ℂ)) ∧
-        ((patelRegtsPottsAlg G d q m).steps : ℝ) ≤
-          C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ))) := by
-  have _ := hd; have hq1 : 1 ≤ q := by omega
-  constructor
-  · obtain ⟨C₁, C₃, hC₁, hC₃, hsteps⟩ := patelRegtsHardcoreAlg_steps d
-    refine ⟨C₁, C₃, hC₁, hC₃, fun n G _ hdeg m ↦
-      ⟨fun k hk ↦ patelRegtsHardcoreAlg_exact G d m hk,
-       fun U f hU h0 hf hfg hf0 k hk ↦ by
-         rw [patelRegtsHardcoreAlg_exact G d m hk]
-         exact logSeriesCoeff_rat_eq_iteratedDeriv (hardcoreNormalizedPoly_coeff_zero G d)
-           hU h0 hf hfg hf0 k,
-       hsteps n G hdeg m⟩⟩
-  · obtain ⟨C₁, C₃, hC₁, hC₃, hsteps⟩ := patelRegtsPottsAlg_steps d q hq1
-    refine ⟨C₁, C₃, hC₁, hC₃, fun n G _ hdeg m ↦
-      ⟨fun k hk ↦ patelRegtsPottsAlg_exact hq1 G d m hk,
-       fun U f hU h0 hf hfg hf0 k hk ↦ by
-         rw [patelRegtsPottsAlg_exact hq1 G d m hk]
-         have hP0 : (pottsNormalizedPoly G q).coeff 0 = 1 := by
-           rw [← pottsInducedPoly_univ G q]; exact pottsInducedPoly_coeff_zero hq1 G Finset.univ
-         exact logSeriesCoeff_rat_eq_iteratedDeriv hP0 hU h0 hf hfg hf0 k,
-       hsteps n G hdeg m⟩⟩
+lemma pottsNormalizedPoly_coeff_zero {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin n)) :
+    (pottsNormalizedPoly G q).coeff 0 = 1 := by
+  classical
+  rw [← pottsInducedPoly_univ G q]
+  exact pottsInducedPoly_coeff_zero hq G Finset.univ
 
 end PatelRegts
 

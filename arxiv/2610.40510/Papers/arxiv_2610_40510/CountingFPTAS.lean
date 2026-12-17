@@ -7,7 +7,7 @@ Apache-2.0). -/
 public import Papers.arxiv_2610_40510.SpinModels
 public import Papers.arxiv_2610_40510.EndpointZeroFree
 public import Papers.arxiv_2610_40510.BarvinokInterpolation
-public import Papers.arxiv_2610_40510.BitBarvinok
+public import Papers.arxiv_2610_40510.BitInterpolation
 public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.ThresholdAsymptotics
 
@@ -19,8 +19,8 @@ import TauCeti.Combinatorics.SimpleGraph.Measurable
 
 Formalizes the Section 5.4 sleeve-gluing and Barvinok/Patel–Regts FPTAS reduction layer of
 Chen–Wang–Zhang (arXiv:2610.40510v2), connecting Lemma 5.7 (`EndpointZeroFree`),
-Lemma 5.8 (`BarvinokInterpolation`), Lemma 5.9 (`PatelRegts`), and Eq. (5)
-(`ThresholdAsymptotics.ising_betaRSB_eq`) to Corollaries 1.3, 1.5, 1.6, and 1.7:
+Lemma 5.8 (`BitInterpolation`), Lemma 5.9 (`BitTaylorTime`), and Eq. (5)
+(`ising_betaRSB_eq`) to Corollaries 1.3, 1.5, 1.6, and 1.7:
 
 1. **Exact Partition-Function Bridges**: identifies `hardcorePartitionFn`/`hardcoreZ` with
    `hardcoreFugacityZ` and `hardcoreNormalizedPoly`, and `pottsPartitionFn`/`isingPartitionFn`
@@ -730,8 +730,8 @@ theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0
     (hcCoeffs d (matrixBits G) m (budget d 2 m)) (fun _ hj => hcCoeffs_spec G hdeg le_rfl hj)
   have ht : 0 < 1 - 2 * (α : ℝ) := by linarith
   rw [hardcoreNormalizedPoly_eval_real G d ht.ne', Fintype.card_fin] at h
-  simp only [hardcoreCountAlg, matrixBits_order, Rat.cast_mul, Rat.cast_inv, Rat.cast_pow,
-    Rat.cast_sub, Rat.cast_one, Rat.cast_ofNat]
+  simp only [hardcoreCountAlg, hcAtPrecision, matrixBits_order, Rat.cast_mul, Rat.cast_inv,
+    Rat.cast_pow, Rat.cast_sub, Rat.cast_one, Rat.cast_ofNat]
   exact scale_approx (pow_pos ht _) h
 
 /-- The corresponding reduction directly from the hardcore partition function. -/
@@ -781,8 +781,8 @@ theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 
         Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_pow]
       rw [← Complex.ofReal_natCast, ← Complex.ofReal_pow, Complex.ofReal_re]
     rw [hb] at hZ1
-    simp only [hZ1, pottsCountAlg, hb, ↓reduceIte, matrixBits_order, mul_one, Rat.cast_pow,
-      Rat.cast_natCast]
+    simp only [hZ1, pottsCountAlg, pottsAtPrecision, hb, ↓reduceIte, matrixBits_order, mul_one,
+      Rat.cast_pow, Rat.cast_natCast]
     constructor <;> nlinarith
   let N := d * n + 1
   let m := BitCounting.degree p.factor N (precision ε)
@@ -802,8 +802,8 @@ theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 
   rw [hu, pottsNormalizedPoly_eval_real G q _, Fintype.card_fin] at h
   have hres := scale_approx (inv_pos.mpr hqp) h
   rw [inv_inv] at hres
-  simp only [pottsCountAlg, hb, ↓reduceIte, matrixBits_order, Rat.cast_mul, Rat.cast_pow,
-    Rat.cast_natCast]
+  simp only [pottsCountAlg, pottsAtPrecision, hb, ↓reduceIte, matrixBits_order, Rat.cast_mul,
+    Rat.cast_pow, Rat.cast_natCast]
   exact hres
 
 end DeterministicFPTAS
