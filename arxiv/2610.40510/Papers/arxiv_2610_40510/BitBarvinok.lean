@@ -6,7 +6,7 @@ Symmetry Breaking Threshold" by Zejia Chen, Chunyang Wang and Xinyuan Zhang
 (arXiv:2610.40510v2).
 -/
 
-public import Papers.arxiv_2610_40510.BitPlan
+public import Papers.arxiv_2610_40510.BitCountingTime
 
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.FieldSimp

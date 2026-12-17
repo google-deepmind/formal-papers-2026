@@ -6,7 +6,8 @@ Symmetry Breaking Threshold" by Zejia Chen, Chunyang Wang and Xinyuan Zhang
 (arXiv:2610.40510v2).
 -/
 
-public import Papers.arxiv_2610_40510.BitCountingTime
+public import Mathlib.Data.Rat.Floor
+public import Papers.arxiv_2610_40510.BitGraph
 public import Papers.arxiv_2610_40510.RationalSleeve
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Nat.Factorial.Basic
@@ -29,6 +30,18 @@ public section
 namespace Papers.arxiv_2610_40510.BitCounting
 
 open RationalSleeve
+
+/-- Finite data for one algorithm. The entries represent a polynomial in ascending powers. -/
+structure Plan where
+  /-- Multiplier for the binary length used to select the Taylor degree. -/
+  factor : ℕ
+  /-- Numerators of the coefficients of the change of variable. -/
+  numerators : List ℤ
+  /-- Common denominator of those coefficients. -/
+  denominator : ℕ
+
+/-- Precision computed from the binary accuracy. -/
+@[expose] def precision (ε : ℚ) : ℕ := ⌈1 / ε⌉₊
 
 /-- Integer weight of term `j`, with `F = D!` shared across terms. -/
 @[expose] def termWeight (D F j : ℕ) : ℕ :=

@@ -120,7 +120,7 @@ theorem thm_hardcore_zero_free {d : ℕ} (hd : 3 ≤ d)
   hardcore_zero_free_of_pointwise_variational hd hδ_pos hδ_lt
     fun _ hα0 hα2 hUVM hKS ↦ variational_zero_free_hardcore hd hα0 hα2 hUVM hKS
 
-/-- **Corollary 1.3 (`cor:hardcore-counting`)**: for every `d ≥ 3` and `0 < δ < alphaRSB d`, there
+/-- **Corollary 1.3 (`cor:hardcore-counting`)**: for every `d ≥ 3` and `0 < δ < alphaRSB d`,
 a deterministic multi-tape Turing machine computes a relative approximation with high probability
 for each rational target in the interval and each rational accuracy in `(0, 1)`. -/
 theorem cor_hardcore_counting {d : ℕ} (hd : 3 ≤ d)

@@ -289,4 +289,59 @@ lemma pottsList_spec (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     rw [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast,
       monoCount_spec G T c]
 
+/-! ### Exact evaluation when enumeration fits the Taylor budget -/
+
+/-- Sum over the first `K` masks, with a weight only for independent sets. -/
+@[expose] def hcDirect (A : List Bool) (t : ℚ) (K : ℕ) : ℚ :=
+  ((List.range K).map fun c =>
+    let I := gSub (List.range (gOrder A)) c
+    if gIndependent A I then t ^ I.length else 0).sum
+
+/-- Sum over the first `K` base-`q` colorings. -/
+@[expose] def pottsDirect (q : ℕ) (A : List Bool) (β : ℚ) (K : ℕ) : ℚ :=
+  ((List.range K).map fun c => β ^ gMono A (List.range (gOrder A)) q c).sum
+
+private lemma vertices_univ : vertices (Finset.univ : Finset (Fin n)) = List.range n := by
+  rw [vertices, List.filter_eq_self]
+  intro i hi
+  exact decide_eq_true <| Finset.mem_image.mpr
+    ⟨⟨i, List.mem_range.mp hi⟩, Finset.mem_univ _, rfl⟩
+
+theorem hcDirect_spec (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (t : ℚ) :
+    hcDirect (matrixBits G) t (2 ^ n) = hardcoreFugacityZ G t := by
+  classical
+  have h := sum_subsets (Finset.univ : Finset (Fin n)) (K := 2 ^ n) (by simp)
+    (fun I => if gIndependent (matrixBits G) I then t ^ I.length else 0)
+  have hind (I : Finset (Fin n)) :
+      gIndependent (matrixBits G) (vertices I) = true ↔ I ∈ G.indepFinsets := by
+    rw [gIndependent_iff, SimpleGraph.mem_indepFinsets]
+    constructor
+    · exact fun h _ hu _ hv _ => h _ hu _ hv
+    · exact fun h u hu v hv hadj => h hu hv hadj.ne hadj
+  rw [vertices_univ, List.length_range, min_self] at h
+  rw [hcDirect, matrixBits_order, h, hardcoreFugacityZ, SimpleGraph.mvIndependenceEval_def]
+  simp only [hind, length_vertices, Finset.powerset_univ, Finset.sum_ite_mem,
+    Finset.univ_inter, Finset.prod_const]
+
+theorem pottsDirect_spec (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (q : ℕ) (β : ℚ) :
+    pottsDirect q (matrixBits G) β (q ^ n) = pottsZ G q β := by
+  classical
+  let T : Finset (Fin n) := Finset.univ
+  let e : (T → Fin q) ≃ (Fin n → Fin q) :=
+    Equiv.arrowCongr (Equiv.subtypeUnivEquiv Finset.mem_univ) (Equiv.refl _)
+  have hn : n = (vertices T).length := by simp [T]
+  rw [pottsDirect, matrixBits_order, ← vertices_univ, sum_range_list]
+  conv_lhs => arg 1; rw [hn]
+  rw [Finset.sum_range, pottsZ]
+  convert Fintype.sum_equiv ((colorings T q).trans e)
+    (fun c => β ^ gMono (matrixBits G) (vertices T) q c.val)
+    (fun σ => β ^ monoEdgeCountOn G Finset.univ σ) fun c => ?_
+  rw [monoCount_spec G T c]
+  congr 1
+  unfold monoEdgeCountOn
+  congr 1
+  ext a
+  induction a using Sym2.ind with
+  | _ u v => simp [edgeMonoOnSub, isMonoEdge, T, e]
+
 end Papers.arxiv_2610_40510.BitCounting

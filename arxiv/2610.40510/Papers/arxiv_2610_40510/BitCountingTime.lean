@@ -6,7 +6,7 @@ Symmetry Breaking Threshold" by Zejia Chen, Chunyang Wang and Xinyuan Zhang
 (arXiv:2610.40510v2).
 -/
 
-public import Mathlib.Data.Rat.Floor
+public import Papers.arxiv_2610_40510.BitPlan
 public import Papers.arxiv_2610_40510.BitTaylorTime
 
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int.Binary
@@ -31,6 +31,8 @@ output is a signed binary rational in lowest terms.
 
 The scale and the integer vector representing the conformal polynomial are fixed finite
 constants of the algorithm. No real parameter is supplied to the machine.
+When the graph order is at most the Taylor order, direct summation fits in the
+same polynomial budget and avoids constructing the interpolation polynomial.
 -/
 
 public section
@@ -40,18 +42,6 @@ namespace Papers.arxiv_2610_40510
 open Turing.MultiTapeTM
 
 namespace BitCounting
-
-/-- Finite data for one algorithm. The entries represent a polynomial in ascending powers. -/
-structure Plan where
-  /-- Multiplier for the binary length used to select the Taylor degree. -/
-  factor : ℕ
-  /-- Numerators of the coefficients of the change of variable. -/
-  numerators : List ℤ
-  /-- Common denominator of those coefficients. -/
-  denominator : ℕ
-
-/-- Precision computed from the binary accuracy. -/
-@[expose] def precision (ε : ℚ) : ℕ := ⌈1 / ε⌉₊
 
 /-- The external input consists entirely of binary data. -/
 @[expose] def encInstance : List Bool × ℚ × ℚ ↪ List Bool :=
@@ -82,29 +72,37 @@ lemma instance_length {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (
 @[expose] def estimate (p : Plan) (m : ℕ) (z : ℚ) (a : List ℚ) : ℚ :=
   estimateBase p m z a ^ (2 ^ m : ℕ)
 
-/-- Hardcore approximation at integer precision `R`. -/
-@[expose] def hcAtPrecision (d : ℕ) (p : Plan) (A : List Bool) (α : ℚ) (R : ℕ) : ℚ :=
-  let m := degree p.factor (d * gOrder A + 1) R
-  let a := hcCoeffs d A m (budget d 2 m)
-  ((1 - 2 * α) ^ (d * gOrder A))⁻¹ * estimate p m α a
+/-- Hardcore approximation at integer precision `R` and reciprocal-width bound `k`. -/
+@[expose] def hcAtPrecision (d k : ℕ) (A : List Bool) (α : ℚ) (R : ℕ) : ℚ :=
+  let n := gOrder A
+  let m := degree (degreeFactor k) (d * n + 1) R
+  if n ≤ m then
+    hcDirect A (α * (1 - α) ^ (d - 1) / (1 - 2 * α) ^ d) (2 ^ min m n)
+  else
+    let a := hcCoeffs d A m (budget d 2 m)
+    ((1 - 2 * α) ^ (d * n))⁻¹ * estimate (makePlan k) m α a
 
-/-- Potts approximation at integer precision `R`. -/
-@[expose] def pottsAtPrecision (d q : ℕ) (p : Plan) (A : List Bool) (β : ℚ) (R : ℕ) : ℚ :=
-  let m := degree p.factor (d * gOrder A + 1) R
-  let a := pottsCoeffs q A m (budget d q m)
-  (q : ℚ) ^ gOrder A * (if β = 1 then 1 else estimate p m (1 - β) a)
+/-- Potts approximation at integer precision `R` and reciprocal-width bound `k`.
+The endpoint `β = 1` needs neither enumeration nor interpolation. -/
+@[expose] def pottsAtPrecision (d q k : ℕ) (A : List Bool) (β : ℚ) (R : ℕ) : ℚ :=
+  let n := gOrder A
+  if β = 1 then (q : ℚ) ^ n else
+    let m := degree (degreeFactor k) (d * n + 1) R
+    if n ≤ m then pottsDirect q A β (q ^ min m n) else
+      let a := pottsCoeffs q A m (budget d q m)
+      (q : ℚ) ^ n * estimate (makePlan k) m (1 - β) a
 
 end BitCounting
 
 open BitCounting
 
 /-- The deterministic rational algorithm for Corollary 1.3. -/
-@[expose] def hardcoreCountAlg (d : ℕ) (p : Plan) (A : List Bool) (α ε : ℚ) : ℚ :=
-  hcAtPrecision d p A α (precision ε)
+@[expose] def hardcoreCountAlg (d k : ℕ) (A : List Bool) (α ε : ℚ) : ℚ :=
+  hcAtPrecision d k A α (precision ε)
 
 /-- The deterministic rational algorithm for Corollaries 1.5 and 1.7, including `β = 0`. -/
-@[expose] def pottsCountAlg (d q : ℕ) (p : Plan) (A : List Bool) (β ε : ℚ) : ℚ :=
-  pottsAtPrecision d q p A β (precision ε)
+@[expose] def pottsCountAlg (d q k : ℕ) (A : List Bool) (β ε : ℚ) : ℚ :=
+  pottsAtPrecision d q k A β (precision ε)
 
 /-- The multi-tape Turing-machine condition used in the approximate counting corollaries. -/
 @[expose] def FPTASTime (f : List Bool → ℚ → ℚ → ℚ) : Prop :=
@@ -208,25 +206,58 @@ private theorem compute_precision (f : List Bool → ℚ → ℕ → ℚ)
   have hi := ComputableInPolyTime.id' (encIn := encPair encBits (encPair encRat encRat))
   exact with_budget (pt_precision_binary.comp hi.snd'.snd') h
 
-theorem hardcore_time (d : ℕ) (p : Plan) : FPTASTime (hardcoreCountAlg d p) := by
-  refine compute_precision (hcAtPrecision d p) ?_
+/-- Only enumerate up to `B ^ min m n` possibilities. Its unary length is at most
+`B ^ m`, which is polynomial for the Taylor order chosen by the algorithm. -/
+theorem pt_direct_bound {B : ℕ} (hB : 0 < B) {m n : γ → ℕ}
+    (hm : ComputableInPolyTime (fun x => B ^ m x) enc encUnary)
+    (hn : ComputableInPolyTime n enc encUnary) :
+    ComputableInPolyTime (fun x => B ^ min (m x) (n x)) enc encUnary := by
+  have hmono : Monotone (fun i : ℕ => B ^ i) := fun _ _ h => Nat.pow_le_pow_right hB h
+  exact (pt_min_pow B hm hn).of_enc_eq fun x =>
+    congrArg encUnary hmono.map_min
+
+theorem pt_hcDirect {A : γ → List Bool} {t : γ → ℚ} {K : γ → ℕ}
+    (hA : ComputableInPolyTime A enc encBits) (ht : ComputableInPolyTime t enc encRat)
+    (hK : ComputableInPolyTime K enc encUnary) :
+    ComputableInPolyTime (fun x => hcDirect (A x) (t x) (K x)) enc encRat := by
+  unfold hcDirect
+  fun_prop
+
+theorem pt_pottsDirect {q : ℕ} (hq : 0 < q) {A : γ → List Bool} {β : γ → ℚ} {K : γ → ℕ}
+    (hA : ComputableInPolyTime A enc encBits) (hβ : ComputableInPolyTime β enc encRat)
+    (hK : ComputableInPolyTime K enc encUnary) :
+    ComputableInPolyTime (fun x => pottsDirect q (A x) (β x) (K x)) enc encRat := by
+  unfold pottsDirect
+  fun_prop
+
+theorem hardcore_time (d k : ℕ) : FPTASTime (hardcoreCountAlg d k) := by
+  refine compute_precision (hcAtPrecision d k) ?_
   obtain ⟨hA, hα, hR⟩ := input_times
   have hN : ComputableInPolyTime (fun x : Job => d * gOrder x.1.1 + 1)
       encJob encUnary := by fun_prop
+  have hm := pt_degree (degreeFactor k) hN hR
+  have h2 := pt_pow_degree (degreeFactor k) 2 hN hR
+  have ht : ComputableInPolyTime (fun x : Job =>
+      x.1.2.1 * (1 - x.1.2.1) ^ (d - 1) / (1 - 2 * x.1.2.1) ^ d) encJob encRat := by fun_prop
+  have he := pt_hcDirect hA ht (pt_direct_bound (by decide : 0 < 2) h2 (pt_gOrder hA))
+  have hi := pt_estimate (makePlan k) hm h2 hα
+    (pt_hcCoeffs d hA hm (pt_budget d 2 (degreeFactor k) hN hR))
   unfold hcAtPrecision
-  refine rat_mul' (by fun_prop) (pt_estimate p (pt_degree p.factor hN hR)
-    (pt_pow_degree p.factor 2 hN hR) hα ?_)
-  exact pt_hcCoeffs d hA (pt_degree p.factor hN hR) (pt_budget d 2 p.factor hN hR)
+  dsimp only
+  fun_prop
 
-theorem potts_time (d : ℕ) {q : ℕ} (hq : 0 < q) (p : Plan) :
-    FPTASTime (pottsCountAlg d q p) := by
-  refine compute_precision (pottsAtPrecision d q p) ?_
+theorem potts_time (d : ℕ) {q : ℕ} (hq : 0 < q) (k : ℕ) :
+    FPTASTime (pottsCountAlg d q k) := by
+  refine compute_precision (pottsAtPrecision d q k) ?_
   obtain ⟨hA, hβ, hR⟩ := input_times
   have hN : ComputableInPolyTime (fun x : Job => d * gOrder x.1.1 + 1)
       encJob encUnary := by fun_prop
-  have he := pt_estimate p (pt_degree p.factor hN hR) (pt_pow_degree p.factor 2 hN hR)
+  have hm := pt_degree (degreeFactor k) hN hR
+  have he := pt_pottsDirect hq hA hβ (pt_direct_bound hq
+    (pt_pow_degree (degreeFactor k) q hN hR) (pt_gOrder hA))
+  have hi := pt_estimate (makePlan k) hm (pt_pow_degree (degreeFactor k) 2 hN hR)
     (rat_sub' (ComputableInPolyTime.const 1) hβ)
-    (pt_pottsCoeffs hq hA (pt_degree p.factor hN hR) (pt_budget d q p.factor hN hR))
+    (pt_pottsCoeffs hq hA hm (pt_budget d q (degreeFactor k) hN hR))
   unfold pottsAtPrecision
   dsimp only
   fun_prop

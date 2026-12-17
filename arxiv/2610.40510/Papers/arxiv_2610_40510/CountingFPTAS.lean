@@ -29,9 +29,10 @@ Lemma 5.8 (`BitInterpolation`), Lemma 5.9 (`BitTaylorTime`), and Eq. (5)
 2. **Heine–Borel Zero-Free Sleeve Gluing**: lifts pointwise `whp` disk zero-freeness on a compact
    real interval `[a, b]` to a uniform open sleeve `complexNbhd (realIccC a b) η`, and specializes
    the endpoints `α = 0` and `β = 1` via Lemma 5.7 (`EndpointZeroFree`).
-3. **Bit complexity**. The machines from `BitCountingTime` compute exact rational
-   approximations on binary inputs. The proof uses `BitCounting.plan_correct` and the
-   coefficient correctness theorems from `BitPatelRegts`.
+3. **Bit complexity**. The machines from `BitCountingTime` compute rational approximations
+   on binary inputs. Direct summation is exact when the graph order is at most the Taylor
+   order. The other branch uses `BitCounting.plan_correct` and the coefficient correctness
+   theorems from `BitPatelRegts`.
 4. **Probabilistic `whp` FPTAS & Ising Corollaries**: lifts `whp` sleeve zero-freeness under
    `rrgMeasure d n` to the exact counting guarantees of Corollaries 1.3, 1.5, 1.6, and 1.7.
 -/
@@ -708,24 +709,85 @@ private lemma scale_approx {z y t ε : ℝ} (ht : 0 < t)
   · calc _ ≤ t⁻¹ * ((1 + ε) * (t * z)) := mul_le_mul_of_nonneg_left h.2 (by positivity)
       _ = (1 + ε) * z := by field_simp
 
+private lemma exact_approx {x y ε : ℝ} (he : 0 < ε) (h : 0 ≤ x ∧ x = y) :
+    (1 - ε) * y ≤ x ∧ x ≤ (1 + ε) * y := by
+  rw [← h.2]
+  constructor <;> nlinarith [mul_nonneg he.le h.1]
+
+/-- If the graph order fits within the Taylor order, the machine returns the exact
+partition function. No regularity or zero-free region is needed in this case. -/
+theorem hardcoreCountAlg_exact (d k : ℕ) {n : ℕ} (G : SimpleGraph (Fin n))
+    [DecidableRel G.Adj] (α ε : ℚ) (hα : 0 ≤ (α : ℝ)) (hu : (α : ℝ) < 1 / 2)
+    (hn : n ≤ BitCounting.degree (degreeFactor k) (d * n + 1) (precision ε)) :
+    let y := (hardcoreCountAlg d k (matrixBits G) α ε : ℝ)
+    0 ≤ y ∧ y = (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
+  let t := α * (1 - α) ^ (d - 1) / (1 - 2 * α) ^ d
+  have ht : 0 ≤ (t : ℝ) := by
+    have h1 : 0 < 1 - (α : ℝ) := by linarith
+    have h2 : 0 < 1 - 2 * (α : ℝ) := by linarith
+    dsimp only [t]
+    push_cast
+    positivity
+  have hz : hardcoreZ d G ((α : ℝ) : ℂ) =
+      (((hardcoreFugacityZ G t : ℚ) : ℝ) : ℂ) := by
+    rw [hardcoreZ_eq_hardcoreFugacityZ]
+    simp only [hardcoreFugacityZ, SimpleGraph.mvIndependenceEval_def, Finset.prod_const,
+      hardcoreFugacity, t]
+    push_cast
+    rfl
+  simp only [hardcoreCountAlg, hcAtPrecision, matrixBits_order, hn, ↓reduceIte, min_eq_right hn,
+    hcDirect_spec, hz, Complex.ofReal_re]
+  refine ⟨?_, rfl⟩
+  change 0 ≤ ((hardcoreFugacityZ G t : ℚ) : ℝ)
+  rw [hardcoreFugacityZ, SimpleGraph.mvIndependenceEval_def, Rat.cast_sum]
+  exact Finset.sum_nonneg fun I _ => by rw [Finset.prod_const, Rat.cast_pow]; positivity
+
+/-- Direct evaluation is exact for every small graph and also at the endpoint `β = 1`.
+It includes proper colorings, even when the graph has none. -/
+theorem pottsCountAlg_exact (d q k : ℕ) {n : ℕ} (G : SimpleGraph (Fin n))
+    [DecidableRel G.Adj] (β ε : ℚ) (hβ : 0 ≤ (β : ℝ))
+    (h : β = 1 ∨ n ≤ BitCounting.degree (degreeFactor k) (d * n + 1) (precision ε)) :
+    let y := (pottsCountAlg d q k (matrixBits G) β ε : ℝ)
+    0 ≤ y ∧ y = (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by
+  by_cases hb : β = 1
+  · subst β
+    simp only [pottsCountAlg, pottsAtPrecision, matrixBits_order, ↓reduceIte, Rat.cast_pow,
+      Rat.cast_natCast, pottsPartitionFn, Rat.cast_one, Complex.ofReal_one, one_pow,
+      Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, nsmul_eq_mul,
+      mul_one, Nat.cast_pow]
+    rw [← Complex.ofReal_natCast, ← Complex.ofReal_pow, Complex.ofReal_re]
+    exact ⟨by positivity, rfl⟩
+  have hn := h.resolve_left hb
+  have hz : pottsPartitionFn G q ((β : ℝ) : ℂ) = (((pottsZ G q β : ℚ) : ℝ) : ℂ) := by
+    rw [pottsPartitionFn_eq_pottsZ]
+    simp only [pottsZ]
+    push_cast
+    rfl
+  simp only [pottsCountAlg, pottsAtPrecision, matrixBits_order, hb, hn, ↓reduceIte,
+    min_eq_right hn, pottsDirect_spec, hz, Complex.ofReal_re, eq_self, and_true]
+  rw [pottsZ, Rat.cast_sum]
+  exact Finset.sum_nonneg fun σ _ => by rw [Rat.cast_pow]; positivity
+
 /-- Deterministic approximation from a zero-free normalized hardcore polynomial.
 The same machine handles every rational parameter in the indicated range. -/
 theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    let p := makePlan (RationalSleeve.index η)
-    FPTASTime (hardcoreCountAlg d p) ∧
+    let k := RationalSleeve.index η
+    FPTASTime (hardcoreCountAlg d k) ∧
       ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) < 1 / 2 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
         (∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η,
           ((hardcoreNormalizedPoly G d).map (algebraMap ℚ ℂ)).eval z ≠ 0) →
-        let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+        let res := (hardcoreCountAlg d k (matrixBits G) α ε : ℝ)
         (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
-  intro p
+  intro k
   have hp := plan_correct hη
-  refine ⟨hardcore_time d p, fun α hα0 hα n G _ hdeg ε he he1 hnz => ?_⟩
+  refine ⟨hardcore_time d k, fun α hα0 hα n G _ hdeg ε he he1 hnz => ?_⟩
   let N := d * n + 1
-  let m := BitCounting.degree p.factor N (precision ε)
+  let m := BitCounting.degree (degreeFactor k) N (precision ε)
+  by_cases hn : n ≤ m
+  · exact exact_approx he (hardcoreCountAlg_exact d k G α ε hα0.le hα hn)
   have hdg : (hardcoreNormalizedPoly G d).natDegree ≤ N :=
     (hardcoreNormalizedPoly_natDegree_le G hd).trans (by simp [N])
   have h := hp N (Nat.succ_pos _) α hα0 (by linarith) ε he he1 (hardcoreNormalizedPoly G d)
@@ -733,22 +795,23 @@ theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0
     (hcCoeffs d (matrixBits G) m (budget d 2 m)) (fun _ hj => hcCoeffs_spec G hdeg le_rfl hj)
   have ht : 0 < 1 - 2 * (α : ℝ) := by linarith
   rw [hardcoreNormalizedPoly_eval_real G d ht.ne', Fintype.card_fin] at h
-  simp only [hardcoreCountAlg, hcAtPrecision, matrixBits_order, Rat.cast_mul, Rat.cast_inv,
-    Rat.cast_pow, Rat.cast_sub, Rat.cast_one, Rat.cast_ofNat]
+  simp only [hardcoreCountAlg, hcAtPrecision, matrixBits_order]
+  rw [ite_eq_right hn, Rat.cast_mul, Rat.cast_inv, Rat.cast_pow, Rat.cast_sub, Rat.cast_mul,
+    Rat.cast_one, Rat.cast_ofNat]
   exact scale_approx (pow_pos ht _) h
 
 /-- The corresponding reduction directly from the hardcore partition function. -/
 theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    let p := makePlan (RationalSleeve.index η)
-    FPTASTime (hardcoreCountAlg d p) ∧
+    let k := RationalSleeve.index η
+    FPTASTime (hardcoreCountAlg d k) ∧
       ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) + η ≤ 1 / 2 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
         (∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η, hardcoreZ d G z ≠ 0) →
-        let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+        let res := (hardcoreCountAlg d k (matrixBits G) α ε : ℝ)
         (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
-  intro p
+  intro k
   obtain ⟨ht, hF⟩ := hardcore_fptas_of_zero_free hd hη
   refine ⟨ht, fun α hα0 hαη n G _ hdeg ε hε0 hε1 hZF => ?_⟩
   refine hF α hα0 (by linarith) n G hdeg ε hε0 hε1 fun z hz => ?_
@@ -766,33 +829,25 @@ theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ
 /-- Deterministic approximation for all Potts parameters, including the proper colouring case
 and the exactly evaluable endpoint `β = 1`. -/
 theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 < η) :
-    let p := makePlan (RationalSleeve.index η)
-    FPTASTime (pottsCountAlg d q p) ∧
+    let k := RationalSleeve.index η
+    FPTASTime (pottsCountAlg d q k) ∧
       ∀ β : ℚ, 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
         (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
         (∀ z ∈ complexNbhd (realIccC (β : ℝ) 1) η, pottsPartitionFn G q z ≠ 0) →
-        let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
+        let res := (pottsCountAlg d q k (matrixBits G) β ε : ℝ)
         (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
         res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by
-  intro p
+  intro k
   have hp := plan_correct hη
   have hq0 : 0 < q := by omega
-  refine ⟨potts_time d hq0 p, fun β hβ0 hβ1 n G _ hdeg ε he he1 hnz => ?_⟩
+  refine ⟨potts_time d hq0 k, fun β hβ0 hβ1 n G _ hdeg ε he he1 hnz => ?_⟩
   have hqp : (0 : ℝ) < (q : ℝ) ^ n := by positivity
-  by_cases hb : β = 1
-  · have hβ_eq1 : (β : ℝ) = 1 := by simp [hb]
-    have hZ1 : (pottsPartitionFn G q ((β : ℝ) : ℂ)).re = (q : ℝ) ^ n := by
-      rw [hβ_eq1, pottsPartitionFn]
-      simp only [Complex.ofReal_one, one_pow, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
-        Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_pow]
-      rw [← Complex.ofReal_natCast, ← Complex.ofReal_pow, Complex.ofReal_re]
-    rw [hb] at hZ1
-    simp only [hZ1, pottsCountAlg, pottsAtPrecision, hb, ↓reduceIte, matrixBits_order, mul_one,
-      Rat.cast_pow, Rat.cast_natCast]
-    constructor <;> nlinarith
   let N := d * n + 1
-  let m := BitCounting.degree p.factor N (precision ε)
+  let m := BitCounting.degree (degreeFactor k) N (precision ε)
+  by_cases h : β = 1 ∨ n ≤ m
+  · exact exact_approx he (pottsCountAlg_exact d q k G β ε hβ0 h)
+  obtain ⟨hb, hn⟩ := not_or.mp h
   let u : ℚ := 1 - β
   have hu : (u : ℝ) = 1 - (β : ℝ) := by simp [u]
   have hne : (β : ℝ) ≠ 1 := by exact_mod_cast hb
@@ -809,8 +864,8 @@ theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 
   rw [hu, pottsNormalizedPoly_eval_real G q _, Fintype.card_fin] at h
   have hres := scale_approx (inv_pos.mpr hqp) h
   rw [inv_inv] at hres
-  simp only [pottsCountAlg, pottsAtPrecision, hb, ↓reduceIte, matrixBits_order, Rat.cast_mul,
-    Rat.cast_pow, Rat.cast_natCast]
+  simp only [pottsCountAlg, pottsAtPrecision, hb, ↓reduceIte, matrixBits_order]
+  rw [ite_eq_right hn, Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast]
   exact hres
 
 end DeterministicFPTAS
@@ -825,13 +880,12 @@ open BitCounting
 to one the same graph admits correct answers for every rational parameter and accuracy. -/
 @[expose] def HardcoreFPTAS (d : ℕ) (upper : ℝ) : Prop :=
   ∃ k : ℕ, 0 < k ∧
-    let p := makePlan k
-    FPTASTime (hardcoreCountAlg d p) ∧
+    FPTASTime (hardcoreCountAlg d k) ∧
     Tendsto (fun n => (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | open scoped Classical in
         ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) ≤ upper →
         ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
-          let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+          let res := (hardcoreCountAlg d k (matrixBits G) α ε : ℝ)
           (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
           res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
       (admissibleFilter d) (𝓝 1)
@@ -840,13 +894,12 @@ to one the same graph admits correct answers for every rational parameter and ac
 Taking `lower = 0` includes proper colourings. Taking `q = 2` gives the Ising model. -/
 @[expose] def PottsFPTAS (d q : ℕ) (lower : ℝ) : Prop :=
   ∃ k : ℕ, 0 < k ∧
-    let p := makePlan k
-    FPTASTime (pottsCountAlg d q p) ∧
+    FPTASTime (pottsCountAlg d q k) ∧
     Tendsto (fun n => (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | open scoped Classical in
         ∀ β : ℚ, lower ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
         ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
-          let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
+          let res := (pottsCountAlg d q k (matrixBits G) β ε : ℝ)
           (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
           res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
       (admissibleFilter d) (𝓝 1)
