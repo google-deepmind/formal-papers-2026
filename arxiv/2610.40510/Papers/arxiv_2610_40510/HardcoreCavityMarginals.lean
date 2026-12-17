@@ -497,7 +497,8 @@ private lemma hc_cavity_marginal_est1 {d : ℕ} (hd : 3 ≤ d) {α : ℝ} (hα :
       calc (d : ℝ) * |_|
           ≤ (d : ℝ) * (2 * (1 + lam) * ((1 / (n : ℝ)) * ∑ u : Fin (n - 2), _) +
               2 * Real.log (1 + lam) / (n : ℝ) + 2 * Real.log (1 + lam) / (n : ℝ)) :=
-            mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg d)
+            mul_le_mul_of_nonneg_left (htri.trans (add_le_add (add_le_add ha1 ha2) ha3))
+              (Nat.cast_nonneg d)
         _ = _ := by rw [← hM1_eq]; ring
     refine (cavityCoupledExpect_mono hn
       (Φ₂ := fun G τ B C => 4 * M1 / (n : ℝ) +
