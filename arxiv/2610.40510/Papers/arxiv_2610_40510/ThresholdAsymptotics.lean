@@ -4,6 +4,7 @@ module
 arXiv:2610.40510v2, https://arxiv.org/abs/2610.40510 (author-contributed under the Google CLA and
 Apache-2.0). -/
 
+public import Papers.arxiv_2610_40510.IsingVariational
 public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.VariationalBridges
 public import Papers.arxiv_2610_40510.PottsVariationalBridges
@@ -30,8 +31,8 @@ of Chen–Wang–Zhang (arXiv:2610.40510v2):
    `CojaOghlanKrzakalaPerkinsZdeborova2018Hyp` (Lemma 4.29) with the unconditional sharp
    hard-field factorial-moment upper bound.
 3. **Antiferromagnetic Ising RSB threshold (Eq. 5)**:
-   `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1)` for every `d ≥ 3`, under
-   `CojaOghlanLoickMezeiSorkin2022IsingHyp`.
+   `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1)` for every `d ≥ 3`.
+   The proof uses the second-moment contraction in `IsingVariational`.
 -/
 
 public section
@@ -1368,36 +1369,10 @@ end ColoringAsymptotics
 
 section IsingThreshold
 
-/-- **External literature hypothesis (Section 1.1, Eq. (5), citing Coja-Oghlan–Loick–Mezei–Sorkin,
-SIAM J. Discrete Math. 2022)**: for every `d ≥ 3` and every `β` strictly above the Kesten–Stigum
-threshold `(√(d - 1) - 1) / (√(d - 1) + 1)` and below `1`, the antiferromagnetic Ising model
-(`q = 2`) satisfies variational replica symmetry. -/
-@[expose] def CojaOghlanLoickMezeiSorkin2022IsingHyp : Prop :=
-  ∀ d : ℕ, 3 ≤ d → ∀ β : ℝ,
-    (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
-      IsVariationalRS (pottsKernel d 2) (d : ℝ) β
-
-/-- Thermodynamic replica symmetry of the antiferromagnetic Ising model above the Kesten–Stigum
-threshold implies `CojaOghlanLoickMezeiSorkin2022IsingHyp` via
-`thermodynamic_implies_variational_potts`. -/
-theorem cojaOghlanLoickMezeiSorkin2022IsingHyp_of_thermoRS
-    (hBip : CojaOghlanBipartitePottsHyp)
-    (hTRS : ∀ d : ℕ, 3 ≤ d → ∀ β : ℝ,
-      (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
-        IsThermoRS (pottsKernel d 2) d β) :
-    CojaOghlanLoickMezeiSorkin2022IsingHyp := fun d hd β hβ_lo hβ1 => by
-  have hd3 : (3 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
-  have hs1 : 1 < Real.sqrt ((d : ℝ) - 1) := by
-    conv_lhs => rw [← Real.sqrt_one]
-    exact Real.sqrt_lt_sqrt zero_le_one (by linarith)
-  have hβ0 : 0 < β := lt_of_le_of_lt (div_nonneg (by linarith) (by linarith)) hβ_lo
-  exact thermodynamic_implies_variational_potts hBip hd (le_refl 2) hβ0 hβ1.le
-    (hTRS d hd β hβ_lo hβ1)
-
-/-- **Antiferromagnetic Ising RSB threshold (Eq. 5)**: for every `d ≥ 3`, under
-`CojaOghlanLoickMezeiSorkin2022IsingHyp`, `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1)`. -/
-theorem ising_betaRSB_eq {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) :
+/-- **Antiferromagnetic Ising RSB threshold (Eq. 5)** for every `d ≥ 3`.
+The lower bound follows from KS stability. The upper bound follows from the direct
+variational proof in `ising_variational_above_ks`. -/
+theorem ising_betaRSB_eq {d : ℕ} (hd : 3 ≤ d) :
     betaRSB d 2 = (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) := by
   refine le_antisymm ?_ (ising_betaRSB_ge_ks hd)
   by_contra hgt; push Not at hgt
@@ -1411,7 +1386,7 @@ theorem ising_betaRSB_eq {d : ℕ} (hd : 3 ≤ d)
   have hβ_gt : βKS < β := by dsimp only [β]; linarith
   have hβ_lt : β < betaRSB d 2 := by dsimp only [β]; linarith
   have hβ_lt1 : β < 1 := hβ_lt.trans (betaRSB_lt_one hd (le_refl 2))
-  have hRS := hIsing d hd β hβ_gt hβ_lt1
+  have hRS := ising_variational_above_ks d hd β hβ_gt hβ_lt1
   rcases potts_mem_witnessSet_of_lt_betaRSB hd (le_refl 2) (hβKS_pos.trans hβ_gt) hβ_lt with
     ⟨_, _, ν, hν, hpos⟩
   have hle := hRS ν hν; rw [betheFunctional_natCast] at hle; linarith

@@ -1342,9 +1342,8 @@ theorem coloring_counting_of_pointwise_variational {d q : ℕ} (hd : 3 ≤ d) (h
   exact coloring_whp_fptas_of_zero_free_sleeve hd hq hη hZF
 
 /-- **Corollary 1.6 (`cor:ising-zero`)** from pointwise variational zero-freeness at `q = 2` and
-`CojaOghlanLoickMezeiSorkin2022IsingHyp`. -/
+the threshold identity `ising_betaRSB_eq`. -/
 theorem ising_zero_free_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hpt : ∀ β : ℝ, 0 < β → β < 1 →
       UniqueVariationalMaximizer (pottsKernel d 2) d β →
@@ -1359,13 +1358,12 @@ theorem ising_zero_free_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
           ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) 1) η,
           isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 1) :=
-  ising_zero_free_sleeve_of_potts hd hIsing hδ_pos hδ_lt fun _ hδ' hδ'_lt ↦
+  ising_zero_free_sleeve_of_potts hd hδ_pos hδ_lt fun _ hδ' hδ'_lt ↦
     potts_zero_free_of_pointwise_variational hd (le_refl 2) hδ' hδ'_lt hpt
 
 /-- **Corollary 1.7 (`cor:ising-counting`)** from pointwise variational zero-freeness at `q = 2` and
-`CojaOghlanLoickMezeiSorkin2022IsingHyp`. -/
+the threshold identity `ising_betaRSB_eq`. -/
 theorem ising_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hpt : ∀ β : ℝ, 0 < β → β < 1 →
       UniqueVariationalMaximizer (pottsKernel d 2) d β →
@@ -1375,13 +1373,13 @@ theorem ising_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
           ∀ z ∈ Metric.closedBall (β : ℂ) r, pottsPartitionFn G 2 z ≠ 0})
         (admissibleFilter d) (𝓝 1)) :
     PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) := by
-  have heq := ising_betaRSB_eq hd hIsing
+  have heq := ising_betaRSB_eq hd
   have hden : 0 < Real.sqrt ((d : ℝ) - 1) + 1 := by linarith [Real.sqrt_nonneg ((d : ℝ) - 1)]
   have h1m : 1 - betaRSB d 2 = 2 / (Real.sqrt ((d : ℝ) - 1) + 1) := by
     rw [heq]; field_simp [hden.ne']; ring
   obtain ⟨η, hη, hZF⟩ :=
     potts_zero_free_of_pointwise_variational hd (le_refl 2) hδ_pos (by linarith) hpt
-  exact ising_whp_fptas_of_zero_free_sleeve hd hIsing hδ_pos hδ_lt hη hZF
+  exact ising_whp_fptas_of_zero_free_sleeve hd hδ_pos hδ_lt hη hZF
 
 end MasterAssembly
 

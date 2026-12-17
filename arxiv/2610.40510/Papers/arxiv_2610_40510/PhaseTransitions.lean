@@ -176,7 +176,7 @@ theorem thm_potts_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and establishes the complete
 three-way phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
+    (hBip : CojaOghlanBipartitePottsHyp)
     {d : ℕ} (hd : 3 ≤ d) :
     let β_KS := (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1)
     (betaRSB d 2 = β_KS ∧ 0 < β_KS ∧ β_KS < 1) ∧
@@ -198,9 +198,9 @@ theorem thm_ising_three_characterizations (hCP : CojaOghlanPerkins2019Hyp)
         Tendsto (fun n => (rrgMeasure d n).real
             {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball (β_KS : ℂ) r, isingPartitionFn G z ≠ 0})
           (admissibleFilter d) (𝓝 0)) :=
-  ising_three_characterizations_of_converse hCP hBip hIsing hd
+  ising_three_characterizations_of_converse hCP hBip hd
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd (by omega)
-      (by rwa [ising_betaRSB_eq hd hIsing]) hβ1).1)
+      (by rwa [ising_betaRSB_eq hd]) hβ1).1)
 
 /-! ### 3. Theorem 4.3: Proper `q`-Colorings -/
 
@@ -301,15 +301,15 @@ theorem rem_potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
 at the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)` is zero-free for
 `isingPartitionFn G` with non-vanishing probability. -/
 theorem rem_ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) {d : ℕ} (hd : 3 ≤ d) {r : ℝ} (hr : 0 < r) :
+    {d : ℕ} (hd : 3 ≤ d) {r : ℝ} (hr : 0 < r) :
     Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball
         (((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) : ℝ) : ℂ) r,
         isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 0) :=
-  ising_zero_free_sharpness hBip hIsing hd
+  ising_zero_free_sharpness hBip hd
     (fun _ hβ hβ1 => (potts_rs_of_betaRSB_lt hd (by omega)
-      (by rwa [ising_betaRSB_eq hd hIsing]) hβ1).2) hr
+      (by rwa [ising_betaRSB_eq hd]) hβ1).2) hr
 
 /-! ### 5. Theorem 1.8: Unified Charting of the Replica-Symmetric Phase -/
 

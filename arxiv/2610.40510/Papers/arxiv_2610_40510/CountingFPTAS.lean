@@ -935,12 +935,11 @@ theorem coloring_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 
     PottsFPTAS d q 0 :=
   potts_whp_fptas_of_zero_free_sleeve hd (by omega) le_rfl zero_le_one hη hZF
 
-/-- **Corollary 1.6 reduction (`cor:ising-zero`)**: under `CojaOghlanLoickMezeiSorkin2022IsingHyp`,
+/-- **Corollary 1.6 reduction (`cor:ising-zero`)**:
 combining `ising_betaRSB_eq` (Eq. 5) with a `q = 2` Potts zero-free sleeve on
 `complexNbhd (realIccC (betaRSB d 2 + δ) 1) η` gives zero-freeness of `isingPartitionFn` on
 `complexNbhd (realIccC ((√(d - 1) - 1) / (√(d - 1) + 1) + δ) 1) η`. -/
 theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1))
     (hPotts : ∀ δ' : ℝ, 0 < δ' → δ' < 1 - betaRSB d 2 →
       ∃ η > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
@@ -953,7 +952,7 @@ theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
           ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) 1) η,
           isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 1) := by
-  have heq := ising_betaRSB_eq hd hIsing
+  have heq := ising_betaRSB_eq hd
   have hden : 0 < Real.sqrt ((d : ℝ) - 1) + 1 := by
     have : 0 ≤ Real.sqrt ((d : ℝ) - 1) := Real.sqrt_nonneg _
     linarith
@@ -965,14 +964,13 @@ theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
 
 /-- Corollary 1.7 follows by specializing the Potts algorithm to two spins. -/
 theorem ising_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ η : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) (hη : 0 < η)
     (hZF : Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC (betaRSB d 2 + δ) 1) η, pottsPartitionFn G 2 z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
     PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) := by
-  have heq := ising_betaRSB_eq hd hIsing
+  have heq := ising_betaRSB_eq hd
   have hd3 : (3 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
   have hs1 : 1 < Real.sqrt ((d : ℝ) - 1) := by
     conv_lhs => rw [← Real.sqrt_one]

@@ -1156,12 +1156,12 @@ theorem potts_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp) {d q : �
   exact measureReal_mono fun G hG z hz ↦ hG z (Metric.ball_subset_ball hR_le_r hz)
 
 /-- **Antiferromagnetic Ising zero-free sharpness (Remark 4.4 + Eq. 5)**: for `d ≥ 3` and every
-`r > 0`, under `CojaOghlanBipartitePottsHyp`, `CojaOghlanLoickMezeiSorkin2022IsingHyp`, and
+`r > 0`, under `CojaOghlanBipartitePottsHyp` and
 thermodynamic replica symmetry above the Kesten–Stigum threshold `(√(d - 1) - 1) / (√(d - 1) + 1)`,
 the probability that `isingPartitionFn G` is zero-free on the disk of radius `r` around the
 Kesten–Stigum threshold tends to `0`. -/
 theorem ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp) {d : ℕ} (hd : 3 ≤ d)
+    {d : ℕ} (hd : 3 ≤ d)
     (hTRS : ∀ β : ℝ,
       (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β → β < 1 →
         IsThermoRS (pottsKernel d 2) d β)
@@ -1171,7 +1171,7 @@ theorem ising_zero_free_sharpness (hBip : CojaOghlanBipartitePottsHyp)
         (((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) : ℝ) : ℂ) r,
         isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 0) := by
-  have heq := ising_betaRSB_eq hd hIsing
+  have heq := ising_betaRSB_eq hd
   have hd3 : (3 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
   have hs1 : 1 < Real.sqrt ((d : ℝ) - 1) := by
     conv_lhs => rw [← Real.sqrt_one]

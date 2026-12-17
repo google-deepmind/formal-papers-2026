@@ -633,7 +633,7 @@ theorem potts_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
 identifies `β_RSB(d, 2) = (√(d - 1) - 1) / (√(d - 1) + 1) > 0` and gives the sharp three-way
 phase transition and zero-free disk sharpness at the Kesten–Stigum threshold. -/
 theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hyp)
-    (hBip : CojaOghlanBipartitePottsHyp) (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
+    (hBip : CojaOghlanBipartitePottsHyp)
     {d : ℕ} (hd : 3 ≤ d)
     (hConv : ∀ β : ℝ, (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) < β →
       β < 1 → IsReplicaSymmetric (pottsKernel d 2) d β) :
@@ -658,7 +658,7 @@ theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
             {G : SimpleGraph (Fin n) | ∀ z ∈ Metric.ball (β_KS : ℂ) r, isingPartitionFn G z ≠ 0})
           (admissibleFilter d) (𝓝 0)) := by
   intro β_KS
-  have hβeq : betaRSB d 2 = β_KS := ising_betaRSB_eq hd hIsing
+  have hβeq : betaRSB d 2 = β_KS := ising_betaRSB_eq hd
   have hd1 : (1 : ℝ) < (d : ℝ) - 1 := by
     have : (3 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd; linarith
   have hsqrt_gt1 : 1 < Real.sqrt ((d : ℝ) - 1) :=
@@ -676,7 +676,7 @@ theorem ising_three_characterizations_of_converse (hCP : CojaOghlanPerkins2019Hy
   refine ⟨⟨hβeq, hβ_pos, hβ_lt1⟩,
     fun β hβ hβ1 => hRS β (by rwa [hβeq]) hβ1,
     fun β hβ0 hβ => ?_,
-    fun r hr => ising_zero_free_sharpness hBip hIsing hd hTRS hr⟩
+    fun r hr => ising_zero_free_sharpness hBip hd hTRS hr⟩
   obtain ⟨h1, h2, h3, h4, _⟩ := hRSB β hβ0 (by rwa [hβeq])
   exact ⟨h1, h2, h3, h4⟩
 

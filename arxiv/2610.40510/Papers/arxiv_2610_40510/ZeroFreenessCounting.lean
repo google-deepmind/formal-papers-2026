@@ -26,8 +26,7 @@ Regular Graphs up to the Replica Symmetry Breaking Threshold* (arXiv:2610.40510v
 * **Corollary 1.5 (`cor:potts-counting`)**: `cor_potts_counting`, `cor_coloring_counting`, and
   `cor_potts_and_coloring_counting` (100% unconditional).
 * **Corollary 1.6 (`cor:ising-zero`) & Corollary 1.7 (`cor:ising-counting`)**:
-  `cor_ising_zero_free` and `cor_ising_counting` under the cited external literature hypothesis
-  `CojaOghlanLoickMezeiSorkin2022IsingHyp`.
+  `cor_ising_zero_free` and `cor_ising_counting` (unconditional).
 -/
 
 public section
@@ -178,8 +177,8 @@ theorem thm_potts_and_coloring_zero_free {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ 
    fun hq3 hd_lt ↦ thm_coloring_zero_free hd hq3 hd_lt⟩
 
 /-- **Corollary 1.5(1) (`cor:potts-counting`, antiferromagnetic Potts model)**: deterministic
-polynomial-time approximation algorithm (`pottsCountAlg`) for all rational
-`β ∈ [betaRSB d q + δ, 1]`, succeeding w.h.p. under `rrgMeasure d n`. -/
+polynomial-time approximation algorithm (`pottsCountAlg`) for all
+rational `β ∈ [betaRSB d q + δ, 1]`, succeeding w.h.p. under `rrgMeasure d n`. -/
 theorem cor_potts_counting {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 1 - betaRSB d q) :
     PottsFPTAS d q (betaRSB d q + δ) :=
@@ -211,12 +210,11 @@ end PottsAndColoringMainResults
 
 section IsingMainResults
 
-/-- **Corollary 1.6 (`cor:ising-zero`)**: under the cited external literature input
-`CojaOghlanLoickMezeiSorkin2022IsingHyp` identifying `betaRSB d 2 = (√(d-1) - 1) / (√(d-1) + 1)`,
+/-- **Corollary 1.6 (`cor:ising-zero`)**: using the proved identity
+`betaRSB d 2 = (√(d-1) - 1) / (√(d-1) + 1)`,
 the antiferromagnetic Ising partition function `isingPartitionFn G` is w.h.p. zero-free on a
 complex neighborhood of `[(√(d-1) - 1)/(√(d-1) + 1) + δ, 1]`. -/
 theorem cor_ising_zero_free {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) :
     ∃ η > 0, Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
@@ -224,18 +222,16 @@ theorem cor_ising_zero_free {d : ℕ} (hd : 3 ≤ d)
           ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) 1) η,
           isingPartitionFn G z ≠ 0})
       (admissibleFilter d) (𝓝 1) :=
-  ising_zero_free_of_pointwise_variational hd hIsing hδ_pos hδ_lt
+  ising_zero_free_of_pointwise_variational hd hδ_pos hδ_lt
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_potts hd (le_refl 2) hβ0 hβ1 hUVM hKS
 
-/-- **Corollary 1.7 (`cor:ising-counting`)**: under the cited external literature input
-`CojaOghlanLoickMezeiSorkin2022IsingHyp`, gives a deterministic polynomial-time approximation
-algorithm (`pottsCountAlg d 2`) for `isingPartitionFn G β` succeeding w.h.p. for all rational
-`β ∈ [(√(d-1) - 1)/(√(d-1) + 1) + δ, 1]`. -/
+/-- **Corollary 1.7 (`cor:ising-counting`)**: a deterministic polynomial-time
+approximation algorithm (`pottsCountAlg d 2`) for `isingPartitionFn G β` succeeding w.h.p. for all
+rational `β ∈ [(√(d-1) - 1)/(√(d-1) + 1) + δ, 1]`. -/
 theorem cor_ising_counting {d : ℕ} (hd : 3 ≤ d)
-    (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) :
     PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) :=
-  ising_counting_of_pointwise_variational hd hIsing hδ_pos hδ_lt
+  ising_counting_of_pointwise_variational hd hδ_pos hδ_lt
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_potts hd (le_refl 2) hβ0 hβ1 hUVM hKS
 
 end IsingMainResults
