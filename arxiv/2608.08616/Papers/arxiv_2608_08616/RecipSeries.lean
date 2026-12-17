@@ -10,7 +10,7 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.CostedPMF
+public import Papers.arxiv_2608_08616.RecipLoop
 
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Tactic.FieldSimp
@@ -262,23 +262,6 @@ end GeometricSeries
 /-! ### 2. Nonzero Iteration Distribution (`recipIterPMF`) and Moment Invariants -/
 
 section RecipIterations
-
-/-- Running partial sum `W_j` and running product `P_j` tracked across nonzero iterations of
-**Algorithm 3 (`RecipEst`)**. -/
-@[ext]
-structure RecipPair where
-  /-- Running partial sum `W_j = 1 + Y_1 + ... + Y_1 ... Y_j`. -/
-  partialSum : ℝ
-  /-- Running product `P_j = Y_1 ... Y_j`. -/
-  prod : ℝ
-
-/-- Iterated partial-sum/product distribution for `j` i.i.d. nonzero draws from `μ_nz`,
-starting at `⟨1, 1⟩` with zero cost and charging one step per iteration. -/
-@[expose] noncomputable def recipIterPMF (μ_nz : CostedPMF ℝ) : ℕ → CostedPMF RecipPair
-  | 0 => costPure ⟨1, 1⟩
-  | j + 1 =>
-    costBind (recipIterPMF μ_nz j) fun wp =>
-      costMap 1 (fun y => ⟨wp.partialSum + wp.prod * y, wp.prod * y⟩) μ_nz
 
 /-- Exact moment and expected-cost invariants for `recipIterPMF μ_nz j` after `j` i.i.d. nonzero
 draws from `μ_nz`. -/
@@ -772,12 +755,6 @@ lemma pmf_exists_support_eq_zero {μ : CostedPMF ℝ} (hτ1 : pmfNonzeroProb μ 
       _ = 1 := pmfExp_const μ 1
   linarith
 
-/-- Conditional distribution of **Algorithm 3 (`RecipEst`)** given exactly `j` nonzero draws from
-`μ_nz` followed by a terminating zero draw from `μ_z`. -/
-@[expose] noncomputable def recipSeriesInner (μ_nz μ_z : CostedPMF ℝ) (j : ℕ) : CostedPMF ℝ :=
-  costBind (recipIterPMF μ_nz j) fun wp =>
-    costMap 1 (fun _ => wp.partialSum) μ_z
-
 private def recipSeriesInnerStep (s : CostedOutcome RecipPair) (y : CostedOutcome ℝ) :
     CostedOutcome ℝ :=
   ⟨s.val.partialSum, y.queries + s.queries, y.steps + 1 + s.steps⟩
@@ -895,23 +872,6 @@ end RecipSeriesInnerSection
 
 section ReciprocalSeries
 
-/-- **Algorithm 3 (`RecipEst`)** (Section 5.2.1): zero-terminated reciprocal series
-`W = 1 + Y_1 + Y_1 Y_2 + ...` stopping at the first index `j` with `Y_j = 0`.
-Returns `costPure 1` if `τ ≥ 1` (unreachable under **Lemma 5.4**'s hypotheses). -/
-@[expose] noncomputable def recipSeriesPMF (μ : CostedPMF ℝ) : CostedPMF ℝ :=
-  if hτ : pmfNonzeroProb μ < 1 then
-    if hτ0 : pmfNonzeroProb μ = 0 then
-      costMap 1 (fun _ => (1 : ℝ)) μ
-    else
-      let μ_nz : CostedPMF ℝ := μ.filter {x | x.val ≠ 0} (by
-        rcases pmf_exists_support_ne_zero hτ0 with ⟨x, hx, hne⟩; exact ⟨x, hne, hx⟩)
-      let μ_z : CostedPMF ℝ := μ.filter {x | x.val = 0} (by
-        rcases pmf_exists_support_eq_zero hτ with ⟨x, hx, heq⟩; exact ⟨x, heq, hx⟩)
-      (geomPMF (pmfNonzeroProb μ) (pmfProb_nonneg μ _) hτ).bind fun j =>
-        recipSeriesInner μ_nz μ_z j
-  else
-    costPure 1
-
 /-- Exact moments and expected-cost specification for **Algorithm 3 (`RecipEst`)**
 (`recipSeriesPMF μ`) from **Lemma 5.4** (`lem:reciprocal-correctness`). -/
 structure RecipSeriesSpec (μ : CostedPMF ℝ) : Prop where
@@ -958,8 +918,8 @@ private lemma recipSeriesPMF_correctness_zero {μ : CostedPMF ℝ} (hfin : HasFi
     · simp only [hx, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero]
     · rw [hzero x hx, zero_mul]
   have hdef : recipSeriesPMF μ = costMap 1 (fun _ => (1 : ℝ)) μ := by
-    simp only [recipSeriesPMF, hτ1, ↓reduceDIte]
-    simp only [hτz, ↓reduceDIte]
+    refine recipSeriesPMF_stop hτ1 fun y hy => ?_
+    rw [← ENNReal.ofReal_toReal (μ.apply_ne_top y), hzero y hy, ENNReal.ofReal_zero]
   let map1 : CostedOutcome ℝ → CostedOutcome ℝ := fun s => ⟨1, s.queries, s.steps + 1⟩
   have hdef' : recipSeriesPMF μ = μ.map map1 := by rw [hdef, costMap_def]
   have hsq := pmfExp_map_nonneg μ map1 (f := fun z => z.val ^ 2) (fun _ => sq_nonneg _)
@@ -1000,6 +960,13 @@ private lemma filter_indicator_tsum_eq {α : Type*} (μ : PMF α) (P : α → Pr
   · have hnmem : x ∉ {y : α | P y} := hx
     rw [Set.indicator_of_notMem hnmem]
     simp only [hx, ↓reduceIte, mul_zero, ENNReal.ofReal_zero]
+
+private lemma scaled_filter {α : Type*} (μ : PMF α) (P : α → Prop) [DecidablePred P]
+    (hs : ∃ a ∈ {y : α | P y}, a ∈ μ.support) (hp : 0 < pmfProb μ P) (x : α) :
+    ENNReal.ofReal (pmfProb μ P) * μ.filter {y | P y} hs x = if P x then μ x else 0 := by
+  rw [PMF.filter_apply, filter_indicator_tsum_eq, mul_left_comm,
+    ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top, mul_one]
+  by_cases hx : P x <;> simp [hx]
 
 private lemma filter_toReal_eq {α : Type*} (μ : PMF α) (P : α → Prop) [DecidablePred P]
     (hsupp : ∃ a ∈ {y : α | P y}, a ∈ μ.support) (hp : 0 < pmfProb μ P) (x : α) :
@@ -1176,14 +1143,14 @@ private lemma recipSeriesPMF_correctness_pos {μ : CostedPMF ℝ} (hfin : HasFin
     rcases pmf_exists_support_eq_zero hτ1 with ⟨x, hx, heq⟩; exact ⟨x, heq, hx⟩
   let μ_nz : CostedPMF ℝ := μ.filter {x | x.val ≠ 0} hsupp_nz
   let μ_z : CostedPMF ℝ := μ.filter {x | x.val = 0} hsupp_z
+  have hpz : 0 < pmfProb μ (fun x => x.val = 0) := by rw [pmfProb_eq_zero]; linarith
   have hdef : recipSeriesPMF μ =
       (geomPMF τ hτ_pos.le hτ1).bind (recipSeriesInner μ_nz μ_z) := by
-    have hτ1' : pmfNonzeroProb μ < 1 := hτ1
-    have hτz' : pmfNonzeroProb μ ≠ 0 := hτz
-    unfold recipSeriesPMF
-    simp only [hτ1', hτz', ↓reduceDIte]
-    rfl
-  have hpz : 0 < pmfProb μ (fun x => x.val = 0) := by rw [pmfProb_eq_zero]; linarith
+    have hz := scaled_filter μ (fun x => x.val = 0) hsupp_z hpz
+    rw [pmfProb_eq_zero] at hz
+    refine PMF.ext fun z => ?_
+    rw [PMF.bind_apply]
+    exact recipSeriesPMF_apply hτ1 (scaled_filter μ (fun x => x.val ≠ 0) hsupp_nz hτ_pos) hz z
   have hfin_nz : HasFiniteMoments μ_nz :=
     ⟨filter_summable_of_nonneg hsupp_nz hτ_pos (fun _ => sq_nonneg _) hfin.summable_sq,
       filter_summable_of_nonneg hsupp_nz hτ_pos (fun _ => Nat.cast_nonneg _) hfin.summable_queries,

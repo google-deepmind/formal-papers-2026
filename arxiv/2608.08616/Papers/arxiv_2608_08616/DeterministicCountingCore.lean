@@ -10,7 +10,7 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.TruncatedRecursion
+public import Papers.arxiv_2608_08616.DeterministicTraversal
 public import PaperLib.Computability.QueryComplexity.StepCountedOracle
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -57,14 +57,6 @@ private lemma list_sum_map_toList {α β : Type*} [AddCommMonoid β] (S : Finset
   rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]
   rfl
 
-private lemma list_attach_map_sum {α β : Type*} [AddCommMonoid β]
-    (l : List α) (f : α → β) (g : {x // x ∈ l} → β)
-    (hfg : ∀ x : {x // x ∈ l}, g x = f x.1) :
-    (l.attach.map g).sum = (l.map f).sum := by
-  have hcongr : l.attach.map g = l.attach.map (fun x => f x.1) :=
-    List.map_congr_left fun x _ => hfg x
-  rw [hcongr, List.map_attach_eq_pmap, List.pmap_eq_map]
-
 private lemma nonFreePrefix_subset_and_mem [DecidableEq V] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) (𝒟 T : Finset C) (c : C)
     (i : Fin (nonFreeList Φ 𝒟 c T).length) :
@@ -107,12 +99,14 @@ private lemma eval_restrictLocal_restrictAssign (Φ : CSPFormula V Q C) {W : Fin
   rfl
 
 /-- Oracle subroutine that checks whether a local assignment `τ` on `W` satisfies all constraints
-in `L` (each having scope `⊆ W`), using at most `L.length` evaluation-oracle queries. -/
+in `L` (each having scope `⊆ W`), using at most `L.length` evaluation-oracle queries.
+Before each query the whole scope is copied, one step per coordinate. -/
 @[expose] def checkAllSatAlg (Φ : CSPFormula V Q C) (W : Finset V) :
     (L : List C) → (∀ c ∈ L, Φ.vbl c ⊆ W) → LocalAssign V Q W →
     OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) Bool
   | [], _, _ => OracleAlg.pure true
   | c :: tl, hsub, τ =>
+    OracleAlg.step (Φ.vbl c).card <|
     OracleAlg.query ⟨c, restrictLocal (hsub c List.mem_cons_self) τ⟩ fun ans =>
       if ans then
         checkAllSatAlg Φ W tl (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc')) τ
@@ -126,7 +120,8 @@ lemma run_checkAllSatAlg [DecidableEq V] (Φ : CSPFormula V Q C) (W : Finset V) 
   induction L with
   | nil => rfl
   | cons c tl ih =>
-    simp only [checkAllSatAlg, OracleAlg.run_query, CSPFormula.evalOracle, List.all_cons]
+    simp only [checkAllSatAlg, OracleAlg.run_step, OracleAlg.run_query,
+       CSPFormula.evalOracle, List.all_cons]
     have hc : Φ.vbl c ⊆ W := hsub c List.mem_cons_self
     simp only [hc, ↓reduceDIte]
     by_cases hval : Φ.eval c (restrictLocal hc τ) = true
@@ -141,7 +136,8 @@ lemma queries_checkAllSatAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : List
   induction L with
   | nil => simp only [checkAllSatAlg, OracleAlg.queries_pure, List.length_nil, le_refl]
   | cons c tl ih =>
-    simp only [checkAllSatAlg, OracleAlg.queries_query, List.length_cons]
+    simp only [checkAllSatAlg, OracleAlg.queries_step, OracleAlg.queries_query,
+       List.length_cons]
     split_ifs
     · have := ih (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc'))
       omega
@@ -149,16 +145,20 @@ lemma queries_checkAllSatAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : List
       omega
 
 lemma steps_checkAllSatAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : List C)
-    (hsub : ∀ c ∈ L, Φ.vbl c ⊆ W) (τ : LocalAssign V Q W) (O : ∀ _ : CSPEvalQuery Φ, Bool) :
-    (checkAllSatAlg Φ W L hsub τ).steps O ≤ L.length := by
+    (hsub : ∀ c ∈ L, Φ.vbl c ⊆ W) (τ : LocalAssign V Q W) (O : ∀ _ : CSPEvalQuery Φ, Bool)
+    {k : ℕ} (hw : ∀ c ∈ L, (Φ.vbl c).card ≤ k) :
+    (checkAllSatAlg Φ W L hsub τ).steps O ≤ (k + 1) * L.length := by
   induction L with
-  | nil => simp only [checkAllSatAlg, OracleAlg.steps_pure, List.length_nil, le_refl]
+  | nil => simp [checkAllSatAlg, OracleAlg.steps_pure]
   | cons c tl ih =>
-    simp only [checkAllSatAlg, OracleAlg.steps_query, List.length_cons]
+    rw [checkAllSatAlg, OracleAlg.steps_step, OracleAlg.steps_query, List.length_cons,
+      Nat.mul_succ]
+    have h := hw c List.mem_cons_self
     split_ifs
     · have := ih (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc'))
+        (fun c' hc' => hw c' (List.mem_cons_of_mem c hc'))
       omega
-    · simp only [OracleAlg.steps_pure]
+    · rw [OracleAlg.steps_pure]
       omega
 
 /-- Oracle subroutine that checks whether `τ` on `W` violates every constraint in `L`. -/
@@ -167,6 +167,7 @@ lemma steps_checkAllSatAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : List C
     OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) Bool
   | [], _, _ => OracleAlg.pure true
   | c :: tl, hsub, τ =>
+    OracleAlg.step (Φ.vbl c).card <|
     OracleAlg.query ⟨c, restrictLocal (hsub c List.mem_cons_self) τ⟩ fun ans =>
       if !ans then
         checkAllViolAlg Φ W tl (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc')) τ
@@ -180,7 +181,8 @@ lemma run_checkAllViolAlg [DecidableEq V] (Φ : CSPFormula V Q C) (W : Finset V)
   induction L with
   | nil => rfl
   | cons c tl ih =>
-    simp only [checkAllViolAlg, OracleAlg.run_query, CSPFormula.evalOracle, List.all_cons]
+    simp only [checkAllViolAlg, OracleAlg.run_step, OracleAlg.run_query,
+       CSPFormula.evalOracle, List.all_cons]
     have hc : Φ.vbl c ⊆ W := hsub c List.mem_cons_self
     simp only [hc, ↓reduceDIte]
     by_cases hval : Φ.eval c (restrictLocal hc τ) = true
@@ -196,7 +198,8 @@ lemma queries_checkAllViolAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : Lis
   induction L with
   | nil => simp only [checkAllViolAlg, OracleAlg.queries_pure, List.length_nil, le_refl]
   | cons c tl ih =>
-    simp only [checkAllViolAlg, OracleAlg.queries_query, List.length_cons]
+    simp only [checkAllViolAlg, OracleAlg.queries_step, OracleAlg.queries_query,
+       List.length_cons]
     split_ifs
     · have := ih (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc'))
       omega
@@ -204,26 +207,29 @@ lemma queries_checkAllViolAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : Lis
       omega
 
 lemma steps_checkAllViolAlg_le (Φ : CSPFormula V Q C) (W : Finset V) (L : List C)
-    (hsub : ∀ c ∈ L, Φ.vbl c ⊆ W) (τ : LocalAssign V Q W) (O : ∀ _ : CSPEvalQuery Φ, Bool) :
-    (checkAllViolAlg Φ W L hsub τ).steps O ≤ L.length := by
+    (hsub : ∀ c ∈ L, Φ.vbl c ⊆ W) (τ : LocalAssign V Q W) (O : ∀ _ : CSPEvalQuery Φ, Bool)
+    {k : ℕ} (hw : ∀ c ∈ L, (Φ.vbl c).card ≤ k) :
+    (checkAllViolAlg Φ W L hsub τ).steps O ≤ (k + 1) * L.length := by
   induction L with
-  | nil => simp only [checkAllViolAlg, OracleAlg.steps_pure, List.length_nil, le_refl]
+  | nil => simp [checkAllViolAlg, OracleAlg.steps_pure]
   | cons c tl ih =>
-    simp only [checkAllViolAlg, OracleAlg.steps_query, List.length_cons]
+    rw [checkAllViolAlg, OracleAlg.steps_step, OracleAlg.steps_query, List.length_cons,
+      Nat.mul_succ]
+    have h := hw c List.mem_cons_self
     split_ifs
     · have := ih (fun c' hc' => hsub c' (List.mem_cons_of_mem c hc'))
+        (fun c' hc' => hw c' (List.mem_cons_of_mem c hc'))
       omega
-    · simp only [OracleAlg.steps_pure]
+    · rw [OracleAlg.steps_pure]
       omega
 
 /-! ### 2. Local Conditional Probability Enumeration (Lemma 4.2 & Proof of Lemma 4.1) -/
 
-/-- Oracle algorithm that evaluates `ℙ[⋀_{c ∈ T} ¬c | free^(1)(T)]` by enumerating all local
-assignments on `W = vbl(T ∪ free^(1)(T))` (**Lemma 4.2** and proof of **Lemma 4.1**). -/
-@[expose] noncomputable def evalCondProbAlg [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
-    [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) :
+/-- Enumerate the local assignments for an already computed boundary. Charge each emitted
+constraint and assignment once, in addition to all evaluations made by the checking loops. -/
+@[expose] noncomputable def evalCondOn [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
+    [LinearOrder C] (Φ : CSPFormula V Q C) (T F1 : Finset C) :
     OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ :=
-  let F1 := freeOne Φ 𝒞 c₀ T
   let W := Φ.vblSet (T ∪ F1)
   let LT := T.sort (· ≤ ·)
   let LF1 := F1.sort (· ≤ ·)
@@ -240,11 +246,19 @@ assignments on `W = vbl(T ∪ free^(1)(T))` (**Lemma 4.2** and proof of **Lemma 
       accAlg.bind fun ⟨num, den⟩ =>
         (checkAllSatAlg Φ W LF1 hF1_sub τ).bind fun okF1 =>
           if okF1 then
-            (checkAllViolAlg Φ W LT hT_sub τ).map fun okT =>
+            (checkAllViolAlg Φ W LT hT_sub τ).mapWithCost 2 fun okT =>
               (if okT then num + 1 else num, den + 1)
           else
             OracleAlg.pure (num, den)) (OracleAlg.pure init)
-  (countLoop assignList (0, 0)).map fun ⟨num, den⟩ => (num : ℝ) / (den : ℝ)
+  let setup := (scopeVisits Φ (T ∪ F1)).length + LF1.length + LT.length
+  (countLoop assignList (0, 0)).mapWithCost (assignList.length * (W.card + 1) + setup + 1)
+    fun ⟨num, den⟩ => (num : ℝ) / (den : ℝ)
+
+/-- Specialization of the local evaluator to the first boundary in Lemma 4.2. -/
+@[expose] noncomputable def evalCondProbAlg [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
+    [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) :
+    OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ :=
+  evalCondOn Φ T (freeOne Φ 𝒞 c₀ T)
 
 private lemma run_evalCondProbLoop [DecidableEq V] (Φ : CSPFormula V Q C) (W : Finset V)
     (LT LF1 : List C) (hT_sub : ∀ c ∈ LT, Φ.vbl c ⊆ W) (hF1_sub : ∀ c ∈ LF1, Φ.vbl c ⊆ W)
@@ -258,7 +272,7 @@ private lemma run_evalCondProbLoop [DecidableEq V] (Φ : CSPFormula V Q C) (W : 
       accAlg.bind fun ⟨n, d⟩ =>
         (checkAllSatAlg Φ W LF1 hF1_sub τ).bind fun okF1 =>
           if okF1 then
-            (checkAllViolAlg Φ W LT hT_sub τ).map fun okT =>
+            (checkAllViolAlg Φ W LT hT_sub τ).mapWithCost 2 fun okT =>
               (if okT then n + 1 else n, d + 1)
           else
             OracleAlg.pure (n, d)) init).run Φ.evalOracle =
@@ -273,7 +287,7 @@ private lemma run_evalCondProbLoop [DecidableEq V] (Φ : CSPFormula V Q C) (W : 
     · simp only [satF1] at hsf
       simp only [hsf, Bool.false_eq_true, ↓reduceIte, OracleAlg.run_pure, Bool.false_and]
     · simp only [satF1] at hsf
-      simp only [hsf, ↓reduceIte, OracleAlg.run_map, run_checkAllViolAlg,
+      simp only [hsf, ↓reduceIte, OracleAlg.run_mapWithCost, run_checkAllViolAlg,
         Bool.true_and, List.length_cons]
       cases hvt : violT a
       · simp only [violT] at hvt
@@ -386,8 +400,8 @@ theorem run_evalCondProbAlg [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     LF1.all (fun c => if h : Φ.vbl c ⊆ W then Φ.eval c (restrictLocal h τ) else false)
   let violT (τ : LocalAssign V Q W) : Bool :=
     LT.all (fun c => if h : Φ.vbl c ⊆ W then !Φ.eval c (restrictLocal h τ) else false)
-  unfold evalCondProbAlg
-  rw [OracleAlg.run_map, run_evalCondProbLoop Φ W LT LF1 hT_sub hF1_sub]
+  unfold evalCondProbAlg evalCondOn
+  rw [OracleAlg.run_mapWithCost, run_evalCondProbLoop Φ W LT LF1 hT_sub hF1_sub]
   simp only [OracleAlg.run_pure, zero_add]
   have hsat_iff : ∀ σ : Assignment V Q, satF1 (restrictAssign σ W) = true ↔ σ ∈ Φ.solSet F1 :=
     fun σ => all_eval_sat_iff Φ hF1_sub σ
@@ -406,41 +420,54 @@ theorem run_evalCondProbAlg [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
   push_cast
   field_simp [hKpos]
 
-private lemma steps_evalCondProbLoop_le (Φ : CSPFormula V Q C) (W : Finset V)
+private lemma cost_evalCondProbLoop_le (Φ : CSPFormula V Q C) (W : Finset V)
     (LT LF1 : List C) (hT_sub : ∀ c ∈ LT, Φ.vbl c ⊆ W) (hF1_sub : ∀ c ∈ LF1, Φ.vbl c ⊆ W)
     (O : ∀ _ : CSPEvalQuery Φ, Bool) (ls : List (LocalAssign V Q W))
-    (init : OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) (ℕ × ℕ)) :
-    (ls.foldl (fun accAlg τ =>
+    (init : OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) (ℕ × ℕ))
+    {k : ℕ} (hT : ∀ c ∈ LT, (Φ.vbl c).card ≤ k) (hF : ∀ c ∈ LF1, (Φ.vbl c).card ≤ k) :
+    let alg := (ls.foldl (fun accAlg τ =>
       accAlg.bind fun ⟨n, d⟩ =>
         (checkAllSatAlg Φ W LF1 hF1_sub τ).bind fun okF1 =>
           if okF1 then
-            (checkAllViolAlg Φ W LT hT_sub τ).map fun okT =>
+            (checkAllViolAlg Φ W LT hT_sub τ).mapWithCost 2 fun okT =>
               (if okT then n + 1 else n, d + 1)
           else
-            OracleAlg.pure (n, d)) init).steps O ≤
-      init.steps O + ls.length * (LF1.length + LT.length) := by
+            OracleAlg.pure (n, d)) init)
+    alg.queries O ≤ init.queries O + ls.length * (LF1.length + LT.length) ∧
+    alg.steps O ≤ init.steps O + ls.length * ((k + 1) * (LF1.length + LT.length) + 2) := by
   induction ls generalizing init with
-  | nil => simp only [List.foldl_nil, List.length_nil, zero_mul, add_zero, le_refl]
+  | nil => simp
   | cons τ tl ih =>
-    simp only [List.foldl_cons, List.length_cons]
     let nextAlg := init.bind fun ⟨n, d⟩ =>
       (checkAllSatAlg Φ W LF1 hF1_sub τ).bind fun okF1 =>
         if okF1 then
-          (checkAllViolAlg Φ W LT hT_sub τ).map fun okT =>
+          (checkAllViolAlg Φ W LT hT_sub τ).mapWithCost 2 fun okT =>
             (if okT then n + 1 else n, d + 1)
         else
           OracleAlg.pure (n, d)
-    have hsat := steps_checkAllSatAlg_le Φ W LF1 hF1_sub τ O
-    have hviol := steps_checkAllViolAlg_le Φ W LT hT_sub τ O
-    have hstep_le : nextAlg.steps O ≤ init.steps O + (LF1.length + LT.length) := by
-      simp only [nextAlg, OracleAlg.steps_bind]
+    have hq : nextAlg.queries O ≤ init.queries O + (LF1.length + LT.length) := by
+      have hs := queries_checkAllSatAlg_le Φ W LF1 hF1_sub τ O
+      have hv := queries_checkAllViolAlg_le Φ W LT hT_sub τ O
+      simp only [nextAlg, OracleAlg.queries_bind]
       split_ifs
-      · rw [OracleAlg.steps_map]; omega
+      · rw [OracleAlg.queries_mapWithCost]; omega
+      · rw [OracleAlg.queries_pure]; omega
+    have ht : nextAlg.steps O ≤ init.steps O + ((k + 1) * (LF1.length + LT.length) + 2) := by
+      have hs := steps_checkAllSatAlg_le Φ W LF1 hF1_sub τ O hF
+      have hv := steps_checkAllViolAlg_le Φ W LT hT_sub τ O hT
+      simp only [nextAlg, OracleAlg.steps_bind, Nat.mul_add]
+      split_ifs
+      · rw [OracleAlg.steps_mapWithCost]; omega
       · rw [OracleAlg.steps_pure]; omega
-    calc _ ≤ nextAlg.steps O + tl.length * (LF1.length + LT.length) := ih nextAlg
-      _ ≤ init.steps O + (LF1.length + LT.length) + tl.length * (LF1.length + LT.length) :=
-          Nat.add_le_add_right hstep_le _
-      _ = init.steps O + (tl.length + 1) * (LF1.length + LT.length) := by ring
+    obtain ⟨htq, htt⟩ := ih nextAlg
+    dsimp only [List.foldl_cons, List.length_cons]
+    constructor
+    · refine htq.trans ?_
+      rw [Nat.succ_mul tl.length]
+      omega
+    · refine htt.trans ?_
+      rw [Nat.succ_mul tl.length]
+      omega
 
 private lemma card_localAssign_vblSet_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
     [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
@@ -478,15 +505,16 @@ private lemma card_localAssign_vblSet_le [DecidableEq V] [∀ v, Fintype (Q v)] 
           omega
         | succ q' => exact Nat.pow_le_pow_right (Nat.succ_pos q') hW_card
 
-/-- Oracle-query and step bound for `evalCondProbAlg` (proof of **Lemma 4.1**,
-`lem:ratio-2-tree-efficiency`): at most `(D |T| + 1) * q^{k (D |T| + 1)}`. -/
+/-- Query and step bounds for the assignment loop in the proof of Lemma 4.1.
+The additional steps record the local assignment and ordered constraint traversals. -/
 theorem queries_evalCondProbAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
     [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
     {q k D : ℕ} (hq : ∀ v : V, Fintype.card (Q v) ≤ q)
     (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) (hD : ∀ c ∈ 𝒞, Φ.depDeg 𝒞 c ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) (O : ∀ _ : CSPEvalQuery Φ, Bool) :
     (evalCondProbAlg Φ 𝒞 c₀ T).queries O ≤ (D * T.card + 1) * q ^ (k * (D * T.card + 1)) ∧
-    (evalCondProbAlg Φ 𝒞 c₀ T).steps O ≤ (D * T.card + 1) * q ^ (k * (D * T.card + 1)) := by
+    (evalCondProbAlg Φ 𝒞 c₀ T).steps O ≤
+      16 * (k * (D * T.card + 1)) * q ^ (k * (D * T.card + 1)) := by
   let F1 := freeOne Φ 𝒞 c₀ T
   let W := Φ.vblSet (T ∪ F1)
   let LT := T.sort (· ≤ ·)
@@ -497,21 +525,60 @@ theorem queries_evalCondProbAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v
   have hF1_sub : ∀ c ∈ LF1, Φ.vbl c ⊆ W := fun _ hc =>
     Finset.subset_biUnion_of_mem Φ.vbl
       (Finset.mem_union_right T ((Finset.mem_sort (· ≤ ·)).mp hc))
-  have hsteps_raw := steps_evalCondProbLoop_le Φ W LT LF1 hT_sub hF1_sub O
+  have hsub := ((Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT).1
+  have hF : F1 ⊆ 𝒞 := (Finset.filter_subset _ _).trans Finset.sdiff_subset
+  have hTF := Finset.union_subset hsub hF
+  have hwidth : ∀ c ∈ T ∪ F1, (Φ.vbl c).card ≤ k := fun c hc => hk c (hTF hc)
+  have hcost := cost_evalCondProbLoop_le Φ W LT LF1 hT_sub hF1_sub O
     (Finset.univ : Finset (LocalAssign V Q W)).toList (OracleAlg.pure (0, 0))
-  simp only [OracleAlg.steps_pure, zero_add, Finset.length_toList, Finset.card_univ] at hsteps_raw
-  have hsum_len : LF1.length + LT.length ≤ D * T.card + 1 := by
+    (k := k) (fun c hc => hk c (hsub ((Finset.mem_sort (· ≤ ·)).mp hc)))
+    (fun c hc => hk c (hF ((Finset.mem_sort (· ≤ ·)).mp hc)))
+  simp only [OracleAlg.steps_pure, OracleAlg.queries_pure, zero_add, Finset.length_toList,
+    Finset.card_univ] at hcost
+  have hsum : LF1.length + LT.length ≤ D * T.card + 1 := by
     rw [Finset.length_sort, Finset.length_sort]
     exact card_freeOne_add_le Φ hD hT
-  have hassign_card := card_localAssign_vblSet_le Φ hq hk hD hT
-  have hsteps :
-      (evalCondProbAlg Φ 𝒞 c₀ T).steps O ≤ (D * T.card + 1) * q ^ (k * (D * T.card + 1)) := by
-    unfold evalCondProbAlg
-    rw [OracleAlg.steps_map]
-    calc _ ≤ Fintype.card (LocalAssign V Q W) * (LF1.length + LT.length) := hsteps_raw
-      _ ≤ q ^ (k * (D * T.card + 1)) * (D * T.card + 1) := Nat.mul_le_mul hassign_card hsum_len
-      _ = (D * T.card + 1) * q ^ (k * (D * T.card + 1)) := Nat.mul_comm _ _
-  exact ⟨(OracleAlg.queries_le_steps _ O).trans hsteps, hsteps⟩
+  let s := D * T.card + 1
+  let N := Fintype.card (LocalAssign V Q W)
+  have hU : (T ∪ F1).card ≤ s := (card_union_le _ _).trans
+    ((Nat.add_comm _ _).trans_le (card_freeOne_add_le Φ hD hT))
+  have hvis : (scopeVisits Φ (T ∪ F1)).length ≤ k * s :=
+    (scopeVisits_length_le Φ hwidth).trans (Nat.mul_le_mul_left _ hU)
+  have hW : W.card ≤ k * s := by
+    rw [show W = (scopeVisits Φ (T ∪ F1)).toFinset from (scopeVisits_set Φ _).symm]
+    exact (List.toFinset_card_le _).trans hvis
+  have hassign := card_localAssign_vblSet_le Φ hq hk hD hT
+  have hroot := ((Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT).2.1
+  have hkpos : 1 ≤ k := (Φ.vbl_nonempty c₀).card_pos.trans_le (hk c₀ (hsub hroot))
+  have hNpos : 1 ≤ N := Fintype.card_pos
+  have hsp : 1 ≤ s := Nat.succ_pos _
+  have hsk : s ≤ k * s := Nat.le_mul_of_pos_left _ hkpos
+  have h0 : 1 ≤ k * s := hsp.trans hsk
+  have hn : k * s ≤ N * (k * s) := Nat.le_mul_of_pos_left _ hNpos
+  have hstep : ((k + 1) * (LF1.length + LT.length) + 2) ≤ 4 * (k * s) := by
+    have hle : (k + 1) * (LF1.length + LT.length) ≤ (k + 1) * s :=
+      Nat.mul_le_mul_left _ hsum
+    rw [Nat.add_mul k 1 s, one_mul] at hle
+    omega
+  have hraw := hcost.2.trans (Nat.mul_le_mul_left N hstep)
+  have ha := Nat.mul_le_mul_left N (show W.card + 1 ≤ 2 * (k * s) by omega)
+  unfold evalCondProbAlg evalCondOn
+  rw [OracleAlg.queries_mapWithCost, OracleAlg.steps_mapWithCost]
+  constructor
+  · exact hcost.1.trans ((Nat.mul_le_mul hassign hsum).trans_eq (mul_comm _ _))
+  · rw [Finset.length_toList, Finset.card_univ]
+    refine le_trans ?_ (show 16 * (N * (k * s)) ≤ 16 * (k * s) * q ^ (k * s) from
+      (Nat.mul_le_mul_left 16 (Nat.mul_le_mul_right (k * s) hassign)).trans_eq (by ring))
+    have he1 : N * (4 * (k * s)) = 4 * (N * (k * s)) := by ring
+    have he2 : N * (2 * (k * s)) = 2 * (N * (k * s)) := by ring
+    rw [he1] at hraw
+    rw [he2] at ha
+    have hs' : (scopeVisits Φ (T ∪ F1)).length + LF1.length + LT.length ≤
+        k * s + s := by
+      rw [Nat.add_assoc]
+      exact Nat.add_le_add hvis hsum
+    refine (Nat.add_le_add hraw (Nat.add_le_add_right (Nat.add_le_add ha hs') 1)).trans ?_
+    omega
 
 /-! ### 3. List Combinators, `detMargEstAlg`, and Lemma 4.1 -/
 
@@ -570,35 +637,44 @@ lemma steps_sumAlg {Q_t : Type*} {A_t : Q_t → Type*}
       List.map_cons, List.sum_cons]
     omega
 
-/-- Explicit recursive step-counted oracle algorithm `detMargEstAlg` implementing
-`truncMargEst Φ 𝒞 c₀ L` (Section 4.1, Eq. (21)).
+/-- One tree term. The traversal produces the boundary and all recursive subinstances. -/
+@[expose] noncomputable def detTreeTerm [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
+    [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C)
+    (child : Finset C → C → OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ) :
+    OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ :=
+  let d := detLocalData Φ 𝒞 c₀ T
+  (evalCondOn Φ T d.boundary).bind fun condVal =>
+    (prodRecipAlg (d.children.map fun a => child a.1 a.2)).mapWithCost (2 + d.steps)
+      fun prodVal => (-1 : ℝ) ^ (T.card - 1) * condVal * prodVal
 
-**Modeling disclosure:** `OracleAlg.steps` counts the oracle queries and explicit `step`
-charges of the decision tree, including the per-assignment checks in `evalCondProbAlg` and the
-combinations in `sumAlg` and `prodRecipAlg`. Values computed while building the decision tree
-are outside `OracleAlg` and are not charged: the list of $2$-trees of size `≤ L + 1`,
-`freeOne` and `nonFreeList`, and the sorted lists of constraints and local assignments. -/
+private lemma detTreeTerm_eq [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
+    [LinearOrder C] (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
+    (hT : T ∈ Φ.twoTrees 𝒞 c₀)
+    (child : Finset C → C → OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ) :
+    detTreeTerm Φ 𝒞 c₀ T child =
+      ((evalCondProbAlg Φ 𝒞 c₀ T).bind fun condVal =>
+        (prodRecipAlg ((List.finRange (nonFreeList Φ 𝒞 c₀ T).length).map fun i =>
+          child (nonFreePrefix Φ 𝒞 c₀ T (i.1 + 1))
+            ((nonFreeList Φ 𝒞 c₀ T)[i.1]'i.2))).mapWithCost (2 + (detLocalData Φ 𝒞 c₀ T).steps)
+          fun prodVal => (-1 : ℝ) ^ (T.card - 1) * condVal * prodVal) := by
+  obtain ⟨hb, hc⟩ := detLocalData_val Φ hT
+  simp only [detTreeTerm, hb, hc, List.map_map, Function.comp_def, evalCondProbAlg]
+
+/-- Recursive step-counted oracle algorithm for the truncated marginal (Section 4.1).
+Each level generates the rooted two-trees by local extensions, then sums their terms.
+The size test supplies the decreasing measure and always succeeds on enumerated trees. -/
 @[expose] noncomputable def detMargEstAlg [DecidableEq V] [∀ v, Fintype (Q v)] [DecidableEq C]
     [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
     ℕ → OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ
   | 0 => OracleAlg.pure 0
   | L + 1 =>
-    let trees := ((Φ.twoTrees 𝒞 c₀).filter (fun T => T.card ≤ L + 1)).toList
-    sumAlg (trees.attach.map fun ⟨T, hT⟩ =>
-      have hpos : 1 ≤ T.card := by
-        have hmem := (Finset.mem_filter.mp (Finset.mem_toList.mp hT)).1
-        rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hmem with ⟨_, _, hT_tree⟩
-        exact hT_tree.nonempty.card_pos
-      (evalCondProbAlg Φ 𝒞 c₀ T).bind fun condVal =>
-        let children : List (OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ) :=
-          (List.finRange (nonFreeList Φ 𝒞 c₀ T).length).map fun i =>
-            detMargEstAlg Φ (nonFreePrefix Φ 𝒞 c₀ T (i.1 + 1))
-              ((nonFreeList Φ 𝒞 c₀ T)[i.1]'i.2) (L + 1 - T.card)
-        (prodRecipAlg children).mapWithCost 2 fun prodVal =>
-          (-1 : ℝ) ^ (T.card - 1) * condVal * prodVal)
+    let b := enumerateTrees Φ 𝒞 c₀ L
+    (sumAlg (b.trees.toList.map fun T =>
+      if _hpos : 1 ≤ T.card then
+        detTreeTerm Φ 𝒞 c₀ T (fun A c => detMargEstAlg Φ A c (L + 1 - T.card))
+      else OracleAlg.pure 0)).mapWithCost b.steps id
 termination_by L => L
-decreasing_by
-  omega
+decreasing_by omega
 
 /-- Exact agreement between `detMargEstAlg.run Φ.evalOracle` and `truncMargEst` under
 **Condition 1.1** (`cond:sym-counting-LLL`), using **Lemma 4.2** (`lem:free-1-probability`) to
@@ -615,16 +691,15 @@ theorem run_detMargEstAlg [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     cases L with
     | zero => simp only [detMargEstAlg, OracleAlg.run_pure, truncMargEst_zero]
     | succ M =>
-      rw [detMargEstAlg, run_sumAlg, truncMargEst_succ, List.map_map]
+      rw [detMargEstAlg, OracleAlg.run_mapWithCost, id_eq, run_sumAlg, truncMargEst_succ,
+        (enumerateTrees_eq Φ hc M).1, List.map_map, list_sum_map_toList]
       have hDlll := h.mono hDsub
-      let S := (Φ.twoTrees 𝒟 c).filter (fun T => T.card ≤ M + 1)
-      rw [← list_sum_map_toList S]
-      refine list_attach_map_sum S.toList _ _ fun ⟨T, hT⟩ => ?_
-      have hT2 : T ∈ Φ.twoTrees 𝒟 c := (Finset.mem_filter.mp (Finset.mem_toList.mp hT)).1
+      refine Finset.sum_congr rfl fun T hT => ?_
+      have hT2 : T ∈ Φ.twoTrees 𝒟 c := (Finset.mem_filter.mp hT).1
       rcases (Φ.mem_twoTrees_iff 𝒟 c T).mp hT2 with ⟨_, _, hT_tree⟩
       have hTpos : 1 ≤ T.card := hT_tree.nonempty.card_pos
-      simp only [Function.comp_apply, OracleAlg.run_bind, OracleAlg.run_mapWithCost,
-        run_evalCondProbAlg, run_prodRecipAlg, List.map_map]
+      simp only [Function.comp_apply, dite_eq_left hTpos, detTreeTerm_eq Φ hT2, OracleAlg.run_bind,
+        OracleAlg.run_mapWithCost, run_evalCondProbAlg, run_prodRecipAlg, List.map_map]
       have hcut_pos : 0 < Φ.partitionFun (𝒟 \ Φ.inclNbrTwo 𝒟 T) :=
         Φ.partitionFun_pos_of_countingLLL (hDlll.mono Finset.sdiff_subset)
       rw [condProb_allViolSet_free_eq_freeOne Φ hT2 hcut_pos]
@@ -641,7 +716,7 @@ private lemma add_one_le_two_pow (n : ℕ) : n + 1 ≤ 2 ^ n := by
   | succ m ih => rw [pow_succ]; omega
 
 private lemma detMargEstBase_le_pow {q k D : ℕ} (hq2 : 2 ≤ q) (hk2 : 2 ≤ k) (hD1 : 1 ≤ D) :
-    32 * (D + 1) ^ 4 * q ^ (2 * k * D) ≤ q ^ (7 * k * D) := by
+    32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1)) ≤ q ^ (7 * k * D) := by
   have h4 : (D + 1) ^ 4 ≤ q ^ (4 * D) := by
     calc (D + 1) ^ 4 ≤ (2 ^ D) ^ 4 := Nat.pow_le_pow_left (add_one_le_two_pow D) 4
       _ = 2 ^ (4 * D) := by rw [← pow_mul, mul_comm]
@@ -650,11 +725,13 @@ private lemma detMargEstBase_le_pow {q k D : ℕ} (hq2 : 2 ≤ q) (hk2 : 2 ≤ k
     calc 32 = 2 ^ 5 := by norm_num
       _ ≤ 2 ^ (5 * D) := Nat.pow_le_pow_right (by norm_num) (by omega)
       _ ≤ q ^ (5 * D) := Nat.pow_le_pow_left hq2 _
-  have hexp : 5 * D + 4 * D + 2 * k * D ≤ 7 * k * D := by nlinarith
-  calc 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
-      ≤ q ^ (5 * D) * q ^ (4 * D) * q ^ (2 * k * D) :=
+  have hexp : 5 * D + 4 * D + (2 * k * D + (k - 1)) ≤ 7 * k * D := by
+    nlinarith [Nat.sub_add_cancel (show 1 ≤ k by omega),
+      Nat.mul_le_mul_left (k - 1) hD1]
+  calc 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
+      ≤ q ^ (5 * D) * q ^ (4 * D) * q ^ (2 * k * D + (k - 1)) :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul h32 h4)
-    _ = q ^ (5 * D + 4 * D + 2 * k * D) := by rw [← pow_add, ← pow_add]
+    _ = q ^ (5 * D + 4 * D + (2 * k * D + (k - 1))) := by rw [← pow_add, ← pow_add]
     _ ≤ q ^ (7 * k * D) := Nat.pow_le_pow_right (by omega) hexp
 
 private lemma card_twoTrees_size_le_nat [DecidableEq V] [Finite C] [DecidableEq C]
@@ -673,22 +750,29 @@ private lemma card_twoTrees_size_le_nat [DecidableEq V] [Finite C] [DecidableEq 
 
 private lemma detMargEst_perTree_steps_le [DecidableEq V] [∀ v, Fintype (Q v)]
     [∀ v, Nonempty (Q v)] [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C)
-    {𝒟 T : Finset C} {c : C} {q k D M B : ℕ} (hBpos : 0 < B)
+    {𝒟 T : Finset C} {c : C} {q k D M B : ℕ} (hBpos : 0 < B) (hq2 : 2 ≤ q)
     (hq : ∀ v : V, Fintype.card (Q v) ≤ q)
     (hk : ∀ u ∈ 𝒟, (Φ.vbl u).card ≤ k) (hD : ∀ u ∈ 𝒟, Φ.depDeg 𝒟 u ≤ D)
     (O : ∀ _ : CSPEvalQuery Φ, Bool) (hT2 : T ∈ Φ.twoTrees 𝒟 c)
     (hih : ∀ i : Fin (nonFreeList Φ 𝒟 c T).length,
       (detMargEstAlg Φ (nonFreePrefix Φ 𝒟 c T (i.1 + 1))
         ((nonFreeList Φ 𝒟 c T)[i.1]'i.2) (M + 1 - T.card)).steps O ≤ B ^ (M + 1 - T.card)) :
-    ((evalCondProbAlg Φ 𝒟 c T).bind fun condVal =>
-      (prodRecipAlg ((List.finRange (nonFreeList Φ 𝒟 c T).length).map fun i =>
-        detMargEstAlg Φ (nonFreePrefix Φ 𝒟 c T (i.1 + 1))
-          ((nonFreeList Φ 𝒟 c T)[i.1]'i.2) (M + 1 - T.card))).mapWithCost 2
-        fun prodVal => (-1 : ℝ) ^ (T.card - 1) * condVal * prodVal).steps O + 1 ≤
-      2 * (D * T.card + 1) * q ^ (k * (D * T.card + 1)) +
-        2 * (D + 1) ^ 2 * T.card * B ^ (M + 1 - T.card) + 4 := by
-  rw [OracleAlg.steps_bind, OracleAlg.steps_mapWithCost, steps_prodRecipAlg, List.map_map]
-  have heval := (queries_evalCondProbAlg_le Φ hq hk hD hT2 O).2
+    (detTreeTerm Φ 𝒟 c T (fun A d => detMargEstAlg Φ A d (M + 1 - T.card))).steps O +
+      1 + 5 * (D + 1) ^ 2 * T.card ≤
+      16 * (D * T.card + 1) * q ^ (k * (D * T.card + 1) + (k - 1)) +
+        28 * (D + 1) ^ 2 * T.card * B ^ (M + 1 - T.card) + 4 := by
+  rw [detTreeTerm_eq Φ hT2, OracleAlg.steps_bind, OracleAlg.steps_mapWithCost,
+    steps_prodRecipAlg, List.map_map]
+  have hprep := detLocalData_steps_le Φ hD hT2
+  have heval : (evalCondProbAlg Φ 𝒟 c T).steps O ≤
+      16 * (D * T.card + 1) * q ^ (k * (D * T.card + 1) + (k - 1)) := by
+    have hkp : k ≤ q ^ (k - 1) :=
+      (show k ≤ k - 1 + 1 by omega).trans
+        ((add_one_le_two_pow _).trans (Nat.pow_le_pow_left hq2 _))
+    refine (queries_evalCondProbAlg_le Φ hq hk hD hT2 O).2.trans ?_
+    rw [pow_add, show 16 * (k * (D * T.card + 1)) * q ^ (k * (D * T.card + 1)) =
+      16 * (D * T.card + 1) * (q ^ (k * (D * T.card + 1)) * k) by ring]
+    gcongr
   have hlen := nonFreeList_length_le Φ hD hT2
   have hlen2 : (nonFreeList Φ 𝒟 c T).length ≤ (D + 1) ^ 2 * T.card := by
     have : (D + 1) ^ 2 * T.card = (D ^ 2 + 2 * D + 1) * T.card := by ring
@@ -712,76 +796,87 @@ private lemma detMargEst_perTree_steps_le [DecidableEq V] [∀ v, Fintype (Q v)]
     calc (nonFreeList Φ 𝒟 c T).length * (B ^ (M + 1 - T.card) + 1)
         ≤ ((D + 1) ^ 2 * T.card) * (2 * B ^ (M + 1 - T.card)) := Nat.mul_le_mul hlen2 h2B
       _ = 2 * (D + 1) ^ 2 * T.card * B ^ (M + 1 - T.card) := by ring
-  have heval2 : (D * T.card + 1) * q ^ (k * (D * T.card + 1)) ≤
-      2 * (D * T.card + 1) * q ^ (k * (D * T.card + 1)) := by
-    rw [mul_assoc 2]
-    exact Nat.le_mul_of_pos_left _ (by norm_num)
-  omega
+  have hroom : (D + 1) ^ 2 * T.card ≤ (D + 1) ^ 2 * T.card * B ^ (M + 1 - T.card) :=
+    Nat.le_mul_of_pos_right _ hBpow
+  have hDt : D * T.card ≤ (D + 1) ^ 2 * T.card :=
+    Nat.mul_le_mul_right _ (by nlinarith)
+  linarith
 
 private lemma detMargEst_evalPart_le {q k D M r : ℕ} (hq2 : 2 ≤ q) (hD1 : 1 ≤ D) :
-    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
-    2 * ((3 * D ^ 2) ^ r * (2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1))) *
+    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
+    2 * ((3 * D ^ 2) ^ r * (16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1))) *
       2 ^ (r + 1)) ≤ B ^ (r + 1) * B ^ (M + 1 - (r + 1)) := by
   intro B
-  have hqpow_le : q ^ (k * (D * (r + 1) + 1)) ≤ (q ^ (2 * k * D)) ^ (r + 1) := by
+  have hqpow_le :
+      q ^ (k * (D * (r + 1) + 1) + (k - 1)) ≤ (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := by
     rw [← pow_mul]
     have h1 : D * (r + 1) + 1 ≤ 2 * D * (r + 1) := by nlinarith
     have hexp : k * (D * (r + 1) + 1) ≤ 2 * k * D * (r + 1) :=
       (Nat.mul_le_mul_left k h1).trans (le_of_eq (by ring))
-    exact Nat.pow_le_pow_right (by omega) hexp
+    rw [add_mul (2 * k * D) (k - 1)]
+    exact Nat.pow_le_pow_right (by omega) (Nat.add_le_add hexp
+      (Nat.le_mul_of_pos_right _ (Nat.succ_pos r)))
   have hDt_le : D * (r + 1) + 1 ≤ (D + 1) * (r + 1) := by nlinarith
-  have hD14 : D + 1 ≤ (D + 1) ^ 4 := le_self_pow₀ (Nat.succ_pos D) (by decide)
+  have hD14 : 2 * (D + 1) ≤ (D + 1) ^ 2 := by nlinarith
   have hD24 : (D + 1) ^ 2 ≤ (D + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos D) (by decide)
   have hDsq : D ^ 2 ≤ (D + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ D) 2
-  have hcoef : 8 * (D + 1) ≤ 32 * (D + 1) ^ 4 := by omega
+  have hcoef : 64 * (D + 1) ≤ 32 * (D + 1) ^ 4 := by omega
   have h12_le : 12 * D ^ 2 ≤ 32 * (D + 1) ^ 4 := by omega
   have hBpos : 1 ≤ B ^ (M + 1 - (r + 1)) := Nat.one_le_pow _ _ (by positivity)
   have hpow12 : (3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r = (12 * D ^ 2) ^ r := by
     rw [← mul_pow, ← mul_pow]; congr 1; ring
-  calc 2 * ((3 * D ^ 2) ^ r * (2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1))) *
+  calc 2 * ((3 * D ^ 2) ^ r * (16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1))) *
           2 ^ (r + 1))
-      ≤ 2 * ((3 * D ^ 2) ^ r * (2 * ((D + 1) * (r + 1)) * (q ^ (2 * k * D)) ^ (r + 1)) *
+      ≤ 2 * ((3 * D ^ 2) ^ r * (16 * ((D + 1) * (r + 1)) * (q ^ (2 * k * D + (k - 1))) ^ (r + 1)) *
           2 ^ (r + 1)) := by gcongr
-    _ = 8 * (D + 1) * ((3 * D ^ 2) ^ r * 2 ^ r * (r + 1)) * (q ^ (2 * k * D)) ^ (r + 1) := by
+    _ = 64 * (D + 1) * ((3 * D ^ 2) ^ r * 2 ^ r * (r + 1)) *
+        (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := by
         rw [pow_succ]; ring
-    _ ≤ 8 * (D + 1) * ((3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r) * (q ^ (2 * k * D)) ^ (r + 1) := by
+    _ ≤ 64 * (D + 1) * ((3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r) *
+        (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := by
         gcongr; exact add_one_le_two_pow r
-    _ = 8 * (D + 1) * (12 * D ^ 2) ^ r * (q ^ (2 * k * D)) ^ (r + 1) := by rw [hpow12]
-    _ ≤ (32 * (D + 1) ^ 4) * (32 * (D + 1) ^ 4) ^ r * (q ^ (2 * k * D)) ^ (r + 1) := by gcongr
+    _ = 64 * (D + 1) * (12 * D ^ 2) ^ r * (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := by
+        rw [hpow12]
+    _ ≤ (32 * (D + 1) ^ 4) * (32 * (D + 1) ^ 4) ^ r * (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := by
+        gcongr
     _ = B ^ (r + 1) := by rw [← pow_succ', ← mul_pow]
     _ ≤ B ^ (r + 1) * B ^ (M + 1 - (r + 1)) := Nat.le_mul_of_pos_right _ hBpos
 
-private lemma detMargEst_recPart_le {q k D M r : ℕ} (hq2 : 2 ≤ q) :
-    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
-    2 * ((3 * D ^ 2) ^ r * (6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
+private lemma detMargEst_recPart_le {q k D M r : ℕ} (hq2 : 2 ≤ q) (hD1 : 1 ≤ D) :
+    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
+    2 * ((3 * D ^ 2) ^ r * (32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
       2 ^ (r + 1)) ≤ B ^ (r + 1) * B ^ (M + 1 - (r + 1)) := by
   intro B
   have hD24 : (D + 1) ^ 2 ≤ (D + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos D) (by decide)
   have hDsq : D ^ 2 ≤ (D + 1) ^ 2 := Nat.pow_le_pow_left (Nat.le_succ D) 2
-  have hcoef : 24 * (D + 1) ^ 2 ≤ 32 * (D + 1) ^ 4 := by omega
+  have hcoef : 128 * (D + 1) ^ 2 ≤ 32 * (D + 1) ^ 4 := by
+    have h4 : 4 ≤ (D + 1) ^ 2 := by nlinarith
+    nlinarith [Nat.mul_le_mul_right ((D + 1) ^ 2) h4]
   have h12_le : 12 * D ^ 2 ≤ 32 * (D + 1) ^ 4 := by omega
-  have hqpos : 1 ≤ (q ^ (2 * k * D)) ^ (r + 1) := Nat.one_le_pow _ _ (by positivity)
+  have hqpos : 1 ≤ (q ^ (2 * k * D + (k - 1))) ^ (r + 1) := Nat.one_le_pow _ _ (by positivity)
   have hpow12 : (3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r = (12 * D ^ 2) ^ r := by
     rw [← mul_pow, ← mul_pow]; congr 1; ring
-  calc 2 * ((3 * D ^ 2) ^ r * (6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
+  calc 2 * ((3 * D ^ 2) ^ r * (32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
           2 ^ (r + 1))
-      = 24 * (D + 1) ^ 2 * ((3 * D ^ 2) ^ r * 2 ^ r * (r + 1)) * B ^ (M + 1 - (r + 1)) := by
+      = 128 * (D + 1) ^ 2 * ((3 * D ^ 2) ^ r * 2 ^ r * (r + 1)) * B ^ (M + 1 - (r + 1)) := by
         rw [pow_succ]; ring
-    _ ≤ 24 * (D + 1) ^ 2 * ((3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r) * B ^ (M + 1 - (r + 1)) := by
+    _ ≤ 128 * (D + 1) ^ 2 * ((3 * D ^ 2) ^ r * 2 ^ r * 2 ^ r) * B ^ (M + 1 - (r + 1)) := by
         gcongr; exact add_one_le_two_pow r
-    _ = 24 * (D + 1) ^ 2 * (12 * D ^ 2) ^ r * B ^ (M + 1 - (r + 1)) := by rw [hpow12]
+    _ = 128 * (D + 1) ^ 2 * (12 * D ^ 2) ^ r * B ^ (M + 1 - (r + 1)) := by
+        rw [hpow12]
     _ ≤ (32 * (D + 1) ^ 4) * (32 * (D + 1) ^ 4) ^ r * B ^ (M + 1 - (r + 1)) := by gcongr
     _ = (32 * (D + 1) ^ 4) ^ (r + 1) * B ^ (M + 1 - (r + 1)) := by rw [← pow_succ']
-    _ ≤ ((32 * (D + 1) ^ 4) ^ (r + 1) * (q ^ (2 * k * D)) ^ (r + 1)) * B ^ (M + 1 - (r + 1)) :=
+    _ ≤ ((32 * (D + 1) ^ 4) ^ (r + 1) * (q ^ (2 * k * D + (k - 1))) ^ (r + 1)) *
+        B ^ (M + 1 - (r + 1)) :=
         Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ hqpos)
     _ = B ^ (r + 1) * B ^ (M + 1 - (r + 1)) := by rw [← mul_pow]
 
 private lemma detMargEst_size_term_le {q k D M t : ℕ} (hq2 : 2 ≤ q) (hD1 : 1 ≤ D)
     (ht : t ∈ Finset.Icc 1 (M + 1)) :
-    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
+    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
     (3 * D ^ 2) ^ (t - 1) *
-      (2 * (D * t + 1) * q ^ (k * (D * t + 1)) +
-        2 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) * 2 ^ t ≤ B ^ (M + 1) := by
+      (16 * (D * t + 1) * q ^ (k * (D * t + 1) + (k - 1)) +
+        28 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) * 2 ^ t ≤ B ^ (M + 1) := by
   intro B
   rw [Finset.mem_Icc] at ht
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : t ≠ 0)
@@ -791,28 +886,28 @@ private lemma detMargEst_size_term_le {q k D M t : ℕ} (hq2 : 2 ≤ q) (hD1 : 1
     have : 1 ≤ (D + 1) ^ 2 * (r + 1) := by nlinarith
     nlinarith
   have hmid :
-      2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1)) +
-        2 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) + 4 ≤
-      2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1)) +
-        6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) := by
-    have h6 : 2 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) +
+      16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1)) +
+        28 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) + 4 ≤
+      16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1)) +
+        32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) := by
+    have h32 : 28 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) +
         4 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) =
-        6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) := by ring
+        32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) := by ring
     omega
   have hcomb :
       2 * ((3 * D ^ 2) ^ r *
-        (2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1)) +
-          2 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) + 4) * 2 ^ (r + 1)) ≤
+        (16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1)) +
+          28 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1)) + 4) * 2 ^ (r + 1)) ≤
       2 * (B ^ (r + 1) * B ^ (M + 1 - (r + 1))) := by
     calc _ ≤ 2 * ((3 * D ^ 2) ^ r *
-          (2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1)) +
-            6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) * 2 ^ (r + 1)) := by gcongr
-      _ = 2 * ((3 * D ^ 2) ^ r * (2 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1))) *
+          (16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1)) +
+            32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) * 2 ^ (r + 1)) := by gcongr
+      _ = 2 * ((3 * D ^ 2) ^ r * (16 * (D * (r + 1) + 1) * q ^ (k * (D * (r + 1) + 1) + (k - 1))) *
             2 ^ (r + 1)) +
-          2 * ((3 * D ^ 2) ^ r * (6 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
+          2 * ((3 * D ^ 2) ^ r * (32 * (D + 1) ^ 2 * (r + 1) * B ^ (M + 1 - (r + 1))) *
             2 ^ (r + 1)) := by ring
       _ ≤ B ^ (r + 1) * B ^ (M + 1 - (r + 1)) + B ^ (r + 1) * B ^ (M + 1 - (r + 1)) :=
-          Nat.add_le_add (detMargEst_evalPart_le hq2 hD1) (detMargEst_recPart_le hq2)
+          Nat.add_le_add (detMargEst_evalPart_le hq2 hD1) (detMargEst_recPart_le hq2 hD1)
       _ = 2 * (B ^ (r + 1) * B ^ (M + 1 - (r + 1))) := by ring
   rw [show B ^ (M + 1) = B ^ (r + 1) * B ^ (M + 1 - (r + 1)) by
     rw [← pow_add, Nat.add_sub_of_le ht.2]]
@@ -841,26 +936,26 @@ private lemma sum_Icc_half_pow_le_one (n : ℕ) :
   linarith
 
 private lemma detMargEst_sum_size_terms_le {q k D M : ℕ} (hq2 : 2 ≤ q) (hD1 : 1 ≤ D) :
-    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
+    let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
     ∑ t ∈ Finset.Icc 1 (M + 1),
       (3 * D ^ 2) ^ (t - 1) *
-        (2 * (D * t + 1) * q ^ (k * (D * t + 1)) +
-          2 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) ≤ B ^ (M + 1) := by
+        (16 * (D * t + 1) * q ^ (k * (D * t + 1) + (k - 1)) +
+          28 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) ≤ B ^ (M + 1) := by
   intro B
   have hreal : ((∑ t ∈ Finset.Icc 1 (M + 1),
       (3 * D ^ 2) ^ (t - 1) *
-        (2 * (D * t + 1) * q ^ (k * (D * t + 1)) +
-          2 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) : ℕ) : ℝ) ≤ (B ^ (M + 1) : ℝ) := by
+        (16 * (D * t + 1) * q ^ (k * (D * t + 1) + (k - 1)) +
+          28 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4) : ℕ) : ℝ) ≤ (B ^ (M + 1) : ℝ) := by
     push_cast
     calc ∑ t ∈ Finset.Icc 1 (M + 1),
           ((3 * D ^ 2 : ℝ) ^ (t - 1) *
-            (2 * ((D : ℝ) * t + 1) * (q : ℝ) ^ (k * (D * t + 1)) +
-              2 * ((D : ℝ) + 1) ^ 2 * t * (B : ℝ) ^ (M + 1 - t) + 4))
+            (16 * ((D : ℝ) * t + 1) * (q : ℝ) ^ (k * (D * t + 1) + (k - 1)) +
+              28 * ((D : ℝ) + 1) ^ 2 * t * (B : ℝ) ^ (M + 1 - t) + 4))
         ≤ ∑ t ∈ Finset.Icc 1 (M + 1), (B : ℝ) ^ (M + 1) * ((1 / 2 : ℝ) ^ t) := by
           refine Finset.sum_le_sum fun t ht => ?_
           have hcast : ((3 * D ^ 2 : ℝ) ^ (t - 1) *
-              (2 * ((D : ℝ) * t + 1) * (q : ℝ) ^ (k * (D * t + 1)) +
-                2 * ((D : ℝ) + 1) ^ 2 * t * (B : ℝ) ^ (M + 1 - t) + 4)) * (2 : ℝ) ^ t ≤
+              (16 * ((D : ℝ) * t + 1) * (q : ℝ) ^ (k * (D * t + 1) + (k - 1)) +
+                28 * ((D : ℝ) + 1) ^ 2 * t * (B : ℝ) ^ (M + 1 - t) + 4)) * (2 : ℝ) ^ t ≤
               (B : ℝ) ^ (M + 1) := by
             exact_mod_cast detMargEst_size_term_le (k := k) hq2 hD1 ht
           rw [one_div, inv_pow, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
@@ -900,9 +995,8 @@ private lemma detMargEst_group_by_card_le [DecidableEq V] [Finite C] [DecidableE
 
 /-- **Lemma 4.1 (`lem:ratio-2-tree-efficiency`)**:
 for `q ≥ 2`, `k ≥ 2`, `D ≥ 1`, every invocation `detMargEstAlg Φ 𝒟 c L` uses at most
-`B^L ≤ q^(7 * k * D * L)` oracle queries and steps (`B = 32 * (D + 1)^4 * q^(2 * k * D)`).
-The step bound excludes the uncharged $2$-tree and `nonFreeList` enumeration
-(see `detMargEstAlg`). -/
+`B^L ≤ q^(7 * k * D * L)` oracle queries and steps (`B = 32 * (D + 1)^4 * q^(2 * k * D + (k - 1))`).
+The bound includes generating and visiting the trees and constructing the child prefixes. -/
 theorem steps_detMargEstAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
     [Finite C] [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     {q k D : ℕ} (hq2 : 2 ≤ q) (hk2 : 2 ≤ k) (hD1 : 1 ≤ D)
@@ -913,7 +1007,7 @@ theorem steps_detMargEstAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, No
     ∀ 𝒟 ⊆ 𝒞, ∀ c ∈ 𝒟,
       (detMargEstAlg Φ 𝒟 c L).steps O ≤ q ^ (7 * k * D * L) ∧
       (detMargEstAlg Φ 𝒟 c L).queries O ≤ q ^ (7 * k * D * L) := by
-  let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D)
+  let B : ℕ := 32 * (D + 1) ^ 4 * q ^ (2 * k * D + (k - 1))
   have hBpos : 0 < B := by dsimp only [B]; positivity
   suffices hsteps : ∀ L : ℕ, ∀ 𝒟 ⊆ 𝒞, ∀ c ∈ 𝒟, (detMargEstAlg Φ 𝒟 c L).steps O ≤ B ^ L by
     intro 𝒟 hDsub c hc
@@ -932,30 +1026,23 @@ theorem steps_detMargEstAlg_le [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, No
       have hD_𝒟 : ∀ u ∈ 𝒟, Φ.depDeg 𝒟 u ≤ D :=
         fun u hu => (Φ.depDeg_mono hDsub u).trans (hD u (hDsub hu))
       have hk_𝒟 : ∀ u ∈ 𝒟, (Φ.vbl u).card ≤ k := fun u hu => hk u (hDsub hu)
-      let S := (Φ.twoTrees 𝒟 c).filter (fun T => T.card ≤ M + 1)
       let f : ℕ → ℕ := fun t =>
-        2 * (D * t + 1) * q ^ (k * (D * t + 1)) + 2 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4
-      rw [detMargEstAlg, steps_sumAlg, List.map_map]
-      have hsum_S :
-          (S.toList.attach.map fun (x : {T // T ∈ S.toList}) =>
-            let T := x.1
-            ((evalCondProbAlg Φ 𝒟 c T).bind fun condVal =>
-              (prodRecipAlg ((List.finRange (nonFreeList Φ 𝒟 c T).length).map fun i =>
-                detMargEstAlg Φ (nonFreePrefix Φ 𝒟 c T (i.1 + 1))
-                  ((nonFreeList Φ 𝒟 c T)[i.1]'i.2) (M + 1 - T.card))).mapWithCost 2
-                fun prodVal => (-1 : ℝ) ^ (T.card - 1) * condVal * prodVal).steps O + 1).sum ≤
-          ∑ T ∈ S, f T.card := by
-        rw [← list_sum_map_toList S]
-        have hle := List.sum_le_sum (l := S.toList.attach) fun x _ => by
-          have hT2 : x.1 ∈ Φ.twoTrees 𝒟 c := (Finset.mem_filter.mp (Finset.mem_toList.mp x.2)).1
-          rcases (Φ.mem_twoTrees_iff 𝒟 c x.1).mp hT2 with ⟨_, _, hT_tree⟩
-          have hTpos : 1 ≤ x.1.card := hT_tree.nonempty.card_pos
-          exact detMargEst_perTree_steps_le Φ hBpos hq hk_𝒟 hD_𝒟 O hT2 fun i => by
-            obtain ⟨hsub, hmem⟩ := nonFreePrefix_subset_and_mem Φ 𝒟 x.1 c i
-            exact ih (M + 1 - x.1.card) (by omega) _ (hsub.trans hDsub) _ hmem
-        simpa only [List.map_attach_eq_pmap, List.pmap_eq_map] using hle
-      exact (hsum_S.trans (detMargEst_group_by_card_le Φ hD_𝒟 c f)).trans
-        (detMargEst_sum_size_terms_le hq2 hD1)
+        16 * (D * t + 1) * q ^ (k * (D * t + 1) + (k - 1)) +
+          28 * (D + 1) ^ 2 * t * B ^ (M + 1 - t) + 4
+      rw [detMargEstAlg, OracleAlg.steps_mapWithCost, steps_sumAlg, (enumerateTrees_eq Φ hc M).1,
+        List.map_map, list_sum_map_toList]
+      refine le_trans (Nat.add_le_add_left (enumerateTrees_steps_le Φ hc hD_𝒟 M) _) ?_
+      rw [← Finset.sum_add_distrib]
+      refine le_trans ?_ ((detMargEst_group_by_card_le Φ hD_𝒟 c f).trans
+        (detMargEst_sum_size_terms_le hq2 hD1))
+      refine Finset.sum_le_sum fun T hT => ?_
+      have hT2 : T ∈ Φ.twoTrees 𝒟 c := (Finset.mem_filter.mp hT).1
+      have ht : 1 ≤ T.card := ((Φ.mem_twoTrees_iff _ _ _).mp hT2).2.2.nonempty.card_pos
+      rw [Function.comp_apply, dite_eq_left ht]
+      apply detMargEst_perTree_steps_le Φ hBpos hq2 hq hk_𝒟 hD_𝒟 O hT2
+      intro i
+      obtain ⟨hsub, hmem⟩ := nonFreePrefix_subset_and_mem Φ 𝒟 T c i
+      exact ih (M + 1 - T.card) (by omega) _ (hsub.trans hDsub) _ hmem
 
 end DeterministicOracleCore
 

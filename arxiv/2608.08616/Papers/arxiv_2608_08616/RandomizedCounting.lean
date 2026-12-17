@@ -10,8 +10,10 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.RandomizedCountingCore
+public import Papers.arxiv_2608_08616.BudgetMarginal
+public import Papers.arxiv_2608_08616.CountSetup
 
+import Papers.arxiv_2608_08616.RandomizedCountingCore
 import Papers.arxiv_2608_08616.DeterministicCounting
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FieldSimp
@@ -23,7 +25,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Section 5.3: Randomized Approximate Counting (Theorem 1.3)
 
-This module re-exports `Papers.arxiv_2608_08616.RandomizedCountingCore` (**Section 5.2.3**,
+This module uses `Papers.arxiv_2608_08616.RandomizedCountingCore` (**Section 5.2.3**,
 expected canonical $2$-tree size **Eq. 33** `expected_selectedTreeSize_le`, and **Lemma 5.7**
 `lem:random-marginal-estimate-efficiency` `randMargEstPMF_efficiency`) and completes
 **Section 5.3** (`sec:random-count-proof`) of
@@ -31,8 +33,8 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
 "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3`):
 
 1. **Batch-averaged product estimator (Eq. 34, `eq:random-product-estimator`)**: batch size
-   `randBatchSize`, untruncated estimator `randCountUntruncPMF`, cost-truncation wrapper
-   `truncateCostPMF`, and explicit cutoffs `randCountQueryCap`, `randCountStepCap`, and
+   `randBatchSize`, untruncated estimator `randCountUntruncPMF`, interruptible estimator
+   `randCountBudget`, and explicit cutoffs `randCountQueryCap`, `randCountStepCap`, and
    `randCountTruncPMF`.
 2. **Theorem 1.3 (`thm:fpras-counting-LLL`, Randomized Approximate Counting)**:
    `randomized_approximate_counting`, combining **Lemma 5.6**
@@ -62,20 +64,15 @@ section RandomizedCountAux
 @[expose] noncomputable def randBatchSize (m D : ℕ) (ε : ℝ) : ℕ :=
   max 1 (Nat.ceil (8 * (m : ℝ) / (((D : ℝ) + 1) ^ 2 * ε ^ 2)))
 
-/-- Cost-truncated wrapper stopping and outputting `0` if queries exceed `Q_cap` or steps
-exceed `T_cap` (**Section 5.3**, `sec:random-count-proof`). -/
-@[expose] noncomputable def truncateCostPMF (Q_cap T_cap : ℕ) (μ : CostedPMF ℝ) : CostedPMF ℝ :=
-  μ.map fun s => if s.queries ≤ Q_cap ∧ s.steps ≤ T_cap then s else ⟨0, Q_cap, T_cap⟩
-
 /-- Explicit worst-case oracle-query cutoff `16 × (4 m L + 1)` for **Theorem 1.3**
 (`thm:fpras-counting-LLL`). -/
 @[expose] noncomputable def randCountQueryCap (m D : ℕ) (ε : ℝ) : ℕ :=
   16 * (4 * m * randBatchSize m D ε + 1)
 
-/-- Explicit worst-case time-step cutoff `16 × ((4 k + 16) m L + 2)` for **Theorem 1.3**
+/-- Explicit worst-case time-step cutoff `16 × ((4 k + 15) m L + n + 2)` for **Theorem 1.3**
 (`thm:fpras-counting-LLL`). -/
-@[expose] noncomputable def randCountStepCap (m D k : ℕ) (ε : ℝ) : ℕ :=
-  16 * ((4 * k + 16) * m * randBatchSize m D ε + 2)
+@[expose] noncomputable def randCountStepCap (n m D k : ℕ) (ε : ℝ) : ℕ :=
+  16 * ((4 * k + 15) * m * randBatchSize m D ε + n + 2)
 
 private structure BatchSizeBounds (m D : ℕ) (n ε : ℝ) : Prop where
   one_le : 1 ≤ randBatchSize m D ε
@@ -169,15 +166,6 @@ private lemma costMap_one_sub_moments (μ : CostedPMF ℝ) (hfin : HasFiniteMome
       pmfExp_sub μ ((pmf_toReal_summable μ).mul_right 1) h2,
       pmfExp_const, pmfExp_mul_left, ← pmfMean_def, ← pmfSecondMoment_def]
 
-private lemma truncateCostPMF_support_le {Q_cap T_cap : ℕ} {ν : CostedPMF ℝ}
-    {s : CostedOutcome ℝ} (hs : s ∈ (truncateCostPMF Q_cap T_cap ν).support) :
-    s.queries ≤ Q_cap ∧ s.steps ≤ T_cap := by
-  obtain ⟨x, _, hx⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
-  rw [← hx]
-  split_ifs with h
-  · exact h
-  · exact ⟨le_rfl, le_rfl⟩
-
 private lemma pmfProb_not_le_of_markov {α : Type*} (ν : PMF α) (f : α → ℕ) (cap : ℕ)
     (hsumm : Summable (fun s => (ν s).toReal * (f s : ℝ)))
     (hcap_pos : (0 : ℝ) < (cap : ℝ)) (hbound : 16 * pmfExp ν (fun s => (f s : ℝ)) ≤ (cap : ℝ)) :
@@ -188,29 +176,34 @@ private lemma pmfProb_not_le_of_markov {α : Type*} (ν : PMF α) (f : α → �
   refine hsub.trans (hm.trans ?_)
   rw [div_le_iff₀ hcap_pos]; linarith
 
-private lemma truncateCostPMF_prob_good_ge {Q_cap T_cap : ℕ} {ν : CostedPMF ℝ}
-    {Z ε : ℝ} (hfin : HasFiniteMoments ν)
-    (hcheb : pmfProb ν (fun s => ε * Z ≤ |s.val - Z|) ≤ 1 / 16)
+/-- Apply the query and time cutoffs to an estimator with arbitrary output
+representation. The decoding belongs only to the statement of its accuracy. -/
+lemma budgeted_prob_good_ge {α : Type*} {Q_cap T_cap : ℕ} {ν : CostedPMF α} {M : Budgeted α}
+    (decode : α → ℝ) (dflt : α)
+    (h : M.Agrees ν Q_cap T_cap)
+    {Z ε : ℝ} (hfin : HasFiniteCost ν)
+    (hcheb : pmfProb ν (fun s => ε * Z ≤ |decode s.val - Z|) ≤ 1 / 16)
     (hQ_pos : (0 : ℝ) < (Q_cap : ℝ)) (hq_bound : 16 * pmfExpQueries ν ≤ (Q_cap : ℝ))
     (hT_pos : (0 : ℝ) < (T_cap : ℝ)) (ht_bound : 16 * pmfExpSteps ν ≤ (T_cap : ℝ)) :
-    pmfProb (truncateCostPMF Q_cap T_cap ν)
-      (fun s => (1 - ε) * Z ≤ s.val ∧ s.val ≤ (1 + ε) * Z) ≥ 13 / 16 := by
+    pmfProb (M.finish Q_cap T_cap dflt)
+      (fun s => (1 - ε) * Z ≤ decode s.val ∧ decode s.val ≤ (1 + ε) * Z) ≥ 13 / 16 := by
   have hmarkov_q : pmfProb ν (fun s => ¬s.queries ≤ Q_cap) ≤ 1 / 16 :=
     pmfProb_not_le_of_markov ν CostedOutcome.queries Q_cap hfin.summable_queries hQ_pos hq_bound
   have hmarkov_t : pmfProb ν (fun s => ¬s.steps ≤ T_cap) ≤ 1 / 16 :=
     pmfProb_not_le_of_markov ν CostedOutcome.steps T_cap hfin.summable_steps hT_pos ht_bound
-  let g : CostedOutcome ℝ → CostedOutcome ℝ :=
-    fun s => if s.queries ≤ Q_cap ∧ s.steps ≤ T_cap then s else ⟨0, Q_cap, T_cap⟩
-  rw [truncateCostPMF, pmfProb_map]
+  let g : CostedOutcome α → ℝ :=
+    fun s => decode (if s.queries ≤ Q_cap ∧ s.steps ≤ T_cap then s.val else dflt)
+  rw [h.finish_prob dflt (fun x => (1 - ε) * Z ≤ decode x ∧ decode x ≤ (1 + ε) * Z)]
   have hbad_le :
-      pmfProb ν (fun s => ¬((1 - ε) * Z ≤ (g s).val ∧ (g s).val ≤ (1 + ε) * Z)) ≤ 3 / 16 := by
-    have himp : pmfProb ν (fun s => ¬((1 - ε) * Z ≤ (g s).val ∧ (g s).val ≤ (1 + ε) * Z)) ≤
-        pmfProb ν (fun s => (ε * Z ≤ |s.val - Z| ∨ ¬s.queries ≤ Q_cap) ∨ ¬s.steps ≤ T_cap) := by
+      pmfProb ν (fun s => ¬((1 - ε) * Z ≤ g s ∧ g s ≤ (1 + ε) * Z)) ≤ 3 / 16 := by
+    have himp : pmfProb ν (fun s => ¬((1 - ε) * Z ≤ g s ∧ g s ≤ (1 + ε) * Z)) ≤
+        pmfProb ν (fun s => (ε * Z ≤ |decode s.val - Z| ∨ ¬s.queries ≤ Q_cap) ∨
+          ¬s.steps ≤ T_cap) := by
       refine pmfProb_mono ν fun s hbad => ?_
       by_cases hq : s.queries ≤ Q_cap
       · by_cases ht : s.steps ≤ T_cap
         · refine Or.inl (Or.inl ?_)
-          have hgs : (g s).val = s.val := by simp [g, hq, ht]
+          have hgs : g s = decode s.val := by simp [g, hq, ht]
           rw [hgs] at hbad
           by_contra hlt
           push Not at hlt
@@ -218,11 +211,12 @@ private lemma truncateCostPMF_prob_good_ge {Q_cap T_cap : ℕ} {ν : CostedPMF �
           exact hbad ⟨by linarith, by linarith⟩
         · exact Or.inr ht
       · exact Or.inl (Or.inr hq)
-    have hu1 := pmfProb_union_le ν (fun s => ε * Z ≤ |s.val - Z| ∨ ¬s.queries ≤ Q_cap)
+    have hu1 := pmfProb_union_le ν (fun s => ε * Z ≤ |decode s.val - Z| ∨ ¬s.queries ≤ Q_cap)
       (fun s => ¬s.steps ≤ T_cap)
-    have hu2 := pmfProb_union_le ν (fun s => ε * Z ≤ |s.val - Z|) (fun s => ¬s.queries ≤ Q_cap)
+    have hu2 := pmfProb_union_le ν (fun s => ε * Z ≤ |decode s.val - Z|)
+      (fun s => ¬s.queries ≤ Q_cap)
     linarith
-  have hcomp := pmfProb_compl ν (fun s => (1 - ε) * Z ≤ (g s).val ∧ (g s).val ≤ (1 + ε) * Z)
+  have hcomp := pmfProb_compl ν (fun s => (1 - ε) * Z ≤ g s ∧ g s ≤ (1 + ε) * Z)
   linarith
 
 end RandomizedCountAux
@@ -232,27 +226,68 @@ end RandomizedCountAux
 section RandomizedCountMain
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
-  [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 /-- Untruncated randomized product estimator `Z̃_Φ` (**Eq. 34**,
 `eq:random-product-estimator`). -/
 @[expose] noncomputable def randCountUntruncPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C)
     (D : ℕ) (ε : ℝ) : CostedPMF ℝ :=
-  let L_C : List C := 𝒞.sort (· ≤ ·)
-  let L : ℕ := randBatchSize L_C.length D ε
-  let factors : List (CostedPMF ℝ) := (List.finRange L_C.length).map fun i =>
-    let 𝒞ᵢ : Finset C := (L_C.take (i.1 + 1)).toFinset
-    let cᵢ : C := L_C[i.1]'i.2
-    costMap 1 (fun r => 1 - r) (costIidAvg (randMargEstPMF Φ 𝒞ᵢ cᵢ) L)
-  costMap 1 (fun prod => (Fintype.card (Assignment V Q) : ℝ) * prod) (costProdList 1 factors)
+  let N := domainProduct Q
+  let A := childScan (𝒞.sort (· ≤ ·)) ∅
+  let L := randBatchSize 𝒞.card D ε
+  let factors := A.1.map fun e =>
+    costMap 1 (fun r => 1 - r) (costIidAvg (randMargEstPMF Φ e.1 e.2) L)
+  costMap (1 + N.2 + A.2) (fun x => (N.1 : ℝ) * x) (costProdList 1 factors)
 
-/-- Truncated randomized approximate counting algorithm `Ẑ_Φ` for **Theorem 1.3**
-(`thm:fpras-counting-LLL`). -/
+/-- Section 5.3 with an interruptible product, including the initial scaling computation
+and the prefix construction. A timeout in any recursive call stops the entire computation. -/
+@[expose] noncomputable def randCountBudgetWith (m : DrawMode) (Φ : CSPFormula V Q C)
+    (𝒞 : Finset C) (D : ℕ) (ε : ℝ) : Budgeted ℝ :=
+  (Budgeted.scan (fun v n => n * Fintype.card (Q v)) Finset.univ.toList 1).bind fun N =>
+    (Budgeted.children (𝒞.sort (· ≤ ·)) ∅).bind fun A =>
+      let L := randBatchSize 𝒞.card D ε
+      let factors := A.map fun e =>
+        ((Budgeted.marginal m Φ e.1 e.2).average L).map 1 (fun r => 1 - r)
+      (Budgeted.product 1 factors).map 1 (fun x => (N : ℝ) * x)
+
+/-- The ideal estimator law is preserved before interruption in either draw model. -/
+theorem randCountBudget_realizes {m : DrawMode} (hq : ∀ v, m.fits (Q v))
+    (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D : ℕ}
+    (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D) (ε : ℝ) :
+    (randCountBudgetWith m Φ 𝒞 D ε).Realizes m (randCountUntruncPMF Φ 𝒞 D ε) := by
+  rw [randCountBudgetWith, randCountUntruncPMF, domainProduct, Budgeted.prep_cost]
+  refine (Budgeted.scan_computes _ _ _).then_realizes ?_
+  refine (Budgeted.children_computes _ _).then_realizes ?_
+  refine Budgeted.Realizes.map (Budgeted.product_realizes _ _ ?_) _ _
+  intro e he
+  obtain ⟨hs, hr⟩ := childScan_root_mem 𝒞 he
+  exact ((Budgeted.marginal_realizes hq Φ hLLL hD _ hs _ hr).average _).map _ _
+
+/-- Section 5.3 with uniform variable draws as primitive operations. -/
+@[expose] noncomputable def randCountBudget (Φ : CSPFormula V Q C) (𝒞 : Finset C)
+    (D : ℕ) (ε : ℝ) : Budgeted ℝ :=
+  randCountBudgetWith .primitive Φ 𝒞 D ε
+
+/-- For every pair of budgets, the completed runs have the same result and counters
+as the unrestricted runs fitting the budgets. -/
+theorem randCountBudget_implements (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D : ℕ}
+    (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D) (ε : ℝ) :
+    (randCountBudget Φ 𝒞 D ε).Implements (randCountUntruncPMF Φ 𝒞 D ε) :=
+  (randCountBudget_realizes (m := .primitive) (fun _ => trivial) Φ hLLL hD ε).primitive
+
+/-- The time budget in the fair-bit version is scaled by the expected overhead per draw.
+The query budget is unchanged. Both budgets are enforced during execution. -/
+@[expose] noncomputable def randCountCapped (m : DrawMode) (Φ : CSPFormula V Q C)
+    (𝒞 : Finset C) (D k : ℕ) (ε : ℝ) : CostedPMF ℝ :=
+  (randCountBudgetWith m Φ 𝒞 D ε).finish (randCountQueryCap 𝒞.card D ε)
+    (m.factor * randCountStepCap (Fintype.card V) 𝒞.card D k ε) 0
+
+/-- The bounded estimator of Theorem 1.3 returns zero on interruption, keeping the
+actual query and step counts up to the interrupted instruction. -/
 @[expose] noncomputable def randCountTruncPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C)
     (D k : ℕ) (ε : ℝ) : CostedPMF ℝ :=
-  truncateCostPMF (randCountQueryCap 𝒞.card D ε) (randCountStepCap 𝒞.card D k ε)
-    (randCountUntruncPMF Φ 𝒞 D ε)
+  randCountCapped .primitive Φ 𝒞 D k ε
 
 private noncomputable def randCountFactor (Φ : CSPFormula V Q C) (𝒞 : Finset C) (L : ℕ)
     (i : Fin (𝒞.sort (· ≤ ·)).length) : CostedPMF ℝ :=
@@ -272,7 +307,7 @@ private structure RandCountFactorSpec (Φ : CSPFormula V Q C) (𝒞 : Finset C) 
       (1 - Φ.marginalViolProb (((𝒞.sort (· ≤ ·)).take (i.1 + 1)).toFinset)
         ((𝒞.sort (· ≤ ·))[i.1]'i.2)) ^ 2 * Real.exp (4 * p / (L : ℝ))
   expQueries_le : pmfExpQueries (randCountFactor Φ 𝒞 L i) ≤ 4 * (L : ℝ)
-  expSteps_le : pmfExpSteps (randCountFactor Φ 𝒞 L i) + 1 ≤ (4 * (k : ℝ) + 16) * (L : ℝ)
+  expSteps_le : pmfExpSteps (randCountFactor Φ 𝒞 L i) + 2 ≤ (4 * (k : ℝ) + 15) * (L : ℝ)
 
 private lemma one_sub_avg_secondMoment_le {μ : CostedPMF ℝ} {L : ℕ} {p : ℝ}
     (hfin : HasFiniteMoments μ) (hL1 : 1 ≤ L) (hp0 : 0 ≤ p)
@@ -310,27 +345,13 @@ private lemma randCount_factor_spec (Φ : CSPFormula V Q C) {𝒞 : Finset C}
   let L_C := 𝒞.sort (· ≤ ·)
   let 𝒞ᵢ := (L_C.take (i.1 + 1)).toFinset
   let cᵢ := L_C[i.1]'i.2
-  have h𝒞ᵢ_sub : 𝒞ᵢ ⊆ 𝒞 := fun x hx =>
-    (Finset.mem_sort (· ≤ ·)).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx))
-  have hcᵢ_mem : cᵢ ∈ 𝒞ᵢ := List.mem_toFinset.mpr <| by
-    have hlt : i.1 < (L_C.take (i.1 + 1)).length := by
-      rw [List.length_take]
-      exact Nat.lt_min.mpr ⟨Nat.lt_succ_self _, i.2⟩
-    have hget : (L_C.take (i.1 + 1))[i.1]'hlt = cᵢ := List.getElem_take
-    rw [← hget]; exact List.getElem_mem hlt
+  obtain ⟨h𝒞ᵢ_sub, hcᵢ_mem⟩ : 𝒞ᵢ ⊆ 𝒞 ∧ cᵢ ∈ 𝒞ᵢ := countPrefix_mem 𝒞 i
   have hcorr := randMargEstPMF_correctness Φ hLLL hD 𝒞ᵢ h𝒞ᵢ_sub cᵢ hcᵢ_mem
   have heff := randMargEstPMF_efficiency Φ hLLL hD hk 𝒞ᵢ h𝒞ᵢ_sub cᵢ hcᵢ_mem
   have havg := costIidAvg_moments (randMargEstPMF Φ 𝒞ᵢ cᵢ) hcorr.finite hL1
   have hmap := costMap_one_sub_moments _ havg.finite
   have hmb := Φ.marginalViolProb_bounds (hLLL.mono h𝒞ᵢ_sub) hcᵢ_mem
-  have hp_lt : p < 1 / 40 := by
-    have he_gt : (2.7182818283 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9
-    have hD_ge : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
-    have h4 : (4 : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
-    have hcond : 4 * Real.exp 1 * p * ((D : ℝ) + 1) ^ 2 ≤ 1 := hLLL.lll
-    have hpΓ_lt : p * ((D : ℝ) + 1) ^ 2 < 1 / 10 := by nlinarith
-    have hp0 := hLLL.p_nonneg
-    nlinarith
+  have hp_lt := countingLLL_p_lt_inv_40 hD hLLL.lll
   have hLpos : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL1
   refine ⟨hmap.finite, by rw [randCountFactor, hmap.mean, havg.mean, hcorr.mean], ?_, ?_, ?_⟩
   · have hsq_le : pmfSecondMoment (randMargEstPMF Φ 𝒞ᵢ cᵢ) ≤ 3 * p :=
@@ -357,7 +378,8 @@ private structure RandCountUntruncSpec (Φ : CSPFormula V Q C) (𝒞 : Finset C)
       4 * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) + 1
   expSteps_le :
     pmfExpSteps (randCountUntruncPMF Φ 𝒞 D ε) ≤
-      (4 * (k : ℝ) + 16) * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) + 2
+      (4 * (k : ℝ) + 15) * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) +
+        (Fintype.card V : ℝ) + 2
 
 private lemma randCountUntrunc_exponent_le {m D L : ℕ} {p ε : ℝ}
     (hD : 1 ≤ D) (hLLL : CountingLLLCondition p D) (hε0 : 0 < ε) (hL1 : 1 ≤ L)
@@ -387,6 +409,7 @@ private lemma randCountUntrunc_exponent_le {m D L : ℕ} {p ε : ℝ}
       (div_nonneg hm_pos.le (mul_pos hΓpos hLpos).le)
     linarith
 
+omit [Finite C] in
 private lemma randCountUntrunc_prod_secondMoment_le (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     {p ε : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D) (hε0 : 0 < ε)
     (hB : BatchSizeBounds 𝒞.card D (Fintype.card V : ℝ) ε)
@@ -444,11 +467,15 @@ private lemma randCountUntrunc_spec (Φ : CSPFormula V Q C) {𝒞 : Finset C}
   have hfac := fun i : Fin L_C.length => randCount_factor_spec Φ hLLL hD hk hB.one_le i
   have hprod := costProdList_moments 1 ((List.finRange L_C.length).map (randCountFactor Φ 𝒞 L))
     fun x hx => by rcases List.mem_map.mp hx with ⟨i, _, rfl⟩; exact (hfac i).finite
-  have hscale := costMap_scale_moments 1 (Fintype.card (Assignment V Q) : ℝ) hprod.finite
+  have hscale := costMap_scale_moments (1 + Fintype.card V + 𝒞.card)
+    (Fintype.card (Assignment V Q) : ℝ) hprod.finite
   have hν_eq : randCountUntruncPMF Φ 𝒞 D ε =
-      costMap 1 (fun x => (Fintype.card (Assignment V Q) : ℝ) * x)
+      costMap (1 + Fintype.card V + 𝒞.card) (fun x => (Fintype.card (Assignment V Q) : ℝ) * x)
         (costProdList 1 ((List.finRange L_C.length).map (randCountFactor Φ 𝒞 L))) := by
-    simp only [randCountUntruncPMF, L, L_C, hlen]; rfl
+    simp only [randCountUntruncPMF, domainProduct_val, domainProduct_steps, childScan_val,
+      childScan_steps, Finset.length_sort, List.map_map, Function.comp_def, Finset.empty_union,
+      L, L_C]
+    rfl
   have hZ_eq : (Φ.partitionFun 𝒞 : ℝ) = (Fintype.card (Assignment V Q) : ℝ) *
       ∏ i : Fin L_C.length,
         (1 - Φ.marginalViolProb ((L_C.take (i.1 + 1)).toFinset) (L_C[i.1]'i.2)) :=
@@ -475,14 +502,15 @@ private lemma randCountUntrunc_spec (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     rw [hlenR] at hsum; linarith
   · rw [hν_eq, hscale.expSteps, hprod.expSteps, List.map_map, List.length_map, List.length_finRange]
     have hsum : ((List.finRange L_C.length).map (pmfExpSteps ∘ randCountFactor Φ 𝒞 L)).sum ≤
-        (L_C.length : ℝ) * ((4 * (k : ℝ) + 16) * (L : ℝ) - 1) := by
+        (L_C.length : ℝ) * ((4 * (k : ℝ) + 15) * (L : ℝ) - 2) := by
       calc _ ≤ ((List.finRange L_C.length).map
-              (fun _ => (4 * (k : ℝ) + 16) * (L : ℝ) - 1)).sum :=
+              (fun _ => (4 * (k : ℝ) + 15) * (L : ℝ) - 2)).sum :=
             List.sum_le_sum fun i _ => by rw [Function.comp_apply]; linarith [(hfac i).expSteps_le]
-        _ = (L_C.length : ℝ) * ((4 * (k : ℝ) + 16) * (L : ℝ) - 1) := by
+        _ = (L_C.length : ℝ) * ((4 * (k : ℝ) + 15) * (L : ℝ) - 2) := by
             rw [List.map_const', List.sum_replicate, List.length_finRange, nsmul_eq_mul]
     rw [hlenR] at hsum ⊢; push_cast; linarith
 
+omit [Finite C] in
 private lemma randCountUntrunc_chebyshev (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     {ε : ℝ} {D k : ℕ} (hZ_pos : (0 : ℝ) < (Φ.partitionFun 𝒞 : ℝ)) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hspec : RandCountUntruncSpec Φ 𝒞 D k ε) :
@@ -499,6 +527,88 @@ private lemma randCountUntrunc_chebyshev (Φ : CSPFormula V Q C) {𝒞 : Finset 
   rw [div_le_iff₀ (sq_pos_of_pos (mul_pos hε0 hZ_pos))]
   have hring : (1 / 16 : ℝ) * (ε * Z) ^ 2 = Z ^ 2 * (ε ^ 2 / 16) := by ring
   linarith
+
+/-- Accuracy, query and batch-size estimates common to all implementations of
+the untruncated estimator, including the integer realization. -/
+theorem randCount_reference (Φ : CSPFormula V Q C) {𝒞 : Finset C}
+    {p ε : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
+    (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    let μ := randCountUntruncPMF Φ 𝒞 D ε
+    let Z : ℝ := (Φ.partitionFun 𝒞 : ℝ)
+    let m : ℝ := 𝒞.card
+    let n : ℝ := Fintype.card V
+    let L : ℝ := randBatchSize 𝒞.card D ε
+    HasFiniteCost μ ∧ pmfExpQueries μ ≤ 4 * m * L + 1 ∧
+      pmfProb μ (fun s => ε * Z ≤ |s.val - Z|) ≤ 1 / 16 ∧
+      m * L ≤ n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2 ∧
+      pmfExpSteps μ ≤ (4 * (k : ℝ) + 15) * m * L + n + 2 := by
+  have hB := randBatchSize_bounds (m := 𝒞.card) (D := D) (n := Fintype.card V)
+    hε0 (Nat.cast_nonneg _) (by exact_mod_cast card_constraints_le_card_vars_mul Φ hLLL.depDeg_le)
+  have hs := randCountUntrunc_spec Φ hLLL hD hk hε0 hB
+  have hz : (0 : ℝ) < Φ.partitionFun 𝒞 := by
+    exact_mod_cast Φ.partitionFun_pos_of_countingLLL hLLL
+  exact ⟨hs.finite.toHasFiniteCost, hs.expQueries_le,
+    randCountUntrunc_chebyshev Φ hz hε0 hε1 hs, hB.mul_le, hs.expSteps_le⟩
+
+/-- A common truncation proof for both implementations of the variable draws. -/
+private theorem randomized_counting_with {m : DrawMode} (hq : ∀ v, m.fits (Q v))
+    (Φ : CSPFormula V Q C) {𝒞 : Finset C}
+    {p ε : ℝ} {D k : ℕ}
+    (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
+    (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    let μ := randCountCapped m Φ 𝒞 D k ε
+    let Z : ℝ := (Φ.partitionFun 𝒞 : ℝ)
+    let n : ℝ := (Fintype.card V : ℝ)
+    (pmfProb μ (fun s => (1 - ε) * Z ≤ s.val ∧ s.val ≤ (1 + ε) * Z) ≥ 13 / 16) ∧
+    (∀ s ∈ μ.support,
+      (s.queries : ℝ) ≤ 64 * (n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2) + 16) ∧
+    (∀ s ∈ μ.support,
+      (s.steps : ℝ) ≤
+        (m.factor : ℝ) *
+          (16 * ((4 * (k : ℝ) + 16) * (n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2) + 2))) := by
+  intro μ Z n
+  have hm_le : (𝒞.card : ℝ) ≤ n * ((D : ℝ) + 1) := by
+    dsimp only [n]
+    exact_mod_cast card_constraints_le_card_vars_mul Φ hLLL.depDeg_le
+  obtain ⟨hfinite, hqueries, hcheb, hbatch, hsteps⟩ := randCount_reference Φ hLLL hD hk hε0 hε1
+  have hQ_eq : (randCountQueryCap 𝒞.card D ε : ℝ) =
+      16 * (4 * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) + 1) := by
+    dsimp only [randCountQueryCap]; push_cast; ring
+  have hT_eq : (randCountStepCap (Fintype.card V) 𝒞.card D k ε : ℝ) =
+      16 * ((4 * (k : ℝ) + 15) * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) +
+        (Fintype.card V : ℝ) + 2) := by
+    dsimp only [randCountStepCap]; push_cast; ring
+  have hQ_pos : (0 : ℝ) < (randCountQueryCap 𝒞.card D ε : ℝ) := by
+    dsimp only [randCountQueryCap]; positivity
+  have hT_pos : (0 : ℝ) < (randCountStepCap (Fintype.card V) 𝒞.card D k ε : ℝ) := by
+    dsimp only [randCountStepCap]; positivity
+  obtain ⟨ν, hν, hr, _⟩ := randCountBudget_realizes hq Φ hLLL hD ε
+  obtain ⟨hf, hqν, htν⟩ := hr.cost hfinite
+  have hmpos : (0 : ℝ) < m.factor := Nat.cast_pos.mpr m.one_le
+  refine ⟨?_, ?_, ?_⟩
+  · have hb := (hr.prob (fun x => ε * Z ≤ |x - Z|)).trans_le hcheb
+    refine budgeted_prob_good_ge id 0 (hν _ _) hf hb hQ_pos (by linarith [hqueries]) ?_ ?_
+    · rw [Nat.cast_mul]
+      exact mul_pos hmpos hT_pos
+    · rw [Nat.cast_mul]
+      refine (mul_le_mul_of_nonneg_left htν (by norm_num : (0 : ℝ) ≤ 16)).trans ?_
+      rw [mul_left_comm]
+      exact mul_le_mul_of_nonneg_left (by linarith [hsteps]) hmpos.le
+  · intro s hs
+    have hq_le : (s.queries : ℝ) ≤ (randCountQueryCap 𝒞.card D ε : ℝ) :=
+      Nat.cast_le.mpr (Budgeted.finish_bounded (randCountBudgetWith m Φ 𝒞 D ε) _ _ 0 hs).1
+    linarith [hbatch]
+  · intro s hs
+    have ht_le := Nat.cast_le (α := ℝ) |>.mpr
+      (Budgeted.finish_bounded (randCountBudgetWith m Φ 𝒞 D ε) _ _ 0 hs).2
+    rw [Nat.cast_mul] at ht_le
+    refine ht_le.trans (mul_le_mul_of_nonneg_left ?_ hmpos.le)
+    have hmul := mul_le_mul_of_nonneg_left hbatch (by positivity : (0 : ℝ) ≤ 4 * (k : ℝ) + 15)
+    have hsize : n ≤ n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2 := by
+      rw [mul_add, mul_one, add_comm _ n, add_assoc]
+      exact le_add_of_nonneg_right (by unfold n; positivity)
+    linarith
 
 /-- **Theorem 1.3 (`thm:fpras-counting-LLL`, Randomized Approximate Counting)**:
 under **Condition 1.1** (`cond:sym-counting-LLL`, `4 e p (D + 1)^2 ≤ 1`) with `D ≥ 1`, max
@@ -523,38 +633,30 @@ theorem randomized_approximate_counting (Φ : CSPFormula V Q C) {𝒞 : Finset C
     (∀ s ∈ μ.support,
       (s.steps : ℝ) ≤
         16 * ((4 * (k : ℝ) + 16) * (n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2) + 2)) := by
-  intro μ Z n
-  have hm_le : (𝒞.card : ℝ) ≤ n * ((D : ℝ) + 1) := by
-    dsimp only [n]
-    exact_mod_cast card_constraints_le_card_vars_mul Φ hLLL.depDeg_le
-  have hB := randBatchSize_bounds hε0 (Nat.cast_nonneg _) hm_le
-  have hspec := randCountUntrunc_spec Φ hLLL hD hk hε0 hB
-  have hZ_pos : 0 < Z := by
-    dsimp only [Z]
-    exact_mod_cast Φ.partitionFun_pos_of_countingLLL hLLL
-  have hcheb := randCountUntrunc_chebyshev Φ hZ_pos hε0 hε1 hspec
-  have hQ_eq : (randCountQueryCap 𝒞.card D ε : ℝ) =
-      16 * (4 * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) + 1) := by
-    dsimp only [randCountQueryCap]; push_cast; ring
-  have hT_eq : (randCountStepCap 𝒞.card D k ε : ℝ) =
-      16 * ((4 * (k : ℝ) + 16) * (𝒞.card : ℝ) * (randBatchSize 𝒞.card D ε : ℝ) + 2) := by
-    dsimp only [randCountStepCap]; push_cast; ring
-  have hQ_pos : (0 : ℝ) < (randCountQueryCap 𝒞.card D ε : ℝ) := by
-    dsimp only [randCountQueryCap]; positivity
-  have hT_pos : (0 : ℝ) < (randCountStepCap 𝒞.card D k ε : ℝ) := by
-    dsimp only [randCountStepCap]; positivity
-  refine ⟨?_, ?_, ?_⟩
-  · exact truncateCostPMF_prob_good_ge hspec.finite hcheb
-      hQ_pos (by linarith [hspec.expQueries_le]) hT_pos (by linarith [hspec.expSteps_le])
-  · intro s hs
-    have hq_le : (s.queries : ℝ) ≤ (randCountQueryCap 𝒞.card D ε : ℝ) :=
-      Nat.cast_le.mpr (truncateCostPMF_support_le hs).1
-    linarith [hB.mul_le]
-  · intro s hs
-    have ht_le : (s.steps : ℝ) ≤ (randCountStepCap 𝒞.card D k ε : ℝ) :=
-      Nat.cast_le.mpr (truncateCostPMF_support_le hs).2
-    have hmul := mul_le_mul_of_nonneg_left hB.mul_le (by positivity : (0 : ℝ) ≤ 4 * (k : ℝ) + 16)
-    linarith
+  simpa only [randCountTruncPMF, DrawMode.factor, Nat.cast_one, one_mul] using
+    randomized_counting_with (m := .primitive) (fun _ => trivial) Φ hLLL hD hk hε0 hε1
+
+/-- Theorem 1.3 with only unbiased random bits, interrupting even inside index rejection.
+The extra factor counts all the bits and comparisons needed for finite random choices. -/
+theorem randomized_counting_fair_bits (Φ : CSPFormula V Q C) {𝒞 : Finset C}
+    {p ε : ℝ} {D k q : ℕ}
+    (hq : ∀ v, Fintype.card (Q v) ≤ q)
+    (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
+    (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
+    let μ := randCountCapped (.bits q) Φ 𝒞 D k ε
+    let Z : ℝ := (Φ.partitionFun 𝒞 : ℝ)
+    let n : ℝ := (Fintype.card V : ℝ)
+    (pmfProb μ (fun s => (1 - ε) * Z ≤ s.val ∧ s.val ≤ (1 + ε) * Z) ≥ 13 / 16) ∧
+    (∀ s ∈ μ.support,
+      (s.queries : ℝ) ≤ 64 * (n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2) + 16) ∧
+    (∀ s ∈ μ.support,
+      (s.steps : ℝ) ≤
+        (2 * (Nat.clog 2 q + 1) : ℝ) *
+          (16 * ((4 * (k : ℝ) + 16) * (n * ((D : ℝ) + 1) + 8 * n ^ 2 / ε ^ 2) + 2))) := by
+  simpa only [DrawMode.factor, indexFactor, Nat.cast_mul, Nat.cast_add,
+    Nat.cast_ofNat, Nat.cast_one] using
+    randomized_counting_with (m := .bits q) hq Φ hLLL hD hk hε0 hε1
 
 end RandomizedCountMain
 

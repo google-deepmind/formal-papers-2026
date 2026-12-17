@@ -11,9 +11,11 @@ module
 -/
 
 public import Papers.arxiv_2608_08616.DistributionalExpansion
+public import Papers.arxiv_2608_08616.RouteTrace
 
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -354,42 +356,198 @@ end SafeSetAndInvariance
 
 /-! ### 2. Algorithm 7 (`Route`) and Lemma 6.4 (`lem:samp-parity-pairing`) -/
 
+section Marking
+
+variable {V : Type*} {Q : V → Type*} {C : Type*} [DecidableEq V] [DecidableEq C]
+
+/-- State of the backwards marking pass in Algorithm 7. -/
+structure RouteMarks (C : Type*) where
+  /-- Vertices of the square graph adjacent to a later violated vertex. -/
+  blocked : Finset C
+  /-- Safe choices seen so far. -/
+  safe : Finset C
+  /-- Oracle calls made so far. -/
+  queries : ℕ
+  /-- Work done so far. -/
+  steps : ℕ
+
+/-- Query a recorded vertex, then for a violation check safety against earlier marks and
+traverse both adjacency layers. The vertex's own mark is excluded. -/
+@[expose] noncomputable def markVertex (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (X : Assignment V Q) (s : RouteMarks C) (c : C) : RouteMarks C :=
+  let t := s.steps + (Φ.vbl c).card + 2
+  if Φ.violates c X then
+    let marks := collectScan (fun d => d ≠ c) (depList Φ 𝒞 c ++ twoHopList Φ 𝒞 c) s.blocked
+    let A := if c ≠ c₀ ∧ c ∉ s.blocked then insert c s.safe else s.safe
+    ⟨marks.1, A, s.queries + 1, t + marks.2⟩
+  else ⟨s.blocked, s.safe, s.queries + 1, t⟩
+
+/-- Pop entries from the trace stack until it is empty. -/
+@[expose] noncomputable def markTrace (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (X : Assignment V Q) (rev : List C) : RouteMarks C :=
+  rev.foldl (markVertex Φ 𝒞 c₀ X) ⟨∅, ∅, 0, 0⟩
+
+private lemma markTrace_cons (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (X : Assignment V Q) (c : C) (L : List C) :
+    markTrace Φ 𝒞 c₀ X (c :: L).reverse =
+      markVertex Φ 𝒞 c₀ X (markTrace Φ 𝒞 c₀ X L.reverse) c := by
+  simp [markTrace]
+
+private lemma markTrace_spec (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (X : Assignment V Q) (L : List C) :
+    let s := markTrace Φ 𝒞 c₀ X L.reverse
+    let B := L.filter (fun d => Φ.violates d X)
+    (∀ x, x ∈ s.blocked ↔ ∃ d ∈ B, (sqGraph (Φ.depGraph 𝒞)).Adj x d) ∧
+      s.safe = safeSetOfList Φ 𝒞 c₀ B := by
+  induction L with
+  | nil => simp [markTrace, safeSetOfList]
+  | cons c L ih =>
+    dsimp only at ih ⊢
+    rw [markTrace_cons, List.filter_cons]
+    by_cases hc : Φ.violates c X = true
+    · simp only [hc, ↓reduceIte, markVertex, collectScan_val, safeSetOfList]
+      constructor
+      · intro x
+        simp only [Finset.mem_union, Finset.mem_filter, List.mem_toFinset, List.mem_append,
+          mem_depList, mem_twoHopList, List.mem_cons, ih.1, sqGraph]
+        grind only
+      · have he : c ∉ (markTrace Φ 𝒞 c₀ X L.reverse).blocked ↔
+            ∀ d ∈ L.filter (fun d => Φ.violates d X), ¬(sqGraph (Φ.depGraph 𝒞)).Adj c d := by
+          rw [ih.1]
+          simp
+        simp only [he, ih.2]
+    · simpa only [hc, Bool.false_eq_true, ↓reduceIte, markVertex] using ih
+
+private lemma markTrace_cost (Φ : CSPFormula V Q C) {𝒞 : Finset C} (c₀ : C)
+    {D k : ℕ} (hD : ∀ c ∈ 𝒞, Φ.depDeg 𝒞 c ≤ D) (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k)
+    (X : Assignment V Q) (L : List C) (hL : ∀ c ∈ L, c ∈ 𝒞) :
+    (markTrace Φ 𝒞 c₀ X L.reverse).queries = L.length ∧
+    (markTrace Φ 𝒞 c₀ X L.reverse).steps ≤ (k + 2 + D + D ^ 2) * L.length := by
+  induction L with
+  | nil => simp [markTrace]
+  | cons c L ih =>
+    obtain ⟨hq, ht⟩ := ih fun d hd => hL d (List.mem_cons_of_mem c hd)
+    have hc := hL c List.mem_cons_self
+    have h1 := hk c hc
+    have h2 := hD c hc
+    have h3 := twoHopList_length_le Φ hD hc
+    rw [markTrace_cons, List.length_cons, Nat.mul_succ]
+    dsimp only [markVertex]
+    split
+    · simp only [collectScan_steps, List.length_append, depList_length, hq, true_and]
+      omega
+    · simp only [hq, true_and]
+      omega
+
+variable [LinearOrder C]
+
+private lemma isolated_safe (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
+    (h : depList Φ 𝒞 c₀ = []) (T : Finset C) (X : Assignment V Q) :
+    safeSet Φ 𝒞 c₀ X T = ∅ := by
+  have he : ¬(distTwoCandidates Φ 𝒞 {c₀} ∅).Nonempty := by
+    rintro ⟨d, hd⟩
+    obtain ⟨_, _, _, hn, c, hc, hdc⟩ := (mem_distTwoCandidates_iff _ _ _ _ _).mp hd
+    obtain rfl := Finset.mem_singleton.mp hc
+    obtain ⟨u, _, hu⟩ := hdc.2.resolve_left (hn c (Finset.mem_singleton_self c))
+    have := (mem_depList Φ 𝒞 c u).mpr hu
+    simp [h] at this
+  rw [safeSet, violTrace, canonicalTrace, canonicalTreeState,
+    canonicalTreeLoop_of_not_nonempty _ _ _ _ _ _ he]
+  simp [List.filter_cons]
+  split <;> simp [safeSetOfList]
+
+/-- Compute the safe choices and their costs. An isolated root cannot have a safe nonroot
+vertex. Otherwise the stack is built once and scanned once. -/
+@[expose] noncomputable def routeWork (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (T : Finset C) (X : Assignment V Q) : CostedOutcome (Finset C) :=
+  if depList Φ 𝒞 c₀ = [] then ⟨∅, 0, 1⟩
+  else
+    let r := routeTrace Φ 𝒞 c₀ T
+    let m := markTrace Φ 𝒞 c₀ X r.1
+    ⟨m.safe, m.queries, 1 + r.2 + m.steps⟩
+
+lemma routeWork_val (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (T : Finset C) (X : Assignment V Q) :
+    (routeWork Φ 𝒞 c₀ T X).val = safeSet Φ 𝒞 c₀ X T := by
+  rw [routeWork]
+  split
+  · rename_i h
+    exact (isolated_safe Φ h T X).symm
+  · rename_i h
+    obtain ⟨d, hd⟩ := List.exists_mem_of_ne_nil _ h
+    have hc₀ := ((mem_depList Φ 𝒞 c₀ d).mp hd).2.1
+    dsimp only
+    rw [routeTrace_val Φ T hc₀]
+    have hm := (markTrace_spec Φ 𝒞 c₀ X (canonicalTrace Φ 𝒞 c₀ T)).2
+    simpa only [safeSet, violTrace, canonicalTrace, List.reverse_reverse] using hm
+
+private lemma route_work_arith {D k m n : ℕ} (hD : 0 < D) (hm : 0 < m)
+    (hn : n ≤ (D ^ 2 + 1) * m) :
+    1 + ((D ^ 2 + 2 * D + 2) * m + n) + (k + 2 + D + D ^ 2) * n ≤
+      (k + 1) * (D + 1) ^ 4 * m := by
+  refine (Nat.add_le_add (Nat.add_le_add_left (Nat.add_le_add_left hn _) _)
+    (Nat.mul_le_mul_left _ hn)).trans ?_
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hD.ne'
+  simp only [Nat.succ_eq_add_one]
+  ring_nf
+  omega
+
+/-- Exact operations of the forward and backward traversals satisfy the route bounds. -/
+lemma routeWork_cost (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C} {D k : ℕ}
+    (hD : ∀ c ∈ 𝒞, Φ.depDeg 𝒞 c ≤ D) (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k)
+    (hT : T ∈ Φ.twoTrees 𝒞 c₀) (X : Assignment V Q) :
+    (routeWork Φ 𝒞 c₀ T X).queries ≤ (D ^ 2 + 1) * T.card ∧
+      (routeWork Φ 𝒞 c₀ T X).steps ≤ (k + 1) * (D + 1) ^ 4 * T.card := by
+  obtain ⟨hsub, hc, _⟩ := (Φ.mem_twoTrees_iff _ _ _).mp hT
+  have ht := Finset.card_pos.mpr ⟨c₀, hc⟩
+  rw [routeWork]
+  split
+  · exact ⟨Nat.zero_le _, Nat.succ_le_of_lt (by positivity)⟩
+  · rename_i h
+    have hd : 0 < D := by
+      have hp := List.length_pos_iff.mpr h
+      rw [depList_length] at hp
+      exact hp.trans_le (hD c₀ (hsub hc))
+    obtain ⟨hr, hl, hm⟩ := routeTrace_bounds Φ hD hT
+    let r := routeTrace Φ 𝒞 c₀ T
+    have hrev := markTrace_cost Φ c₀ hD hk X r.1.reverse
+      (fun c h => hm c (List.mem_reverse.mp h))
+    rw [List.reverse_reverse, List.length_reverse] at hrev
+    exact ⟨hrev.1.le.trans hl, (Nat.add_le_add (Nat.add_le_add_left hr _) hrev.2).trans
+      (route_work_arith hd ht hl)⟩
+
+end Marking
+
 section ParityRouting
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
 
-/-- **Algorithm 7 (`alg:samp-route`, `Route`)**: parity-pairing randomized transport on
-tree-assignment pairs `(T, X)`, preserving `X` and flipping a uniformly random `c ∈ 𝒜(X, T)`
-when nonempty.
-
-**Modeling disclosure:** The query count `|T ∪ R(T)|` and the step count
-`(maxWidth + 1) * (maxDepDeg + 1) ^ 4 * |T| + 1` are closed-form charges, not counts of an
-explicit traversal computing `𝒜(X, T)`. -/
-@[expose] noncomputable def routePMF [DecidableEq V] [DecidableEq C] [LinearOrder C]
-    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (T : Finset C) (X : Assignment V Q) : CostedPMF (Finset C × Assignment V Q) :=
-  let A := safeSet Φ 𝒞 c₀ X T
-  let q := (T ∪ canonicalRejected Φ 𝒞 c₀ T).card
-  let t := (Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) ^ 4 * T.card + 1
+/-- The last operation of Algorithm 7, including the draw when a safe choice exists. -/
+@[expose] noncomputable def routeChoice [DecidableEq C] (T : Finset C) (X : Assignment V Q)
+    (A : Finset C) (q t : ℕ) : CostedPMF (Finset C × Assignment V Q) :=
   if hA : A.Nonempty then
     have : Nonempty {c : C // c ∈ A} := ⟨⟨hA.choose, hA.choose_spec⟩⟩
     (uniformPMF {c : C // c ∈ A}).map fun c => ⟨(toggleElem T c.1, X), q, t⟩
   else
     PMF.pure ⟨(T, X), q, t⟩
 
+/-- **Algorithm 7 (`alg:samp-route`, `Route`)**: parity-pairing randomized transport on
+tree-assignment pairs `(T, X)`, preserving `X` and flipping a uniformly random `c ∈ 𝒜(X, T)`
+when nonempty. -/
+@[expose] noncomputable def routePMF [DecidableEq V] [DecidableEq C] [LinearOrder C]
+    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (T : Finset C) (X : Assignment V Q) : CostedPMF (Finset C × Assignment V Q) :=
+  let r := routeWork Φ 𝒞 c₀ T X
+  routeChoice T X r.val r.queries (r.steps + 1)
+
 lemma routePMF_support_finite [DecidableEq V] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) (X : Assignment V Q) :
     (routePMF Φ 𝒞 c₀ T X).support.Finite := by
-  unfold routePMF
+  unfold routePMF routeChoice
   dsimp only
   split_ifs with hA
-  · refine (Set.finite_range
-      (fun c : {c : C // c ∈ safeSet Φ 𝒞 c₀ X T} =>
-        CostedOutcome.mk (toggleElem T c.1, X)
-          (T ∪ canonicalRejected Φ 𝒞 c₀ T).card
-          ((Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) ^ 4 * T.card + 1))).subset fun s hs => ?_
-    obtain ⟨c, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
-    exact ⟨c, rfl⟩
+  · rw [PMF.support_map]
+    exact (Set.toFinite _).image _
   · simp [PMF.support_pure]
 
 lemma routePMF_hasFiniteCost [DecidableEq V] [DecidableEq C] [LinearOrder C]
@@ -402,7 +560,7 @@ lemma routePMF_assignment_invariant [DecidableEq V] [DecidableEq C] [LinearOrder
     (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) (X : Assignment V Q)
     {s : CostedOutcome (Finset C × Assignment V Q)} (hs : s ∈ (routePMF Φ 𝒞 c₀ T X).support) :
     s.val.2 = X := by
-  unfold routePMF at hs
+  unfold routePMF routeChoice at hs
   dsimp only at hs
   split_ifs at hs with hA
   · obtain ⟨c, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
@@ -420,8 +578,7 @@ lemma routePMF_prob_fst [DecidableEq V] [DecidableEq C] [LinearOrder C]
         else 0
       else if T = T' then 1 else 0 := by
   classical
-  unfold routePMF
-  dsimp only
+  rw [routePMF, routeWork_val, routeChoice]
   by_cases hA : (safeSet Φ 𝒞 c₀ X T).Nonempty
   · rw [dite_eq_left hA, ite_eq_left hA]
     have : Nonempty {c : C // c ∈ safeSet Φ 𝒞 c₀ X T} := ⟨⟨hA.choose, hA.choose_spec⟩⟩
@@ -875,29 +1032,15 @@ private lemma routePMF_cost_bounds [DecidableEq V] [DecidableEq C] [LinearOrder 
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) (X : Assignment V Q)
     {s : CostedOutcome (Finset C × Assignment V Q)} (hs : s ∈ (routePMF Φ 𝒞 c₀ T X).support) :
     s.queries ≤ (D ^ 2 + 1) * T.card ∧ s.steps ≤ (k + 1) * (D + 1) ^ 4 * T.card + 1 := by
-  have hqt : s.queries = (T ∪ canonicalRejected Φ 𝒞 c₀ T).card ∧
-      s.steps = (Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) ^ 4 * T.card + 1 := by
-    unfold routePMF at hs
-    dsimp only at hs
-    split_ifs at hs with hA
-    · obtain ⟨c, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
-      exact ⟨rfl, rfl⟩
-    · simp only [PMF.support_pure, Set.mem_singleton_iff] at hs
-      rw [hs]
-      exact ⟨rfl, rfl⟩
-  rw [hqt.1, hqt.2]
-  have hR := card_canonicalRejected_le Φ hD hT
-  have hW : Φ.maxWidth 𝒞 ≤ k := Finset.sup_le fun c hc => hk c hc
-  have hM : Φ.maxDepDeg 𝒞 ≤ D := Finset.sup_le fun c hc => hD c hc
-  refine ⟨?_, ?_⟩
-  · calc (T ∪ canonicalRejected Φ 𝒞 c₀ T).card
-        ≤ T.card + (canonicalRejected Φ 𝒞 c₀ T).card := Finset.card_union_le _ _
-      _ ≤ T.card + D ^ 2 * T.card := Nat.add_le_add_left hR _
-      _ = (D ^ 2 + 1) * T.card := by ring
-  · have h1 : Φ.maxWidth 𝒞 + 1 ≤ k + 1 := Nat.add_le_add_right hW 1
-    have h2 : (Φ.maxDepDeg 𝒞 + 1) ^ 4 ≤ (D + 1) ^ 4 :=
-      Nat.pow_le_pow_left (Nat.add_le_add_right hM 1) 4
-    exact Nat.add_le_add_right (Nat.mul_le_mul_right T.card (Nat.mul_le_mul h1 h2)) 1
+  obtain ⟨hq, ht⟩ := routeWork_cost Φ hD hk hT X
+  unfold routePMF routeChoice at hs
+  dsimp only at hs
+  split_ifs at hs
+  · obtain ⟨c, _, rfl⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
+    exact ⟨hq, Nat.add_le_add_right ht 1⟩
+  · simp only [PMF.support_pure, Set.mem_singleton_iff] at hs
+    rw [hs]
+    exact ⟨hq, Nat.add_le_add_right ht 1⟩
 
 /-- Bundled correctness and efficiency specification for `routePMF` (**Algorithm 7**, `Route`)
 from **Lemma 6.4** (`lem:samp-parity-pairing`, Sections 6.2 and 6.4). -/

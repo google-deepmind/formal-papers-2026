@@ -76,7 +76,7 @@ lemma card_sdiff_union_insert_lt {α : Type*} [DecidableEq α] {𝒞 T R : Finse
   exact card_sdiff_insert_union_lt hcC hcT hcR
 
 /-- Adding a vertex at distance `2` from a $2$-tree preserves `IsTwoTree`. -/
-private lemma isTwoTree_insert {C : Type*} [DecidableEq C] {G : SimpleGraph C} {T : Finset C}
+lemma isTwoTree_insert {C : Type*} [DecidableEq C] {G : SimpleGraph C} {T : Finset C}
     {c : C} (hT : IsTwoTree G T) (hno : ∀ u ∈ T, ¬G.Adj c u)
     (hsq : ∃ u ∈ T, (sqGraph G).Adj c u) :
     IsTwoTree G (insert c T) := by

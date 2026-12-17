@@ -15,6 +15,7 @@ public import Papers.arxiv_2608_08616.BiasedSamplingCore
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -83,15 +84,17 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 
 /-- Check 2 of oracle `𝒪_{T, c}` (Section 6.3.1, **Algorithm 5** `Propose`):
 run `localExpPMF Φ b` and fail (`true`) iff `b` is violated. -/
-@[expose] noncomputable def localSatCheckPMF (Φ : CSPFormula V Q C) (b : C) : CostedPMF Bool :=
-  costMap 1 (Φ.violates b) (localExpPMF Φ b)
+@[expose] noncomputable def localSatCheckPMF (Φ : CSPFormula V Q C) (b : C)
+    (redraw : ScopeDraw V Q := drawVars) : CostedPMF Bool :=
+  costMap 0 Prod.fst (localExpPMF Φ b redraw)
 
 /-- Check 1 of oracle `𝒪_{T, c}` (Section 6.3.1, **Algorithm 5** `Propose`):
 with probability `1/2` (via `uniformPMF Bool`) pass immediately (`false`),
 else run `localSatCheckPMF Φ c`. -/
-@[expose] noncomputable def halfLocalSatPMF (Φ : CSPFormula V Q C) (c : C) : CostedPMF Bool :=
-  (uniformPMF Bool).bind fun b =>
-    if b then costPure false else localSatCheckPMF Φ c
+@[expose] noncomputable def halfLocalSatPMF (Φ : CSPFormula V Q C) (c : C)
+    (redraw : ScopeDraw V Q := drawVars) : CostedPMF Bool :=
+  addCost 0 1 <| (uniformPMF Bool).bind fun b =>
+    if b then costPure false else localSatCheckPMF Φ c redraw
 
 /-- Exact pass probability and expected query/step cost specification for Check 2
 (`localSatCheckPMF Φ b`, Section 6.3.1, **Algorithm 5** `Propose`). -/
@@ -104,8 +107,8 @@ structure LocalSatCheckSpec (Φ : CSPFormula V Q C) (b : C) : Prop where
   finiteCost : HasFiniteCost (localSatCheckPMF Φ b)
   /-- Expected oracle queries bounded by `2`. -/
   expQueries_le : pmfExpQueries (localSatCheckPMF Φ b) ≤ 2
-  /-- Expected time steps bounded by `3`. -/
-  expSteps_le : pmfExpSteps (localSatCheckPMF Φ b) ≤ 3
+  /-- Expected work of at most two local trials. -/
+  expSteps_le : pmfExpSteps (localSatCheckPMF Φ b) ≤ 4 * ((Φ.vbl b).card + 1 : ℝ)
 
 /-- Exact pass probability and expected query/step cost specification for Check 1
 (`halfLocalSatPMF Φ c`, Section 6.3.1, **Algorithm 5** `Propose`). -/
@@ -117,31 +120,27 @@ structure HalfLocalSatSpec (Φ : CSPFormula V Q C) (c : C) : Prop where
   finiteCost : HasFiniteCost (halfLocalSatPMF Φ c)
   /-- Expected oracle queries bounded by `1`. -/
   expQueries_le : pmfExpQueries (halfLocalSatPMF Φ c) ≤ 1
-  /-- Expected time steps bounded by `2`. -/
-  expSteps_le : pmfExpSteps (halfLocalSatPMF Φ c) ≤ 2
+  /-- The initial fair bit costs one additional step. -/
+  expSteps_le : pmfExpSteps (halfLocalSatPMF Φ c) ≤ 3 * ((Φ.vbl c).card + 1 : ℝ)
 
 /-- Exact pass probability and expected costs for Check 2 (`localSatCheckPMF`). -/
 lemma localSatCheckPMF_spec (Φ : CSPFormula V Q C) (b : C) :
     LocalSatCheckSpec Φ b := by
   have hloc := localExpPMF_spec Φ b
   have hp0 : 0 ≤ Φ.violProb b := uniformProb_nonneg _
-  have hq := costMap_queries 1 (Φ.violates b) hloc.finiteCost.summable_queries
-  have ht := costMap_steps 1 (Φ.violates b) hloc.finiteCost.summable_steps
+  have hq := costMap_queries 0 Prod.fst hloc.finiteCost.summable_queries
+  have ht := costMap_steps 0 Prod.fst hloc.finiteCost.summable_steps
   have hdiv2 : 2 / (1 + Φ.violProb b) ≤ 2 := by
     rw [div_le_iff₀ (by linarith)]
     linarith
   refine ⟨?_, ⟨hq.1, ht.1⟩, ?_, ?_⟩
   · rw [localSatCheckPMF, pmfProb_costMap (P := fun x => x = false)]
-    have hcongr : pmfProb (localExpPMF Φ b) (fun s => Φ.violates b s.val = false) =
-        pmfProb (localExpPMF Φ b) (fun s => Φ.satisfies b s.val = true) :=
-      pmfProb_congr (localExpPMF Φ b) fun s => by
-        cases h : Φ.satisfies b s.val <;> simp [CSPFormula.violates, h]
-    exact hcongr.trans hloc.satProb
+    exact hloc.satProb
   · rw [localSatCheckPMF, hq.2, hloc.expQueries]
     exact hdiv2
-  · rw [localSatCheckPMF, ht.2, hloc.expSteps]
-    push_cast
-    linarith
+  · rw [localSatCheckPMF, ht.2, hloc.expSteps, Nat.cast_zero, add_zero]
+    linarith [mul_le_mul_of_nonneg_left hdiv2
+      (by positivity : (0 : ℝ) ≤ 2 * ((Φ.vbl b).card : ℝ) + 2)]
 
 /-- Exact pass probability and expected costs for Check 1 (`halfLocalSatPMF`). -/
 lemma halfLocalSatPMF_spec (Φ : CSPFormula V Q C) (c : C) :
@@ -163,18 +162,22 @@ lemma halfLocalSatPMF_spec (Φ : CSPFormula V Q C) (c : C) :
       | false => exact hcheck.finiteCost.summable_steps
       | true => exact (costPure_hasFiniteCost false).summable_steps)
     Summable.of_finite
-  refine ⟨?_, ⟨hq.1, ht.1⟩, ?_, ?_⟩
-  · rw [halfLocalSatPMF, pmfProb_bind, pmfExp_uniformBool]
+  have hq' := addCost_queries 0 1 hq.1
+  have ht' := addCost_steps 0 1 ht.1
+  refine ⟨?_, ⟨hq'.1, ht'.1⟩, ?_, ?_⟩
+  · rw [halfLocalSatPMF, pmfProb_addCost (P := fun b => b = false), pmfProb_bind,
+      pmfExp_uniformBool]
     simp only [↓reduceIte, Bool.false_eq_true, pmfProb_costPure, hcheck.passProb]
     have hne : 1 + Φ.violProb c ≠ 0 := by linarith
     field_simp [hne]
     ring
-  · rw [pmfExpQueries_def, halfLocalSatPMF, hq.2, pmfExp_uniformBool]
+  · rw [halfLocalSatPMF, hq'.2, Nat.cast_zero, add_zero, pmfExpQueries_def, hq.2,
+      pmfExp_uniformBool]
     simp only [K, ↓reduceIte, Bool.false_eq_true, ← pmfExpQueries_def, pmfExpQueries_costPure]
     linarith [hcheck.expQueries_le]
-  · rw [pmfExpSteps_def, halfLocalSatPMF, ht.2, pmfExp_uniformBool]
+  · rw [halfLocalSatPMF, ht'.2, Nat.cast_one, pmfExpSteps_def, ht.2, pmfExp_uniformBool]
     simp only [K, ↓reduceIte, Bool.false_eq_true, ← pmfExpSteps_def, pmfExpSteps_costPure]
-    linarith [hcheck.expSteps_le]
+    linarith [hcheck.expSteps_le, Nat.cast_nonneg (α := ℝ) (Φ.vbl c).card]
 
 end LocalSatChecks
 

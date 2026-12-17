@@ -10,7 +10,8 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.TreeWeights
+public import Papers.arxiv_2608_08616.LocalConditioning
+public import Papers.arxiv_2608_08616.DistributionalExpansion
 
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
@@ -39,14 +40,8 @@ Yiyao Zhang, and Can Zhou, "A Counting and Sampling Lovász Local Lemma" (`arXiv
    `localUnifRedrawPMF_spec`) and forward transport `μ_{𝒟_0^T} → ν_T` (`LocalCondDrawSpec`,
    `localCondDrawPMF_spec`) via the scope-swapping involution `patchSwap` and reusable event
    dependency lemmas (`dependsOnlyOn_treeEvent`, `dependsOnlyOn_solSet_nbrTwoBase_compl`).
-   **Modeling disclosure:** `localCondDrawPMF` does **not** simulate the local rejection-sampling
-   loop of Algorithm 4 (Lines 11–12) on a constraint oracle. Instead, whenever `ℰ_T` is nonempty,
-   it independently couples the exact closed-form conditional uniform distribution on `ℰ_T`
-   (patched onto `vbl(T ∪ free^(1)(T))`) with a two-point cost surrogate (built via `bernoulliPMF`
-   on `{⌊q_exp⌋, ⌊q_exp⌋ + 1}`) whose mean matches the expected rejection-sampling oracle call
-   count `q_exp = (∑_{c ∈ T} p_c⁻¹ + |free^(1)(T)|) * (∏_{c ∈ T} p_c) / ℙ[ℰ_T]` (the product of
-   the per-attempt cost and the expected rejection-sampling trial count
-   `1 / (1 - p_reject) = (∏_{c ∈ T} p_c) / ℙ[ℰ_T]`), charging `(maxWidth + 1) * q + 1` steps.
+   The implementation in `LocalConditioning` uses inner rejection loops on disjoint scopes and
+   a second loop to enforce the boundary event. The reverse transport draws each variable once.
 -/
 
 public section
@@ -597,10 +592,6 @@ section PatchCore
 
 variable {V : Type*} {Q : V → Type*} [DecidableEq V]
 
-/-- Replace coordinates on `W ⊆ V` with `σ` and keep `X` outside `W`. -/
-@[expose] def patchAssign (W : Finset V) (σ X : Assignment V Q) : Assignment V Q :=
-  fun v => if v ∈ W then σ v else X v
-
 /-- Involution swapping coordinates on `W` between `σ` and `X`. -/
 @[expose] def patchSwap (W : Finset V) (p : Assignment V Q × Assignment V Q) :
     Assignment V Q × Assignment V Q :=
@@ -791,66 +782,6 @@ lemma dependsOnlyOn_solSet_nbrTwoBase_compl (Φ : CSPFormula V Q C) {𝒞 T : Fi
     (Finset.subset_sdiff.mpr ⟨Finset.subset_univ _,
       (disjoint_vblSet_of_not_inclNbrTwo Φ hT).symm⟩)
 
-/-- Expected oracle query count for the local rejection-sampling draw on `T` in Section 6.2
-(proof of **Lemma 6.2**, `lem:samp-insert-erase-completed`):
-`(∑_{c ∈ T} p_c⁻¹ + |free^(1)(T)|) * (∏_{c ∈ T} p_c) / ℙ[ℰ_T]`. -/
-@[expose] noncomputable def localCondDrawExpQueries [∀ v, DecidableEq (Q v)]
-    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) : ℝ :=
-  ((∑ c ∈ T, (Φ.violProb c)⁻¹) + ((freeOne Φ 𝒞 c₀ T).card : ℝ)) *
-    (∏ c ∈ T, Φ.violProb c) / uniformProb (treeEvent Φ 𝒞 c₀ T)
-
-lemma localCondDrawExpQueries_nonneg [∀ v, DecidableEq (Q v)]
-    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C) :
-    0 ≤ localCondDrawExpQueries Φ 𝒞 c₀ T := by
-  unfold localCondDrawExpQueries
-  have h1 : 0 ≤ ∑ c ∈ T, (Φ.violProb c)⁻¹ :=
-    Finset.sum_nonneg fun c _ => inv_nonneg.mpr (uniformProb_nonneg _)
-  have h2 : 0 ≤ ∏ c ∈ T, Φ.violProb c :=
-    Finset.prod_nonneg fun c _ => uniformProb_nonneg _
-  have h3 : 0 ≤ uniformProb (treeEvent Φ 𝒞 c₀ T) := uniformProb_nonneg _
-  positivity
-
-/-- Reverse local product redraw (Line 14 of **Algorithm 4**, `Update`, Section 6.2):
-redraw `vbl(T ∪ free^(1)(T))` uniformly from `ℙ`, charging `0` oracle queries and
-`(maxWidth + 1) * (maxDepDeg + 1) * |T| + 1` steps.
-
-**Modeling disclosure:** The step count is a closed-form charge, not a count of the
-per-variable redraw operations. -/
-@[expose] noncomputable def localUnifRedrawPMF [∀ v, Nonempty (Q v)]
-    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C)
-    (X : Assignment V Q) : CostedPMF (Assignment V Q) :=
-  let W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  let t := (Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) * T.card + 1
-  (uniformPMF (Assignment V Q)).map fun σ => ⟨patchAssign W σ X, 0, t⟩
-
-/-- Forward local conditional draw surrogate for Lines 11–12 of **Algorithm 4** (`Update`,
-Section 6.2, **Lemma 6.2** `lem:samp-insert-erase-completed`).
-
-**Modeling disclosure:** This definition does **not** simulate the local rejection-sampling loop
-of Algorithm 4 (Lines 11–12) on a constraint oracle. Instead, whenever `ℰ_T` is nonempty, it
-independently couples the exact closed-form conditional uniform distribution on `ℰ_T` (patched
-onto `vbl(T ∪ free^(1)(T))`) with a two-point cost surrogate (constructed via `bernoulliPMF` on
-`{⌊q_exp⌋, ⌊q_exp⌋ + 1}`) whose mean matches the expected rejection-sampling oracle call count
-`q_exp = localCondDrawExpQueries Φ 𝒞 c₀ T =
-  (∑_{c ∈ T} p_c⁻¹ + |free^(1)(T)|) * (∏_{c ∈ T} p_c) / ℙ[ℰ_T]`
-(the product of the per-attempt cost and the expected rejection-sampling trial count
-`1 / (1 - p_reject) = (∏_{c ∈ T} p_c) / ℙ[ℰ_T]`), charging `(maxWidth + 1) * q + 1` time
-steps. -/
-@[expose] noncomputable def localCondDrawPMF [∀ v, DecidableEq (Q v)]
-    (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C)
-    (X : Assignment V Q) : CostedPMF (Assignment V Q) :=
-  let W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  let E := treeEvent Φ 𝒞 c₀ T
-  if hE : E.Nonempty then
-    let qPMF : PMF ℕ :=
-      twoPointCallPMF (localCondDrawExpQueries Φ 𝒞 c₀ T)
-        (localCondDrawExpQueries_nonneg Φ 𝒞 c₀ T)
-    haveI : Nonempty {σ : Assignment V Q // σ ∈ E} := ⟨⟨hE.choose, hE.choose_spec⟩⟩
-    (uniformPMF {σ : Assignment V Q // σ ∈ E}).bind fun σ =>
-      qPMF.map fun q => ⟨patchAssign W σ.1 X, q, (Φ.maxWidth 𝒞 + 1) * q + 1⟩
-  else
-    costPure X
-
 variable [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)]
 
 /-- Exact forward transport `μ_{𝒟_0^T} → ν_T` and expected cost specification for
@@ -867,10 +798,9 @@ structure LocalCondDrawSpec (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
   /-- Exact expected oracle queries matching `localCondDrawExpQueries`. -/
   expQueries : ∀ X : Assignment V Q,
     pmfExpQueries (localCondDrawPMF Φ 𝒞 c₀ T X) = localCondDrawExpQueries Φ 𝒞 c₀ T
-  /-- Exact expected time steps `((maxWidth 𝒞 : ℝ) + 1) * q_exp + 1`. -/
+  /-- Exact expected time computed from the costs of all the local draws and tests. -/
   expSteps : ∀ X : Assignment V Q,
-    pmfExpSteps (localCondDrawPMF Φ 𝒞 c₀ T X) =
-      ((Φ.maxWidth 𝒞 : ℝ) + 1) * localCondDrawExpQueries Φ 𝒞 c₀ T + 1
+    pmfExpSteps (localCondDrawPMF Φ 𝒞 c₀ T X) = localCondDrawExpSteps Φ 𝒞 c₀ T
 
 /-- Exact reverse transport `ν_T → μ_{𝒟_0^T}` and deterministic cost specification for
 `localUnifRedrawPMF` (Line 14 of **Algorithm 4**, `Update`, Section 6.2). -/
@@ -888,65 +818,7 @@ structure LocalUnifRedrawSpec (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : 
   /-- Deterministic time step count from every state `X`. -/
   expSteps : ∀ X : Assignment V Q,
     pmfExpSteps (localUnifRedrawPMF Φ 𝒞 c₀ T X) =
-      (((Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) * T.card + 1 : ℕ) : ℝ)
-
-private lemma twoPointCallPMF_exp_mean {c : ℝ} (hc0 : 0 ≤ c) :
-    pmfExp (twoPointCallPMF c hc0) (fun q => (q : ℝ)) = c := by
-  set m : ℕ := Nat.floor c
-  set frac : ℝ := c - (m : ℝ)
-  have hfrac0 : 0 ≤ frac := sub_nonneg.mpr (Nat.floor_le hc0)
-  have hfrac1 : frac ≤ 1 := by have := Nat.lt_floor_add_one c; dsimp only [frac]; linarith
-  have hdef : twoPointCallPMF c hc0 =
-      (bernoulliPMF frac hfrac0 hfrac1).map (fun b => if b then m + 1 else m) := rfl
-  rw [hdef, (pmfExp_map_nonneg (bernoulliPMF frac hfrac0 hfrac1) (fun b => if b then m + 1 else m)
-    (f := fun q => (q : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite).2,
-    pmfExp_bernoulli hfrac0 hfrac1]
-  simp only [Function.comp_apply, ↓reduceIte, Bool.false_eq_true]
-  push_cast
-  dsimp only [frac]
-  ring
-
-private lemma twoPointCallPMF_summ {c : ℝ} (hc0 : 0 ≤ c) (g : ℕ → ℝ) :
-    Summable (fun n => (twoPointCallPMF c hc0 n).toReal * g n) := by
-  refine summable_of_ne_finset_zero (s := {Nat.floor c, Nat.floor c + 1}) fun n hn => ?_
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
-  have hzero : twoPointCallPMF c hc0 n = 0 := by
-    simp only [twoPointCallPMF, PMF.map_apply]
-    rw [tsum_bool]
-    simp only [Bool.false_eq_true, ↓reduceIte, hn.1, hn.2, add_zero]
-  rw [hzero, ENNReal.toReal_zero, zero_mul]
-
-omit [∀ v, Nonempty (Q v)] in
-private lemma localCondDrawPMF_prob_eq (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
-    (hE : (treeEvent Φ 𝒞 c₀ T).Nonempty) (X Y : Assignment V Q) :
-    pmfProb (localCondDrawPMF Φ 𝒞 c₀ T X) (fun s => s.val = Y) =
-      (((treeEvent Φ 𝒞 c₀ T).filter
-        (fun σ => patchAssign (Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)) σ X = Y)).card : ℝ) /
-      ((treeEvent Φ 𝒞 c₀ T).card : ℝ) := by
-  set W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  set E := treeEvent Φ 𝒞 c₀ T
-  let qPMF : PMF ℕ :=
-    twoPointCallPMF (localCondDrawExpQueries Φ 𝒞 c₀ T) (localCondDrawExpQueries_nonneg Φ 𝒞 c₀ T)
-  have : Nonempty {σ : Assignment V Q // σ ∈ E} := ⟨⟨hE.choose, hE.choose_spec⟩⟩
-  have hdef : localCondDrawPMF Φ 𝒞 c₀ T X =
-      (uniformPMF {σ : Assignment V Q // σ ∈ E}).bind fun σ =>
-        qPMF.map fun q => ⟨patchAssign W σ.1 X, q, (Φ.maxWidth 𝒞 + 1) * q + 1⟩ := by
-    unfold localCondDrawPMF; dsimp only; exact dite_eq_left hE
-  rw [hdef, pmfProb_bind]
-  have hin : ∀ σ : {σ : Assignment V Q // σ ∈ E},
-      pmfProb (qPMF.map fun q =>
-          CostedOutcome.mk (patchAssign W σ.1 X) q ((Φ.maxWidth 𝒞 + 1) * q + 1))
-        (fun s => s.val = Y) =
-      if patchAssign W σ.1 X = Y then (1 : ℝ) else 0 := fun σ => by
-    rw [pmfProb_map, pmfProb_eq_pmfExp]
-    by_cases h : patchAssign W σ.1 X = Y <;> simp only [h, ↓reduceIte, pmfExp_const]
-  rw [pmfExp_congr _ hin, ← pmfProb_eq_pmfExp, pmfProb_uniformOfFintype, Fintype.card_coe]
-  congr 2
-  refine Finset.card_bij (fun σ _ => σ.1)
-    (fun σ hσ => Finset.mem_filter.mpr ⟨σ.2, (Finset.mem_filter.mp hσ).2⟩)
-    (fun _ _ _ _ h => Subtype.ext h)
-    (fun σ hσ => ⟨⟨σ, (Finset.mem_filter.mp hσ).1⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hσ).2⟩, rfl⟩)
+      ((Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)).card : ℝ)
 
 private lemma localCondDrawPMF_transport (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) (hpos : ∀ 𝒟 ⊆ 𝒞, 0 < Φ.partitionFun 𝒟)
@@ -958,7 +830,7 @@ private lemma localCondDrawPMF_transport (Φ : CSPFormula V Q C) {𝒞 T : Finse
   set E := treeEvent Φ 𝒞 c₀ T
   set B := Φ.solSet (nbrTwoBase Φ 𝒞 T)
   have hBne : B.Nonempty := Finset.card_pos.mp (hpos _ Finset.sdiff_subset)
-  simp_rw [localCondDrawPMF_prob_eq Φ hE]
+  simp_rw [localCondDrawPMF_prob_eq Φ hT hE]
   have hfilt : ∑ X : Assignment V Q, Φ.solMeasure (nbrTwoBase Φ 𝒞 T) X *
         (((E.filter (fun σ => patchAssign W σ X = Y)).card : ℝ) / (E.card : ℝ)) =
       ∑ X ∈ B, ((B.card : ℝ)⁻¹ *
@@ -972,73 +844,6 @@ private lemma localCondDrawPMF_transport (Φ : CSPFormula V Q C) {𝒞 T : Finse
     (dependsOnlyOn_solSet_nbrTwoBase_compl Φ hT) hE hBne Y]
   rfl
 
-omit [∀ v, Nonempty (Q v)] in
-private lemma localCondDrawPMF_queries_spec (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
-    (hE : (treeEvent Φ 𝒞 c₀ T).Nonempty) (X : Assignment V Q) :
-    Summable (fun z => (localCondDrawPMF Φ 𝒞 c₀ T X z).toReal * (z.queries : ℝ)) ∧
-    pmfExpQueries (localCondDrawPMF Φ 𝒞 c₀ T X) = localCondDrawExpQueries Φ 𝒞 c₀ T := by
-  set W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  set E := treeEvent Φ 𝒞 c₀ T
-  set q_exp := localCondDrawExpQueries Φ 𝒞 c₀ T
-  have hq0 : 0 ≤ q_exp := localCondDrawExpQueries_nonneg Φ 𝒞 c₀ T
-  have : Nonempty {σ : Assignment V Q // σ ∈ E} := ⟨⟨hE.choose, hE.choose_spec⟩⟩
-  let qPMF : PMF ℕ := twoPointCallPMF q_exp hq0
-  let mkOut : Assignment V Q → ℕ → CostedOutcome (Assignment V Q) :=
-    fun σ q => ⟨patchAssign W σ X, q, (Φ.maxWidth 𝒞 + 1) * q + 1⟩
-  have hdef : localCondDrawPMF Φ 𝒞 c₀ T X =
-      (uniformPMF {σ : Assignment V Q // σ ∈ E}).bind fun σ => qPMF.map (mkOut σ.1) := by
-    unfold localCondDrawPMF; dsimp only; exact dite_eq_left hE
-  have hin : ∀ σ : {σ : Assignment V Q // σ ∈ E},
-      Summable (fun z => (qPMF.map (mkOut σ.1) z).toReal * (z.queries : ℝ)) ∧
-      pmfExp (qPMF.map (mkOut σ.1)) (fun z => (z.queries : ℝ)) = q_exp := fun σ => by
-    have hm := pmfExp_map_nonneg qPMF (mkOut σ.1)
-      (f := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _) (twoPointCallPMF_summ hq0 _)
-    exact ⟨hm.1, hm.2.trans (twoPointCallPMF_exp_mean hq0)⟩
-  have hb := pmfExp_bind_nonneg (uniformPMF {σ : Assignment V Q // σ ∈ E})
-    (fun σ => qPMF.map (mkOut σ.1)) (h := fun z => (z.queries : ℝ))
-    (fun _ => Nat.cast_nonneg _) (fun σ => (hin σ).1) Summable.of_finite
-  rw [hdef]
-  refine ⟨hb.1, ?_⟩
-  rw [pmfExpQueries_def, hb.2, pmfExp_congr _ (fun σ => (hin σ).2), pmfExp_const]
-
-omit [∀ v, Nonempty (Q v)] in
-private lemma localCondDrawPMF_steps_spec (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
-    (hE : (treeEvent Φ 𝒞 c₀ T).Nonempty) (X : Assignment V Q) :
-    Summable (fun z => (localCondDrawPMF Φ 𝒞 c₀ T X z).toReal * (z.steps : ℝ)) ∧
-    pmfExpSteps (localCondDrawPMF Φ 𝒞 c₀ T X) =
-      ((Φ.maxWidth 𝒞 : ℝ) + 1) * localCondDrawExpQueries Φ 𝒞 c₀ T + 1 := by
-  set W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  set E := treeEvent Φ 𝒞 c₀ T
-  set q_exp := localCondDrawExpQueries Φ 𝒞 c₀ T
-  have hq0 : 0 ≤ q_exp := localCondDrawExpQueries_nonneg Φ 𝒞 c₀ T
-  have : Nonempty {σ : Assignment V Q // σ ∈ E} := ⟨⟨hE.choose, hE.choose_spec⟩⟩
-  let qPMF : PMF ℕ := twoPointCallPMF q_exp hq0
-  let mkOut : Assignment V Q → ℕ → CostedOutcome (Assignment V Q) :=
-    fun σ q => ⟨patchAssign W σ X, q, (Φ.maxWidth 𝒞 + 1) * q + 1⟩
-  have hdef : localCondDrawPMF Φ 𝒞 c₀ T X =
-      (uniformPMF {σ : Assignment V Q // σ ∈ E}).bind fun σ => qPMF.map (mkOut σ.1) := by
-    unfold localCondDrawPMF; dsimp only; exact dite_eq_left hE
-  have hin : ∀ σ : {σ : Assignment V Q // σ ∈ E},
-      Summable (fun z => (qPMF.map (mkOut σ.1) z).toReal * (z.steps : ℝ)) ∧
-      pmfExp (qPMF.map (mkOut σ.1)) (fun z => (z.steps : ℝ)) =
-        ((Φ.maxWidth 𝒞 : ℝ) + 1) * q_exp + 1 := fun σ => by
-    have hm := pmfExp_map_nonneg qPMF (mkOut σ.1)
-      (f := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _) (twoPointCallPMF_summ hq0 _)
-    refine ⟨hm.1, ?_⟩
-    rw [hm.2]
-    have hcast : ∀ q : ℕ, ((fun z : CostedOutcome (Assignment V Q) => (z.steps : ℝ)) ∘
-        mkOut σ.1) q = ((Φ.maxWidth 𝒞 : ℝ) + 1) * (q : ℝ) + 1 := fun q => by
-      dsimp only [Function.comp_apply, mkOut]; push_cast; ring
-    rw [pmfExp_congr qPMF hcast,
-      pmfExp_add qPMF (twoPointCallPMF_summ hq0 _) (twoPointCallPMF_summ hq0 _),
-      pmfExp_mul_left, pmfExp_const, twoPointCallPMF_exp_mean hq0]
-  have hb := pmfExp_bind_nonneg (uniformPMF {σ : Assignment V Q // σ ∈ E})
-    (fun σ => qPMF.map (mkOut σ.1)) (h := fun z => (z.steps : ℝ))
-    (fun _ => Nat.cast_nonneg _) (fun σ => (hin σ).1) Summable.of_finite
-  rw [hdef]
-  refine ⟨hb.1, ?_⟩
-  rw [pmfExpSteps_def, hb.2, pmfExp_congr _ (fun σ => (hin σ).2), pmfExp_const]
-
 /-- Exact forward transport `μ_{𝒟_0^T} → ν_T` and expected cost of `localCondDrawPMF`
 (Lines 11–12 of **Algorithm 4**, `Update`, Section 6.2). -/
 theorem localCondDrawPMF_spec (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
@@ -1046,46 +851,13 @@ theorem localCondDrawPMF_spec (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ 
     (hE : (treeEvent Φ 𝒞 c₀ T).Nonempty) :
     LocalCondDrawSpec Φ 𝒞 c₀ T :=
   ⟨localCondDrawPMF_transport Φ hT hpos hE,
-   fun X => ⟨(localCondDrawPMF_queries_spec Φ hE X).1, (localCondDrawPMF_steps_spec Φ hE X).1⟩,
-   fun X => (localCondDrawPMF_queries_spec Φ hE X).2,
-   fun X => (localCondDrawPMF_steps_spec Φ hE X).2⟩
+   fun X => (localCondDrawPMF_cost Φ hT hE X).1,
+   fun X => (localCondDrawPMF_cost Φ hT hE X).2.1,
+   fun X => (localCondDrawPMF_cost Φ hT hE X).2.2⟩
 
-private lemma localUnifRedrawPMF_prob_eq (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (T : Finset C) (X Y : Assignment V Q) :
-    pmfProb (localUnifRedrawPMF Φ 𝒞 c₀ T X) (fun s => s.val = Y) =
-      ((Finset.univ.filter
-        (fun σ => patchAssign (Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)) σ X = Y)).card : ℝ) /
-      (Fintype.card (Assignment V Q) : ℝ) := by
-  unfold localUnifRedrawPMF
-  rw [pmfProb_map, pmfProb_uniformOfFintype]
-
-omit [∀ v, DecidableEq (Q v)] in
-private lemma localUnifRedrawPMF_cost (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (T : Finset C) (X : Assignment V Q) :
-    HasFiniteCost (localUnifRedrawPMF Φ 𝒞 c₀ T X) ∧
-    pmfExpQueries (localUnifRedrawPMF Φ 𝒞 c₀ T X) = 0 ∧
-    pmfExpSteps (localUnifRedrawPMF Φ 𝒞 c₀ T X) =
-      (((Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) * T.card + 1 : ℕ) : ℝ) := by
-  set W := Φ.vblSet (T ∪ freeOne Φ 𝒞 c₀ T)
-  set t := (Φ.maxWidth 𝒞 + 1) * (Φ.maxDepDeg 𝒞 + 1) * T.card + 1
-  have hdef : localUnifRedrawPMF Φ 𝒞 c₀ T X =
-      (uniformPMF (Assignment V Q)).map (fun σ => CostedOutcome.mk (patchAssign W σ X) 0 t) := rfl
-  have hq := pmfExp_map_nonneg (uniformPMF (Assignment V Q))
-    (fun σ => CostedOutcome.mk (patchAssign W σ X) 0 t)
-    (f := fun s => (s.queries : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite
-  have ht := pmfExp_map_nonneg (uniformPMF (Assignment V Q))
-    (fun σ => CostedOutcome.mk (patchAssign W σ X) 0 t)
-    (f := fun s => (s.steps : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite
-  rw [hdef]
-  refine ⟨⟨hq.1, ht.1⟩, ?_, ?_⟩
-  · rw [pmfExpQueries_def, hq.2]
-    exact (pmfExp_congr _ fun _ => Nat.cast_zero).trans (pmfExp_const _ 0)
-  · rw [pmfExpSteps_def, ht.2]
-    exact pmfExp_const _ (t : ℝ)
-
-omit [∀ v, DecidableEq (Q v)] in
+omit [∀ v, DecidableEq (Q v)] [Fintype V] in
 /-- Unconditional finite-cost witness for `localUnifRedrawPMF`. -/
-lemma localUnifRedrawPMF_hasFiniteCost (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+lemma localUnifRedrawPMF_hasFiniteCost [Finite V] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (T : Finset C) (X : Assignment V Q) :
     HasFiniteCost (localUnifRedrawPMF Φ 𝒞 c₀ T X) :=
   (localUnifRedrawPMF_cost Φ 𝒞 c₀ T X).1

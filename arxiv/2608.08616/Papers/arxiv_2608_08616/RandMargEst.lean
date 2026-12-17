@@ -10,7 +10,8 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.AlternateExpansion
+public import Papers.arxiv_2608_08616.ChildTraversal
+public import Papers.arxiv_2608_08616.TreeSelection
 public import Papers.arxiv_2608_08616.RecipSeries
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -58,66 +59,68 @@ section SingletonEst
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
 
-/-- Single independent violation test `1[¬b]` for constraint `b` (1 oracle query, 1 step). -/
+/-- One local scope draw and a single evaluation. Return its violation indicator. -/
 @[expose] noncomputable def singletonViolPMF (Φ : CSPFormula V Q C) (b : C) : CostedPMF ℝ :=
-  (uniformPMF (Assignment V Q)).map
-    (fun σ => ⟨if Φ.violates b σ then (1 : ℝ) else 0, 1, 1⟩)
+  costMap 0 (fun z => if z.1 then (1 : ℝ) else 0) (drawChecked Φ b (blankAssign V Q))
 
-/-- Singleton reciprocal estimator `RecipEst({b}, b)` (**Eq. 27**,
-`eq:singleton-reciprocal-moments`): waiting count `N_b` of independent product trials through
-the first satisfying assignment. -/
+/-- The waiting count through the first satisfying assignment in Eq. (27). -/
 @[expose] noncomputable def singletonRecipPMF (Φ : CSPFormula V Q C) (b : C) : CostedPMF ℝ :=
   recipSeriesPMF (singletonViolPMF Φ b)
 
-/-- Exact moments and expected costs of the single violation indicator `singletonViolPMF Φ b`. -/
-lemma singletonViolPMF_moments (Φ : CSPFormula V Q C) (b : C) :
-    CostedMomentsEq (singletonViolPMF Φ b) (Φ.violProb b) (Φ.violProb b) 1 1 := by
-  let U : PMF (Assignment V Q) := uniformPMF (Assignment V Q)
-  let g : Assignment V Q → CostedOutcome ℝ :=
-    fun σ => ⟨if Φ.violates b σ then (1 : ℝ) else 0, 1, 1⟩
-  have hprob : pmfExp U (fun σ => if Φ.violates b σ then (1 : ℝ) else 0) = Φ.violProb b := by
-    rw [← pmfProb_eq_pmfExp, pmfProb_uniformOfFintype]
-    rfl
-  have hsq := pmfExp_map_nonneg U g (f := fun z => z.val ^ 2) (fun _ => sq_nonneg _)
-    (hasSum_fintype _).summable
-  have hval := pmfExp_map_of_abs U g (f := fun z => z.val) (hasSum_fintype _).summable
-  have hq := pmfExp_map_nonneg U g (f := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (hasSum_fintype _).summable
-  have ht := pmfExp_map_nonneg U g (f := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (hasSum_fintype _).summable
-  refine ⟨⟨hsq.1, hq.1, ht.1⟩, ?_, ?_, ?_, ?_⟩
-  · rw [pmfMean_def, singletonViolPMF, hval.2]
-    exact hprob
-  · rw [pmfSecondMoment_def, singletonViolPMF, hsq.2]
-    have hcongr : ∀ σ : Assignment V Q,
-        ((fun z : CostedOutcome ℝ => z.val ^ 2) ∘ g) σ =
-          if Φ.violates b σ then (1 : ℝ) else 0 := fun σ => by
-      dsimp only [Function.comp_apply, g]
-      split_ifs <;> norm_num
-    rw [pmfExp_congr U hcongr]
-    exact hprob
-  · rw [pmfExpQueries_def, singletonViolPMF, hq.2]
-    have hcongr : ∀ σ : Assignment V Q,
-        ((fun z : CostedOutcome ℝ => (z.queries : ℝ)) ∘ g) σ = 1 := fun _ => by
-      dsimp only [Function.comp_apply, g]
-      exact Nat.cast_one
-    rw [pmfExp_congr U hcongr, pmfExp_const]
-  · rw [pmfExpSteps_def, singletonViolPMF, ht.2]
-    have hcongr : ∀ σ : Assignment V Q,
-        ((fun z : CostedOutcome ℝ => (z.steps : ℝ)) ∘ g) σ = 1 := fun _ => by
-      dsimp only [Function.comp_apply, g]
-      exact Nat.cast_one
-    rw [pmfExp_congr U hcongr, pmfExp_const]
-
-/-- Nonzero output probability of `singletonViolPMF Φ b` equals `p_b`. -/
+/-- Nonzero output probability of the local violation indicator. -/
 lemma singletonViolPMF_nonzeroProb (Φ : CSPFormula V Q C) (b : C) :
     pmfNonzeroProb (singletonViolPMF Φ b) = Φ.violProb b := by
-  rw [pmfNonzeroProb_def, singletonViolPMF, pmfProb_map]
-  have hcongr : ∀ σ : Assignment V Q,
-      ((if Φ.violates b σ then (1 : ℝ) else 0) ≠ 0) ↔ Φ.violates b σ = true := fun σ => by
-    cases Φ.violates b σ <;> simp
-  rw [pmfProb_congr _ hcongr, pmfProb_uniformOfFintype]
-  rfl
+  rw [pmfNonzeroProb_def, pmfProb_eq_costExp _ (fun x => x ≠ 0), singletonViolPMF,
+    costExp_costMap, costExp_drawChecked]
+  simp only [zero_mul, zero_add]
+  have h (σ : Assignment V Q) :
+      (if (if Φ.violates b σ then (1 : ℝ) else 0) ≠ 0 then (1 : ℝ≥0∞) else 0) =
+        if Φ.violates b σ then 1 else 0 := by cases Φ.violates b σ <;> simp
+  rw [unifAvg_congr h, unifAvg_violates,
+    ENNReal.toReal_ofReal (show 0 ≤ Φ.violProb b from uniformProb_nonneg _)]
+
+/-- Exact moments and expected costs from drawing the scope and reading it once. -/
+lemma singletonViolPMF_moments (Φ : CSPFormula V Q C) (b : C) :
+    CostedMomentsEq (singletonViolPMF Φ b) (Φ.violProb b) (Φ.violProb b) 1
+      (2 * ((Φ.vbl b).card : ℝ) + 1) := by
+  let μ := singletonViolPMF Φ b
+  have hbit : ∀ z ∈ μ.support, z.val = 0 ∨ z.val = 1 := by
+    intro z hz
+    unfold μ at hz
+    rw [singletonViolPMF, costMap, PMF.support_map] at hz
+    obtain ⟨y, _, rfl⟩ := hz
+    cases y.val.1 <;> simp
+  have hsq : ∀ z ∈ μ.support, z.val ^ 2 = if z.val ≠ 0 then 1 else 0 := by
+    intro z hz
+    rcases hbit z hz with h | h <;> norm_num [h]
+  have hsum : Summable (fun z => (μ z).toReal * z.val ^ 2) := by
+    refine (pmf_indicator_summable μ (fun z => z.val ≠ 0)).congr fun z => ?_
+    by_cases hz : z ∈ μ.support
+    · rw [hsq z hz]
+    · rw [PMF.mem_support_iff, not_not] at hz
+      simp [hz]
+  have hq : costExp 1 0 μ (fun _ => 0) = 1 := by
+    simp [μ, singletonViolPMF, costExp_costMap, costExp_drawChecked, unifAvg_const]
+  have ht : costExp 0 1 μ (fun _ => 0) = 2 * (Φ.vbl b).card + 1 := by
+    simp [μ, singletonViolPMF, costExp_costMap, costExp_drawChecked, unifAvg_const]
+  have hf : HasFiniteCost μ := hasFiniteCost_of_costExp (by rw [hq]; exact ENNReal.one_ne_top)
+    (by rw [ht]; finiteness)
+  have hp := singletonViolPMF_nonzeroProb Φ b
+  rw [pmfNonzeroProb_def, pmfProb_eq_pmfExp] at hp
+  refine ⟨⟨hsum, hf.summable_queries, hf.summable_steps⟩, ?_, ?_, ?_, ?_⟩
+  · rw [pmfMean_def, ← hp]
+    exact pmfExp_congr_support μ fun z hz => by rcases hbit z hz with h | h <;> simp [h]
+  · rw [pmfSecondMoment_def, ← hp]
+    exact pmfExp_congr_support μ hsq
+  · rw [hf.costExp_queries] at hq
+    simpa only [ENNReal.toReal_ofReal (pmfExpQueries_nonneg _), ENNReal.toReal_one] using
+      congrArg ENNReal.toReal hq
+  · rw [hf.costExp_steps] at ht
+    have h := congrArg ENNReal.toReal ht
+    rw [ENNReal.toReal_ofReal (pmfExpSteps_nonneg _), ENNReal.toReal_add (by finiteness)
+      ENNReal.one_ne_top, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_one,
+      ENNReal.toReal_ofNat] at h
+    exact h
 
 /-- **Eq. (27)** (`eq:singleton-reciprocal-moments`, Section 5.2.1): exact moments and expected
 costs of the singleton reciprocal estimator `RecipEst({b}, b)`, obtained from **Lemma 5.4**
@@ -127,7 +130,7 @@ theorem singletonRecipPMF_moments (Φ : CSPFormula V Q C) (b : C) (hp : Φ.violP
       (1 - Φ.violProb b)⁻¹
       ((1 + Φ.violProb b) / (1 - Φ.violProb b) ^ 2)
       (1 - Φ.violProb b)⁻¹
-      (2 / (1 - Φ.violProb b)) := by
+      ((2 * ((Φ.vbl b).card : ℝ) + 2) / (1 - Φ.violProb b)) := by
   have hm := singletonViolPMF_moments Φ b
   have hnz := singletonViolPMF_nonzeroProb Φ b
   have hp0 : 0 ≤ Φ.violProb b := uniformProb_nonneg _
@@ -217,7 +220,8 @@ private lemma addCost_secondMoment (dq dt : ℕ) {μ : CostedPMF ℝ}
   rw [pmfSecondMoment_def, addCost_def, hm.2, pmfSecondMoment_def]
   rfl
 
-private lemma costBind_congr_support {α β : Type*} (μ : CostedPMF α)
+/-- Continuations only affect the joint cost and value on reachable outputs. -/
+lemma costBind_congr_support {α β : Type*} (μ : CostedPMF α)
     {K₁ K₂ : α → CostedPMF β} (h : ∀ s ∈ μ.support, K₁ s.val = K₂ s.val) :
     costBind μ K₁ = costBind μ K₂ := by
   ext z
@@ -293,7 +297,7 @@ section RandMargEstAlgo
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 /-- **Algorithm 2 (`Alg:random-marginal-estimate`, `RandMargEst`)** (Section 5.2): recursive
 randomized estimator `R̂_{𝒞, c₀}` of the marginal violation probability `r_{𝒞, c₀}`, defined by
@@ -305,24 +309,34 @@ strong recursion on `𝒞.card`. -/
       match opt with
       | none => costPure 0
       | some T =>
-        if _hT : T ∈ Φ.twoTrees 𝒞 c₀ then
-          let sgn : ℝ := (-1 : ℝ) ^ (T.card - 1)
-          let Rlist : List C := (canonicalRejected Φ 𝒞 c₀ T).sort (· ≤ ·)
-          let Dlist : List C := nbrTwoList Φ 𝒞 c₀ T
-          let recR : CostedPMF ℝ := costProdList 1 (Rlist.map (singletonRecipPMF Φ))
-          let recD : CostedPMF ℝ :=
-            costProdList 1 ((List.finRange Dlist.length).map fun i =>
-              recipSeriesPMF (randMargEstPMF Φ
-                (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1)) (Dlist[i.1]'i.2)))
-          costMap 1 (fun x => sgn * x) (costMul 1 recR recD)
-        else
-          costPure 0
+        let sgn : ℝ := (-1 : ℝ) ^ (T.card - 1)
+        let R := rejectedScan Φ 𝒞 c₀ T
+        let A := buildChildren Φ 𝒞 c₀ T
+        let recR := costProdList 1 ((R.1.sort (· ≤ ·)).map (singletonRecipPMF Φ))
+        let recD := costProdList 1 (A.1.map fun pair =>
+          if _hlt : pair.1.card < 𝒞.card then
+            recipSeriesPMF (randMargEstPMF Φ pair.1 pair.2)
+          else costPure 1)
+        costMap (1 + R.2 + A.2) (fun x => sgn * x) (costMul 1 recR recD)
   else
     costPure 0
 termination_by 𝒞.card
-decreasing_by
-  rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp _hT with ⟨hT_sub, hc₀T, _⟩
-  exact nbrTwoPrefix_card_lt Φ hc₀T hT_sub (i.1 + 1)
+decreasing_by exact _hlt
+
+/-- Work spent replaying the rejections and preparing the ordered child families. -/
+@[expose] noncomputable def randTreePrep (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (T : Finset C) : ℕ :=
+  1 + (rejectedScan Φ 𝒞 c₀ T).2 + (buildChildren Φ 𝒞 c₀ T).2
+
+omit [Fintype V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Finite C] in
+lemma randTreePrep_le (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C} {D : ℕ}
+    (hD : ∀ u ∈ 𝒞, Φ.depDeg 𝒞 u ≤ D) (hT : T ∈ Φ.twoTrees 𝒞 c₀) :
+    (randTreePrep Φ 𝒞 c₀ T : ℝ) ≤ 1 + 7 * ((D : ℝ) + 1) ^ 2 * T.card := by
+  have hs := ((Φ.mem_twoTrees_iff _ _ _).mp hT).1
+  have h : randTreePrep Φ 𝒞 c₀ T ≤ 1 + 7 * (D + 1) ^ 2 * T.card := by
+    unfold randTreePrep
+    linarith [rejectedScan_steps_le Φ hD hT, buildChildren_steps_le Φ hD hs c₀]
+  exact_mod_cast h
 
 /-- Stage-2 continuation for a selected $2$-tree `T ∈ Φ.twoTrees 𝒞 c₀` in **Algorithm 2**
 (`Alg:random-marginal-estimate`, Lines 7–11): computes the signed product of singleton and
@@ -337,7 +351,7 @@ recursive reciprocal estimators. -/
     costProdList 1 ((List.finRange Dlist.length).map fun i =>
       recipSeriesPMF (randMargEstPMF Φ
         (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1)) (Dlist[i.1]'i.2)))
-  costMap 1 (fun x => sgn * x) (costMul 1 recR recD)
+  costMap (randTreePrep Φ 𝒞 c₀ T) (fun x => sgn * x) (costMul 1 recR recD)
 
 /-- Full Stage-2 continuation of **Algorithm 2** (`Alg:random-marginal-estimate`) given the
 Stage-1 tree-selection output. -/
@@ -345,83 +359,44 @@ Stage-1 tree-selection output. -/
     (opt : Option (Finset C)) : CostedPMF ℝ :=
   match opt with
   | none => costPure 0
-  | some T => if T ∈ Φ.twoTrees 𝒞 c₀ then randMargEstTreePMF Φ 𝒞 c₀ T else costPure 0
+  | some T => randMargEstTreePMF Φ 𝒞 c₀ T
 
+omit [Fintype V] [∀ v, DecidableEq (Q v)] in
 /-- Unfolding equation expressing `randMargEstPMF Φ 𝒞 c₀` as Stage 1 composed with
 `randMargEstCont Φ 𝒞 c₀`. -/
-lemma randMargEstPMF_eq_costBind (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
+lemma randMargEstPMF_eq_costBind [Finite V] (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒞) :
     randMargEstPMF Φ 𝒞 c₀ = costBind (selectTreePMF Φ 𝒞 c₀) (randMargEstCont Φ 𝒞 c₀) := by
   rw [randMargEstPMF]
   simp only [hc₀, ↓reduceDIte]
-  congr 1
+  refine costBind_congr_support _ (fun z hz => ?_)
+  cases ht : z.val with
+  | none => rfl
+  | some T =>
+    have hT := selectTreePMF_support_some_mem Φ hc₀ hz ht
+    obtain ⟨hsub, hroot, _⟩ := (Φ.mem_twoTrees_iff _ _ _).mp hT
+    have hlt := nbrTwoPrefix_card_lt Φ hroot hsub
+    simp only [randMargEstCont, randMargEstTreePMF, randTreePrep, rejectedScan_val Φ hT,
+      buildChildren_val, List.map_map, Function.comp_def, hlt, ↓reduceDIte]
 
-/-- The Stage-1 tree-selection distribution `selectTreePMF Φ 𝒞 c₀` has finite support. -/
-lemma selectTreePMF_support_finite (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
-    (selectTreePMF Φ 𝒞 c₀).support.Finite := by
-  have hsub : (selectTreePMF Φ 𝒞 c₀).support ⊆ Set.range (selectTreeOutcome Φ 𝒞 c₀) := by
-    intro s hs
-    rcases (PMF.mem_support_map_iff _ _ _).mp hs with ⟨ω, _, rfl⟩
-    exact ⟨ω, rfl⟩
-  exact (Set.finite_range _).subset hsub
-
-/-- Every `some T` outcome in the support of `selectTreePMF Φ 𝒞 c₀` satisfies
-`T ∈ Φ.twoTrees 𝒞 c₀`. -/
-lemma selectTreePMF_support_some_mem (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒞) {s : CostedOutcome (Option (Finset C))}
-    (hs : s ∈ (selectTreePMF Φ 𝒞 c₀).support) {T : Finset C} (hT : s.val = some T) :
-    T ∈ Φ.twoTrees 𝒞 c₀ := by
-  obtain ⟨ω, _, hω⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
-  rw [← hω] at hT
-  dsimp only [selectTreeOutcome] at hT
-  by_cases h1 : c₀ ∈ violSetOfLocal Φ 𝒞 ω.localAssign
-  · simp only [h1, ↓reduceIte] at hT
-    split_ifs at hT with h2
-    injection hT with hTeq
-    subst hTeq
-    exact canonicalTree_mem_twoTrees Φ hc₀ h1
-  · simp only [h1, ↓reduceIte] at hT
-    cases hT
-
+omit [∀ v, DecidableEq (Q v)] [Fintype V] in
 /-- Collapse an expectation over `selectTreePMF Φ 𝒞 c₀` of a function vanishing at `none`
 into a finite sum over `T ∈ Φ.twoTrees 𝒞 c₀`. -/
-lemma pmfExp_selectTreePMF_eq_sum_twoTrees (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
+lemma pmfExp_selectTreePMF_eq_sum_twoTrees [Finite V] (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒞) (g : Finset C → ℝ) :
     pmfExp (selectTreePMF Φ 𝒞 c₀)
       (fun s => match s.val with | none => 0 | some T => g T) =
     ∑ T ∈ Φ.twoTrees 𝒞 c₀,
       pmfProb (selectTreePMF Φ 𝒞 c₀) (fun s => s.val = some T) * g T := by
-  classical
-  set μ := selectTreePMF Φ 𝒞 c₀
-  have hsupp_fin : μ.support.Finite := selectTreePMF_support_finite Φ 𝒞 c₀
-  have hpart : ∀ s : CostedOutcome (Option (Finset C)),
-      (μ s).toReal * (match s.val with | none => 0 | some T => g T) =
-      ∑ T ∈ Φ.twoTrees 𝒞 c₀,
-        ((μ s).toReal * (if s.val = some T then (1 : ℝ) else 0)) * g T := by
-    intro s
-    by_cases hs : s ∈ μ.support
-    · cases h1 : s.val with
-      | none => simp
-      | some T₀ =>
-        have hT₀ : T₀ ∈ Φ.twoTrees 𝒞 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-        rw [Finset.sum_eq_single T₀]
-        · simp
-        · intro T _ hne; simp [hne.symm]
-        · intro h; exact absurd hT₀ h
-    · rw [PMF.mem_support_iff, not_not] at hs
-      simp [hs]
-  rw [pmfExp_def]
-  simp_rw [hpart]
-  have hsumm : ∀ T ∈ Φ.twoTrees 𝒞 c₀,
-      Summable (fun s => ((μ s).toReal * (if s.val = some T then (1 : ℝ) else 0)) * g T) :=
-    fun T _ => (pmf_summable_of_finite_support hsupp_fin _).congr fun _ => (mul_assoc _ _ _).symm
-  rw [Summable.tsum_finsetSum hsumm]
-  refine Finset.sum_congr rfl fun T _ => ?_
-  rw [tsum_mul_right, pmfProb_eq_pmfExp, pmfExp_def]
+  let := Fintype.ofFinite V
+  let := Fintype.ofFinite C
+  exact (uniformTapeSpec Φ).collapse hc₀ (fun t => match t with
+    | none => 0
+    | some T => g T) rfl
 
 /-! ### 4. Numerical Constants for Lemma 5.6 -/
 
-private lemma countingLLL_p_mul_sq_lt {p : ℝ} {D : ℕ} (hD : 1 ≤ D)
+lemma countingLLL_p_mul_sq_lt {p : ℝ} {D : ℕ} (hD : 1 ≤ D)
     (hLLL : CountingLLLCondition p D) :
     p * ((D : ℝ) + 1) ^ 2 < 1 / 10 := by
   have he_gt : (2.7182818283 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9
@@ -430,7 +405,7 @@ private lemma countingLLL_p_mul_sq_lt {p : ℝ} {D : ℕ} (hD : 1 ≤ D)
   have hΓ_ge : (4 : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
   nlinarith
 
-private lemma countingLLL_p_lt_inv_40 {p : ℝ} {D : ℕ} (hD : 1 ≤ D)
+lemma countingLLL_p_lt_inv_40 {p : ℝ} {D : ℕ} (hD : 1 ≤ D)
     (hLLL : CountingLLLCondition p D) :
     p < 1 / 40 := by
   have hD_ge : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
@@ -564,6 +539,7 @@ private lemma list_prod_map_sort {α : Type*} [LinearOrder α] (S : Finset α) (
   rw [← Multiset.prod_coe, ← Multiset.map_coe, Finset.sort_eq]
   rfl
 
+omit [∀ v, DecidableEq (Q v)] [Finite C] in
 private lemma recip_factor_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {d : C} {p : ℝ} {D : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hd : d ∈ 𝒟)
     (hSpec : RandMargEstSpec Φ 𝒟 d) :
@@ -593,12 +569,14 @@ private lemma recip_factor_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {d : C
     _ ≤ (1 + 1.2 * p) / ((1 - 1.2 * p) * (1 - 3 * p)) :=
         div_le_div_of_nonneg_left (by linarith [hLLL.p_nonneg]) hden_pos hden_le
 
+omit [∀ v, DecidableEq (Q v)] [Finite C] in
 private lemma randMargEstTreePMF_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒟 c₀)
     (hSub : ∀ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
       RandMargEstSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)) :
     TreeContSpec Φ 𝒟 c₀ p T := by
+  classical
   rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
   set R := canonicalRejected Φ 𝒟 c₀ T
   set Rlist := R.sort (· ≤ ·)
@@ -608,7 +586,7 @@ private lemma randMargEstTreePMF_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C
   have hR_mom : ∀ b ∈ Rlist,
       CostedMomentsEq (singletonRecipPMF Φ b) (1 - Φ.violProb b)⁻¹
         ((1 + Φ.violProb b) / (1 - Φ.violProb b) ^ 2) (1 - Φ.violProb b)⁻¹
-        (2 / (1 - Φ.violProb b)) := fun b hb =>
+        ((2 * ((Φ.vbl b).card : ℝ) + 2) / (1 - Φ.violProb b)) := fun b hb =>
     singletonRecipPMF_moments Φ b
       ((hLLL.violProb_le b (hR_sub ((Finset.mem_sort (· ≤ ·)).mp hb))).trans_lt hp_lt1)
   have hrecR := costProdList_moments 1 (Rlist.map (singletonRecipPMF Φ)) fun μ hμ => by
@@ -629,7 +607,7 @@ private lemma randMargEstTreePMF_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C
   set sgn : ℝ := (-1 : ℝ) ^ (T.card - 1)
   have hsgn_sq : sgn ^ 2 = 1 := by
     dsimp only [sgn]; rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  have hscale := costMap_scale_moments 1 sgn hmul.finite
+  have hscale := costMap_scale_moments (randTreePrep Φ 𝒟 c₀ T) sgn hmul.finite
   refine ⟨hscale.finite, ?_, ?_⟩
   · have hmapR : Rlist.map (pmfMean ∘ singletonRecipPMF Φ) =
         Rlist.map (fun b => (1 - Φ.violProb b)⁻¹) :=
@@ -658,23 +636,24 @@ private lemma randMargEstTreePMF_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C
       have hp0b : 0 ≤ Φ.violProb b := uniformProb_nonneg _
       positivity)
 
+omit [∀ v, DecidableEq (Q v)] in
 private lemma randMargEstCont_unbiased (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hc₀ : c₀ ∈ 𝒟)
     (hTree : ∀ T ∈ Φ.twoTrees 𝒟 c₀, TreeContSpec Φ 𝒟 c₀ p T) :
     pmfExp (selectTreePMF Φ 𝒟 c₀) (fun s => pmfMean (randMargEstCont Φ 𝒟 c₀ s.val)) =
       Φ.marginalViolProb 𝒟 c₀ := by
+  classical
   have hp_lt1 : p < 1 := by linarith [countingLLL_p_lt_inv_40 hD hLLL.lll]
   have hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ := fun ℰ hℰ =>
     Φ.partitionFun_pos_of_countingLLL (hLLL.mono hℰ)
   have hmatch : ∀ s ∈ (selectTreePMF Φ 𝒟 c₀).support,
       pmfMean (randMargEstCont Φ 𝒟 c₀ s.val) =
       match s.val with | none => 0 | some T => pmfMean (randMargEstTreePMF Φ 𝒟 c₀ T) := by
-    intro s hs
-    cases h1 : s.val with
+    intro s _
+    cases s.val with
     | none => exact (costPure_moments 0).mean
     | some T =>
-      have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-      simp only [randMargEstCont, hT, ↓reduceIte]
+      rfl
   rw [pmfExp_congr_support _ hmatch, pmfExp_selectTreePMF_eq_sum_twoTrees Φ hc₀,
     twoTree_expansion_alternate Φ hc₀ hpos_D]
   refine Finset.sum_congr rfl fun T hT => ?_
@@ -704,8 +683,9 @@ private lemma randMargEstCont_unbiased (Φ : CSPFormula V Q C) {𝒟 : Finset C}
               ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2))⁻¹ := by ring
     _ = _ := by rw [hcancel, mul_one]
 
-omit [Fintype C] in
-private lemma treeEvent_prob_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
+omit [Finite C] in
+/-- The tree event forces a violation on each of the pairwise disjoint tree scopes. -/
+lemma treeEvent_prob_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hT : T ∈ Φ.twoTrees 𝒟 c₀) :
     uniformProb (treeEvent Φ 𝒟 c₀ T) ≤ Φ.violProb c₀ * p ^ (T.card - 1) := by
   rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, hT_tree⟩
@@ -723,7 +703,7 @@ private lemma treeEvent_prob_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c�
       _ = p ^ (T.card - 1) := by rw [Finset.card_erase_of_mem hc₀T]
   exact hle1.trans (mul_le_mul_of_nonneg_left hrest (uniformProb_nonneg _))
 
-omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Fintype C] in
+omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Finite C] in
 private lemma rejected_secondMoment_prod_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒟 c₀) :
@@ -759,6 +739,7 @@ private lemma rejected_secondMoment_prod_le (Φ : CSPFormula V Q C) {𝒟 T : Fi
     _ ≤ ((1 + p) / (1 - p)) ^ (D ^ 2 * T.card) :=
         pow_le_pow_right₀ hRfac_ge1 (card_canonicalRejected_le Φ hLLL.depDeg_le hT)
 
+omit [∀ v, DecidableEq (Q v)] in
 private lemma tree_secondMoment_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒟 c₀) (hTree : TreeContSpec Φ 𝒟 c₀ p T) :
@@ -767,6 +748,7 @@ private lemma tree_secondMoment_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset
     pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) *
       pmfSecondMoment (randMargEstTreePMF Φ 𝒟 c₀ T) ≤
     Φ.violProb c₀ * p ^ (T.card - 1) * H ^ T.card := by
+  classical
   intro B H
   rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
   have hp0 : 0 ≤ p := hLLL.p_nonneg
@@ -816,7 +798,7 @@ private lemma tree_secondMoment_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset
     _ = Φ.violProb c₀ * p ^ (T.card - 1) * H ^ T.card := by
         rw [mul_comm (((1 + p) / (1 - p)) ^ _), hHpow, mul_assoc]
 
-omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Fintype C] [LinearOrder C] in
+omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Finite C] [LinearOrder C] in
 /-- **Eq. (32)** (`eq:single-tree-tree-sum`): group the tree sum by size `t = |T|`, apply
 **Lemma 5.5** (`lem:rooted-tree-coefficients`), and bound the resulting series by `3 p_{c₀}`
 via Lagrange inversion. -/
@@ -884,22 +866,23 @@ private lemma sum_twoTrees_secondMoment_le [Finite C] (Φ : CSPFormula V Q C) {�
         mul_le_mul_of_nonneg_left hlag (div_nonneg (uniformProb_nonneg _) hpD2_pos.le)
     _ = 3 * Φ.violProb c₀ := by field_simp [ne_of_gt hpD2_pos]
 
+omit [∀ v, DecidableEq (Q v)] in
 private lemma randMargEstCont_secondMoment_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hc₀ : c₀ ∈ 𝒟)
     (hTree : ∀ T ∈ Φ.twoTrees 𝒟 c₀, TreeContSpec Φ 𝒟 c₀ p T) :
     pmfExp (selectTreePMF Φ 𝒟 c₀) (fun s => pmfSecondMoment (randMargEstCont Φ 𝒟 c₀ s.val)) ≤
       3 * Φ.violProb c₀ := by
+  classical
   have hmatch : ∀ s ∈ (selectTreePMF Φ 𝒟 c₀).support,
       pmfSecondMoment (randMargEstCont Φ 𝒟 c₀ s.val) =
       match s.val with | none => 0 | some T => pmfSecondMoment (randMargEstTreePMF Φ 𝒟 c₀ T) := by
-    intro s hs
-    cases h1 : s.val with
+    intro s _
+    cases s.val with
     | none =>
       rw [randMargEstCont, (costPure_moments 0).secondMoment]
       norm_num
     | some T =>
-      have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-      simp only [randMargEstCont, hT, ↓reduceIte]
+      rfl
   rw [pmfExp_congr_support _ hmatch, pmfExp_selectTreePMF_eq_sum_twoTrees Φ hc₀]
   by_cases hp_zero : p = 0
   · have hzero : ∀ T ∈ Φ.twoTrees 𝒟 c₀,
@@ -921,6 +904,7 @@ private lemma randMargEstCont_secondMoment_le (Φ : CSPFormula V Q C) {𝒟 : Fi
       tree_secondMoment_term_le Φ hLLL hD hT (hTree T hT)).trans
       (sum_twoTrees_secondMoment_le Φ hLLL hD hp_pos)
 
+omit [∀ v, DecidableEq (Q v)] in
 private lemma randMargEstCont_nonzeroProb_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒟) :
     pmfExp (selectTreePMF Φ 𝒟 c₀) (fun s => pmfNonzeroProb (randMargEstCont Φ 𝒟 c₀ s.val)) ≤
@@ -944,6 +928,7 @@ private lemma randMargEstCont_nonzeroProb_le (Φ : CSPFormula V Q C) {𝒟 : Fin
       exact pmfProb_le_one _ _
   exact hle.trans (selectTreePMF_prob_ne_none_le Φ hc₀)
 
+omit [∀ v, DecidableEq (Q v)] in
 /-- **Lemma 5.6 (`lem:random-marginal-estimate-correctness`, Eq. 30)**:
 under **Condition 1.1** (`cond:sym-counting-LLL`, `4 e p (D + 1)^2 ≤ 1`), for every subfamily
 `𝒟 ⊆ 𝒞` and every `c₀ ∈ 𝒟`, `randMargEstPMF Φ 𝒟 c₀` (**Algorithm 2**, `RandMargEst`) satisfies
@@ -952,6 +937,7 @@ under **Condition 1.1** (`cond:sym-counting-LLL`, `4 e p (D + 1)^2 ≤ 1`), for 
 theorem randMargEstPMF_correctness (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D) :
     ∀ 𝒟 ⊆ 𝒞, ∀ c₀ ∈ 𝒟, RandMargEstSpec Φ 𝒟 c₀ := by
+  classical
   suffices h : ∀ n : ℕ, ∀ 𝒟 ⊆ 𝒞, 𝒟.card = n → ∀ c₀ ∈ 𝒟, RandMargEstSpec Φ 𝒟 c₀ by
     intro 𝒟 h𝒟 c₀ hc₀
     exact h 𝒟.card 𝒟 h𝒟 rfl c₀ hc₀
@@ -975,7 +961,6 @@ theorem randMargEstPMF_correctness (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p 
       | none => exact (costPure_moments 0).finite
       | some T =>
         have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-        simp only [randMargEstCont, hT, ↓reduceIte]
         exact (hTree T hT).finite
     have hdef := randMargEstPMF_eq_costBind Φ hc₀
     have hbind := costBind_finite_moments (selectTreePMF Φ 𝒟 c₀)

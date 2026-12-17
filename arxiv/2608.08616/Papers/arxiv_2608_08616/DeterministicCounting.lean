@@ -10,6 +10,7 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
+public import Papers.arxiv_2608_08616.CountSetup
 public import Papers.arxiv_2608_08616.DeterministicCountingCore
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -60,14 +61,13 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 @[expose] noncomputable def detCountBudget (m : ℕ) (ε : ℝ) : ℕ :=
   if m = 0 then 0 else Nat.ceil (Real.log (40 * (m : ℝ) / ε) / Real.log 1.1)
 
-/-- Helper: fold a list of oracle algorithms multiplying `(1 - x)` (with 1 arithmetic step per
-factor). -/
+/-- Fold the marginal estimates, paying for one subtraction and one multiplication per factor. -/
 @[expose] noncomputable def prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*} :
     List (OracleAlg Q_t A_t ℝ) → OracleAlg Q_t A_t ℝ
   | [] => OracleAlg.pure 1
   | a :: tl =>
     a.bind fun x =>
-      (prodOneSubAlg tl).mapWithCost 1 fun prod => (1 - x) * prod
+      (prodOneSubAlg tl).mapWithCost 2 fun prod => (1 - x) * prod
 
 lemma run_prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*}
     (L : List (OracleAlg Q_t A_t ℝ)) (O : ∀ q, A_t q) :
@@ -80,7 +80,7 @@ lemma run_prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*}
 
 lemma steps_prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*}
     (L : List (OracleAlg Q_t A_t ℝ)) (O : ∀ q, A_t q) :
-    (prodOneSubAlg L).steps O = (L.map (fun a => a.steps O + 1)).sum := by
+    (prodOneSubAlg L).steps O = (L.map (fun a => a.steps O + 2)).sum := by
   induction L with
   | nil => simp only [prodOneSubAlg, OracleAlg.steps_pure, List.map_nil, List.sum_nil]
   | cons a tl ih =>
@@ -88,31 +88,36 @@ lemma steps_prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*}
       List.map_cons, List.sum_cons]
     omega
 
+lemma queries_prodOneSubAlg {Q_t : Type*} {A_t : Q_t → Type*}
+    (L : List (OracleAlg Q_t A_t ℝ)) (O : ∀ q, A_t q) :
+    (prodOneSubAlg L).queries O = (L.map (fun a => a.queries O)).sum := by
+  induction L with
+  | nil => simp only [prodOneSubAlg, OracleAlg.queries_pure, List.map_nil, List.sum_nil]
+  | cons a tl ih =>
+    simp only [prodOneSubAlg, OracleAlg.queries_bind, OracleAlg.queries_mapWithCost, ih,
+      List.map_cons, List.sum_cons]
+
 /-- Explicit deterministic approximate counting oracle algorithm `detCountAlg`
 (**Theorem 1.2**, `thm:fptas-counting-LLL`). -/
 @[expose] noncomputable def detCountAlg [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (ε : ℝ) :
     OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ :=
-  let cs := 𝒞.sort (· ≤ ·)
-  let L := detCountBudget cs.length ε
-  let factors : List (OracleAlg (CSPEvalQuery Φ) (fun _ => Bool) ℝ) :=
-    (List.finRange cs.length).map fun i =>
-      detMargEstAlg Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) L
-  (prodOneSubAlg factors).mapWithCost 1 fun p => (Fintype.card (Assignment V Q) : ℝ) * p
+  let N := domainProduct Q
+  let A := childScan (𝒞.sort (· ≤ ·)) ∅
+  let L := detCountBudget 𝒞.card ε
+  let factors := A.1.map fun e => detMargEstAlg Φ e.1 e.2 L
+  (prodOneSubAlg factors).mapWithCost (1 + N.2 + A.2) fun p => (N.1 : ℝ) * p
 
-private lemma sortTake_subset_and_mem [DecidableEq C] [LinearOrder C] (𝒞 : Finset C)
-    (i : Fin (𝒞.sort (· ≤ ·)).length) :
+private lemma detCountAlg_eq [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
+    [DecidableEq C] [LinearOrder C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (ε : ℝ) :
     let cs := 𝒞.sort (· ≤ ·)
-    (cs.take (i.1 + 1)).toFinset ⊆ 𝒞 ∧ cs[i.1]'i.2 ∈ (cs.take (i.1 + 1)).toFinset := by
-  intro cs
-  refine ⟨fun x hx => (Finset.mem_sort (· ≤ ·)).mp (List.mem_of_mem_take (List.mem_toFinset.mp hx)),
-    List.mem_toFinset.mpr ?_⟩
-  have hlt : i.1 < (cs.take (i.1 + 1)).length := by
-    rw [List.length_take]
-    exact Nat.lt_min.mpr ⟨Nat.lt_succ_self _, i.2⟩
-  have hget : (cs.take (i.1 + 1))[i.1]'hlt = cs[i.1]'i.2 := List.getElem_take
-  rw [← hget]
-  exact List.getElem_mem hlt
+    let L := detCountBudget 𝒞.card ε
+    detCountAlg Φ 𝒞 ε =
+      (prodOneSubAlg ((List.finRange cs.length).map fun i =>
+        detMargEstAlg Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) L)).mapWithCost
+        (1 + Fintype.card V + 𝒞.card) fun p => (Fintype.card (Assignment V Q) : ℝ) * p := by
+  simp only [detCountAlg, childScan_val, childScan_steps, domainProduct_val, domainProduct_steps,
+    Finset.length_sort, List.map_map, Function.comp_def, Finset.empty_union]
 
 /-- Telescoping partition function identity Eq. (22):
 `Z(𝒞) = (∏_{v ∈ V} |Q_v|) * ∏_{i=1}^m (1 - r_{𝒞_i, c_i})`. -/
@@ -143,7 +148,7 @@ theorem partitionFun_eq_prod_one_sub_marginal [Fintype V] [DecidableEq V] [∀ v
       (1 - Φ.marginalViolProb ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2)) ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr fun i _ => ?_
     rw [Φ.one_sub_marginalViolProb]
-    have hsub_i : (cs.take (i.1 + 1)).toFinset ⊆ 𝒞 := (sortTake_subset_and_mem 𝒞 i).1
+    have hsub_i : (cs.take (i.1 + 1)).toFinset ⊆ 𝒞 := (countPrefix_mem 𝒞 i).1
     have h1 : 0 < Φ.partitionFun ((cs.take (i.1 + 1)).toFinset) := hpos _ hsub_i
     have h2 : 0 < Φ.partitionFun (((cs.take (i.1 + 1)).toFinset).erase (cs[i.1]'i.2)) :=
       hpos _ (Finset.Subset.trans (Finset.erase_subset _ _) hsub_i)
@@ -247,33 +252,29 @@ private lemma detCountAlg_cost_le [Fintype V] [DecidableEq V] [∀ v, Fintype (Q
     (hq : ∀ v : V, Fintype.card (Q v) ≤ q) (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k)
     (ε : ℝ) (O : ∀ _ : CSPEvalQuery Φ, Bool) :
     let L := detCountBudget 𝒞.card ε
-    (detCountAlg Φ 𝒞 ε).queries O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) ∧
-    (detCountAlg Φ 𝒞 ε).steps O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) := by
+    (detCountAlg Φ 𝒞 ε).queries O ≤ 𝒞.card * q ^ (7 * k * D * L) ∧
+    (detCountAlg Φ 𝒞 ε).steps O ≤
+      1 + Fintype.card V + 𝒞.card * (q ^ (7 * k * D * L) + 3) := by
   intro L
   let cs := 𝒞.sort (· ≤ ·)
   have hcs_len : cs.length = 𝒞.card := Finset.length_sort (· ≤ ·)
-  have hL_eq : detCountBudget cs.length ε = L := congrArg (fun m => detCountBudget m ε) hcs_len
-  have hsteps : (detCountAlg Φ 𝒞 ε).steps O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) := by
-    unfold detCountAlg
-    rw [OracleAlg.steps_mapWithCost, steps_prodOneSubAlg, List.map_map]
-    have hsum_le :
-        ((List.finRange cs.length).map
-          ((fun a => a.steps O + 1) ∘ fun i =>
-            detMargEstAlg Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2)
-              (detCountBudget cs.length ε))).sum ≤
-        cs.length * (q ^ (7 * k * D * L) + 1) := by
-      calc _ ≤ ((List.finRange cs.length).map (fun _ => q ^ (7 * k * D * L) + 1)).sum := by
-            refine List.sum_le_sum fun i _ => ?_
-            obtain ⟨hsub, hmem⟩ := sortTake_subset_and_mem 𝒞 i
-            have hbound := (steps_detMargEstAlg_le Φ hq2 hk2 h.one_le_D hq hk h.depDeg_le O L
-              _ hsub _ hmem).1
-            rw [Function.comp_apply, hL_eq]
-            exact Nat.add_le_add_right hbound 1
-        _ = cs.length * (q ^ (7 * k * D * L) + 1) := by
-            rw [List.map_const', List.sum_replicate, List.length_finRange, smul_eq_mul]
-    calc _ ≤ cs.length * (q ^ (7 * k * D * L) + 1) + 1 := Nat.add_le_add_right hsum_le 1
-      _ = 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) := by rw [hcs_len]; ring
-  exact ⟨(OracleAlg.queries_le_steps _ O).trans hsteps, hsteps⟩
+  let factor := fun i : Fin cs.length =>
+    detMargEstAlg Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) L
+  have hb (i : Fin cs.length) : (factor i).steps O ≤ q ^ (7 * k * D * L) := by
+    obtain ⟨hsub, hmem⟩ := countPrefix_mem 𝒞 i
+    exact (steps_detMargEstAlg_le Φ hq2 hk2 h.one_le_D hq hk h.depDeg_le O L _ hsub _ hmem).1
+  have hs {f : Fin cs.length → ℕ} {b : ℕ} (hf : ∀ i, f i ≤ b) :
+      ((List.finRange cs.length).map f).sum ≤ 𝒞.card * b := by
+    calc _ ≤ ((List.finRange cs.length).map (fun _ => b)).sum :=
+            List.sum_le_sum fun i _ => hf i
+      _ = 𝒞.card * b := by rw [List.map_const', List.sum_replicate, List.length_finRange,
+        smul_eq_mul, hcs_len]
+  rw [detCountAlg_eq, OracleAlg.queries_mapWithCost, queries_prodOneSubAlg, List.map_map,
+    OracleAlg.steps_mapWithCost, steps_prodOneSubAlg, List.map_map]
+  refine ⟨hs (fun i => (OracleAlg.queries_le_steps _ O).trans (hb i)), ?_⟩
+  have hsum := hs (f := fun i => (factor i).steps O + 2)
+    (fun i => Nat.add_le_add_right (hb i) 2)
+  exact (Nat.add_le_add_right hsum _).trans_eq (by ring)
 
 private lemma run_detCountAlg_eq_prod [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [DecidableEq C] [LinearOrder C]
@@ -286,14 +287,12 @@ private lemma run_detCountAlg_eq_prod [Fintype V] [DecidableEq V] [∀ v, Fintyp
         ∏ i : Fin cs.length,
           (1 - truncMargEst Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) L) := by
   intro cs L
-  have hL_eq : detCountBudget cs.length ε = L :=
-    congrArg (fun m => detCountBudget m ε) (Finset.length_sort (· ≤ ·))
-  simp only [detCountAlg, OracleAlg.run_mapWithCost, run_prodOneSubAlg, List.map_map]
+  rw [detCountAlg_eq, OracleAlg.run_mapWithCost, run_prodOneSubAlg, List.map_map]
   congr 1
   rw [← Fin.prod_univ_def]
   refine Finset.prod_congr rfl fun i _ => ?_
-  obtain ⟨hsub, hmem⟩ := sortTake_subset_and_mem 𝒞 i
-  rw [Function.comp_apply, hL_eq, run_detMargEstAlg Φ h L _ hsub _ hmem]
+  obtain ⟨hsub, hmem⟩ := countPrefix_mem 𝒞 i
+  rw [Function.comp_apply, run_detMargEstAlg Φ h L _ hsub _ hmem]
 
 private lemma two_mul_p_le_half_of_lll [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     [DecidableEq C] (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D : ℕ}
@@ -362,7 +361,7 @@ private lemma abs_log_detCount_ratio_le [Fintype V] [DecidableEq V] [∀ v, Fint
       0 < 1 - truncMargEst Φ ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) L ∧
       0 < 1 - Φ.marginalViolProb ((cs.take (i.1 + 1)).toFinset) (cs[i.1]'i.2) := by
     intro i
-    obtain ⟨hsub, hmem⟩ := sortTake_subset_and_mem 𝒞 i
+    obtain ⟨hsub, hmem⟩ := countPrefix_mem 𝒞 i
     have hest := (truncMargEst_correctness Φ h L _ hsub _ hmem).1
     have htrue := Φ.marginalViolProb_bounds (h.mono hsub) hmem
     exact ⟨by linarith [h.p_nonneg], by linarith [h.p_nonneg]⟩
@@ -390,7 +389,7 @@ private lemma abs_log_detCount_ratio_le [Fintype V] [DecidableEq V] [∀ v, Fint
         Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ _i : Fin cs.length, (0.1 * ε / (𝒞.card : ℝ)) / (1 - 2 * p) := by
         refine Finset.sum_le_sum fun i _ => ?_
-        obtain ⟨hsub, hmem⟩ := sortTake_subset_and_mem 𝒞 i
+        obtain ⟨hsub, hmem⟩ := countPrefix_mem 𝒞 i
         have hcorr := truncMargEst_correctness Φ h L _ hsub _ hmem
         have htrue := Φ.marginalViolProb_bounds (h.mono hsub) hmem
         have hmv := abs_log_div_one_sub_le (t := 2 * p) (by linarith) hcorr.1.2
@@ -407,10 +406,10 @@ given a CSP formula `Φ` satisfying **Condition 1.1** (`cond:sym-counting-LLL`,
 `Φ.evalOracle` (**Assumption 1**, `assumption:evaluation-oracle`), and `0 < ε < 1`, the
 deterministic oracle algorithm `detCountAlg Φ 𝒞 ε` outputs an estimate `Ẑ` satisfying
 `(1 - ε) Z(𝒞) ≤ Ẑ ≤ (1 + ε) Z(𝒞)`,
-using at most `1 + m * (q^(7 k D L) + 1)` worst-case oracle queries and steps
+using at most `m * q^(7 k D L)` oracle queries and `1 + n + m * (q^(7 k D L) + 3)` steps
 (which is `(n D / ε)^{O(k D log q)}` since `m ≤ n (D + 1)` and `L = ⌈log_{1.1}(40 m / ε)⌉`).
-Steps are those of the `OracleAlg` decision tree; building it (sorting `𝒞` and enumerating
-$2$-trees and `nonFreeList`) is not charged (see `detMargEstAlg`). -/
+The decision tree includes the rooted-tree search, boundary scans, child prefixes,
+local enumeration and oracle evaluations. The initial constraint order is shared. -/
 theorem deterministic_approximate_counting [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
     [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) {𝒞 : Finset C}
@@ -424,20 +423,22 @@ theorem deterministic_approximate_counting [Fintype V] [DecidableEq V] [∀ v, F
     (1 - ε) * (Φ.partitionFun 𝒞 : ℝ) ≤ Zhat ∧
     Zhat ≤ (1 + ε) * (Φ.partitionFun 𝒞 : ℝ) ∧
     (∀ O : ∀ _ : CSPEvalQuery Φ, Bool,
-      (detCountAlg Φ 𝒞 ε).queries O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) ∧
-      (detCountAlg Φ 𝒞 ε).steps O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1)) := by
+      (detCountAlg Φ 𝒞 ε).queries O ≤ 𝒞.card * q ^ (7 * k * D * L) ∧
+      (detCountAlg Φ 𝒞 ε).steps O ≤
+        1 + Fintype.card V + 𝒞.card * (q ^ (7 * k * D * L) + 3)) := by
   intro Zhat L
   have hZpos : 0 < (Φ.partitionFun 𝒞 : ℝ) :=
     Nat.cast_pos.mpr (Φ.partitionFun_pos_of_countingLLL h)
   have hcost : ∀ O : ∀ _ : CSPEvalQuery Φ, Bool,
-      (detCountAlg Φ 𝒞 ε).queries O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) ∧
-      (detCountAlg Φ 𝒞 ε).steps O ≤ 1 + 𝒞.card * (q ^ (7 * k * D * L) + 1) :=
+      (detCountAlg Φ 𝒞 ε).queries O ≤ 𝒞.card * q ^ (7 * k * D * L) ∧
+      (detCountAlg Φ 𝒞 ε).steps O ≤
+        1 + Fintype.card V + 𝒞.card * (q ^ (7 * k * D * L) + 3) :=
     fun O => detCountAlg_cost_le Φ h hq2 hk2 hq hk ε O
   by_cases hm0 : 𝒞.card = 0
   · have hCemp : 𝒞 = ∅ := Finset.card_eq_zero.mp hm0
     have hZhat_eq : Zhat = (Φ.partitionFun 𝒞 : ℝ) := by
-      dsimp only [Zhat, detCountAlg]
-      rw [hCemp, OracleAlg.run_mapWithCost, run_prodOneSubAlg, List.map_map,
+      dsimp only [Zhat]
+      rw [hCemp, detCountAlg_eq, OracleAlg.run_mapWithCost, run_prodOneSubAlg, List.map_map,
         ← Fin.prod_univ_def, CSPFormula.partitionFun_empty, Finset.prod_eq_one, mul_one]
       intro i _
       exact absurd (by simpa only [Finset.sort_empty, List.length_nil] using i.2)

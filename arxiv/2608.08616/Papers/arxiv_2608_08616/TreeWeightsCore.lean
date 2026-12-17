@@ -11,7 +11,6 @@ module
 -/
 
 public import Papers.arxiv_2608_08616.DistributionalExpansion
-public import Papers.arxiv_2608_08616.RecipSeries
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Fintype.Card
@@ -22,9 +21,9 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 6.3.1 (Core): Tree-Weight Bounds, Moments, and Local Redraw Experiment
+# Section 6.3.1 (Core): Tree-Weight Bounds and Moments
 
-This module supplies the core analytical bounds and local redraw primitive for Section 6.3
+This module supplies the core analytical bounds for Section 6.3
 (`Propose`, **Algorithm 5**, **Lemma 6.3** `lem:samp-tree-law`) and Section 6.1–6.2 (`Update`,
 **Algorithm 4**, **Lemma 6.2**) of Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and
 Can Zhou, "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3`):
@@ -42,10 +41,6 @@ Can Zhou, "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3`):
    `sum_card_mul_pow_le` ($\sum_T |T| (p H)^{|T|} \le (7/5) p H$), and
    `SumTreeWeightMoments` / `sum_treeWeight_moments`
    ($\sum_T |T| w_T \le 2 p / (1 - 2 p D^2)$ and $\sum_T |T|^2 w_T \le 24 p$).
-3. **Local redraw experiment** (Section 6.3.1): `localExpFinalDraw`, `localExpPMF`,
-   `LocalExpPMFSpec`, and `localExpPMF_spec`, proving violation probability $2 p_c / (1 + p_c)$,
-   satisfaction probability $(1 - p_c) / (1 + p_c)$, and expected query/step cost
-   $2 / (1 + p_c) \le 2$.
 -/
 
 public section
@@ -727,199 +722,5 @@ theorem sum_treeWeight_moments (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ :
   ⟨sum_treeWeight_first_moment_le Φ hLLL hD, sum_treeWeight_second_moment_le Φ hLLL hD⟩
 
 end TreeWeightBounds
-
-/-! ### 3. Local Redraw Experiment (Section 6.3.1) -/
-
-section LocalExperiment
-
-variable {V : Type*} {Q : V → Type*} {C : Type*}
-  [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)]
-
-/-- Conditional stopping distribution of the Section 6.3.1 local redraw experiment for constraint
-`c`: assignments violating `c` receive relative weight `2` and satisfying assignments receive
-relative weight `1`, yielding total violation probability `2 p_c / (1 + p_c)`. -/
-@[expose] noncomputable def localExpFinalDraw (Φ : CSPFormula V Q C) (c : C) :
-    PMF (Assignment V Q) :=
-  PMF.ofFintype (fun σ : Assignment V Q =>
-    ENNReal.ofReal ((if Φ.violates c σ then (2 : ℝ) else 1) /
-      ((1 + Φ.violProb c) * (Fintype.card (Assignment V Q) : ℝ)))) (by
-    have hQpos : (0 : ℝ) < (Fintype.card (Assignment V Q) : ℝ) := by
-      exact_mod_cast Fintype.card_pos (α := Assignment V Q)
-    have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => by split_ifs <;> positivity)]
-    have hsum : ∑ σ : Assignment V Q,
-        (if Φ.violates c σ then (2 : ℝ) else 1) /
-          ((1 + Φ.violProb c) * (Fintype.card (Assignment V Q) : ℝ)) = 1 := by
-      rw [← Finset.sum_div]
-      have hnum : ∑ σ : Assignment V Q, (if Φ.violates c σ then (2 : ℝ) else 1) =
-          (Fintype.card (Assignment V Q) : ℝ) + ((Φ.violSet c).card : ℝ) := by
-        have hsplit : ∀ σ : Assignment V Q,
-            (if Φ.violates c σ then (2 : ℝ) else 1) =
-            1 + (if Φ.violates c σ then (1 : ℝ) else 0) := fun σ => by
-          split_ifs <;> norm_num
-        simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-          nsmul_eq_mul, mul_one, Finset.sum_boole]
-        rfl
-      rw [hnum]
-      unfold CSPFormula.violProb uniformProb
-      field_simp [ne_of_gt hQpos, show 1 + ((Φ.violSet c).card : ℝ) /
-        (Fintype.card (Assignment V Q) : ℝ) ≠ 0 by positivity]
-    rw [hsum, ENNReal.ofReal_one])
-
-/-- Local redraw experiment (Section 6.3.1, local configurations of **Algorithm 5**, `Propose`):
-draw `τ ~ ℙ` repeatedly while `τ` satisfies `c` and a fresh unbiased bit is `1`. Stops at
-geometric step `j` (rate `(1 - p_c) / 2`), charging `j + 1` oracle evaluations and `j + 1`
-steps. -/
-@[expose] noncomputable def localExpPMF (Φ : CSPFormula V Q C) (c : C) :
-    CostedPMF (Assignment V Q) :=
-  let r : ℝ := (1 - Φ.violProb c) / 2
-  have hr0 : 0 ≤ r := by
-    have hp1 : Φ.violProb c ≤ 1 := by
-      unfold CSPFormula.violProb uniformProb
-      exact div_le_one_of_le₀ (Nat.cast_le.mpr (Finset.card_le_univ _)) (by positivity)
-    dsimp only [r]; linarith
-  have hr1 : r < 1 := by
-    have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-    dsimp only [r]; linarith
-  (geomPMF r hr0 hr1).bind fun j =>
-    (localExpFinalDraw Φ c).map fun σ => ⟨σ, j + 1, j + 1⟩
-
-/-- Exact output probabilities and expected query/step cost specification for `localExpPMF Φ c`
-(Section 6.3.1 local redraw experiment). -/
-structure LocalExpPMFSpec (Φ : CSPFormula V Q C) (c : C) : Prop where
-  /-- Exact violation probability `2 p_c / (1 + p_c)`. -/
-  violProb :
-    pmfProb (localExpPMF Φ c) (fun s => Φ.violates c s.val = true) =
-      2 * Φ.violProb c / (1 + Φ.violProb c)
-  /-- Exact satisfaction probability `(1 - p_c) / (1 + p_c)`. -/
-  satProb :
-    pmfProb (localExpPMF Φ c) (fun s => Φ.satisfies c s.val = true) =
-      (1 - Φ.violProb c) / (1 + Φ.violProb c)
-  /-- Finite expected oracle queries and time steps. -/
-  finiteCost : HasFiniteCost (localExpPMF Φ c)
-  /-- Exact expected oracle queries `2 / (1 + p_c)`. -/
-  expQueries : pmfExpQueries (localExpPMF Φ c) = 2 / (1 + Φ.violProb c)
-  /-- Exact expected time steps `2 / (1 + p_c)`. -/
-  expSteps : pmfExpSteps (localExpPMF Φ c) = 2 / (1 + Φ.violProb c)
-
-private lemma localExpFinalDraw_violProb (Φ : CSPFormula V Q C) (c : C) :
-    pmfProb (localExpFinalDraw Φ c) (fun σ => Φ.violates c σ = true) =
-      2 * Φ.violProb c / (1 + Φ.violProb c) := by
-  have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-  have hQpos : (0 : ℝ) < (Fintype.card (Assignment V Q) : ℝ) := by
-    exact_mod_cast Fintype.card_pos (α := Assignment V Q)
-  rw [pmfProb_eq_pmfExp, pmfExp_def, tsum_fintype]
-  have hterm : ∀ σ : Assignment V Q,
-      (localExpFinalDraw Φ c σ).toReal * (if Φ.violates c σ = true then (1 : ℝ) else 0) =
-      if Φ.violates c σ = true then
-        2 / ((1 + Φ.violProb c) * (Fintype.card (Assignment V Q) : ℝ))
-      else 0 := fun σ => by
-    dsimp only [localExpFinalDraw, PMF.ofFintype_apply]
-    rw [ENNReal.toReal_ofReal (by split_ifs <;> positivity)]
-    split_ifs <;> simp only [mul_one, mul_zero]
-  simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-  unfold CSPFormula.violProb uniformProb CSPFormula.violSet
-  have hden : 1 + ((Finset.univ.filter (fun σ => Φ.violates c σ = true)).card : ℝ) /
-      (Fintype.card (Assignment V Q) : ℝ) ≠ 0 := by positivity
-  field_simp [ne_of_gt hQpos, hden]
-
-private lemma geomPMF_hasSum_succ {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    HasSum (fun j : ℕ => (geomPMF r hr0 hr1 j).toReal * ((j + 1 : ℕ) : ℝ)) (1 / (1 - r)) := by
-  have hadd := (geomPMF_hasSum_coe hr0 hr1).add (geomPMF_hasSum_one hr0 hr1)
-  have h1r : 1 - r ≠ 0 := sub_ne_zero.mpr (ne_of_gt hr1)
-  convert hadd using 1
-  · ext j
-    rw [geomPMF_toReal]
-    push_cast; ring
-  · field_simp [h1r]; ring
-
-private lemma localExpPMF_violProb (Φ : CSPFormula V Q C) (c : C) :
-    pmfProb (localExpPMF Φ c) (fun s => Φ.violates c s.val = true) =
-      2 * Φ.violProb c / (1 + Φ.violProb c) := by
-  unfold localExpPMF
-  rw [pmfProb_bind]
-  have hstep : ∀ j : ℕ,
-      pmfProb ((localExpFinalDraw Φ c).map fun σ => CostedOutcome.mk σ (j + 1) (j + 1))
-        (fun s => Φ.violates c s.val = true) =
-        2 * Φ.violProb c / (1 + Φ.violProb c) := fun j => by
-    rw [pmfProb_map]
-    exact localExpFinalDraw_violProb Φ c
-  rw [pmfExp_congr _ hstep, pmfExp_const]
-
-private lemma localExpPMF_satProb (Φ : CSPFormula V Q C) (c : C) :
-    pmfProb (localExpPMF Φ c) (fun s => Φ.satisfies c s.val = true) =
-      (1 - Φ.violProb c) / (1 + Φ.violProb c) := by
-  have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-  have hcomp := pmfProb_compl (localExpPMF Φ c) (fun s => Φ.violates c s.val = true)
-  have heq : pmfProb (localExpPMF Φ c) (fun s => Φ.satisfies c s.val = true) =
-      pmfProb (localExpPMF Φ c) (fun s => ¬(Φ.violates c s.val = true)) := by
-    refine pmfProb_congr (localExpPMF Φ c) fun s => ?_
-    cases h : Φ.satisfies c s.val <;> simp [CSPFormula.violates, h]
-  rw [heq]
-  rw [localExpPMF_violProb Φ c] at hcomp
-  have h1p : 1 + Φ.violProb c ≠ 0 := by linarith
-  field_simp [h1p] at hcomp ⊢; linarith
-
-private lemma localExpPMF_queries_and_steps (Φ : CSPFormula V Q C) (c : C) :
-    HasFiniteCost (localExpPMF Φ c) ∧
-    pmfExpQueries (localExpPMF Φ c) = 2 / (1 + Φ.violProb c) ∧
-    pmfExpSteps (localExpPMF Φ c) = 2 / (1 + Φ.violProb c) := by
-  have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-  have hp1 : Φ.violProb c ≤ 1 := by
-    unfold CSPFormula.violProb uniformProb
-    exact div_le_one_of_le₀ (Nat.cast_le.mpr (Finset.card_le_univ _)) (by positivity)
-  set r : ℝ := (1 - Φ.violProb c) / 2 with hr_def
-  have hr0 : 0 ≤ r := by linarith
-  have hr1 : r < 1 := by linarith
-  have hgeom := geomPMF_hasSum_succ hr0 hr1
-  let stepPMF : ℕ → CostedPMF (Assignment V Q) :=
-    fun j => (localExpFinalDraw Φ c).map fun σ => ⟨σ, j + 1, j + 1⟩
-  have hdef : localExpPMF Φ c = (geomPMF r hr0 hr1).bind stepPMF := rfl
-  have hin_q : ∀ j : ℕ,
-      Summable (fun s => (stepPMF j s).toReal * (s.queries : ℝ)) ∧
-      pmfExp (stepPMF j) (fun s => (s.queries : ℝ)) = ((j + 1 : ℕ) : ℝ) := fun j => by
-    have hm := pmfExp_map_nonneg (localExpFinalDraw Φ c)
-      (fun σ => CostedOutcome.mk σ (j + 1) (j + 1))
-      (f := fun s : CostedOutcome (Assignment V Q) => (s.queries : ℝ))
-      (fun _ => Nat.cast_nonneg _) Summable.of_finite
-    refine ⟨hm.1, ?_⟩
-    dsimp only [stepPMF]
-    rw [hm.2]
-    exact pmfExp_const (localExpFinalDraw Φ c) ((j + 1 : ℕ) : ℝ)
-  have hin_t : ∀ j : ℕ,
-      Summable (fun s => (stepPMF j s).toReal * (s.steps : ℝ)) ∧
-      pmfExp (stepPMF j) (fun s => (s.steps : ℝ)) = ((j + 1 : ℕ) : ℝ) := fun j => by
-    have hm := pmfExp_map_nonneg (localExpFinalDraw Φ c)
-      (fun σ => CostedOutcome.mk σ (j + 1) (j + 1))
-      (f := fun s : CostedOutcome (Assignment V Q) => (s.steps : ℝ))
-      (fun _ => Nat.cast_nonneg _) Summable.of_finite
-    refine ⟨hm.1, ?_⟩
-    dsimp only [stepPMF]
-    rw [hm.2]
-    exact pmfExp_const (localExpFinalDraw Φ c) ((j + 1 : ℕ) : ℝ)
-  have hq := pmfExp_bind_nonneg (geomPMF r hr0 hr1) stepPMF
-    (h := fun s => (s.queries : ℝ)) (fun _ => Nat.cast_nonneg _) (fun j => (hin_q j).1)
-    (by simp_rw [(hin_q _).2]; exact hgeom.summable)
-  have ht := pmfExp_bind_nonneg (geomPMF r hr0 hr1) stepPMF
-    (h := fun s => (s.steps : ℝ)) (fun _ => Nat.cast_nonneg _) (fun j => (hin_t j).1)
-    (by simp_rw [(hin_t _).2]; exact hgeom.summable)
-  have h1mr : 1 - r = (1 + Φ.violProb c) / 2 := by linarith
-  have h1p : 1 + Φ.violProb c ≠ 0 := by linarith
-  refine ⟨⟨hq.1, ht.1⟩, ?_, ?_⟩
-  · rw [pmfExpQueries_def, hdef, hq.2, pmfExp_congr _ (fun j => (hin_q j).2),
-      pmfExp_def, hgeom.tsum_eq, h1mr]
-    field_simp [h1p]
-  · rw [pmfExpSteps_def, hdef, ht.2, pmfExp_congr _ (fun j => (hin_t j).2),
-      pmfExp_def, hgeom.tsum_eq, h1mr]
-    field_simp [h1p]
-
-/-- Exact violation probability, satisfaction probability, and expected oracle/step cost
-of `localExpPMF Φ c` (Section 6.3.1 local redraw experiment). -/
-theorem localExpPMF_spec (Φ : CSPFormula V Q C) (c : C) :
-    LocalExpPMFSpec Φ c :=
-  let ⟨hfc, hq, ht⟩ := localExpPMF_queries_and_steps Φ c
-  ⟨localExpPMF_violProb Φ c, localExpPMF_satProb Φ c, hfc, hq, ht⟩
-
-end LocalExperiment
 
 end Papers.arxiv_2608_08616

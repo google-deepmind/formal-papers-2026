@@ -12,6 +12,7 @@ module
 
 public import Papers.arxiv_2608_08616.ProposeStage
 
+import Papers.arxiv_2608_08616.UpdatePassCore
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -94,7 +95,7 @@ private lemma propose_rec_coeff_le {p : ℝ} {D : ℕ}
 
 private lemma propose_queries_combine {p q1 q23 : ℝ} {D : ℕ}
     (hp0 : 0 ≤ p) (hD : 1 ≤ D) (hlll : CountingLLLCondition p D)
-    (hq1 : q1 ≤ 2 + 3 * ((D : ℝ) + 1) ^ 2 * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)))
+    (hq1 : q1 ≤ 2 + 2 * ((D : ℝ) + 1) ^ 2 * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)))
     (hq23 : q23 ≤ (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) *
         (10 * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) * 200) +
@@ -106,10 +107,10 @@ private lemma propose_queries_combine {p q1 q23 : ℝ} {D : ℕ}
   have hcoeff := propose_rec_coeff_le hp0 hD hlll
   rw [← hΓ_def] at hdiv_le
   rw [← hΓ_def, ← hH_def] at hcoeff
-  have hloc_q : 2 + 13 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) ≤ 6 := by linarith
-  have hrew_loc : 2 + 3 * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) +
+  have hloc_q : 2 + 12 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) ≤ 6 := by linarith
+  have hrew_loc : 2 + 2 * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) +
       (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (10 * Γ) =
-      2 + 13 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) := by ring
+      2 + 12 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) := by ring
   have hrew_rec : (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (3 * Γ * H * (1 + 2.4 * p) * 200) +
       (7 / 5) * p * Γ * H * 200 =
       ((2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (3 * Γ * H * (1 + 2.4 * p)) +
@@ -150,10 +151,10 @@ private lemma propose_steps_sq_term_le {p : ℝ} {D : ℕ}
 
 private lemma propose_steps_combine {p t1 t23 : ℝ} {D k : ℕ}
     (hp0 : 0 ≤ p) (hD : 1 ≤ D) (hlll : CountingLLLCondition p D)
-    (ht1 : t1 ≤ 2 * ((k : ℝ) + 1) +
-      ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)))
+    (ht1 : t1 ≤ 5 * ((k : ℝ) + 1) +
+      10 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)))
     (ht23 : t23 ≤ (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) *
-        (25 * ((D : ℝ) + 1) ^ 2 +
+        (37 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
             (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + 1)) +
       (24 * p) * (3 * (((D : ℝ) + 1) ^ 2) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) *
@@ -186,17 +187,17 @@ private lemma propose_steps_combine {p t1 t23 : ℝ} {D k : ℕ}
           (7 / 5) * p * Γ * H * (T_bound + 1) := by ring
     linarith
   have hS1_small :
-      2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) ≤
+      5 * ((k : ℝ) + 1) + 10 * ((k : ℝ) + 1) * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) ≤
       3 * ((k : ℝ) + 1) * Γ := by
-    have h1 : ((k : ℝ) + 1) * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) =
-        ((k : ℝ) + 1) * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) := by ring
-    have h2 : 2 + 2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2) ≤ 3 * Γ := by linarith
+    have h2 : 5 + 10 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) ≤ 3 * Γ := by linarith
     have hmul := mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ (k : ℝ) + 1 by linarith)
-    linarith
-  have h25_small : (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (25 * Γ) ≤ 6 := by
-    have hrew : (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (25 * Γ) =
-        25 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) := by ring
-    linarith
+    convert hmul using 1 <;> ring
+  have h37_small : (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) * (37 * ((k : ℝ) + 1) * Γ) ≤
+      9 * ((k : ℝ) + 1) := by
+    have h2 : 37 * (2 * p * Γ / (1 - 2 * p * (D : ℝ) ^ 2)) ≤ 9 := by linarith
+    have hmul := mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ (k : ℝ) + 1 by linarith)
+    convert hmul using 1 <;> ring
+  have hk4 := mul_le_mul_of_nonneg_left hΓ_ge (show (0 : ℝ) ≤ (k : ℝ) + 1 by linarith)
   have hkΓ : Γ ≤ ((k : ℝ) + 1) * Γ := by
     simpa only [one_mul] using mul_le_mul_of_nonneg_right hk1 hΓ0
   rw [mul_add] at ht23
@@ -206,97 +207,11 @@ end NumericCombinators
 
 /-! ### 2. Stage 1 Collapse, Cancellation, and Reachability Bounds -/
 
-private def optVal {α : Type*} (g : α → ℝ) : Option α → ℝ
-  | none => 0
-  | some x => g x
-
 section Stage1Analysis
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
-
-private lemma initialPropPMF_support_finite (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) :
-    (initialPropPMF Φ 𝒟 c₀).support.Finite :=
-  (Set.finite_range (initialPropOutcome Φ 𝒟 c₀)).subset fun s hs => by
-    obtain ⟨ω, _, hω⟩ := (PMF.mem_support_map_iff (initialPropOutcome Φ 𝒟 c₀)
-      (biasedLocalPMF Φ) s).mp hs
-    exact ⟨ω, hω⟩
-
-private lemma initialPropPMF_summ_mul (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C)
-    (g : CostedOutcome (Option (Finset C)) → ℝ) :
-    Summable (fun s => (initialPropPMF Φ 𝒟 c₀ s).toReal * g s) :=
-  pmf_summable_of_finite_support (initialPropPMF_support_finite Φ 𝒟 c₀) g
-
-private lemma initialPropPMF_collapse (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒟) (g : Finset C → ℝ) :
-    pmfExp (initialPropPMF Φ 𝒟 c₀) (fun s => optVal g s.val) =
-      ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-        pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * g T := by
-  classical
-  have hsome_mem : ∀ s ∈ (initialPropPMF Φ 𝒟 c₀).support,
-      ∀ T, s.val = some T → T ∈ Φ.twoTrees 𝒟 c₀ := by
-    intro s hs T hT
-    obtain ⟨ω, _, hω⟩ := (PMF.mem_support_map_iff _ _ _).mp hs
-    rw [← hω] at hT
-    dsimp only [initialPropOutcome] at hT
-    by_cases h1 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-    · simp only [h1, ↓reduceIte] at hT
-      split_ifs at hT
-      injection hT with hEq
-      subst hEq
-      exact canonicalTree_mem_twoTrees Φ hc₀ h1
-    · simp only [h1, ↓reduceIte] at hT
-      cases hT
-  have hpart : ∀ s : CostedOutcome (Option (Finset C)),
-      (initialPropPMF Φ 𝒟 c₀ s).toReal * optVal g s.val =
-      ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-        ((initialPropPMF Φ 𝒟 c₀ s).toReal * (if s.val = some T then (1 : ℝ) else 0)) * g T := by
-    intro s
-    by_cases hs : s ∈ (initialPropPMF Φ 𝒟 c₀).support
-    · cases h1 : s.val with
-      | none =>
-        simp only [optVal, mul_zero, reduceCtorEq, ↓reduceIte, zero_mul, Finset.sum_const_zero]
-      | some T₀ =>
-        have hT₀ := hsome_mem s hs T₀ h1
-        rw [Finset.sum_eq_single T₀]
-        · simp only [optVal, ↓reduceIte, mul_one]
-        · intro T _ hne
-          simp only [Option.some.injEq, hne.symm, ↓reduceIte, mul_zero, zero_mul]
-        · intro h; exact absurd hT₀ h
-    · rw [PMF.mem_support_iff, not_not] at hs
-      simp only [hs, ENNReal.toReal_zero, zero_mul, Finset.sum_const_zero]
-  rw [pmfExp_def]
-  simp_rw [hpart]
-  rw [Summable.tsum_finsetSum fun T _ =>
-    (initialPropPMF_summ_mul Φ 𝒟 c₀ fun s => (if s.val = some T then (1 : ℝ) else 0) * g T).congr
-      fun s => (mul_assoc _ _ _).symm]
-  refine Finset.sum_congr rfl fun T _ => ?_
-  rw [tsum_mul_right, pmfProb_eq_pmfExp, pmfExp_def]
-
-private lemma initialPropPMF_sum_le_exp (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒟) (f : ℕ → ℝ) (hf0 : f 0 = 0) (hfnn : ∀ m, 0 ≤ f m) :
-    ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-        pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * f T.card ≤
-      pmfExp (biasedLocalPMF Φ) (fun ω => f (selectedTreeSize Φ 𝒟 c₀ ω)) := by
-  classical
-  rw [← initialPropPMF_collapse Φ hc₀ (fun T => f T.card), initialPropPMF]
-  have hmap := pmfExp_map_nonneg (biasedLocalPMF Φ) (initialPropOutcome Φ 𝒟 c₀)
-    (f := fun s => optVal (fun T => f T.card) s.val)
-    (fun s => by
-      cases s.val with
-      | none => exact le_rfl
-      | some _ => exact hfnn _)
-    Summable.of_finite
-  rw [hmap.2]
-  refine pmfExp_mono (biasedLocalPMF Φ) Summable.of_finite Summable.of_finite fun ω => ?_
-  dsimp only [Function.comp_apply, initialPropOutcome, selectedTreeSize]
-  by_cases h0 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-  · simp only [h0, ↓reduceIte]
-    split_ifs
-    · exact le_rfl
-    · exact hfnn _
-  · simp only [h0, ↓reduceIte, optVal, hf0, le_refl]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 private lemma initialPropPMF_cancel (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
@@ -332,7 +247,7 @@ private lemma initialPropPMF_cancel (Φ : CSPFormula V Q C) {𝒟 T : Finset C} 
         ring
     _ = uniformProb (treeEvent Φ 𝒟 c₀ T) := by rw [h1, h2, mul_one, mul_one]
 
-omit [Fintype C] in
+omit [Finite C] in
 private lemma uniformProb_treeEvent_le_pow (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hT : T ∈ Φ.twoTrees 𝒟 c₀) :
     uniformProb (treeEvent Φ 𝒟 c₀ T) ≤ p ^ T.card := by
@@ -348,7 +263,7 @@ private lemma uniformProb_treeEvent_le_pow (Φ : CSPFormula V Q C) {𝒟 T : Fin
             (fun c hc => hLLL_D.violProb_le c (hT_sub hc))
       _ = p ^ T.card := by simp only [Finset.prod_const])
 
-omit [Fintype C] in
+omit [Finite C] in
 private lemma one_sub_marginal_mul_one_sub_even_ge [Finite C] (Φ : CSPFormula V Q C)
     {𝒟ᵢ : Finset C} {dᵢ : C} {p : ℝ} {D : ℕ}
     (hLLL_i : Φ.SatisfiesCountingLLL 𝒟ᵢ p D) (hD : 1 ≤ D) (hdᵢ : dᵢ ∈ 𝒟ᵢ) :
@@ -374,7 +289,7 @@ private lemma one_sub_marginal_mul_one_sub_even_ge [Finite C] (Φ : CSPFormula V
     linarith [hbal]
   linarith [hwb.odd_le]
 
-omit [Fintype C] in
+omit [Finite C] in
 private lemma initialPropPMF_reach_prod_le [Finite C] (Φ : CSPFormula V Q C) {𝒟 T : Finset C}
     {c₀ : C} {p : ℝ} {D : ℕ} (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒟 c₀) :
@@ -475,117 +390,9 @@ section Stage1CostsAndSeries
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
-omit [∀ v, Nonempty (Q v)] [Fintype C] in
-private lemma initialPropOutcome_queries_le [Finite C] (Φ : CSPFormula V Q C) {𝒟 : Finset C}
-    {c₀ : C} {p : ℝ} {D : ℕ} (hc₀ : c₀ ∈ 𝒟) (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
-    (ω : LocalSampleSpace V Q C) :
-    ((initialPropOutcome Φ 𝒟 c₀ ω).queries : ℝ) ≤
-      2 + 3 * ((D : ℝ) + 1) ^ 2 * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ) := by
-  dsimp only [initialPropOutcome, selectedTreeSize]
-  by_cases h0 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-  · simp only [h0, ↓reduceIte]
-    set S := violSetOfLocal Φ 𝒟 ω.localAssign
-    set T := canonicalTree Φ 𝒟 c₀ S
-    set R := canonicalRejected Φ 𝒟 c₀ S
-    have hTmem := canonicalTree_mem_twoTrees Φ hc₀ h0
-    have hspec := canonicalTreeState_spec Φ hc₀ h0
-    have hR_sub : R ⊆ (canonicalExamined Φ 𝒟 c₀ S).erase c₀ := fun r hr =>
-      Finset.mem_erase.mpr
-        ⟨fun heq => Finset.disjoint_right.mp hspec.disjoint_accepted_rejected hr
-          (heq ▸ hspec.c0_mem), Finset.mem_union_right _ hr⟩
-    have hR_le : R.card ≤ D ^ 2 * T.card :=
-      (Finset.card_le_card hR_sub).trans (card_canonicalExamined_erase_le Φ hc₀ h0 hLLL_D.depDeg_le)
-    have hF_le : (freeOne Φ 𝒟 c₀ T).card ≤ (D - 1) * T.card + 1 :=
-      card_freeOne_le Φ hD hLLL_D.depDeg_le hTmem
-    have hnat : 2 * (T.card + R.card) + (freeOne Φ 𝒟 c₀ T).card ≤
-        2 + 3 * (D + 1) ^ 2 * T.card := by
-      have h1 : (D - 1) * T.card ≤ D * T.card := Nat.mul_le_mul_right _ (Nat.sub_le D 1)
-      have hexp : 2 + 3 * (D + 1) ^ 2 * T.card = 2 + (3 * D ^ 2 + 6 * D + 3) * T.card := by ring
-      have hexpL : 2 * (T.card + D ^ 2 * T.card) + (D * T.card + 1) =
-          1 + (2 * D ^ 2 + D + 2) * T.card := by ring
-      have hmul := Nat.mul_le_mul_right T.card (show 2 * D ^ 2 + D + 2 ≤ 3 * D ^ 2 + 6 * D + 3 by
-        omega)
-      omega
-    have hcast : ((2 * (T.card + R.card) + (freeOne Φ 𝒟 c₀ T).card : ℕ) : ℝ) ≤
-        2 + 3 * ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) :=
-      (Nat.cast_le (α := ℝ).mpr hnat).trans_eq (by push_cast; rfl)
-    split_ifs <;> exact hcast
-  · simp only [h0, ↓reduceIte, Nat.cast_ofNat, Nat.cast_zero, mul_zero, add_zero, le_refl]
-
-private lemma initialPropPMF_stage1_queries_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    {p : ℝ} {D : ℕ} (hc₀ : c₀ ∈ 𝒟) (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) :
-    pmfExpQueries (initialPropPMF Φ 𝒟 c₀) ≤
-      2 + 3 * ((D : ℝ) + 1) ^ 2 * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) := by
-  set Γ : ℝ := ((D : ℝ) + 1) ^ 2
-  have hET_mom := biased_selectedTreeSize_moments Φ hc₀ hLLL_D hD
-  rw [pmfExpQueries_def, initialPropPMF,
-    (pmfExp_map_nonneg (biasedLocalPMF Φ) (initialPropOutcome Φ 𝒟 c₀)
-      (f := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite).2]
-  calc pmfExp (biasedLocalPMF Φ) (fun ω => ((initialPropOutcome Φ 𝒟 c₀ ω).queries : ℝ))
-      ≤ pmfExp (biasedLocalPMF Φ) (fun ω => 2 + 3 * Γ * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) :=
-        pmfExp_mono (biasedLocalPMF Φ) Summable.of_finite Summable.of_finite
-          (initialPropOutcome_queries_le Φ hc₀ hLLL_D hD)
-    _ = 2 + 3 * Γ * pmfExp (biasedLocalPMF Φ) (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-        rw [pmfExp_add _ Summable.of_finite Summable.of_finite, pmfExp_const, pmfExp_mul_left]
-    _ ≤ 2 + 3 * Γ * (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) :=
-        add_le_add le_rfl
-          (mul_le_mul_of_nonneg_left hET_mom.first_le (by dsimp only [Γ]; positivity))
-
-omit [∀ v, Nonempty (Q v)] [Fintype C] in
-private lemma initialPropOutcome_steps_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    {p : ℝ} {D k : ℕ} (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D)
-    (hkD : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k) (ω : LocalSampleSpace V Q C) :
-    ((initialPropOutcome Φ 𝒟 c₀ ω).steps : ℝ) ≤
-      2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 *
-        (selectedTreeSize Φ 𝒟 c₀ ω : ℝ) := by
-  have hmaxW : Φ.maxWidth 𝒟 ≤ k := Finset.sup_le hkD
-  have hmaxD : Φ.maxDepDeg 𝒟 ≤ D := Finset.sup_le fun c hcC => hLLL_D.depDeg_le c hcC
-  dsimp only [initialPropOutcome, selectedTreeSize]
-  by_cases h0 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-  · simp only [h0, ↓reduceIte]
-    set m := (canonicalTree Φ 𝒟 c₀ (violSetOfLocal Φ 𝒟 ω.localAssign)).card
-    have hnat : (Φ.maxWidth 𝒟 + 1) * ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * m + 2) ≤
-        2 * (k + 1) + (k + 1) * (D + 1) ^ 2 * m := by
-      have h1 : Φ.maxWidth 𝒟 + 1 ≤ k + 1 := Nat.add_le_add_right hmaxW 1
-      have h2 : (Φ.maxDepDeg 𝒟 + 1) ^ 2 ≤ (D + 1) ^ 2 :=
-        Nat.pow_le_pow_left (Nat.add_le_add_right hmaxD 1) 2
-      have h3 : (Φ.maxDepDeg 𝒟 + 1) ^ 2 * m + 2 ≤ (D + 1) ^ 2 * m + 2 :=
-        Nat.add_le_add_right (Nat.mul_le_mul_right m h2) 2
-      calc (Φ.maxWidth 𝒟 + 1) * ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * m + 2)
-          ≤ (k + 1) * ((D + 1) ^ 2 * m + 2) := Nat.mul_le_mul h1 h3
-        _ = 2 * (k + 1) + (k + 1) * (D + 1) ^ 2 * m := by ring
-    have hcast : (((Φ.maxWidth 𝒟 + 1) * ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * m + 2) : ℕ) : ℝ) ≤
-        2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * (m : ℝ) :=
-      (Nat.cast_le (α := ℝ).mpr hnat).trans_eq (by push_cast; rfl)
-    split_ifs <;> exact hcast
-  · simp only [h0, ↓reduceIte, Nat.cast_ofNat, Nat.cast_zero, mul_zero, add_zero]
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-
-private lemma initialPropPMF_stage1_steps_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    {p : ℝ} {D k : ℕ} (hc₀ : c₀ ∈ 𝒟) (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
-    (hkD : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k) :
-    pmfExpSteps (initialPropPMF Φ 𝒟 c₀) ≤
-      2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 *
-        (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) := by
-  set Γ : ℝ := ((D : ℝ) + 1) ^ 2
-  have hET_mom := biased_selectedTreeSize_moments Φ hc₀ hLLL_D hD
-  rw [pmfExpSteps_def, initialPropPMF,
-    (pmfExp_map_nonneg (biasedLocalPMF Φ) (initialPropOutcome Φ 𝒟 c₀)
-      (f := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite).2]
-  calc pmfExp (biasedLocalPMF Φ) (fun ω => ((initialPropOutcome Φ 𝒟 c₀ ω).steps : ℝ))
-      ≤ pmfExp (biasedLocalPMF Φ)
-          (fun ω => 2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * Γ * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) :=
-        pmfExp_mono (biasedLocalPMF Φ) Summable.of_finite Summable.of_finite
-          (initialPropOutcome_steps_le Φ hLLL_D hkD)
-    _ = 2 * ((k : ℝ) + 1) + ((k : ℝ) + 1) * Γ *
-          pmfExp (biasedLocalPMF Φ) (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-        rw [pmfExp_add _ Summable.of_finite Summable.of_finite, pmfExp_const, pmfExp_mul_left]
-    _ ≤ _ := add_le_add le_rfl (mul_le_mul_of_nonneg_left hET_mom.first_le
-        (mul_nonneg (by positivity) (sq_nonneg _)))
-
-omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Fintype C] [LinearOrder C] in
+omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Finite C] [LinearOrder C] in
 private lemma sum_card_sq_mul_pow_le [Finite C] (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL_D : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) :
     ∑ T ∈ Φ.twoTrees 𝒟 c₀,
@@ -638,77 +445,7 @@ section Stage123Assembly
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
-
-private lemma costBind_initialPropPMF_prob (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒟) (K : Option (Finset C) → CostedPMF (Option (Finset C)))
-    (hK_none : K none = costPure none) (T' : Finset C) :
-    pmfProb (costBind (initialPropPMF Φ 𝒟 c₀) K) (fun s => s.val = some T') =
-      ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-        pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) *
-          pmfProb (K (some T)) (fun s => s.val = some T') := by
-  rw [pmfProb_costBind (P := fun o => o = some T')]
-  have hcongr : ∀ s : CostedOutcome (Option (Finset C)),
-      pmfProb (K s.val) (fun z => z.val = some T') =
-        optVal (fun T => pmfProb (K (some T)) (fun z => z.val = some T')) s.val := by
-    intro s
-    cases s.val with
-    | none =>
-      rw [hK_none, pmfProb_costPure]
-      simp only [reduceCtorEq, ↓reduceIte, optVal]
-    | some T => rfl
-  rw [pmfExp_congr _ hcongr]
-  exact initialPropPMF_collapse Φ hc₀ _
-
-private lemma costBind_initialPropPMF_queries (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒟) (K : Option (Finset C) → CostedPMF (Option (Finset C)))
-    (hK_none : K none = costPure none)
-    (hK_summ : ∀ opt : Option (Finset C),
-      Summable (fun z => (K opt z).toReal * (z.queries : ℝ))) :
-    Summable (fun z => (costBind (initialPropPMF Φ 𝒟 c₀) K z).toReal * (z.queries : ℝ)) ∧
-    pmfExpQueries (costBind (initialPropPMF Φ 𝒟 c₀) K) =
-      pmfExpQueries (initialPropPMF Φ 𝒟 c₀) +
-        ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-          pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) *
-            pmfExpQueries (K (some T)) := by
-  have hb := costBind_queries (initialPropPMF Φ 𝒟 c₀) K
-    (initialPropPMF_summ_mul Φ 𝒟 c₀ _) hK_summ (initialPropPMF_summ_mul Φ 𝒟 c₀ _)
-  refine ⟨hb.1, ?_⟩
-  rw [hb.2]
-  congr 1
-  have hcongr : ∀ s : CostedOutcome (Option (Finset C)),
-      pmfExpQueries (K s.val) = optVal (fun T => pmfExpQueries (K (some T))) s.val := by
-    intro s
-    cases s.val with
-    | none => rw [hK_none, pmfExpQueries_costPure]; rfl
-    | some T => rfl
-  rw [pmfExp_congr _ hcongr]
-  exact initialPropPMF_collapse Φ hc₀ _
-
-private lemma costBind_initialPropPMF_steps (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hc₀ : c₀ ∈ 𝒟) (K : Option (Finset C) → CostedPMF (Option (Finset C)))
-    (hK_none : K none = costPure none)
-    (hK_summ : ∀ opt : Option (Finset C),
-      Summable (fun z => (K opt z).toReal * (z.steps : ℝ))) :
-    Summable (fun z => (costBind (initialPropPMF Φ 𝒟 c₀) K z).toReal * (z.steps : ℝ)) ∧
-    pmfExpSteps (costBind (initialPropPMF Φ 𝒟 c₀) K) =
-      pmfExpSteps (initialPropPMF Φ 𝒟 c₀) +
-        ∑ T ∈ Φ.twoTrees 𝒟 c₀,
-          pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) *
-            pmfExpSteps (K (some T)) := by
-  have hb := costBind_steps (initialPropPMF Φ 𝒟 c₀) K
-    (initialPropPMF_summ_mul Φ 𝒟 c₀ _) hK_summ (initialPropPMF_summ_mul Φ 𝒟 c₀ _)
-  refine ⟨hb.1, ?_⟩
-  rw [hb.2]
-  congr 1
-  have hcongr : ∀ s : CostedOutcome (Option (Finset C)),
-      pmfExpSteps (K s.val) = optVal (fun T => pmfExpSteps (K (some T))) s.val := by
-    intro s
-    cases s.val with
-    | none => rw [hK_none, pmfExpSteps_costPure]; rfl
-    | some T => rfl
-  rw [pmfExp_congr _ hcongr]
-  exact initialPropPMF_collapse Φ hc₀ _
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 private lemma stage23_queries_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ} {μ : CostedPMF (Option (Finset C))}
@@ -756,7 +493,7 @@ private lemma stage23_steps_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} 
     (hspec : ProposeStage23Spec Φ 𝒟 c₀ T p D k μ) :
     pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * pmfExpSteps μ ≤
       pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * (T.card : ℝ) *
-        (25 * ((D : ℝ) + 1) ^ 2 +
+        (37 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
             (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + 1)) +
       pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * ((T.card : ℝ) ^ 2) *
@@ -798,8 +535,8 @@ private lemma stage23_steps_term_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} 
       (q₀ * (P₁ * P₂)) * ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) *
         (T_bound + Γ * (T.card : ℝ) + 1) := by ring
   have hexp1 : q₀ * ((T.card : ℝ) *
-        (25 * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + Γ * (T.card : ℝ) + 1))) =
-      q₀ * (T.card : ℝ) * (25 * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
+        (37 * ((k : ℝ) + 1) * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + Γ * (T.card : ℝ) + 1))) =
+      q₀ * (T.card : ℝ) * (37 * ((k : ℝ) + 1) * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
       q₀ * ((T.card : ℝ) ^ 2) * (3 * Γ ^ 2 * H * (1 + 2.4 * p)) := by ring
   have hexp2 : (p * H) ^ T.card * (Γ * (T.card : ℝ)) * (T_bound + Γ * (T.card : ℝ) + 1) =
       (T.card : ℝ) * (p * H) ^ T.card * (Γ * (T_bound + 1)) +
@@ -815,13 +552,18 @@ private lemma propose_prob_some_of_stage23 (Φ : CSPFormula V Q C) {𝒟 : Finse
     (T' : Finset C) :
     pmfProb (costBind (initialPropPMF Φ 𝒟 c₀) K) (fun s => s.val = some T') =
       if T' ∈ Φ.twoTrees 𝒟 c₀ then treeWeight Φ 𝒟 c₀ T' else 0 := by
-  rw [costBind_initialPropPMF_prob Φ hc₀ K hK_none T']
+  let := Fintype.ofFinite C
+  have hn : pmfProb (K none) (fun s => s.val = some T') = 0 := by
+    rw [hK_none, pmfProb_costPure]
+    simp
+  rw [pmfProb_costBind (P := fun o => o = some T'), initialPropPMF,
+    (biasedTapeSpec Φ).collapse hc₀ (fun o => pmfProb (K o) (fun s => s.val = some T')) hn]
   by_cases hT' : T' ∈ Φ.twoTrees 𝒟 c₀
   · simp only [hT', ↓reduceIte]
     rw [Finset.sum_eq_single T']
     · rw [(hKT T' hT').prob_some T']
       simp only [↓reduceIte]
-      rw [← mul_assoc, initialPropPMF_cancel Φ hLLL_D hD hT']
+      erw [← mul_assoc, initialPropPMF_cancel Φ hLLL_D hD hT']
       rfl
     · intro T hT hne
       rw [(hKT T hT).prob_some T']
@@ -851,6 +593,7 @@ private lemma propose_stage23_queries_sum_le (Φ : CSPFormula V Q C) {𝒟 : Fin
   have h1m12p : 0 < 1 - 1.2 * p := by linarith
   have hH_pos : 0 < H := by rw [hH_def, zpow_neg]; positivity
   have hΓ0 : 0 ≤ Γ := by rw [hΓ_def]; exact sq_nonneg _
+  let := Fintype.ofFinite C
   have hET_mom := biased_selectedTreeSize_moments Φ hc₀ hLLL_D hD
   calc _ ≤ ∑ T ∈ Φ.twoTrees 𝒟 c₀,
           (pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * (T.card : ℝ) *
@@ -868,7 +611,7 @@ private lemma propose_stage23_queries_sum_le (Φ : CSPFormula V Q C) {𝒟 : Fin
         (Γ * 200) * ((7 / 5) * p * H) :=
         add_le_add
           (mul_le_mul_of_nonneg_right
-            ((initialPropPMF_sum_le_exp Φ hc₀ (fun m => (m : ℝ)) Nat.cast_zero
+            (((biasedTapeSpec Φ).sum_le_exp hc₀ (fun m => (m : ℝ))
               Nat.cast_nonneg).trans hET_mom.first_le) (by positivity))
           (mul_le_mul_of_nonneg_left (sum_card_mul_pow_le Φ hLLL_D hD) (by positivity))
     _ = _ := by ring
@@ -881,7 +624,7 @@ private lemma propose_stage23_steps_sum_le (Φ : CSPFormula V Q C) {𝒟 : Finse
         pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) *
           pmfExpSteps (K (some T)) ≤
       (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) *
-        (25 * ((D : ℝ) + 1) ^ 2 +
+        (37 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
             (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + 1)) +
       (24 * p) * (3 * (((D : ℝ) + 1) ^ 2) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) *
@@ -898,10 +641,11 @@ private lemma propose_stage23_steps_sum_le (Φ : CSPFormula V Q C) {𝒟 : Finse
   have hH_pos : 0 < H := by rw [hH_def, zpow_neg]; positivity
   have hΓ0 : 0 ≤ Γ := by rw [hΓ_def]; exact sq_nonneg _
   have hTb0 : 0 ≤ T_bound := by rw [hTb_def]; positivity
+  let := Fintype.ofFinite C
   have hET_mom := biased_selectedTreeSize_moments Φ hc₀ hLLL_D hD
   calc _ ≤ ∑ T ∈ Φ.twoTrees 𝒟 c₀,
           (pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * (T.card : ℝ) *
-              (25 * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
+              (37 * ((k : ℝ) + 1) * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
            pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * ((T.card : ℝ) ^ 2) *
               (3 * Γ ^ 2 * H * (1 + 2.4 * p)) +
            (T.card : ℝ) * (p * H) ^ T.card * (Γ * (T_bound + 1)) +
@@ -909,7 +653,7 @@ private lemma propose_stage23_steps_sum_le (Φ : CSPFormula V Q C) {𝒟 : Finse
         Finset.sum_le_sum fun T hT => stage23_steps_term_le Φ hLLL_D hD hT (hKT T hT)
     _ = (∑ T ∈ Φ.twoTrees 𝒟 c₀,
           pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * (T.card : ℝ)) *
-          (25 * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
+          (37 * ((k : ℝ) + 1) * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
         (∑ T ∈ Φ.twoTrees 𝒟 c₀,
           pmfProb (initialPropPMF Φ 𝒟 c₀) (fun s => s.val = some T) * ((T.card : ℝ) ^ 2)) *
           (3 * Γ ^ 2 * H * (1 + 2.4 * p)) +
@@ -917,15 +661,15 @@ private lemma propose_stage23_steps_sum_le (Φ : CSPFormula V Q C) {𝒟 : Finse
         (∑ T ∈ Φ.twoTrees 𝒟 c₀, ((T.card : ℝ) ^ 2) * (p * H) ^ T.card) * Γ ^ 2 := by
         simp only [Finset.sum_add_distrib, Finset.sum_mul]
     _ ≤ (2 * p / (1 - 2 * p * (D : ℝ) ^ 2)) *
-          (25 * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
+          (37 * ((k : ℝ) + 1) * Γ + 3 * Γ * H * (1 + 2.4 * p) * (T_bound + 1)) +
         (24 * p) * (3 * Γ ^ 2 * H * (1 + 2.4 * p)) +
         ((7 / 5) * p * H) * (Γ * (T_bound + 1)) + (24 * p) * Γ ^ 2 := by
         refine add_le_add (add_le_add (add_le_add ?_ ?_) ?_) ?_
         · exact mul_le_mul_of_nonneg_right
-            ((initialPropPMF_sum_le_exp Φ hc₀ (fun m => (m : ℝ)) Nat.cast_zero
+            (((biasedTapeSpec Φ).sum_le_exp hc₀ (fun m => (m : ℝ))
               Nat.cast_nonneg).trans hET_mom.first_le) (by positivity)
         · exact mul_le_mul_of_nonneg_right
-            ((initialPropPMF_sum_le_exp Φ hc₀ (fun m => (m : ℝ) ^ 2) (by norm_num)
+            (((biasedTapeSpec Φ).sum_le_exp hc₀ (fun m => (m : ℝ) ^ 2)
               (fun _ => sq_nonneg _)).trans hET_mom.second_le) (by positivity)
         · exact mul_le_mul_of_nonneg_right (sum_card_mul_pow_le Φ hLLL_D hD) (by positivity)
         · exact mul_le_mul_of_nonneg_right
@@ -940,29 +684,24 @@ section ProposeMain
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 /-- **Algorithm 5 (`Propose`, `alg:samp-propose`)**: recursively proposes a $2$-tree
 `T ∈ 𝔗_{𝒞, c₀}` with exact probability `w_T`, or `none` with remaining probability
 `1 - ∑_T w_T` (Section 6.3, **Lemma 6.3** `lem:samp-tree-law`). -/
-@[expose] noncomputable def proposePMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
-    CostedPMF (Option (Finset C)) :=
-  if c₀ ∈ 𝒞 then
-    costBind (initialPropPMF Φ 𝒞 c₀) fun opt =>
+@[expose] noncomputable def proposePMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (redraw : ScopeDraw V Q := drawVars) : CostedPMF (Option (Finset C)) :=
+  if _hc₀ : c₀ ∈ 𝒞 then
+    costBind (initialPropPMF Φ 𝒞 c₀ redraw) fun opt =>
       match opt with
       | none => costPure none
       | some T =>
-        if hT : T ∈ Φ.twoTrees 𝒞 c₀ then
-          proposeStage23PMF Φ 𝒞 c₀ T fun i =>
-            proposePMF Φ (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒞 c₀ T)[i.1]'i.2)
-        else
-          costPure none
+        runProposalPlan Φ T (prepareProposal Φ 𝒞 c₀ T) (fun e =>
+          if _hlt : e.1.card < 𝒞.card then proposePMF Φ e.1 e.2 redraw else costPure none) redraw
   else
     costPure none
 termination_by 𝒞.card
-decreasing_by
-  rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
-  exact nbrTwoPrefix_card_lt Φ hc₀T hT_sub (i.1 + 1)
+decreasing_by exact _hlt
 
 /-- **Lemma 6.3 (`lem:samp-tree-law`, Eq. 39)**: exact proposal law, finite expected cost,
 and expected query/step bounds (`≤ 200` oracle queries and `≤ 1000 * (k + 1) * (D + 1)^2` time
@@ -973,6 +712,7 @@ theorem proposePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Fi
     (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
     (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) :
     ∀ 𝒟 ⊆ 𝒞, ∀ c₀ ∈ 𝒟, ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀) := by
+  let := Fintype.ofFinite C
   suffices h : ∀ n : ℕ, ∀ 𝒟 ⊆ 𝒞, 𝒟.card = n → ∀ c₀ ∈ 𝒟,
       ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀) by
     intro 𝒟 h𝒟 c₀ hc₀
@@ -986,23 +726,30 @@ theorem proposePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Fi
       match opt with
       | none => costPure none
       | some T =>
-        if hT : T ∈ Φ.twoTrees 𝒟 c₀ then
+        if T ∈ Φ.twoTrees 𝒟 c₀ then
           proposeStage23PMF Φ 𝒟 c₀ T fun i =>
             proposePMF Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
         else costPure none
     have hdef : proposePMF Φ 𝒟 c₀ = costBind (initialPropPMF Φ 𝒟 c₀) K := by
       rw [proposePMF]
-      simp only [hc₀, ↓reduceIte]
-      rfl
+      simp only [hc₀, ↓reduceDIte]
+      refine costBind_congr_support _ (fun z hz => ?_)
+      cases ht : z.val with
+      | none => rfl
+      | some T =>
+        have hT := (biasedTapeSpec Φ).support_some_mem hc₀ hz ht
+        obtain ⟨hs, hr, _⟩ := (Φ.mem_twoTrees_iff _ _ _).mp hT
+        have hlt := nbrTwoPrefix_card_lt Φ hr hs
+        simp only [runProposalPlan_eq Φ hT, K, hT, hlt, ↓reduceDIte, ↓reduceIte]
     have hKT : ∀ T ∈ Φ.twoTrees 𝒟 c₀,
         ProposeStage23Spec Φ 𝒟 c₀ T p D k (K (some T)) := fun T hT => by
       rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
       have hK_eq : K (some T) = proposeStage23PMF Φ 𝒟 c₀ T fun i =>
           proposePMF Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) := by
-        simp only [K, hT, ↓reduceDIte]
+        simp only [K, hT, ↓reduceIte]
       rw [hK_eq]
-      exact proposeStage23_spec Φ hLLL_D hD hT _ fun i =>
-        ih _ (hcard ▸ nbrTwoPrefix_card_lt Φ hc₀T hT_sub (i.1 + 1)) _
+      refine proposeStage23_spec Φ hLLL_D hD hT (fun c hc => hk c (h𝒟 hc)) _ fun i => ?_
+      exact ih _ (hcard ▸ nbrTwoPrefix_card_lt Φ hc₀T hT_sub (i.1 + 1)) _
           (((nbrTwoPrefix_subset Φ hc₀T hT_sub (i.1 + 1)).trans (Finset.erase_subset _ _)).trans
             h𝒟) rfl _ (nbrTwoList_getElem_mem_prefix Φ 𝒟 c₀ T i)
     have hK_fin : ∀ opt : Option (Finset C), HasFiniteCost (K opt) := fun opt => by
@@ -1011,24 +758,31 @@ theorem proposePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Fi
       | some T =>
         by_cases hT : T ∈ Φ.twoTrees 𝒟 c₀
         · exact (hKT T hT).finiteCost
-        · simpa only [K, hT, ↓reduceDIte] using costPure_hasFiniteCost (none : Option (Finset C))
-    have hbind_q := costBind_initialPropPMF_queries Φ hc₀ K rfl
-      fun opt => (hK_fin opt).summable_queries
-    have hbind_t := costBind_initialPropPMF_steps Φ hc₀ K rfl
-      fun opt => (hK_fin opt).summable_steps
+        · simpa only [K, hT, ↓reduceIte] using costPure_hasFiniteCost (none : Option (Finset C))
+    obtain ⟨hfin, hq, ht⟩ := initialPropPMF_cost Φ hc₀ hLLL_D.depDeg_le
+      (fun c hc => hk c (h𝒟 hc))
+    have hbind := costBind_fintype_spec (initialPropPMF Φ 𝒟 c₀) K hfin hK_fin
+    have hET := (biased_selectedTreeSize_moments Φ hc₀ hLLL_D hD).first_le
+    have hnone : K none = costPure none := rfl
     rw [hdef]
     refine
       { prob_some := propose_prob_some_of_stage23 Φ hc₀ hLLL_D hD K rfl hKT
-        finiteCost := ⟨hbind_q.1, hbind_t.1⟩
+        finiteCost := hbind.finiteCost
         expQueries_le := ?_
         expSteps_le := ?_ }
-    · rw [hbind_q.2]
+    · have hsum := (biasedTapeSpec Φ).collapse hc₀ (fun t => pmfExpQueries (K t))
+        (by rw [hnone, pmfExpQueries_costPure])
+      rw [hbind.expQueries, ← pmfExp_val_eq_sum_pmfProb _ (fun t => pmfExpQueries (K t))]
+      erw [hsum]
       exact propose_queries_combine hLLL.p_nonneg hD hLLL.lll
-        (initialPropPMF_stage1_queries_le Φ hc₀ hLLL_D hD)
+        (hq.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left hET (by positivity))))
         (propose_stage23_queries_sum_le Φ hc₀ hLLL_D hD K hKT)
-    · rw [hbind_t.2]
+    · have hsum := (biasedTapeSpec Φ).collapse hc₀ (fun t => pmfExpSteps (K t))
+        (by rw [hnone, pmfExpSteps_costPure])
+      rw [hbind.expSteps, ← pmfExp_val_eq_sum_pmfProb _ (fun t => pmfExpSteps (K t))]
+      erw [hsum]
       exact propose_steps_combine hLLL.p_nonneg hD hLLL.lll
-        (initialPropPMF_stage1_steps_le Φ hc₀ hLLL_D hD fun c hcD => hk c (h𝒟 hcD))
+        (ht.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_left hET (by positivity))))
         (propose_stage23_steps_sum_le Φ hc₀ hLLL_D hD K hKT)
 
 end ProposeMain

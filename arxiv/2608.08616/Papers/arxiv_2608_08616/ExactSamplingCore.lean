@@ -85,14 +85,6 @@ lemma solMeasure_nonneg (Φ : CSPFormula V Q C) (ℰ : Finset C) (X : Assignment
   · positivity
   · exact le_rfl
 
-/-- Total mass of `Φ.solMeasure ℰ` equals `1` whenever `0 < Φ.partitionFun ℰ`. -/
-lemma sum_solMeasure_eq_one (Φ : CSPFormula V Q C) {ℰ : Finset C}
-    (hpos : 0 < Φ.partitionFun ℰ) :
-    ∑ X : Assignment V Q, Φ.solMeasure ℰ X = 1 := by
-  have h := pmf_toReal_tsum (solMeasurePMF Φ ℰ hpos)
-  rw [tsum_fintype] at h
-  simpa only [solMeasurePMF_toReal] using h
-
 /-- Conditioning identity relating `μ_{𝒟 \ {c₀}} 1[c₀]` and `(1 - r_{𝒟, c₀}) μ_𝒟`. -/
 lemma solMeasure_erase_if_satisfies [DecidableEq C] (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒟) (hpos_p : 0 < Φ.partitionFun 𝒟) (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
@@ -470,7 +462,8 @@ private lemma updatePass_route_avgs_false (Φ : CSPFormula V Q C) {𝒟 : Finset
     RouteAvgsFalseSpec Φ 𝒟 c₀ D k childUpd Q_upd T_upd := by
   let _ : Fintype C := Fintype.ofFinite C
   have hpt := fun T X => updatePostRoutePMF_pointwise Φ 𝒟 c₀ false hchild_fin T X
-  have hred_E := redraw_filter_avg Φ hLLL hD hc₀ hk hchild_ih hchild_fin (fun T => Even T.card)
+  have hred_E := redraw_filter_avg Φ (c₀ := c₀) hLLL hD hk hchild_ih hchild_fin
+    (fun T => Even T.card)
   have htr := route_transport_nuOdd Φ hLLL hD hc₀ hpos_D hroute
   have hpf_odd : ∀ X, updatePostRouteStep Φ 𝒟 c₀ false childUpd ({c₀}, X) = costPure (Sum.inr X) :=
     fun X => by simp [updatePostRouteStep]
@@ -527,7 +520,8 @@ lemma updatePass_route_avgs (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
   have hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ := fun ℰ hℰ =>
     Φ.partitionFun_pos_of_countingLLL (hLLL.mono hℰ)
   have hroute := routePMF_correctness Φ hc₀ hpos_D hLLL.depDeg_le hk
-  have hred_O := redraw_filter_avg Φ hLLL hD hc₀ hk hchild_ih hchild_fin (fun T => Odd T.card)
+  have hred_O := redraw_filter_avg Φ (c₀ := c₀) hLLL hD hk hchild_ih hchild_fin
+    (fun T => Odd T.card)
   have hpt := fun T X => updatePostRoutePMF_pointwise Φ 𝒟 c₀ true hchild_fin T X
   have htr := route_transport_nuEven Φ hLLL hD hc₀ hpos_D hroute
   have hstep_true : ∀ p : Finset C × Assignment V Q,
@@ -597,7 +591,7 @@ structure UpdatePassKernelTrueSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c�
     (1 / 2 : ℝ) * pmfExpQueries (updatePassTrueTails Φ 𝒟 c₀ childUpd X optT)
   /-- Exact expected time steps. -/
   expSteps : pmfExpSteps (updatePassKernel Φ 𝒟 c₀ true childUpd X optT) =
-    (1 / 2 : ℝ) * ((Φ.maxWidth 𝒟 : ℝ) + 2) + (1 / 2 : ℝ) * (if Φ.violates c₀ X = true then
+    (1 / 2 : ℝ) * (((Φ.vbl c₀).card : ℝ) + 3) + (1 / 2 : ℝ) * (if Φ.violates c₀ X = true then
       pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ true childUpd {c₀} X) else 0) +
     (1 / 2 : ℝ) * pmfExpSteps (updatePassTrueTails Φ 𝒟 c₀ childUpd X optT)
 
@@ -655,11 +649,13 @@ structure UpdatePassKernelSpecs (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ 
   false_odd : ∀ X T, Odd T.card →
     pmfProb (proposePMF Φ 𝒟 c₀) (fun s => s.val = some T) ≠ 0 →
     UpdatePassKernelFalseOddSpec Φ 𝒟 c₀ childUpd X T
-  /-- Outer `costBind` decomposition on `Φ.solSet (𝒟.erase c₀)`. -/
-  outer_bind : ∀ op X, X ∈ Φ.solSet (𝒟.erase c₀) →
+  /-- Outer `costBind` decomposition for every input. -/
+  outer_bind : ∀ op X,
     CostBindFintypeSpec (proposePMF Φ 𝒟 c₀) (updatePassKernel Φ 𝒟 c₀ op childUpd X)
 
-private lemma treeBranch_finiteCost_and_prob_inl (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
+omit [Fintype C] in
+private lemma treeBranch_finiteCost_and_prob_inl [Finite C] (Φ : CSPFormula V Q C)
+    {𝒟 : Finset C} {c₀ : C}
     {D k : ℕ} (hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ)
     (hprop : ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀))
     {childUpd : ChildUpdFn V Q C} {Q_upd T_upd : ℝ}
@@ -669,13 +665,16 @@ private lemma treeBranch_finiteCost_and_prob_inl (Φ : CSPFormula V Q C) {𝒟 :
     HasFiniteCost (updateTreeBranchPMF Φ 𝒟 c₀ op' childUpd T X) ∧
     ∀ Y, pmfProb (updateTreeBranchPMF Φ 𝒟 c₀ op' childUpd T X)
       (fun s => s.val = Sum.inl Y) = 0 := by
+  let := Fintype.ofFinite C
   rw [hprop.prob_some] at hne
   have hT : T ∈ Φ.twoTrees 𝒟 c₀ := by by_contra hn; exact hne (ite_eq_right hn)
   have hE := treeEvent_nonempty_of_treeWeight_ne_zero Φ (by simpa only [hT, ↓reduceIte] using hne)
   have havg := updateTreeBranchPMF_avg Φ op' hT hpos_D hE hchild_ih hchild_fin
   exact ⟨havg.finiteCost X, havg.prob_inl X⟩
 
-private lemma updatePass_kernel_true_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
+omit [Fintype C] in
+private lemma updatePass_kernel_true_spec [Finite C] (Φ : CSPFormula V Q C)
+    {𝒟 : Finset C} {c₀ : C}
     {D k : ℕ} (hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ)
     (hprop : ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀))
     {childUpd : ChildUpdFn V Q C} {Q_upd T_upd : ℝ}
@@ -683,6 +682,7 @@ private lemma updatePass_kernel_true_spec (Φ : CSPFormula V Q C) {𝒟 : Finset
     (X : Assignment V Q) (optT : Option (Finset C))
     (hne : pmfProb (proposePMF Φ 𝒟 c₀) (fun s => s.val = optT) ≠ 0) :
     UpdatePassKernelTrueSpec Φ 𝒟 c₀ childUpd X optT := by
+  let := Fintype.ofFinite C
   have hpr0 := updatePostRoutePMF_pointwise Φ 𝒟 c₀ true hchild_fin {c₀} X
   let A := if Φ.satisfies c₀ X then costPure (Sum.inl X)
     else updatePostRoutePMF Φ 𝒟 c₀ true childUpd {c₀} X
@@ -702,12 +702,12 @@ private lemma updatePass_kernel_true_spec (Φ : CSPFormula V Q C) {𝒟 : Finset
       · refine ⟨costPure_hasFiniteCost _, fun Y => ?_⟩
         simp only [pmfProb_costPure_val_eq, reduceCtorEq, ↓reduceIte]
   let K_f : Bool → CostedPMF (Assignment V Q ⊕ Assignment V Q) := fun b =>
-    if b then addCost 1 (Φ.maxWidth 𝒟 + 1) A else addCost 0 1 B
+    if b then addCost 1 ((Φ.vbl c₀).card + 2) A else addCost 0 1 B
   have hK_eq : updatePassKernel Φ 𝒟 c₀ true childUpd X optT = (uniformPMF Bool).bind K_f := by
     dsimp only [K_f, A, B, updatePassTrueTails, updatePassKernel]; cases optT <;> rfl
   have hb := fairCoin_bind_spec K_f fun
     | false => addCost_hasFiniteCost 0 1 hB_spec.1
-    | true => addCost_hasFiniteCost 1 (Φ.maxWidth 𝒟 + 1) hA_fin
+    | true => addCost_hasFiniteCost 1 ((Φ.vbl c₀).card + 2) hA_fin
   refine ⟨by rw [hK_eq]; exact hb.finiteCost, fun Y => ?_, fun Y => ?_, ?_, ?_⟩
   · rw [hK_eq, hb.prob (fun x => x = Sum.inl Y)]
     simp only [K_f, ↓reduceIte, Bool.false_eq_true, pmfProb_addCost_val_eq, hB_spec.2 Y, mul_zero,
@@ -760,7 +760,9 @@ private lemma updatePass_kernel_false_none_spec (Φ : CSPFormula V Q C) (𝒟 : 
     simp only [K_f, ↓reduceIte, Bool.false_eq_true, pmfExpSteps_addCost_costPure, Nat.cast_one]
     norm_num
 
-private lemma updatePass_kernel_false_odd_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
+omit [Fintype C] in
+private lemma updatePass_kernel_false_odd_spec [Finite C] (Φ : CSPFormula V Q C)
+    {𝒟 : Finset C} {c₀ : C}
     {D k : ℕ} (hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ)
     (hprop : ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀))
     {childUpd : ChildUpdFn V Q C} {Q_upd T_upd : ℝ}
@@ -768,6 +770,7 @@ private lemma updatePass_kernel_false_odd_spec (Φ : CSPFormula V Q C) {𝒟 : F
     (X : Assignment V Q) (T : Finset C) (hodd : Odd T.card)
     (hne : pmfProb (proposePMF Φ 𝒟 c₀) (fun s => s.val = some T) ≠ 0) :
     UpdatePassKernelFalseOddSpec Φ 𝒟 c₀ childUpd X T := by
+  let := Fintype.ofFinite C
   have ht := treeBranch_finiteCost_and_prob_inl Φ hpos_D hprop hchild_ih hchild_fin X false T hne
   let Tbr := updateTreeBranchPMF Φ 𝒟 c₀ false childUpd T X
   let K_f : Bool → CostedPMF (Assignment V Q ⊕ Assignment V Q) := fun b =>
@@ -807,7 +810,7 @@ lemma updatePass_kernel_specs (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : 
   have hKt := updatePass_kernel_true_spec Φ hpos_D hprop hchild_ih hchild_fin
   have hKn := updatePass_kernel_false_none_spec Φ 𝒟 c₀ childUpd
   have hKo := updatePass_kernel_false_odd_spec Φ hpos_D hprop hchild_ih hchild_fin
-  refine ⟨hKt, hKn, hKo, fun op X _ =>
+  refine ⟨hKt, hKn, hKo, fun op X =>
     costBind_fintype_spec_support (proposePMF Φ 𝒟 c₀) _ hprop.finiteCost fun optT hne => ?_⟩
   cases op
   · cases optT with
@@ -845,16 +848,16 @@ structure UpdatePassSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (D
         pmfProb (updatePassPMF Φ 𝒟 c₀ true childUpd X) (fun s => s.val = Sum.inr Y) =
       ((1 + Φ.marginalViolProb 𝒟 c₀) / 2) * Φ.solMeasure (𝒟.erase c₀) Y
   /-- Pointwise returning (`Sum.inl`) probability for removal (`op = false`) on `Ω_{𝒟 \ {c₀}}`. -/
-  false_prob_inl_pt : ∀ X ∈ Φ.solSet (𝒟.erase c₀), ∀ Y : Assignment V Q,
+  false_prob_inl_pt : ∀ X Y : Assignment V Q,
     pmfProb (updatePassPMF Φ 𝒟 c₀ false childUpd X) (fun s => s.val = Sum.inl Y) =
       if Y = X then (1 - Φ.marginalViolProb 𝒟 c₀) / 2 else 0
   /-- Total returning (`Sum.inl`) probability `(1 - r) / 2` for removal on `Ω_{𝒟 \ {c₀}}`. -/
-  false_ret_mass : ∀ X ∈ Φ.solSet (𝒟.erase c₀),
+  false_ret_mass : ∀ X,
     ∑ Y : Assignment V Q,
       pmfProb (updatePassPMF Φ 𝒟 c₀ false childUpd X) (fun s => s.val = Sum.inl Y) =
       (1 - Φ.marginalViolProb 𝒟 c₀) / 2
   /-- Total continuing (`Sum.inr`) probability `(1 + r) / 2` for removal on `Ω_{𝒟 \ {c₀}}`. -/
-  false_cont_mass : ∀ X ∈ Φ.solSet (𝒟.erase c₀),
+  false_cont_mass : ∀ X,
     ∑ Y : Assignment V Q,
       pmfProb (updatePassPMF Φ 𝒟 c₀ false childUpd X) (fun s => s.val = Sum.inr Y) =
       (1 + Φ.marginalViolProb 𝒟 c₀) / 2
@@ -961,6 +964,7 @@ private lemma propose_sum_false (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ 
     ← Finset.mul_sum, ← sum_twoTrees_even_add_odd Φ 𝒟 c₀ (treeWeight Φ 𝒟 c₀)]
   ring
 
+omit [Fintype C] in
 private lemma propose_prob_some_ne_zero (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {D k : ℕ} (hprop : ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀))
     (hT : T ∈ Φ.twoTrees 𝒟 c₀) (hw : treeWeight Φ 𝒟 c₀ T ≠ 0) :
@@ -985,9 +989,9 @@ private lemma updatePass_true_prob_inl (Φ : CSPFormula V Q C) {𝒟 : Finset C}
       ((1 - Φ.marginalViolProb 𝒟 c₀) / 2) * Φ.solMeasure 𝒟 Y := by
   rw [sum_solMeasure_congr_solSet Φ (𝒟.erase c₀) _
       (fun X => (1 / 2 : ℝ) * (if Φ.satisfies c₀ X = true then (if X = Y then 1 else 0) else 0))
-      fun X hX => by
-        rw [show updatePassPMF Φ 𝒟 c₀ true childUpd X = _ from ite_eq_left hX,
-          (hK.outer_bind true X hX).prob (fun x => x = Sum.inl Y),
+      fun X _ => by
+        rw [updatePassPMF,
+          (hK.outer_bind true X).prob (fun x => x = Sum.inl Y),
           propose_sum_true Φ hprop _
             ((1 / 2 : ℝ) * (if Φ.satisfies c₀ X = true then (if X = Y then 1 else 0) else 0))
             0 (fun _ => 0)
@@ -1029,9 +1033,9 @@ private lemma updatePass_true_prob_inr (Φ : CSPFormula V Q C) {𝒟 : Finset C}
         (if X = Y then 1 else 0) +
       (1 / 2 : ℝ) * ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter (fun T => Even T.card), treeWeight Φ 𝒟 c₀ T *
         pmfProb (updateTreeBranchPMF Φ 𝒟 c₀ true childUpd T X) (fun s => s.val = Sum.inr Y))
-    fun X hX => by
-      rw [show updatePassPMF Φ 𝒟 c₀ true childUpd X = _ from ite_eq_left hX,
-        (hK.outer_bind true X hX).prob (fun x => x = Sum.inr Y),
+    fun X _ => by
+      rw [updatePassPMF,
+        (hK.outer_bind true X).prob (fun x => x = Sum.inr Y),
         propose_sum_true Φ hprop _ (cY X) (if X = Y then 1 else 0)
           (fun T => pmfProb (updateTreeBranchPMF Φ 𝒟 c₀ true childUpd T X)
             (fun s => s.val = Sum.inr Y))
@@ -1060,11 +1064,11 @@ private lemma updatePass_false_prob_inl_pt (Φ : CSPFormula V Q C) {𝒟 : Finse
     {D k : ℕ} (hc₀ : c₀ ∈ 𝒟) (hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ)
     (hprop : ProposeLawSpec Φ 𝒟 c₀ D k (proposePMF Φ 𝒟 c₀)) {childUpd : ChildUpdFn V Q C}
     (hK : UpdatePassKernelSpecs Φ 𝒟 c₀ childUpd)
-    (X : Assignment V Q) (hX : X ∈ Φ.solSet (𝒟.erase c₀)) (Y : Assignment V Q) :
+    (X Y : Assignment V Q) :
     pmfProb (updatePassPMF Φ 𝒟 c₀ false childUpd X) (fun s => s.val = Sum.inl Y) =
       if Y = X then (1 - Φ.marginalViolProb 𝒟 c₀) / 2 else 0 := by
-  rw [show updatePassPMF Φ 𝒟 c₀ false childUpd X = _ from ite_eq_left hX,
-    (hK.outer_bind false X hX).prob (fun x => x = Sum.inl Y),
+  rw [updatePassPMF,
+    (hK.outer_bind false X).prob (fun x => x = Sum.inl Y),
     propose_sum_split Φ hprop _ ((1 / 2 : ℝ) * (if X = Y then 1 else 0))
       (fun _ => if X = Y then 1 else 0) (fun _ => 0)
       (fun _ => (hK.false_none X).prob_inl Y)
@@ -1096,9 +1100,9 @@ private lemma updatePass_false_prob_inr (Φ : CSPFormula V Q C) {𝒟 : Finset C
         (if X = Y then 1 else 0) +
       (1 / 2 : ℝ) * ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter (fun T => Odd T.card), treeWeight Φ 𝒟 c₀ T *
         pmfProb (updateTreeBranchPMF Φ 𝒟 c₀ false childUpd T X) (fun s => s.val = Sum.inr Y))
-    fun X hX => by
-      rw [show updatePassPMF Φ 𝒟 c₀ false childUpd X = _ from ite_eq_left hX,
-        (hK.outer_bind false X hX).prob (fun x => x = Sum.inr Y),
+    fun X _ => by
+      rw [updatePassPMF,
+        (hK.outer_bind false X).prob (fun x => x = Sum.inr Y),
         propose_sum_false Φ hprop _ ((1 / 2 : ℝ) * (if X = Y then 1 else 0)) 0
           (fun T => pmfProb (updateTreeBranchPMF Φ 𝒟 c₀ false childUpd T X)
             (fun s => s.val = Sum.inr Y))
@@ -1201,8 +1205,7 @@ private lemma updatePass_expQueries_le (Φ : CSPFormula V Q C) {𝒟 : Finset C}
   have hcq := sum_nbrTwo_even_add_odd Φ 𝒟 c₀ Q_upd
   cases op
   · rw [updatePass_false_cost_avg Φ hpos_m hprop pmfExpQueries (pmfExpQueries (proposePMF Φ 𝒟 c₀)) 0
-      (fun X hX => by rw [show updatePassPMF Φ 𝒟 c₀ false childUpd X = _ from ite_eq_left hX]
-                      exact (hK.outer_bind false X hX).expQueries)
+      (fun X _ => (hK.outer_bind false X).expQueries)
       (fun X => (hK.false_none X).expQueries)
       (fun X => by simp only [pmfExpQueries_addCost_costPure, Nat.cast_zero])
       (fun X T ho h => by rw [(hK.false_odd X T ho h).expQueries, zero_add])]
@@ -1210,8 +1213,7 @@ private lemma updatePass_expQueries_le (Φ : CSPFormula V Q C) {𝒟 : Finset C}
     linarith [hprop.expQueries_le, hpr.false_expQueries_le]
   · rw [updatePass_true_cost_avg Φ hpos_m hprop pmfExpQueries (pmfExpQueries (proposePMF Φ 𝒟 c₀))
       (1 / 2)
-      (fun X hX => by rw [show updatePassPMF Φ 𝒟 c₀ true childUpd X = _ from ite_eq_left hX]
-                      exact (hK.outer_bind true X hX).expQueries)
+      (fun X _ => (hK.outer_bind true X).expQueries)
       (fun X => pmfExpQueries_costPure _) (fun X optT h => (hK.true_spec X optT h).expQueries)]
     have hnu := sum_nuEven_join Φ hc₀ fun T X =>
       pmfExpQueries (updatePostRoutePMF Φ 𝒟 c₀ true childUpd T X)
@@ -1241,26 +1243,25 @@ private lemma updatePass_expSteps_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {
   rw [show 1005 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 = 1005 * S by dsimp only [S]; ring]
   cases op
   · rw [updatePass_false_cost_avg Φ hpos_m hprop pmfExpSteps (pmfExpSteps (proposePMF Φ 𝒟 c₀)) 1
-      (fun X hX => by rw [show updatePassPMF Φ 𝒟 c₀ false childUpd X = _ from ite_eq_left hX]
-                      exact (hK.outer_bind false X hX).expSteps)
+      (fun X _ => (hK.outer_bind false X).expSteps)
       (fun X => (hK.false_none X).expSteps)
       (fun X => by simp only [pmfExpSteps_addCost_costPure, Nat.cast_one])
       (fun X T ho h => (hK.false_odd X T ho h).expSteps)]
-    have hbo : _ ≤ _ + S + _ := hbr_O.expSteps_avg_le; rw [sum_nuOdd_eq_filter] at hbo
+    have hbo : _ ≤ _ + 2 * S + _ := hbr_O.expSteps_avg_le; rw [sum_nuOdd_eq_filter] at hbo
     linarith [hpt, hpr.false_expSteps_le, hS_ge]
   · rw [updatePass_true_cost_avg Φ hpos_m hprop pmfExpSteps (pmfExpSteps (proposePMF Φ 𝒟 c₀))
-      ((1 / 2 : ℝ) * ((Φ.maxWidth 𝒟 : ℝ) + 2))
-      (fun X hX => by rw [show updatePassPMF Φ 𝒟 c₀ true childUpd X = _ from ite_eq_left hX]
-                      exact (hK.outer_bind true X hX).expSteps)
+      ((1 / 2 : ℝ) * (((Φ.vbl c₀).card : ℝ) + 3))
+      (fun X _ => (hK.outer_bind true X).expSteps)
       (fun X => pmfExpSteps_costPure _) (fun X optT h => (hK.true_spec X optT h).expSteps)]
-    have hW_le : (Φ.maxWidth 𝒟 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Finset.sup_le fun c hc => hk c hc
-    have hov : (1 / 2 : ℝ) * ((Φ.maxWidth 𝒟 : ℝ) + 2) ≤ S := by
+    have hW_le : ((Φ.vbl c₀).card : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk c₀ hc₀
+    have hov : (1 / 2 : ℝ) * (((Φ.vbl c₀).card : ℝ) + 3) ≤ S := by
       dsimp only [S]; nlinarith [hW_le, Nat.cast_nonneg (α := ℝ) k]
     have hnu := sum_nuEven_join Φ hc₀ fun T X =>
       pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ true childUpd T X)
-    have hbe : _ ≤ _ + S + _ := hbr_E.expSteps_avg_le
+    have hbe : _ ≤ _ + 2 * S + _ := hbr_E.expSteps_avg_le
     linarith [hpt, hbe, hpr.true_expSteps_le]
 
+omit [Fintype C] in
 /-- **One-pass specification of Algorithm 4 (`updatePassPMF_spec`)**:
 given `Φ.SatisfiesCountingLLL 𝒟 p D`, `1 ≤ D`, `c₀ ∈ 𝒟`, maximum width `k`, and any recursive
 oracle `childUpd` satisfying `ChildUpdOK` and `ChildUpdFiniteCost` on strict subsets of `𝒟`:
@@ -1269,7 +1270,8 @@ oracle `childUpd` satisfying `ChildUpdOK` and `ChildUpdFiniteCost` on strict sub
 2. Uniform `HasFiniteCost` for every `op : Bool` and `X : Assignment V Q`;
 3. Expected one-pass query and step bounds averaged under `μ_{𝒟 \ {c₀}}` for both `op = true` and
    `op = false` (Section 6.2, proof of **Lemma 6.2**, `lem:samp-insert-erase-completed`). -/
-theorem updatePassPMF_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {p : ℝ} {D k : ℕ}
+theorem updatePassPMF_spec [Finite C] (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
+    {p : ℝ} {D k : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hc₀ : c₀ ∈ 𝒟)
     (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k)
     (childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
@@ -1277,6 +1279,7 @@ theorem updatePassPMF_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} 
     (hchild_ih : ChildUpdOK Φ 𝒟 childUpd Q_upd T_upd)
     (hchild_fin : ChildUpdFiniteCost childUpd) :
     UpdatePassSpec Φ 𝒟 c₀ D k childUpd Q_upd T_upd := by
+  let := Fintype.ofFinite C
   have hpos_D : ∀ ℰ ⊆ 𝒟, 0 < Φ.partitionFun ℰ := fun ℰ hℰ =>
     Φ.partitionFun_pos_of_countingLLL (hLLL.mono hℰ)
   have hpos_p := hpos_D 𝒟 Finset.Subset.rfl
@@ -1285,14 +1288,16 @@ theorem updatePassPMF_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} 
   have hpr := updatePass_route_avgs Φ hLLL hD hc₀ hk hchild_ih hchild_fin
   have hK := updatePass_kernel_specs Φ hLLL hD hc₀ hk hchild_ih hchild_fin
   have hbr_E :=
-    treeBranch_filter_avg Φ (c₀ := c₀) true hLLL hD hk hchild_ih hchild_fin (fun T => Even T.card)
+    treeBranch_filter_avg Φ (c₀ := c₀) true hLLL hD hk hchild_ih hchild_fin
+    (fun T => Even T.card)
   have hbr_O :=
-    treeBranch_filter_avg Φ (c₀ := c₀) false hLLL hD hk hchild_ih hchild_fin (fun T => Odd T.card)
+    treeBranch_filter_avg Φ (c₀ := c₀) false hLLL hD hk hchild_ih hchild_fin
+    (fun T => Odd T.card)
   have hfalse_inl := updatePass_false_prob_inl_pt Φ hc₀ hpos_D hprop hK
-  have hret_mass : ∀ X ∈ Φ.solSet (𝒟.erase c₀),
+  have hret_mass : ∀ X,
       ∑ Y, pmfProb (updatePassPMF Φ 𝒟 c₀ false childUpd X) (fun s => s.val = Sum.inl Y) =
-        (1 - Φ.marginalViolProb 𝒟 c₀) / 2 := fun X hX => by
-    simp_rw [hfalse_inl X hX]
+        (1 - Φ.marginalViolProb 𝒟 c₀) / 2 := fun X => by
+    simp_rw [hfalse_inl X]
     rw [Finset.sum_eq_single X (fun _ _ hne => by simp only [hne, ↓reduceIte])
       (fun h => absurd (Finset.mem_univ X) h)]
     simp only [↓reduceIte]
@@ -1301,20 +1306,16 @@ theorem updatePassPMF_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} 
       true_prob_inr := updatePass_true_prob_inr Φ hc₀ hpos_D hprop hK hpr hbr_E
       false_prob_inl_pt := hfalse_inl
       false_ret_mass := hret_mass
-      false_cont_mass := fun X hX => by
+      false_cont_mass := fun X => by
         have htot := sum_pmfProb_val_eq_one (updatePassPMF Φ 𝒟 c₀ false childUpd X)
-        rw [Fintype.sum_sum_type] at htot; linarith [hret_mass X hX]
+        rw [Fintype.sum_sum_type] at htot; linarith [hret_mass X]
       false_prob_inl := fun Y => by
-        rw [sum_solMeasure_congr_solSet Φ (𝒟.erase c₀) _ _ fun X hX => hfalse_inl X hX Y,
+        rw [sum_solMeasure_congr_solSet Φ (𝒟.erase c₀) _ _ fun X _ => hfalse_inl X Y,
           Finset.sum_eq_single Y (fun _ _ hne => by simp only [Ne.symm hne, ↓reduceIte, mul_zero])
             (fun h => absurd (Finset.mem_univ Y) h)]
         simp only [↓reduceIte, mul_comm]
       false_prob_inr := updatePass_false_prob_inr Φ hprop hK hpr hbr_O
-      finiteCost := fun op X => by
-        by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-        · rw [show updatePassPMF Φ 𝒟 c₀ op childUpd X = _ from ite_eq_left hX]
-          exact (hK.outer_bind op X hX).finiteCost
-        · unfold updatePassPMF; rw [ite_eq_right hX]; exact costPure_hasFiniteCost _
+      finiteCost := fun op X => (hK.outer_bind op X).finiteCost
       expQueries_le := updatePass_expQueries_le Φ hc₀ hpos_m hprop hK hpr hbr_E hbr_O
       expSteps_le := updatePass_expSteps_le Φ hD hc₀ hk hpos_m hprop hK hpr hbr_E hbr_O }
 

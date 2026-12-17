@@ -36,7 +36,7 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
    `4 e p (D + 1)^2 ≤ 1`) and **Remark 5.2** (`remark:efficient-implementation`) that the
    expected recursive branching factor is `β < 1/8` and **Algorithm 2** (`RandMargEst`,
    `randMargEstPMF`) makes at most `4` expected evaluation-oracle queries and at most
-   `4 (k + 3)` expected time steps, uniformly across all subfamilies `𝒟 ⊆ 𝒞`, using
+   `4 k + 10` expected time steps, uniformly across all subfamilies `𝒟 ⊆ 𝒞`, using
    **Lemma 5.4** (`lem:reciprocal-correctness`), **Lemma 5.6**
    (`lem:random-marginal-estimate-correctness`), and **Lemma 3.1** (`lem:marginal-bound`).
 -/
@@ -58,13 +58,6 @@ variable {V : Type*} {Q : V → Type*} {C : Type*} [DecidableEq V] [DecidableEq 
 @[expose] def canonicalExamined (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (𝒟 : Finset C) :
     Finset C :=
   canonicalTree Φ 𝒞 c₀ 𝒟 ∪ canonicalRejected Φ 𝒞 c₀ 𝒟
-
-/-- Tree size random variable `|T|` (`0` if `c₀` is satisfied by its initial assignment). -/
-@[expose] def selectedTreeSize (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (ω : LocalSampleSpace V Q C) : ℕ :=
-  if c₀ ∈ violSetOfLocal Φ 𝒞 ω.localAssign then
-    (canonicalTree Φ 𝒞 c₀ (violSetOfLocal Φ 𝒞 ω.localAssign)).card
-  else 0
 
 /-- Deferred-decision coordinate independence: whether `c ≠ c₀` is examined by **Algorithm 1**
 does not depend on whether `c ∈ 𝒟`. -/
@@ -396,7 +389,7 @@ end ExpectedTreeSize
 section Efficiency
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
-  [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
+  [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
   [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
 
 /-- Uniform expected oracle-query and time-step guarantees for **Algorithm 2**
@@ -406,8 +399,8 @@ structure RandMargEstEfficiencySpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c
     Prop where
   /-- Expected evaluation-oracle queries are bounded uniformly by `4`. -/
   expQueries_le : pmfExpQueries (randMargEstPMF Φ 𝒟 c₀) ≤ 4
-  /-- Expected time steps are bounded uniformly by `4 * (k + 3)`. -/
-  expSteps_le : pmfExpSteps (randMargEstPMF Φ 𝒟 c₀) ≤ 4 * ((k : ℝ) + 3)
+  /-- Expected time steps are bounded uniformly by `4 * k + 10`. -/
+  expSteps_le : pmfExpSteps (randMargEstPMF Φ 𝒟 c₀) ≤ 4 * (k : ℝ) + 10
 
 private structure EfficiencyConsts (p : ℝ) (D : ℕ) : Prop where
   p_mul_sq_lt : p * ((D : ℝ) + 1) ^ 2 < 1 / 10
@@ -419,10 +412,8 @@ private structure EfficiencyConsts (p : ℝ) (D : ℕ) : Prop where
 private lemma efficiency_consts {p : ℝ} {D : ℕ} (hp0 : 0 ≤ p) (hD : 1 ≤ D)
     (hLLL : CountingLLLCondition p D) : EfficiencyConsts p D := by
   have hD_ge : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
-  have he_gt : (2.7182818283 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9
-  have hcond : 4 * Real.exp 1 * p * ((D : ℝ) + 1) ^ 2 ≤ 1 := hLLL
-  have hpΓ_lt : p * ((D : ℝ) + 1) ^ 2 < 1 / 10 := by nlinarith
-  have hp_lt : p < 1 / 40 := by nlinarith
+  have hpΓ_lt := countingLLL_p_mul_sq_lt hD hLLL
+  have hp_lt := countingLLL_p_lt_inv_40 hD hLLL
   have hpD2_lt : p * (D : ℝ) ^ 2 < 1 / 10 := by nlinarith
   refine ⟨hpΓ_lt, hp_lt, hpD2_lt, ?_, ?_⟩
   · rw [div_lt_iff₀ (mul_pos (by linarith) (by linarith))]
@@ -440,119 +431,16 @@ private lemma list_sum_map_le_const {α : Type*} (L : List α) (f : α → ℝ) 
     have htl := ih fun x hx => h x (List.mem_cons_of_mem a hx)
     linarith
 
-omit [∀ v, Nonempty (Q v)] [Fintype C] in
-private lemma selectTreeOutcome_queries_le [Finite C] (Φ : CSPFormula V Q C) {𝒟 : Finset C}
-    {c₀ : C} {D : ℕ} (hc₀ : c₀ ∈ 𝒟) (hD : ∀ c ∈ 𝒟, Φ.depDeg 𝒟 c ≤ D)
-    (ω : LocalSampleSpace V Q C) :
-    ((selectTreeOutcome Φ 𝒟 c₀ ω).queries : ℝ) ≤
-      1 + ((D : ℝ) + 1) ^ 2 * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ) := by
-  dsimp only [selectTreeOutcome, selectedTreeSize]
-  by_cases h0 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-  · simp only [h0, ↓reduceIte]
-    set S := violSetOfLocal Φ 𝒟 ω.localAssign
-    set T := canonicalTree Φ 𝒟 c₀ S
-    set R := canonicalRejected Φ 𝒟 c₀ S
-    have hTmem : T ∈ Φ.twoTrees 𝒟 c₀ := canonicalTree_mem_twoTrees Φ hc₀ h0
-    have hspec := canonicalTreeState_spec Φ hc₀ h0
-    have hR_sub : R ⊆ (canonicalExamined Φ 𝒟 c₀ S).erase c₀ := fun r hr =>
-      Finset.mem_erase.mpr
-        ⟨fun heq => Finset.disjoint_right.mp hspec.disjoint_accepted_rejected hr
-          (heq ▸ hspec.c0_mem), Finset.mem_union_right _ hr⟩
-    have hR_le : R.card ≤ D ^ 2 * T.card :=
-      (Finset.card_le_card hR_sub).trans (card_canonicalExamined_erase_le Φ hc₀ h0 hD)
-    have hF_le : (freeOne Φ 𝒟 c₀ T).card + T.card ≤ D * T.card + 1 :=
-      card_freeOne_add_le Φ hD hTmem
-    have hnat : T.card + R.card + (freeOne Φ 𝒟 c₀ T).card ≤ 1 + (D + 1) ^ 2 * T.card := by
-      nlinarith
-    split_ifs <;> exact_mod_cast hnat
-  · simp only [h0, ↓reduceIte]
-    norm_num
-
-private lemma selectTreePMF_expQueries_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    {D : ℕ} (hc₀ : c₀ ∈ 𝒟) (hD : ∀ c ∈ 𝒟, Φ.depDeg 𝒟 c ≤ D) :
-    pmfExpQueries (selectTreePMF Φ 𝒟 c₀) ≤
-      1 + ((D : ℝ) + 1) ^ 2 *
-        pmfExp (uniformPMF (LocalSampleSpace V Q C))
-          (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-  let U := uniformPMF (LocalSampleSpace V Q C)
-  have hmap := pmfExp_map_nonneg U (selectTreeOutcome Φ 𝒟 c₀)
-    (f := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _) (hasSum_fintype _).summable
-  rw [pmfExpQueries_def, selectTreePMF, hmap.2]
-  calc pmfExp U ((fun z : CostedOutcome (Option (Finset C)) => (z.queries : ℝ)) ∘
-          selectTreeOutcome Φ 𝒟 c₀)
-      ≤ pmfExp U (fun ω => 1 + ((D : ℝ) + 1) ^ 2 * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) :=
-        pmfExp_mono U (hasSum_fintype _).summable (hasSum_fintype _).summable
-          (selectTreeOutcome_queries_le Φ hc₀ hD)
-    _ = 1 + ((D : ℝ) + 1) ^ 2 * pmfExp U (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-        rw [pmfExp_add U (hasSum_fintype _).summable (hasSum_fintype _).summable,
-          pmfExp_const, pmfExp_mul_left]
-
-omit [∀ v, Nonempty (Q v)] [Fintype C] in
-private lemma selectTreeOutcome_steps_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    {D k : ℕ} (hD : ∀ c ∈ 𝒟, Φ.depDeg 𝒟 c ≤ D) (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k)
-    (ω : LocalSampleSpace V Q C) :
-    ((selectTreeOutcome Φ 𝒟 c₀ ω).steps : ℝ) ≤
-      ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ) := by
-  have hmaxW : Φ.maxWidth 𝒟 ≤ k := Finset.sup_le hk
-  have hmaxD : Φ.maxDepDeg 𝒟 ≤ D := Finset.sup_le hD
-  dsimp only [selectTreeOutcome, selectedTreeSize]
-  by_cases h0 : c₀ ∈ violSetOfLocal Φ 𝒟 ω.localAssign
-  · simp only [h0, ↓reduceIte]
-    set T := canonicalTree Φ 𝒟 c₀ (violSetOfLocal Φ 𝒟 ω.localAssign)
-    have hnat : (Φ.maxWidth 𝒟 + 1) * ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card + 1) ≤
-        (k + 1) + (k + 1) * (D + 1) ^ 2 * T.card := by
-      have h1 : Φ.maxWidth 𝒟 + 1 ≤ k + 1 := Nat.add_le_add_right hmaxW 1
-      have h2 : (Φ.maxDepDeg 𝒟 + 1) ^ 2 ≤ (D + 1) ^ 2 :=
-        Nat.pow_le_pow_left (Nat.add_le_add_right hmaxD 1) 2
-      have h3 : (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card + 1 ≤ (D + 1) ^ 2 * T.card + 1 :=
-        Nat.add_le_add_right (Nat.mul_le_mul_right _ h2) 1
-      calc (Φ.maxWidth 𝒟 + 1) * ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card + 1)
-          ≤ (k + 1) * ((D + 1) ^ 2 * T.card + 1) := Nat.mul_le_mul h1 h3
-        _ = (k + 1) + (k + 1) * (D + 1) ^ 2 * T.card := by ring
-    split_ifs <;> exact_mod_cast hnat
-  · simp only [h0, ↓reduceIte, Nat.cast_one, Nat.cast_zero, mul_zero, add_zero]
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-
-private lemma selectTreePMF_expSteps_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} (c₀ : C)
-    {D k : ℕ} (hD : ∀ c ∈ 𝒟, Φ.depDeg 𝒟 c ≤ D) (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k) :
-    pmfExpSteps (selectTreePMF Φ 𝒟 c₀) ≤
-      ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 *
-        pmfExp (uniformPMF (LocalSampleSpace V Q C))
-          (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-  let U := uniformPMF (LocalSampleSpace V Q C)
-  have hmap := pmfExp_map_nonneg U (selectTreeOutcome Φ 𝒟 c₀)
-    (f := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _) (hasSum_fintype _).summable
-  rw [pmfExpSteps_def, selectTreePMF, hmap.2]
-  calc pmfExp U ((fun z : CostedOutcome (Option (Finset C)) => (z.steps : ℝ)) ∘
-          selectTreeOutcome Φ 𝒟 c₀)
-      ≤ pmfExp U (fun ω =>
-          ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) :=
-        pmfExp_mono U (hasSum_fintype _).summable (hasSum_fintype _).summable
-          (selectTreeOutcome_steps_le Φ hD hk)
-    _ = ((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 *
-          pmfExp U (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-        rw [pmfExp_add U (hasSum_fintype _).summable (hasSum_fintype _).summable,
-          pmfExp_const, pmfExp_mul_left]
-
 private lemma sum_prob_selectTreePMF_mul_card_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒟) :
     ∑ T ∈ Φ.twoTrees 𝒟 c₀,
       pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) * (T.card : ℝ) ≤
     pmfExp (uniformPMF (LocalSampleSpace V Q C)) (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
-  let U := uniformPMF (LocalSampleSpace V Q C)
-  let f : CostedOutcome (Option (Finset C)) → ℝ :=
-    fun s => match s.val with | none => 0 | some T => (T.card : ℝ)
-  have hmap := pmfExp_map_nonneg U (selectTreeOutcome Φ 𝒟 c₀) (f := f)
-    (fun s => by dsimp only [f]; cases s.val <;> simp) (hasSum_fintype _).summable
-  rw [← pmfExp_selectTreePMF_eq_sum_twoTrees Φ hc₀ (fun T => (T.card : ℝ))]
-  calc pmfExp (selectTreePMF Φ 𝒟 c₀) f
-      = pmfExp U (f ∘ selectTreeOutcome Φ 𝒟 c₀) := hmap.2
-    _ ≤ pmfExp U (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) :=
-        pmfExp_mono U (hasSum_fintype _).summable (hasSum_fintype _).summable fun ω => by
-          dsimp only [Function.comp_apply, f, selectTreeOutcome, selectedTreeSize]
-          split_ifs <;> simp
+  exact (uniformTapeSpec Φ).sum_le_exp hc₀ (fun m => (m : ℝ)) (fun _ => Nat.cast_nonneg _)
 
-private lemma sum_prob_selectTreePMF_le_one (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
+omit [Fintype V] [Fintype C] in
+private lemma sum_prob_selectTreePMF_le_one [Finite V] [Finite C] (Φ : CSPFormula V Q C)
+    {𝒟 : Finset C} {c₀ : C}
     (hc₀ : c₀ ∈ 𝒟) :
     ∑ T ∈ Φ.twoTrees 𝒟 c₀,
       pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) * (1 : ℝ) ≤ 1 := by
@@ -572,6 +460,7 @@ private structure RecipCostSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (d : C
     pmfExpSteps (recipSeriesPMF (randMargEstPMF Φ 𝒟 d)) ≤
       (4 * ((k : ℝ) + 3) + 1) / (1 - p)
 
+omit [Fintype C] in
 private lemma recip_cost_spec (Φ : CSPFormula V Q C) {𝒟 : Finset C} {d : C}
     {p : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hC : EfficiencyConsts p D)
     (hd : d ∈ 𝒟) (hCorr : RandMargEstSpec Φ 𝒟 d) (hEff : RandMargEstEfficiencySpec Φ 𝒟 d k) :
@@ -601,25 +490,27 @@ private structure TreeCostSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ :
       ((40 / 39 : ℝ) * (D : ℝ) ^ 2 + (4 / (1 - p)) * ((D : ℝ) + 1) ^ 2) * (T.card : ℝ)
   expSteps_le :
     pmfExpSteps (randMargEstTreePMF Φ 𝒟 c₀ T) ≤
-      2 + (4 * (D : ℝ) ^ 2 +
-        ((4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) * (T.card : ℝ)
+      2 + ((3 * (k : ℝ) + 4) * (D : ℝ) ^ 2 +
+        (7 + (4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) * (T.card : ℝ)
 
-private structure SingletonProdCostSpec (Φ : CSPFormula V Q C) (Rlist : List C) : Prop where
+private structure SingletonProdCostSpec (Φ : CSPFormula V Q C) (Rlist : List C) (k : ℕ) : Prop where
   finite : HasFiniteMoments (costProdList 1 (Rlist.map (singletonRecipPMF Φ)))
   expQueries_le :
     pmfExpQueries (costProdList 1 (Rlist.map (singletonRecipPMF Φ))) ≤
       (40 / 39 : ℝ) * (Rlist.length : ℝ)
   expSteps_le :
-    pmfExpSteps (costProdList 1 (Rlist.map (singletonRecipPMF Φ))) ≤ 4 * (Rlist.length : ℝ)
+    pmfExpSteps (costProdList 1 (Rlist.map (singletonRecipPMF Φ))) ≤
+      (3 * (k : ℝ) + 4) * (Rlist.length : ℝ)
 
-omit [∀ v, DecidableEq (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C] in
+omit [Fintype C] [DecidableEq C] [LinearOrder C] in
 private lemma singletonRecip_prod_cost_spec (Φ : CSPFormula V Q C) {Rlist : List C} {p : ℝ}
-    (hp_lt : p < 1 / 40) (hviol : ∀ b ∈ Rlist, Φ.violProb b ≤ p) :
-    SingletonProdCostSpec Φ Rlist := by
+    (hp_lt : p < 1 / 40) (hviol : ∀ b ∈ Rlist, Φ.violProb b ≤ p)
+    {k : ℕ} (hk : ∀ b ∈ Rlist, (Φ.vbl b).card ≤ k) :
+    SingletonProdCostSpec Φ Rlist k := by
   have hmom : ∀ b ∈ Rlist,
       CostedMomentsEq (singletonRecipPMF Φ b) (1 - Φ.violProb b)⁻¹
         ((1 + Φ.violProb b) / (1 - Φ.violProb b) ^ 2) (1 - Φ.violProb b)⁻¹
-        (2 / (1 - Φ.violProb b)) := fun b hb =>
+        ((2 * ((Φ.vbl b).card : ℝ) + 2) / (1 - Φ.violProb b)) := fun b hb =>
     singletonRecipPMF_moments Φ b ((hviol b hb).trans_lt (by linarith))
   have hprod := costProdList_moments 1 (Rlist.map (singletonRecipPMF Φ)) fun μ hμ => by
     rcases List.mem_map.mp hμ with ⟨b, hb, rfl⟩; exact (hmom b hb).finite
@@ -631,14 +522,18 @@ private lemma singletonRecip_prod_cost_spec (Φ : CSPFormula V Q C) {Rlist : Lis
         rw [Function.comp_apply, (hmom b hb).expQueries, inv_le_comm₀ (by linarith) (by norm_num)]
         linarith
   · rw [hprod.expSteps, List.map_map, List.length_map, Nat.cast_one, mul_one]
-    have hsum := list_sum_map_le_const Rlist (pmfExpSteps ∘ singletonRecipPMF Φ) 3 fun b hb => by
+    have hsum := list_sum_map_le_const Rlist (pmfExpSteps ∘ singletonRecipPMF Φ)
+      (3 * (k : ℝ) + 3) fun b hb => by
       have hpb := hviol b hb
-      rw [Function.comp_apply, (hmom b hb).expSteps, div_le_iff₀ (by linarith)]; linarith
+      have hw : ((Φ.vbl b).card : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk b hb
+      rw [Function.comp_apply, (hmom b hb).expSteps, div_le_iff₀ (by linarith)]
+      nlinarith [Nat.cast_nonneg (α := ℝ) k]
     linarith
 
+omit [Fintype C] in
 private lemma randMargEstTreePMF_cost_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hC : EfficiencyConsts p D)
-    (hT : T ∈ Φ.twoTrees 𝒟 c₀)
+    (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k) (hT : T ∈ Φ.twoTrees 𝒟 c₀)
     (hSub : ∀ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
       RecipCostSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) p k) :
     TreeCostSpec Φ 𝒟 c₀ p D k T := by
@@ -648,14 +543,16 @@ private lemma randMargEstTreePMF_cost_spec (Φ : CSPFormula V Q C) {𝒟 T : Fin
   set Rlist := R.sort (· ≤ ·)
   set Dlist := nbrTwoList Φ 𝒟 c₀ T
   have hR_sub : R ⊆ 𝒟 := (canonicalTreeState_spec Φ (hT_sub hc₀T) hc₀T).rejected_sub
-  have hR_spec := singletonRecip_prod_cost_spec Φ hp_lt fun b hb =>
-    hLLL.violProb_le b (hR_sub ((Finset.mem_sort (· ≤ ·)).mp hb))
+  have hR_spec := singletonRecip_prod_cost_spec Φ (Rlist := Rlist) hp_lt
+    (fun b hb => hLLL.violProb_le b (hR_sub ((Finset.mem_sort (· ≤ ·)).mp hb)))
+    (fun b hb => hk b (hR_sub ((Finset.mem_sort (· ≤ ·)).mp hb)))
   let Drec : Fin Dlist.length → CostedPMF ℝ := fun i =>
     recipSeriesPMF (randMargEstPMF Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) (Dlist[i.1]'i.2))
   have hrecD := costProdList_moments 1 ((List.finRange Dlist.length).map Drec) fun μ hμ => by
     rcases List.mem_map.mp hμ with ⟨i, _, rfl⟩; exact (hSub i).finite
   have hmul := costMul_moments 1 hR_spec.finite hrecD.finite
-  have hscale := costMap_scale_moments 1 ((-1 : ℝ) ^ (T.card - 1)) hmul.finite
+  have hscale := costMap_scale_moments (randTreePrep Φ 𝒟 c₀ T) ((-1 : ℝ) ^ (T.card - 1))
+    hmul.finite
   have hR_card : (Rlist.length : ℝ) ≤ (D : ℝ) ^ 2 * (T.card : ℝ) := by
     have hlen : Rlist.length = R.card := Finset.length_sort (· ≤ ·)
     rw [hlen]; exact_mod_cast card_canonicalRejected_le Φ hLLL.depDeg_le hT
@@ -685,10 +582,10 @@ private lemma randMargEstTreePMF_cost_spec (Φ : CSPFormula V Q C) {𝒟 T : Fin
           (1 / (1 - p)) * (Dlist.length : ℝ) =
           ((4 * ((k : ℝ) + 3) + 2) / (1 - p)) * (Dlist.length : ℝ) := by ring
       linarith
-    have h1 := mul_le_mul_of_nonneg_left hR_card (by norm_num : (0 : ℝ) ≤ 4)
+    have h1 := mul_le_mul_of_nonneg_left hR_card (by positivity : (0 : ℝ) ≤ 3 * (k : ℝ) + 4)
     have h2 := mul_le_mul_of_nonneg_left hD_card
       (div_nonneg (by positivity : (0 : ℝ) ≤ 4 * ((k : ℝ) + 3) + 2) (by linarith : (0 : ℝ) ≤ 1 - p))
-    rw [add_mul, mul_assoc, mul_assoc]; linarith [hR_spec.expSteps_le]
+    linarith [hR_spec.expSteps_le, randTreePrep_le Φ hLLL.depDeg_le hT]
 
 private lemma randMargEstCont_expQueries_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ} (hc₀ : c₀ ∈ 𝒟) (hp_lt : p < 1 / 40)
@@ -705,12 +602,11 @@ private lemma randMargEstCont_expQueries_le (Φ : CSPFormula V Q C) {𝒟 : Fins
         pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) *
           pmfExpQueries (randMargEstTreePMF Φ 𝒟 c₀ T) := by
     rw [← hsum_eq]
-    refine pmfExp_congr_support _ fun s hs => ?_
-    cases h1 : s.val with
+    refine pmfExp_congr_support _ fun s _ => ?_
+    cases s.val with
     | none => exact (costPure_moments 0).expQueries
     | some T =>
-      have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-      simp only [randMargEstCont, hT, ↓reduceIte]
+      rfl
   rw [hmatch]
   set C_q : ℝ := (40 / 39 : ℝ) * (D : ℝ) ^ 2 + (4 / (1 - p)) * ((D : ℝ) + 1) ^ 2
   calc ∑ T ∈ Φ.twoTrees 𝒟 c₀,
@@ -732,7 +628,8 @@ private lemma randMargEstCont_expSteps_le (Φ : CSPFormula V Q C) {𝒟 : Finset
     {p : ℝ} {D k : ℕ} (hc₀ : c₀ ∈ 𝒟) (hp_lt : p < 1 / 40)
     (hTree : ∀ T ∈ Φ.twoTrees 𝒟 c₀, TreeCostSpec Φ 𝒟 c₀ p D k T) :
     pmfExp (selectTreePMF Φ 𝒟 c₀) (fun s => pmfExpSteps (randMargEstCont Φ 𝒟 c₀ s.val)) ≤
-      2 + (4 * (D : ℝ) ^ 2 + ((4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) *
+      2 + ((3 * (k : ℝ) + 4) * (D : ℝ) ^ 2 +
+        (7 + (4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) *
         pmfExp (uniformPMF (LocalSampleSpace V Q C))
           (fun ω => (selectedTreeSize Φ 𝒟 c₀ ω : ℝ)) := by
   have hsum_eq := pmfExp_selectTreePMF_eq_sum_twoTrees Φ hc₀
@@ -743,14 +640,14 @@ private lemma randMargEstCont_expSteps_le (Φ : CSPFormula V Q C) {𝒟 : Finset
         pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) *
           pmfExpSteps (randMargEstTreePMF Φ 𝒟 c₀ T) := by
     rw [← hsum_eq]
-    refine pmfExp_congr_support _ fun s hs => ?_
-    cases h1 : s.val with
+    refine pmfExp_congr_support _ fun s _ => ?_
+    cases s.val with
     | none => exact (costPure_moments 0).expSteps
     | some T =>
-      have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-      simp only [randMargEstCont, hT, ↓reduceIte]
+      rfl
   rw [hmatch]
-  set C_t : ℝ := 4 * (D : ℝ) ^ 2 + ((4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2
+  set C_t : ℝ := (3 * (k : ℝ) + 4) * (D : ℝ) ^ 2 +
+        (7 + (4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2
   calc ∑ T ∈ Φ.twoTrees 𝒟 c₀,
         pmfProb (selectTreePMF Φ 𝒟 c₀) (fun s => s.val = some T) *
           pmfExpSteps (randMargEstTreePMF Φ 𝒟 c₀ T)
@@ -794,10 +691,10 @@ private lemma efficiency_queries_arith {p ET : ℝ} {D : ℕ}
 
 private lemma efficiency_steps_arith {p ET : ℝ} {D k : ℕ}
     (hC : EfficiencyConsts p D) (hET0 : 0 ≤ ET) (hET_le : ET ≤ p / (1 - p * (D : ℝ) ^ 2)) :
-    (((k : ℝ) + 1) + ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * ET) +
-      (2 + (4 * (D : ℝ) ^ 2 +
-        ((4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) * ET) ≤
-      4 * ((k : ℝ) + 3) := by
+    (2 * ((k : ℝ) + 1) + 7 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 * ET) +
+      (2 + ((3 * (k : ℝ) + 4) * (D : ℝ) ^ 2 +
+        (7 + (4 * ((k : ℝ) + 3) + 2) / (1 - p)) * ((D : ℝ) + 1) ^ 2) * ET) ≤
+      4 * (k : ℝ) + 10 := by
   have hp_lt := hC.p_lt
   have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
   have hET_mul : ((D : ℝ) + 1) ^ 2 * ET ≤ p * ((D : ℝ) + 1) ^ 2 / (1 - p * (D : ℝ) ^ 2) :=
@@ -820,18 +717,20 @@ private lemma efficiency_steps_arith {p ET : ℝ} {D k : ℕ}
     rw [heq] at h1
     exact h1.trans (mul_le_mul_of_nonneg_left hC.beta_lt.le (by linarith))
   have hD2_bound := mul_le_mul_of_nonneg_left (hD2_mul.trans hC.frac_lt.le)
-    (by norm_num : (0 : ℝ) ≤ 4)
-  linarith
+    (by positivity : (0 : ℝ) ≤ 3 * (k : ℝ) + 4)
+  linarith [hET_mul.trans hC.frac_lt.le]
 
+omit [Fintype C] in
 /-- **Lemma 5.7 (`lem:random-marginal-estimate-efficiency`)**:
 under **Condition 1.1** (`cond:sym-counting-LLL`, `4 e p (D + 1)^2 ≤ 1`), for every subfamily
 `𝒟 ⊆ 𝒞` with width `≤ k` and every `c₀ ∈ 𝒟`, **Algorithm 2** (`randMargEstPMF Φ 𝒟 c₀`) satisfies
 `RandMargEstEfficiencySpec Φ 𝒟 c₀ k`: at most `4` expected evaluation-oracle queries and at most
-`4 (k + 3)` expected time steps (uniformly across all subfamilies). -/
-theorem randMargEstPMF_efficiency (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D k : ℕ}
+`4 k + 10` expected time steps (uniformly across all subfamilies). -/
+theorem randMargEstPMF_efficiency [Finite C] (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p : ℝ} {D k : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
     (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) :
     ∀ 𝒟 ⊆ 𝒞, ∀ c₀ ∈ 𝒟, RandMargEstEfficiencySpec Φ 𝒟 c₀ k := by
+  let := Fintype.ofFinite C
   suffices h : ∀ n : ℕ, ∀ 𝒟 ⊆ 𝒞, 𝒟.card = n → ∀ c₀ ∈ 𝒟, RandMargEstEfficiencySpec Φ 𝒟 c₀ k by
     intro 𝒟 h𝒟 c₀ hc₀; exact h 𝒟.card 𝒟 h𝒟 rfl c₀ hc₀
   intro n
@@ -842,7 +741,7 @@ theorem randMargEstPMF_efficiency (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p :
     have hC := efficiency_consts hLLL.p_nonneg hD hLLL.lll
     have hTree : ∀ T ∈ Φ.twoTrees 𝒟 c₀, TreeCostSpec Φ 𝒟 c₀ p D k T := fun T hT => by
       rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
-      refine randMargEstTreePMF_cost_spec Φ hLLL_D hC hT fun i => ?_
+      refine randMargEstTreePMF_cost_spec Φ hLLL_D hC (fun c hc => hk c (h𝒟 hc)) hT fun i => ?_
       have hsub_i : nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1) ⊆ 𝒟 :=
         (nbrTwoPrefix_subset Φ hc₀T hT_sub (i.1 + 1)).trans (Finset.erase_subset _ _)
       have hlt_i : (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)).card < n := by
@@ -857,7 +756,6 @@ theorem randMargEstPMF_efficiency (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p :
       | none => exact (costPure_moments 0).finite
       | some T =>
         have hT : T ∈ Φ.twoTrees 𝒟 c₀ := selectTreePMF_support_some_mem Φ hc₀ hs h1
-        simp only [randMargEstCont, hT, ↓reduceIte]
         exact (hTree T hT).finite
     have hdef := randMargEstPMF_eq_costBind Φ hc₀
     have hbind := costBind_finite_moments (selectTreePMF Φ 𝒟 c₀)
@@ -870,8 +768,8 @@ theorem randMargEstPMF_efficiency (Φ : CSPFormula V Q C) {𝒞 : Finset C} {p :
       (expected_selectedTreeSize_le Φ hc₀ hLLL_D.violProb_le hLLL_D.depDeg_le
         (by linarith [hC.p_mul_D2_lt])).trans
         (div_le_div_of_nonneg_right (hLLL_D.violProb_le c₀ hc₀) (by linarith [hC.p_mul_D2_lt]))
-    have hS1_q := selectTreePMF_expQueries_le Φ hc₀ hLLL_D.depDeg_le
-    have hS1_t := selectTreePMF_expSteps_le Φ c₀ hLLL_D.depDeg_le fun c hc => hk c (h𝒟 hc)
+    obtain ⟨hS1_q, hS1_t⟩ := selectTreePMF_cost Φ hc₀ hLLL_D.depDeg_le
+      fun c hc => hk c (h𝒟 hc)
     have hS2_q := randMargEstCont_expQueries_le Φ hc₀ hC.p_lt hTree
     have hS2_t := randMargEstCont_expSteps_le Φ hc₀ hC.p_lt hTree
     refine ⟨?_, ?_⟩

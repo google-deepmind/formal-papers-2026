@@ -11,7 +11,6 @@ module
 -/
 
 public import Papers.arxiv_2608_08616.TreeWeightsCore
-public import Papers.arxiv_2608_08616.ReciprocalTest
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -19,11 +18,11 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Section 6.3.1–6.3.2: Neighborhood Assignment, Short-Circuit Tests, and Costed `ReciprocalTest`
+# Section 6.3.1: Neighborhood Assignment and Short-Circuit Tests
 
 This module re-exports `Papers.arxiv_2608_08616.TreeWeightsCore` (tree-weight bounds and moments
-under **Condition 1.1**, shared quadratic half-series bound `sum_sq_mul_half_pow_Icc_le`, and the
-Section 6.3.1 local redraw experiment `localExpPMF`) and supplies the remaining Section 6.3
+under **Condition 1.1** and shared quadratic half-series bound `sum_sq_mul_half_pow_Icc_le`).
+It also supplies the following Section 6.3
 primitives for **Algorithm 5** (`Propose`, **Lemma 6.3** `lem:samp-tree-law`) of Hongyang Liu,
 Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou, "A Counting and Sampling Lovász Local
 Lemma" (`arXiv:2608.08616v3`):
@@ -35,16 +34,6 @@ Lemma" (`arXiv:2608.08616v3`):
 2. **Short-circuiting conjunction** (`shortCircuitPassPMF`, `ShortCircuitPassSpec`,
    `shortCircuitPassPMF_spec`): exact pass probability and prefix-weighted expected oracle/step
    costs.
-3. **Costed `ReciprocalTest` surrogate** (`repeatOracleCost`, `twoPointCallPMF`,
-   `reciprocalTestCosted`, `ReciprocalTestCostedSpec`, `reciprocalTestCosted_spec`): lifts the
-   analytical series bounds of **Lemma 6.5** (`lem:samp-reciprocal-test`,
-   `reciprocalTest_correctness_and_calls`) into the `CostedPMF` framework.
-   **Modeling disclosure:** `reciprocalTestCosted` does **not** simulate **Algorithm 6**
-   (`alg:samp-reciprocal-test`) as a random walk on `𝒪`; instead it independently couples the
-   closed-form target Bernoulli law `reciprocalTestPMF` (returning `true` with probability
-   $1 / (2 B)$) with a two-point cost surrogate (`twoPointCallPMF`) whose mean matches
-   `max 0 (reciprocalTestExpectedCalls B)` ($\le 3 / B$), charging repeated calls to `𝒪` via
-   `repeatOracleCost` plus $10$ constant overhead steps.
 -/
 
 public section
@@ -74,7 +63,7 @@ variable {V : Type*} {Q : V → Type*} {C : Type*} [DecidableEq V] [DecidableEq 
 /-- Recursive indices `i : Fin (nbrTwoList Φ 𝒞 c₀ T).length` assigned to `c ∈ T`. -/
 @[expose] def assignedNbrTwo (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (T : Finset C)
     (c : C) : List (Fin (nbrTwoList Φ 𝒞 c₀ T).length) :=
-  (List.finRange (nbrTwoList Φ 𝒞 c₀ T).length).filter
+  (List.finRange (nbrTwoList Φ 𝒞 c₀ T).length).reverse.filter
     (fun i => assignRoot Φ 𝒞 T ((nbrTwoList Φ 𝒞 c₀ T)[i.1]'i.2) == some c)
 
 lemma assignRoot_some_of_mem_inclNbrTwo (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {x : C}
@@ -170,7 +159,8 @@ lemma length_assignedNbrTwo_le (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀
   have hsq := sqNbr_card_le Φ hD c
   set N1 := fun u : C => 𝒞.filter (fun w => (Φ.depGraph 𝒞).Adj u w)
   set N2 := N1 c ∪ (N1 c).biUnion (fun w => (N1 w).erase c)
-  have hnodup : (assignedNbrTwo Φ 𝒞 c₀ T c).Nodup := (List.nodup_finRange _).filter _
+  have hnodup : (assignedNbrTwo Φ 𝒞 c₀ T c).Nodup :=
+      (List.nodup_reverse.mpr (List.nodup_finRange _)).filter _
   rw [← List.toFinset_card_of_nodup hnodup]
   let f : Fin (nbrTwoList Φ 𝒞 c₀ T).length → C :=
     fun i => (nbrTwoList Φ 𝒞 c₀ T)[i.1]'i.2
@@ -351,217 +341,6 @@ theorem shortCircuitPassPMF_spec (L : List (CostedPMF Bool))
     have hq := shortCircuitPassPMF_cons_queries hμ hrest
     have ht := shortCircuitPassPMF_cons_steps hμ hrest
     exact ⟨shortCircuitPassPMF_cons_passProb μ rest hrest, ⟨hq.1, ht.1⟩, hq.2, ht.2⟩
-
-/-! ### 3. Repeated Oracle Cost and Costed `ReciprocalTest` Surrogate (Section 6.3.2) -/
-
-/-- Repeat a costed Boolean oracle `n` times, summing only its oracle queries and time steps. -/
-@[expose] noncomputable def repeatOracleCost (𝒪 : CostedPMF Bool) : ℕ → CostedPMF Unit
-  | 0 => costPure ()
-  | n + 1 =>
-    costBind (repeatOracleCost 𝒪 n) fun _ =>
-      costMap 0 (fun _ => ()) 𝒪
-
-/-- Exact expected query and step counts for `repeatOracleCost 𝒪 n`. -/
-lemma repeatOracleCost_exp (𝒪 : CostedPMF Bool) (hfin : HasFiniteCost 𝒪) (n : ℕ) :
-    HasFiniteCost (repeatOracleCost 𝒪 n) ∧
-    pmfExpQueries (repeatOracleCost 𝒪 n) = (n : ℝ) * pmfExpQueries 𝒪 ∧
-    pmfExpSteps (repeatOracleCost 𝒪 n) = (n : ℝ) * pmfExpSteps 𝒪 := by
-  induction n with
-  | zero =>
-    refine ⟨costPure_hasFiniteCost (), ?_, ?_⟩
-    · rw [repeatOracleCost, pmfExpQueries_costPure, Nat.cast_zero, zero_mul]
-    · rw [repeatOracleCost, pmfExpSteps_costPure, Nat.cast_zero, zero_mul]
-  | succ k ih =>
-    rcases ih with ⟨hfk, hqk, htk⟩
-    have hm_q := costMap_queries 0 (fun _ : Bool => ()) hfin.summable_queries
-    have hm_t := costMap_steps 0 (fun _ : Bool => ()) hfin.summable_steps
-    have hq := costBind_queries (repeatOracleCost 𝒪 k) (fun _ => costMap 0 (fun _ => ()) 𝒪)
-      hfk.summable_queries (fun _ => hm_q.1)
-      ((pmf_toReal_summable _).mul_right _)
-    have ht := costBind_steps (repeatOracleCost 𝒪 k) (fun _ => costMap 0 (fun _ => ()) 𝒪)
-      hfk.summable_steps (fun _ => hm_t.1)
-      ((pmf_toReal_summable _).mul_right _)
-    refine ⟨⟨hq.1, ht.1⟩, ?_, ?_⟩
-    · rw [repeatOracleCost, hq.2, pmfExp_const, hm_q.2, hqk]
-      push_cast; ring
-    · rw [repeatOracleCost, ht.2, pmfExp_const, hm_t.2, Nat.cast_zero, add_zero, htk]
-      push_cast; ring
-
-/-- Two-point call-count surrogate supported on `{⌊c⌋, ⌊c⌋ + 1}` with exact mean `c`
-(for `c ≥ 0`), constructed via `bernoulliPMF`. -/
-@[expose] noncomputable def twoPointCallPMF (c : ℝ) (hc0 : 0 ≤ c) : PMF ℕ :=
-  let m : ℕ := Nat.floor c
-  let frac : ℝ := c - (m : ℝ)
-  have hfrac0 : 0 ≤ frac := sub_nonneg.mpr (Nat.floor_le hc0)
-  have hfrac1 : frac ≤ 1 := by
-    have := Nat.lt_floor_add_one c; dsimp only [frac]; linarith
-  (bernoulliPMF frac hfrac0 hfrac1).map (fun b => if b then m + 1 else m)
-
-private lemma twoPointCallPMF_exp (c : ℝ) (hc0 : 0 ≤ c) :
-    pmfExp (twoPointCallPMF c hc0) (fun n => (n : ℝ)) = c := by
-  set m : ℕ := Nat.floor c
-  set frac : ℝ := c - (m : ℝ)
-  have hfrac0 : 0 ≤ frac := sub_nonneg.mpr (Nat.floor_le hc0)
-  have hfrac1 : frac ≤ 1 := by have := Nat.lt_floor_add_one c; dsimp only [frac]; linarith
-  have hdef : twoPointCallPMF c hc0 =
-      (bernoulliPMF frac hfrac0 hfrac1).map (fun b => if b then m + 1 else m) := rfl
-  rw [hdef, (pmfExp_map_nonneg (bernoulliPMF frac hfrac0 hfrac1) (fun b => if b then m + 1 else m)
-    (f := fun n => (n : ℝ)) (fun _ => Nat.cast_nonneg _) Summable.of_finite).2,
-    pmfExp_bernoulli hfrac0 hfrac1]
-  simp only [Function.comp_apply, ↓reduceIte, Bool.false_eq_true]
-  push_cast; dsimp only [frac]; ring
-
-private lemma twoPointCallPMF_summable (c : ℝ) (hc0 : 0 ≤ c) (g : ℕ → ℝ) :
-    Summable (fun n => (twoPointCallPMF c hc0 n).toReal * g n) := by
-  refine summable_of_ne_finset_zero (s := {Nat.floor c, Nat.floor c + 1}) fun n hn => ?_
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
-  have hzero : twoPointCallPMF c hc0 n = 0 := by
-    simp only [twoPointCallPMF, PMF.map_apply]
-    rw [tsum_bool]
-    simp only [Bool.false_eq_true, ↓reduceIte, hn.1, hn.2, add_zero]
-  rw [hzero, ENNReal.toReal_zero, zero_mul]
-
-/-- Cost-tracked surrogate for **Algorithm 6** (`ReciprocalTest`, Section 6.3.2,
-`alg:samp-reciprocal-test`) lifting **Lemma 6.5** (`lem:samp-reciprocal-test`,
-`reciprocalTest_correctness_and_calls`) into the `CostedPMF` framework.
-
-**Modeling disclosure:** This definition does **not** simulate Algorithm 6's random walk on the
-oracle `𝒪`. Instead, whenever `B = Pr[𝒪 = false] ≥ exp(-3/10)`, it independently couples the
-closed-form target Bernoulli output law `reciprocalTestPMF` (returning `true` with exact
-probability `1 / (2 B)`) with the two-point call-count surrogate `twoPointCallPMF` whose mean
-equals `c = max 0 (reciprocalTestExpectedCalls B)` (`≤ 3 / B`), charging `n` independent
-invocations of `𝒪` via `repeatOracleCost 𝒪 n` plus `10` constant overhead steps. -/
-@[expose] noncomputable def reciprocalTestCosted (𝒪 : CostedPMF Bool) : CostedPMF Bool :=
-  let B := pmfProb 𝒪 (fun z => z.val = false)
-  if hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B then
-    have hB1 : B ≤ 1 := pmfProb_le_one 𝒪 _
-    let c : ℝ := max 0 (reciprocalTestExpectedCalls B)
-    (reciprocalTestPMF B hBlo hB1).bind fun acc =>
-      (twoPointCallPMF c (le_max_left 0 _)).bind fun n =>
-        costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)
-  else
-    costPure false
-
-/-- Exact output probability and expected query/step cost specification for the costed
-`ReciprocalTest` surrogate `reciprocalTestCosted 𝒪` (lifting **Lemma 6.5**,
-`lem:samp-reciprocal-test`). -/
-structure ReciprocalTestCostedSpec (𝒪 : CostedPMF Bool) : Prop where
-  /-- Exact acceptance probability `1 / (2 * B)` where `B = Pr[𝒪 = false]`. -/
-  acceptProb :
-    pmfProb (reciprocalTestCosted 𝒪) (fun z => z.val = true) =
-      1 / (2 * pmfProb 𝒪 (fun z => z.val = false))
-  /-- Finite expected oracle queries and time steps. -/
-  finiteCost : HasFiniteCost (reciprocalTestCosted 𝒪)
-  /-- Expected oracle queries bounded by `(3 / B) * E[queries(𝒪)]`. -/
-  expQueries_le :
-    pmfExpQueries (reciprocalTestCosted 𝒪) ≤
-      (3 / pmfProb 𝒪 (fun z => z.val = false)) * pmfExpQueries 𝒪
-  /-- Expected time steps bounded by `(3 / B) * E[steps(𝒪)] + 10`. -/
-  expSteps_le :
-    pmfExpSteps (reciprocalTestCosted 𝒪) ≤
-      (3 / pmfProb 𝒪 (fun z => z.val = false)) * pmfExpSteps 𝒪 + 10
-
-private lemma reciprocalTestInner_prob (𝒪 : CostedPMF Bool) (c : ℝ) (hc0 : 0 ≤ c) (acc : Bool) :
-    pmfProb ((twoPointCallPMF c hc0).bind fun n =>
-        costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n))
-      (fun z => z.val = true) = if acc = true then (1 : ℝ) else 0 := by
-  rw [pmfProb_bind]
-  have hstep : ∀ n : ℕ,
-      pmfProb (costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)) (fun z => z.val = true) =
-        if acc = true then (1 : ℝ) else 0 := fun n => by
-    rw [pmfProb_costMap (P := fun b => b = true), pmfProb_eq_pmfExp, pmfExp_const]
-  rw [pmfExp_congr _ hstep, pmfExp_const]
-
-private lemma reciprocalTestInner_queries (𝒪 : CostedPMF Bool) (hfin : HasFiniteCost 𝒪)
-    (c : ℝ) (hc0 : 0 ≤ c) (acc : Bool) :
-    let μ := (twoPointCallPMF c hc0).bind fun n =>
-      costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)
-    Summable (fun z => (μ z).toReal * (z.queries : ℝ)) ∧
-    pmfExpQueries μ = c * pmfExpQueries 𝒪 := by
-  intro μ
-  have hstep : ∀ n : ℕ,
-      Summable (fun z =>
-        (costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n) z).toReal * (z.queries : ℝ)) ∧
-      pmfExp (costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)) (fun z => (z.queries : ℝ)) =
-        (n : ℝ) * pmfExpQueries 𝒪 := fun n => by
-    have hre := repeatOracleCost_exp 𝒪 hfin n
-    have hm := costMap_queries 10 (fun _ => acc) hre.1.summable_queries
-    exact ⟨hm.1, by rw [← pmfExpQueries_def, hm.2, hre.2.1]⟩
-  have hb := pmfExp_bind_nonneg (twoPointCallPMF c hc0)
-    (fun n => costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n))
-    (h := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (fun n => (hstep n).1) (twoPointCallPMF_summable c hc0 _)
-  refine ⟨hb.1, ?_⟩
-  rw [pmfExpQueries_def, hb.2, pmfExp_congr _ (fun n => (hstep n).2),
-    pmfExp_mul_right, twoPointCallPMF_exp]
-
-private lemma reciprocalTestInner_steps (𝒪 : CostedPMF Bool) (hfin : HasFiniteCost 𝒪)
-    (c : ℝ) (hc0 : 0 ≤ c) (acc : Bool) :
-    let μ := (twoPointCallPMF c hc0).bind fun n =>
-      costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)
-    Summable (fun z => (μ z).toReal * (z.steps : ℝ)) ∧
-    pmfExpSteps μ = c * pmfExpSteps 𝒪 + 10 := by
-  intro μ
-  have hstep : ∀ n : ℕ,
-      Summable (fun z =>
-        (costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n) z).toReal * (z.steps : ℝ)) ∧
-      pmfExp (costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)) (fun z => (z.steps : ℝ)) =
-        (n : ℝ) * pmfExpSteps 𝒪 + 10 := fun n => by
-    have hre := repeatOracleCost_exp 𝒪 hfin n
-    have hm := costMap_steps 10 (fun _ => acc) hre.1.summable_steps
-    refine ⟨hm.1, ?_⟩
-    rw [← pmfExpSteps_def, hm.2, hre.2.2]
-    norm_num
-  have hb := pmfExp_bind_nonneg (twoPointCallPMF c hc0)
-    (fun n => costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n))
-    (h := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (fun n => (hstep n).1) (twoPointCallPMF_summable c hc0 _)
-  refine ⟨hb.1, ?_⟩
-  rw [pmfExpSteps_def, hb.2, pmfExp_congr _ (fun n => (hstep n).2),
-    pmfExp_add _ (twoPointCallPMF_summable c hc0 _) (twoPointCallPMF_summable c hc0 _),
-    pmfExp_mul_right, pmfExp_const, twoPointCallPMF_exp]
-
-/-- Exact output probability and expected cost bounds for `reciprocalTestCosted` (lifting
-**Lemma 6.5**, `lem:samp-reciprocal-test`). -/
-theorem reciprocalTestCosted_spec (𝒪 : CostedPMF Bool)
-    (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ pmfProb 𝒪 (fun z => z.val = false))
-    (hfin : HasFiniteCost 𝒪) :
-    ReciprocalTestCostedSpec 𝒪 := by
-  set B := pmfProb 𝒪 (fun z => z.val = false) with hB_def
-  have hB1 : B ≤ 1 := pmfProb_le_one 𝒪 _
-  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
-  have hL65 := reciprocalTest_correctness_and_calls hBlo hB1
-  set c : ℝ := max 0 (reciprocalTestExpectedCalls B) with hc_def
-  have hc0 : 0 ≤ c := le_max_left 0 _
-  have hc_le : c ≤ 3 / B := max_le (by positivity) hL65.2
-  let innerPMF : Bool → CostedPMF Bool := fun acc =>
-    (twoPointCallPMF c hc0).bind fun n => costMap 10 (fun _ => acc) (repeatOracleCost 𝒪 n)
-  have hdef : reciprocalTestCosted 𝒪 = (reciprocalTestPMF B hBlo hB1).bind innerPMF := by
-    unfold reciprocalTestCosted
-    dsimp only
-    exact dite_eq_left hBlo
-  have hq_acc : ∀ acc : Bool,
-      pmfExp (innerPMF acc) (fun z => (z.queries : ℝ)) = c * pmfExpQueries 𝒪 :=
-    fun acc => (reciprocalTestInner_queries 𝒪 hfin c hc0 acc).2
-  have ht_acc : ∀ acc : Bool,
-      pmfExp (innerPMF acc) (fun z => (z.steps : ℝ)) = c * pmfExpSteps 𝒪 + 10 :=
-    fun acc => (reciprocalTestInner_steps 𝒪 hfin c hc0 acc).2
-  have hq_out := pmfExp_bind_nonneg (reciprocalTestPMF B hBlo hB1) innerPMF
-    (h := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (fun acc => (reciprocalTestInner_queries 𝒪 hfin c hc0 acc).1) Summable.of_finite
-  have ht_out := pmfExp_bind_nonneg (reciprocalTestPMF B hBlo hB1) innerPMF
-    (h := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _)
-    (fun acc => (reciprocalTestInner_steps 𝒪 hfin c hc0 acc).1) Summable.of_finite
-  refine ⟨?_, ⟨hdef ▸ hq_out.1, hdef ▸ ht_out.1⟩, ?_, ?_⟩
-  · rw [← hB_def, hdef, pmfProb_bind,
-      pmfExp_congr _ (fun acc => reciprocalTestInner_prob 𝒪 c hc0 acc), pmfExp_bool]
-    simp only [↓reduceIte, Bool.false_eq_true, mul_one, mul_zero, add_zero,
-      reciprocalTestPMF_true B hBlo hB1]
-  · rw [← hB_def, pmfExpQueries_def, hdef, hq_out.2, pmfExp_congr _ hq_acc, pmfExp_const]
-    exact mul_le_mul_of_nonneg_right hc_le (pmfExp_nonneg 𝒪 fun _ => Nat.cast_nonneg _)
-  · rw [← hB_def, pmfExpSteps_def, hdef, ht_out.2, pmfExp_congr _ ht_acc, pmfExp_const]
-    have hnn : 0 ≤ pmfExpSteps 𝒪 := pmfExp_nonneg 𝒪 fun _ => Nat.cast_nonneg _
-    linarith [mul_le_mul_of_nonneg_right hc_le hnn]
 
 end CostedOracles
 

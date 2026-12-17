@@ -374,19 +374,40 @@ private lemma ennreal_tsum_costedOutcome {α : Type*} (f : CostedOutcome α → 
   rw [← (costedOutcomeEquiv α).symm.tsum_eq f, tsum_prod']
   rfl
 
+lemma loopContMass_antitone {α : Type*} (step : α → CostedPMF (α ⊕ α)) (μ₀ : PMF α) :
+    Antitone (loopContMass step μ₀) := by
+  refine antitone_nat_of_succ_le fun n => ?_
+  rw [← loop_mass_conservation step μ₀ n]
+  exact le_add_self
+
+private lemma loop_ret_sum_add {α : Type*} (step : α → CostedPMF (α ⊕ α)) (μ₀ : PMF α) :
+    (∑' z, ∑' j, loopRetWeight step μ₀ j z) + (⨅ n, loopContMass step μ₀ n) = 1 := by
+  rw [tsum_comm]
+  have h : Tendsto (fun N => ∑ j ∈ Finset.range N, ∑' z, loopRetWeight step μ₀ j z)
+      atTop (𝓝 (∑' j, ∑' z, loopRetWeight step μ₀ j z)) :=
+    CompleteLattice.summable.hasSum.tendsto_sum_nat
+  have hl := h.add (tendsto_atTop_iInf (loopContMass_antitone step μ₀))
+  simp_rw [loop_mass_sum_range] at hl
+  exact tendsto_nhds_unique hl tendsto_const_nhds
+
 open scoped Classical in
-/-- Wrapper around `iterLoopPMF` that requires no termination proof in its definition and reduces
-to `iterLoopPMF` whenever `Tendsto (loopContMass step μ₀) atTop (𝓝 0)` holds. -/
+/-- The mass of every returning path includes all its preceding passes. Only infinite paths
+contribute to the default, with mass equal to the limit of the continuation probabilities.
+This definition requires no test of the initial state or of almost-sure termination. -/
 @[expose] noncomputable def iterLoopOrPure {α : Type*} (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (fallback : α) : CostedPMF α :=
-  if h : Tendsto (loopContMass step μ₀) atTop (𝓝 0) then iterLoopPMF step μ₀ h
-  else costPure fallback
+  ⟨fun z => (∑' j, loopRetWeight step μ₀ j z) +
+      if z = ⟨fallback, 0, 0⟩ then ⨅ n, loopContMass step μ₀ n else 0, by
+    rw [CompleteLattice.summable.hasSum_iff, tsum_add, tsum_ite_eq]
+    exact loop_ret_sum_add step μ₀⟩
 
 lemma iterLoopOrPure_eq_iterLoopPMF {α : Type*} (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (fallback : α) (hterm : Tendsto (loopContMass step μ₀) atTop (𝓝 0)) :
     iterLoopOrPure step μ₀ fallback = iterLoopPMF step μ₀ hterm := by
-  unfold iterLoopOrPure
-  exact dite_eq_left hterm
+  have h := tendsto_nhds_unique (tendsto_atTop_iInf (loopContMass_antitone step μ₀)) hterm
+  ext z
+  simp only [iterLoopOrPure, h, ite_self, add_zero, iterLoopPMF_apply]
+  rfl
 
 lemma loopContPMF_linear {α : Type*} (step : α → CostedPMF (α ⊕ α)) (μ₀ : PMF α) (j : ℕ)
     (s : Option (CostedOutcome α)) :
@@ -519,27 +540,47 @@ lemma stepContProb_eq_ofReal_pmfProb {α : Type*} (step : α → CostedPMF (α �
   rw [← costedOutcome_val_tsum_toReal (step x) (Sum.inr y),
     ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hle)]
 
+/-- A mixture with vanishing continuing mass terminates from each supported input. -/
+lemma loopContMass_tendsto_of_mem_support {α : Type*} (step : α → CostedPMF (α ⊕ α))
+    (μ : PMF α) (hterm : Tendsto (loopContMass step μ) atTop (𝓝 0)) {x : α}
+    (hx : μ x ≠ 0) : Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0) := by
+  classical
+  refine loopContMass_tendsto_of_scale step _ μ (μ x)⁻¹ (ENNReal.inv_ne_top.mpr hx) ?_ hterm
+  intro y
+  by_cases he : y = x
+  · subst y
+    rw [PMF.pure_apply_self, ENNReal.inv_mul_cancel hx (μ.apply_ne_top _)]
+  · rw [PMF.pure_apply, ite_eq_right he]
+    exact zero_le
+
+/-- Disintegrate a terminating run over its initial law. No pointwise hypothesis is
+needed at inputs of zero probability. -/
 lemma iterLoopPMF_linear {α : Type*} (step : α → CostedPMF (α ⊕ α)) (μ₀ : PMF α)
     (hterm₀ : Tendsto (loopContMass step μ₀) atTop (𝓝 0))
-    (hterm : ∀ x : α, Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0))
     (z : CostedOutcome α) :
     iterLoopPMF step μ₀ hterm₀ z =
-      ∑' x : α, μ₀ x * iterLoopPMF step (PMF.pure x) (hterm x) z := by
-  simp_rw [iterLoopPMF_apply, loopRetWeight_linear step μ₀]
+      ∑' x : α, μ₀ x * iterLoopOrPure step (PMF.pure x) x z := by
+  rw [iterLoopPMF_apply]
+  simp_rw [loopRetWeight_linear step μ₀]
   rw [tsum_comm]
-  exact tsum_congr fun _ => ENNReal.tsum_mul_left
+  refine tsum_congr fun x => ?_
+  rw [ENNReal.tsum_mul_left]
+  by_cases hx : μ₀ x = 0
+  · rw [hx, zero_mul, zero_mul]
+  · rw [iterLoopOrPure_eq_iterLoopPMF step _ _
+      (loopContMass_tendsto_of_mem_support step μ₀ hterm₀ hx), iterLoopPMF_apply]
 
 lemma iterLoopPMF_marginal_avg {α : Type*} [Fintype α] (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (hterm₀ : Tendsto (loopContMass step μ₀) atTop (𝓝 0))
-    (hterm : ∀ x : α, Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0)) (y : α) :
+    (y : α) :
     ∑ x : α, (μ₀ x).toReal *
-        pmfProb (iterLoopPMF step (PMF.pure x) (hterm x)) (fun s => s.val = y) =
+        pmfProb (iterLoopOrPure step (PMF.pure x) x) (fun s => s.val = y) =
       (∑' j : ℕ, loopRetLaw step μ₀ j y).toReal := by
   simp_rw [← costedOutcome_val_tsum_toReal _ y]
   have hsum_enn : ∑' j : ℕ, loopRetLaw step μ₀ j y =
-      ∑ x : α, μ₀ x * ∑' p : ℕ × ℕ, iterLoopPMF step (PMF.pure x) (hterm x) ⟨y, p.1, p.2⟩ := by
+      ∑ x : α, μ₀ x * ∑' p : ℕ × ℕ, iterLoopOrPure step (PMF.pure x) x ⟨y, p.1, p.2⟩ := by
     rw [← iterLoopPMF_marginal step μ₀ hterm₀ y]
-    simp_rw [iterLoopPMF_linear step μ₀ hterm₀ hterm]
+    simp_rw [iterLoopPMF_linear step μ₀ hterm₀]
     rw [tsum_comm, tsum_fintype]
     exact Finset.sum_congr rfl fun _ _ => ENNReal.tsum_mul_left
   rw [hsum_enn, ENNReal.toReal_sum]
@@ -550,16 +591,15 @@ lemma iterLoopPMF_marginal_avg {α : Type*} [Fintype α] (step : α → CostedPM
 
 lemma iterLoopPMF_cost_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (hterm₀ : Tendsto (loopContMass step μ₀) atTop (𝓝 0))
-    (hterm : ∀ x : α, Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0))
     (f : ℕ × ℕ → ℕ) (hf0 : f (0, 0) = 0)
     (hf_add : ∀ p₁ p₂, f (p₁.1 + p₂.1, p₁.2 + p₂.2) = f p₁ + f p₂)
     (hs_all : ∀ x : α, Summable (fun z : CostedOutcome α =>
-      (iterLoopPMF step (PMF.pure x) (hterm x) z).toReal * (f (z.queries, z.steps) : ℝ)))
+      (iterLoopOrPure step (PMF.pure x) x z).toReal * (f (z.queries, z.steps) : ℝ)))
     {B : ℝ} (hB0 : 0 ≤ B)
     (hbound : ∑' j : ℕ, ∑' x : α, loopContLaw step μ₀ j x *
         (∑' w : CostedOutcome (α ⊕ α), step x w * (f (w.queries, w.steps) : ℝ≥0∞)) ≤
         ENNReal.ofReal B) :
-    ∑ x : α, (μ₀ x).toReal * pmfExp (iterLoopPMF step (PMF.pure x) (hterm x))
+    ∑ x : α, (μ₀ x).toReal * pmfExp (iterLoopOrPure step (PMF.pure x) x)
       (fun z => (f (z.queries, z.steps) : ℝ)) ≤ B := by
   have hc0 : ((f (0, 0) : ℕ) : ℝ≥0∞) = 0 := by rw [hf0, Nat.cast_zero]
   have hc_add : ∀ p₁ p₂ : ℕ × ℕ,
@@ -570,8 +610,8 @@ lemma iterLoopPMF_cost_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF
   have hlin : ∑' z : CostedOutcome α,
         iterLoopPMF step μ₀ hterm₀ z * (f (z.queries, z.steps) : ℝ≥0∞) =
       ∑ x : α, μ₀ x * ∑' z : CostedOutcome α,
-        iterLoopPMF step (PMF.pure x) (hterm x) z * (f (z.queries, z.steps) : ℝ≥0∞) := by
-    simp_rw [iterLoopPMF_linear step μ₀ hterm₀ hterm, ← ENNReal.tsum_mul_right]
+        iterLoopOrPure step (PMF.pure x) x z * (f (z.queries, z.steps) : ℝ≥0∞) := by
+    simp_rw [iterLoopPMF_linear step μ₀ hterm₀, ← ENNReal.tsum_mul_right]
     rw [tsum_comm, tsum_fintype]
     refine Finset.sum_congr rfl fun x _ => ?_
     rw [← ENNReal.tsum_mul_left]
@@ -579,17 +619,17 @@ lemma iterLoopPMF_cost_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF
   rw [hlin] at hwald
   have hrew : ∀ x : α,
       μ₀ x * (∑' z : CostedOutcome α,
-        iterLoopPMF step (PMF.pure x) (hterm x) z * (f (z.queries, z.steps) : ℝ≥0∞)) =
+        iterLoopOrPure step (PMF.pure x) x z * (f (z.queries, z.steps) : ℝ≥0∞)) =
       ENNReal.ofReal ((μ₀ x).toReal *
-        pmfExp (iterLoopPMF step (PMF.pure x) (hterm x))
+        pmfExp (iterLoopOrPure step (PMF.pure x) x)
           (fun z => (f (z.queries, z.steps) : ℝ))) := fun x => by
-    rw [tsum_ennreal_eq_ofReal_pmfExp (iterLoopPMF step (PMF.pure x) (hterm x))
+    rw [tsum_ennreal_eq_ofReal_pmfExp (iterLoopOrPure step (PMF.pure x) x)
         (fun z => f (z.queries, z.steps)) (hs_all x),
       ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (μ₀.apply_ne_top x)]
   simp_rw [hrew] at hwald
   have hnn : ∀ x ∈ (Finset.univ : Finset α),
       0 ≤ (μ₀ x).toReal *
-        pmfExp (iterLoopPMF step (PMF.pure x) (hterm x))
+        pmfExp (iterLoopOrPure step (PMF.pure x) x)
           (fun z => (f (z.queries, z.steps) : ℝ)) :=
     fun x _ => mul_nonneg ENNReal.toReal_nonneg (pmfExp_nonneg _ fun _ => Nat.cast_nonneg _)
   rw [← ENNReal.ofReal_sum_of_nonneg hnn] at hwald
@@ -597,24 +637,22 @@ lemma iterLoopPMF_cost_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF
 
 lemma iterLoopPMF_queries_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (hterm₀ : Tendsto (loopContMass step μ₀) atTop (𝓝 0))
-    (hterm : ∀ x : α, Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0))
-    (hfin : ∀ x : α, HasFiniteCost (iterLoopPMF step (PMF.pure x) (hterm x)))
+    (hfin : ∀ x : α, HasFiniteCost (iterLoopOrPure step (PMF.pure x) x))
     {B : ℝ} (hB0 : 0 ≤ B)
     (hbound : ∑' j : ℕ, ∑' x : α, loopContLaw step μ₀ j x *
         (∑' w : CostedOutcome (α ⊕ α), step x w * (w.queries : ℝ≥0∞)) ≤ ENNReal.ofReal B) :
-    ∑ x : α, (μ₀ x).toReal * pmfExpQueries (iterLoopPMF step (PMF.pure x) (hterm x)) ≤ B :=
-  iterLoopPMF_cost_avg_le step μ₀ hterm₀ hterm Prod.fst rfl (fun _ _ => rfl)
+    ∑ x : α, (μ₀ x).toReal * pmfExpQueries (iterLoopOrPure step (PMF.pure x) x) ≤ B :=
+  iterLoopPMF_cost_avg_le step μ₀ hterm₀ Prod.fst rfl (fun _ _ => rfl)
     (fun x => (hfin x).summable_queries) hB0 hbound
 
 lemma iterLoopPMF_steps_avg_le {α : Type*} [Fintype α] (step : α → CostedPMF (α ⊕ α))
     (μ₀ : PMF α) (hterm₀ : Tendsto (loopContMass step μ₀) atTop (𝓝 0))
-    (hterm : ∀ x : α, Tendsto (loopContMass step (PMF.pure x)) atTop (𝓝 0))
-    (hfin : ∀ x : α, HasFiniteCost (iterLoopPMF step (PMF.pure x) (hterm x)))
+    (hfin : ∀ x : α, HasFiniteCost (iterLoopOrPure step (PMF.pure x) x))
     {B : ℝ} (hB0 : 0 ≤ B)
     (hbound : ∑' j : ℕ, ∑' x : α, loopContLaw step μ₀ j x *
         (∑' w : CostedOutcome (α ⊕ α), step x w * (w.steps : ℝ≥0∞)) ≤ ENNReal.ofReal B) :
-    ∑ x : α, (μ₀ x).toReal * pmfExpSteps (iterLoopPMF step (PMF.pure x) (hterm x)) ≤ B :=
-  iterLoopPMF_cost_avg_le step μ₀ hterm₀ hterm Prod.snd rfl (fun _ _ => rfl)
+    ∑ x : α, (μ₀ x).toReal * pmfExpSteps (iterLoopOrPure step (PMF.pure x) x) ≤ B :=
+  iterLoopPMF_cost_avg_le step μ₀ hterm₀ Prod.snd rfl (fun _ _ => rfl)
     (fun x => (hfin x).summable_steps) hB0 hbound
 
 private lemma exists_step_cost_bound {α : Type*} [Finite α]

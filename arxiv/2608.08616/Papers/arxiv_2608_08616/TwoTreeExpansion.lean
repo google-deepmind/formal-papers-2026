@@ -14,6 +14,7 @@ public import Papers.arxiv_2608_08616.TwoTreeCanonical
 public import Mathlib.Data.Finset.Sort
 
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp

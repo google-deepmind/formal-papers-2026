@@ -10,14 +10,14 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Lattice.Fold
-public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pi
 
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Probability.Distributions.Uniform

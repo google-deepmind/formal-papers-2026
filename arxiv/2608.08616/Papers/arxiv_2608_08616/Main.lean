@@ -10,10 +10,12 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
+public import Papers.arxiv_2608_08616.ActiveGraph
 public import Papers.arxiv_2608_08616.DeterministicCounting
-public import Papers.arxiv_2608_08616.ExactSampling
-public import Papers.arxiv_2608_08616.RandomizedCounting
+public import Papers.arxiv_2608_08616.FairSampling
+public import Papers.arxiv_2608_08616.IntegerCounting
 
+import Papers.arxiv_2608_08616.ExecutionSupport
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Fin.Tuple.Basic
@@ -52,6 +54,8 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
      (**Theorem 1.3**, `thm:fpras-counting-LLL`), `updatePMF_correctness_and_efficiency`
      (**Lemma 6.2**, `lem:samp-insert-erase-completed`), and `exact_sampling_near_linear_time`
      (**Theorem 1.4**, `thm:fpaus-sampling-LLL`) on `witnessCSP`.
+   - `witness_retry_paths`, `witness_fair_bits`, and `witness_integer_count`: checks on the
+     joint execution laws, the fair-bit implementations and the integer arithmetic budget.
 -/
 
 public section
@@ -865,6 +869,49 @@ theorem witnessCSP_partitionFun_bounds :
     rw [Finset.card_univ, card_bool_assignment 19] at hlt
     exact hlt
 
+/-- All three sampling loops have paths with arbitrarily many queries on the same
+width-seven instance. In the last test one oracle call is a fresh local configuration. -/
+theorem witness_retry_paths (n : ℕ) :
+    let X : Assignment (Fin 19) (fun _ => Bool) := fun _ => true
+    let Y := patchAssign (witnessCSP.vbl 0) (fun _ => false) X
+    let 𝒪 := costMap 0 Prod.fst (drawChecked witnessCSP 0 X)
+    ⟨none, n + 1, (n + 1) * 16 + 1⟩ ∈ (initialPropPMF witnessCSP univ 0).support ∧
+    ⟨Y, n + 1, (n + 1) * 15⟩ ∈ (localCondDrawPMF witnessCSP {0} 0 {0} X).support ∧
+    ⟨true, 3, 52 + 2 * n⟩ ∈ (reciprocalTestCosted 𝒪).support ∧
+    ⟨true, 0, 1⟩ ∈ (reciprocalTestCosted 𝒪).support ∧
+    ⟨false, n + 2, (n + 2) * 16 + 3⟩ ∈ (reciprocalTestCosted 𝒪).support := by
+  intro X Y 𝒪
+  have hs : witnessCSP.satisfies 0 X = true := by
+    obtain ⟨v, hv⟩ := witnessCSP.vbl_nonempty 0
+    exact (witnessCSP_satisfies_iff 0 X).mpr ⟨v, hv, rfl⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simpa only [witnessCSP_vbl_card] using initialPropPMF_retry_path witnessCSP univ hs n
+  · have he : freeOne witnessCSP {0} 0 {0} = ∅ := by
+      ext c
+      simp [freeOne, freeConstraints]
+      grind
+    have hE : (fun _ => false) ∈ treeEvent witnessCSP {0} 0 {0} := by
+      rw [treeEvent, he, mem_inter, CSPFormula.mem_solSet_iff, CSPFormula.mem_allViolSet_iff]
+      simp [Bool.eq_false_iff, witnessCSP_satisfies_iff]
+    have ht : X ∈ witnessCSP.solSet {0} := by
+      rw [CSPFormula.mem_solSet_iff]
+      simpa using hs
+    have hp := localCondDrawPMF_retry_path witnessCSP hE ht (fun _ => n) X
+    simpa [he, CSPFormula.vblSet, witnessCSP_vbl_card, Y] using hp
+  · have ho : ⟨true, 1, 15⟩ ∈ 𝒪.support := by
+      have hp := drawChecked_path witnessCSP 0 (fun _ => false) X
+      have hv : witnessCSP.satisfies 0 (fun _ => false) = false := by
+        simp [Bool.eq_false_iff, witnessCSP_satisfies_iff]
+      rw [witnessCSP_vbl_card, CSPFormula.violates, hv] at hp
+      exact (PMF.mem_support_map_iff _ _ _).mpr ⟨_, hp, rfl⟩
+    rw [show 52 + 2 * n = 3 * 15 + 2 * n + 7 by omega]
+    exact reciprocalTestCosted_up_path ho n
+  · have ho : ⟨false, 1, 15⟩ ∈ 𝒪.support := by
+      have hp := drawChecked_path witnessCSP 0 X X
+      rw [witnessCSP_vbl_card, CSPFormula.violates, hs] at hp
+      exact (PMF.mem_support_map_iff _ _ _).mpr ⟨_, hp, rfl⟩
+    simpa only [mul_one] using reciprocalTestCosted_retry_path ho n
+
 /-- **Non-vacuity witness for the main counting and sampling theorems**:
 directly instantiates **Theorem 1.2** (`thm:fptas-counting-LLL`,
 `deterministic_approximate_counting`), **Theorem 1.3** (`thm:fpras-counting-LLL`,
@@ -911,6 +958,111 @@ theorem witness_satisfies_main_theorems :
     witnessCSP_satisfiesCountingLLL (by decide)
     (fun c _ => (witnessCSP_vbl_card c).le)
   exact ⟨⟨h1_lo, h1_hi⟩, h2_prob, h3.insert_transport, h4_law, h4_fin⟩
+
+/-- Remove the middle vertex of the path. Both endpoints become isolated. Reinsertion
+restores the entire index. The counters include the two neighbor visits in each edit. -/
+theorem witness_graph_edits :
+    let 𝒞 : Finset (Fin 3) := Finset.univ
+    let G := (dependencyTable witnessCSP 𝒞).1
+    let H : ActiveGraph (Fin 3) := ⟨𝒞, G⟩
+    let r := ActiveGraph.edit G false 1 H
+    let u := ActiveGraph.edit G true 1 r.1
+    r.1.read 0 = [] ∧ r.1.read 2 = [] ∧ r.2 = 3 ∧ u = (H, 3) ∧
+      (ActiveGraph.roots witnessCSP 𝒞).2.2 ≤ 96 := by
+  intro 𝒞 G H r u
+  have hg : (G 1).card = 2 := by
+    unfold G
+    rw [dependencyTable_row]
+    exact witnessCSP_depDeg_one
+  have hs : ∀ c d, d ∈ G c ↔ c ∈ G d := ActiveGraph.symmetric witnessCSP 𝒞
+  have he : H = ActiveGraph.indexFor G 𝒞 := (ActiveGraph.full witnessCSP 𝒞).symm
+  have hr : r.1 = ActiveGraph.indexFor G (𝒞.erase 1) := by
+    unfold r
+    rw [he, ActiveGraph.edit_val hs]
+    rfl
+  have hl : r.1.read = depList witnessCSP (𝒞.erase 1) := by
+    rw [hr]
+    exact ActiveGraph.read_eq witnessCSP (Finset.erase_subset 1 𝒞)
+  have ht := ActiveGraph.roots_spec witnessCSP (𝒞 := 𝒞) (k := 7) (D := 2)
+    (fun c _ => (witnessCSP_vbl_card c).le) (fun c _ => witnessCSP_depDeg_le c)
+  rw [hl]
+  refine ⟨?_, ?_, ?_, Prod.ext ?_ ?_, ?_⟩
+  · rw [← List.length_eq_zero_iff, depList_length]
+    decide
+  · rw [← List.length_eq_zero_iff, depList_length]
+    decide
+  · unfold r
+    rw [ActiveGraph.edit_steps, hg]
+  · unfold u
+    rw [hr, ActiveGraph.edit_val hs, he]
+    simp [ActiveGraph.writeFlag, 𝒞]
+  · unfold u
+    rw [ActiveGraph.edit_steps, hg]
+  · simpa [𝒞] using ht.2
+
+private lemma witness_batchSize : randBatchSize 3 2 (1 / 2) = 11 := by
+  have he : ⌈8 * (3 : ℝ) / ((2 + 1) ^ 2 * (1 / 2) ^ 2)⌉₊ = 11 := by
+    rw [Nat.ceil_eq_iff (by decide)]
+    norm_num
+  simp only [randBatchSize, Nat.cast_ofNat, he]
+  decide
+
+/-- The two fair-bit implementations on the same instance, using their actual
+cutoffs for the counting run with error parameter 1/2. The graph is built once. -/
+theorem witness_fair_bits :
+    let 𝒞 : Finset (Fin 3) := Finset.univ
+    let Z : ℝ := (witnessCSP.partitionFun 𝒞 : ℝ)
+    let μ := randCountCapped (.bits 2) witnessCSP 𝒞 2 7 (1 / 2)
+    let ν := exactSamplerFromBits witnessCSP 𝒞
+    (dependencyTable witnessCSP 𝒞).2 ≤ 87 ∧
+    pmfProb μ (fun s => (1 - 1 / 2) * Z ≤ s.val ∧ s.val ≤ (1 + 1 / 2) * Z) ≥ 13 / 16 ∧
+    (∀ s ∈ μ.support, s.queries ≤ 2128 ∧ s.steps ≤ 92160) ∧
+    (∀ Y : Assignment (Fin 19) (fun _ => Bool),
+      pmfProb ν (fun s => s.val = Y) = witnessCSP.solMeasure 𝒞 Y) ∧
+    HasFiniteCost ν ∧ pmfExpQueries ν ≤ 2100 ∧ pmfExpSteps ν ≤ 4536114 := by
+  intro 𝒞 Z μ ν
+  have hk : ∀ c ∈ 𝒞, (witnessCSP.vbl c).card ≤ 7 := fun c _ => (witnessCSP_vbl_card c).le
+  have hq : ∀ _ : Fin 19, Fintype.card Bool ≤ 2 := fun _ => Fintype.card_bool.le
+  have hp := witnessCSP_satisfiesCountingLLL
+  have hg := dependencyTable_steps witnessCSP hk hp.depDeg_le
+  have hc := randomized_counting_fair_bits witnessCSP (ε := 1 / 2) hq hp (by decide) hk
+    (by norm_num) (by norm_num)
+  obtain ⟨hl, hf, hn, ht⟩ := exact_sampling_fair_bits witnessCSP hq hp (by decide) hk
+  have hm : 𝒞.card = 3 := by simp [𝒞]
+  have hl₂ : Nat.clog 2 2 = 1 := by decide
+  have hl₃ : Nat.clog 2 3 = 2 := by decide
+  refine ⟨?_, hc.1, ?_, hl, hf, ?_, ?_⟩
+  · simpa only [hm] using hg
+  · intro s hs
+    have hb := Budgeted.finish_bounded (randCountBudgetWith (.bits 2) witnessCSP 𝒞 2 (1 / 2))
+      (randCountQueryCap 𝒞.card 2 (1 / 2))
+      ((DrawMode.bits 2).factor * randCountStepCap (Fintype.card (Fin 19)) 𝒞.card 2 7 (1 / 2))
+      0 hs
+    simpa only [randCountQueryCap, randCountStepCap, hm, Fintype.card_fin, witness_batchSize,
+      DrawMode.factor, indexFactor, hl₂] using hb
+  · norm_num [Finset.card_univ] at hn
+    exact hn
+  · norm_num [Finset.card_univ, hl₃] at ht
+    exact ht
+
+/-- Nontrivial instance of the fair-bit integer implementation. Every result is an
+unreduced ratio with a positive denominator, including the timeout value. -/
+theorem witness_integer_count :
+    let 𝒞 : Finset (Fin 3) := Finset.univ
+    let Z : ℝ := witnessCSP.partitionFun 𝒞
+    let μ := integerCount witnessCSP 𝒞 2 7 2 (1 / 2)
+    pmfProb μ (fun s => (1 - 1 / 2) * Z ≤ s.val.value ∧ s.val.value ≤ (1 + 1 / 2) * Z)
+        ≥ 13 / 16 ∧
+      ∀ s ∈ μ.support, s.queries ≤ 2128 ∧ s.steps ≤ 997504 := by
+  intro 𝒞 Z μ
+  have hk : ∀ c ∈ 𝒞, (witnessCSP.vbl c).card ≤ 7 := fun c _ => (witnessCSP_vbl_card c).le
+  have hq : ∀ _ : Fin 19, Fintype.card Bool ≤ 2 := fun _ => Fintype.card_bool.le
+  have h := randomized_counting_integer witnessCSP (ε := 1 / 2) hq
+    witnessCSP_satisfiesCountingLLL (by decide) hk (by norm_num) (by norm_num)
+  refine ⟨h.1, fun z hz => ?_⟩
+  have ht := h.2.1 z hz
+  have hb : integerStepCap 19 3 2 7 2 11 = 997504 := by decide
+  simpa only [Finset.card_univ, Fintype.card_fin, witness_batchSize, hb] using ht
 
 end NonVacuityWitness
 

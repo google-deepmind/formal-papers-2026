@@ -38,8 +38,8 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
    `sum_upsilon_pow_le_of_le_mul_exp_neg` (used in **Lemma 5.6** under **Condition 1.1**), and
    derivative partial-sum bound `sum_mul_upsilon_pow_le_of_le_mul_exp_neg` (used in **Lemma 6.3**).
 3. **Local product sampling space (`LocalSampleSpace`)**: `localSampleSpaceEquiv`, `swapComplete`
-   involution, `selectTreePMF`, exact selection-and-completion law Eq. (29)
-   `selectTreePMF_prob_some`, and raw tree selection law `selectTree_raw_prob`.
+   involution, the tape event `treeChoice` of Eq. (29), and the raw law `selectTree_raw_prob`.
+   The program and its equivalence to this event are proved in `TreeSelection`.
 -/
 
 public section
@@ -700,34 +700,24 @@ private lemma card_filter_local_event (Φ : CSPFormula V Q C) {𝒞 T : Finset C
   rw [hprod, mul_comm]
   rfl
 
-/-- Outcome of Lines 1–6 of Algorithm 2 (`RandMargEst`) on sample `ω` with
-deferred-decision oracle query count and local step count
-(**Remark 5.2**, `remark:efficient-implementation`).
+/-- Tree size random variable `|T|` (`0` if `c₀` is satisfied by its initial assignment). -/
+@[expose] def selectedTreeSize (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (ω : LocalSampleSpace V Q C) : ℕ :=
+  if c₀ ∈ violSetOfLocal Φ 𝒞 ω.localAssign then
+    (canonicalTree Φ 𝒞 c₀ (violSetOfLocal Φ 𝒞 ω.localAssign)).card
+  else 0
 
-**Modeling disclosure:** The step count `(maxWidth + 1) * ((maxDepDeg + 1) ^ 2 * |T| + 1)` is
-a closed-form worst-case charge, not a count of the operations of an explicit BFS over the
-dependency graph. The query count `|T| + |R| + |free^(1)(T)|` is likewise computed from the
-outcome rather than by running an oracle interaction. -/
-@[expose] noncomputable def selectTreeOutcome (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (ω : LocalSampleSpace V Q C) : CostedOutcome (Option (Finset C)) :=
+/-- The selection event on a product probability space, for analyzing the deferred draws of
+Algorithms 2 and 5. The lazy search is defined separately in `LazyTree`. -/
+@[expose] noncomputable def treeChoice (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (ω : LocalSampleSpace V Q C) : Option (Finset C) :=
   let S := violSetOfLocal Φ 𝒞 ω.localAssign
   if c₀ ∈ S then
     let T := canonicalTree Φ 𝒞 c₀ S
-    let R := canonicalRejected Φ 𝒞 c₀ S
-    let F := freeOne Φ 𝒞 c₀ T
-    let q := T.card + R.card + F.card
-    let t := (Φ.maxWidth 𝒞 + 1) * ((Φ.maxDepDeg 𝒞 + 1) ^ 2 * T.card + 1)
-    if completeAssign Φ T ω.localAssign ω.completion ∈ Φ.solSet F then
-      ⟨some T, q, t⟩
-    else
-      ⟨none, q, t⟩
-  else
-    ⟨none, 1, 1⟩
-
-/-- Cost-tracked distribution of Stage 1 (Lines 1–6) of Algorithm 2. -/
-@[expose] noncomputable def selectTreePMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
-    CostedPMF (Option (Finset C)) :=
-  (uniformPMF (LocalSampleSpace V Q C)).map (selectTreeOutcome Φ 𝒞 c₀)
+    if completeAssign Φ T ω.localAssign ω.completion ∈ Φ.solSet (freeOne Φ 𝒞 c₀ T) then
+      some T
+    else none
+  else none
 
 omit [Fintype V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Fintype C] in
 /-- Characterization of local violation sets producing a given canonical $2$-tree `T`:
@@ -762,22 +752,22 @@ lemma canonicalTree_violSetOfLocal_eq_iff (Φ : CSPFormula V Q C) {𝒞 T : Fins
 
 /-- **Eq. (29) (`eq:single-tree-selection`)**: exact probability of selecting `T ∈ 𝔗_{𝒞, c₀}`
 and passing the completion test. -/
-theorem selectTreePMF_prob_some (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
+theorem uniform_treeChoice_prob_some (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) :
-    pmfProb (selectTreePMF Φ 𝒞 c₀) (fun s => s.val = some T) =
+    pmfProb (uniformPMF (LocalSampleSpace V Q C)) (fun ω => treeChoice Φ 𝒞 c₀ ω = some T) =
       uniformProb (treeEvent Φ 𝒞 c₀ T) *
         ∏ b ∈ canonicalRejected Φ 𝒞 c₀ T, (1 - Φ.violProb b) := by
   classical
   rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT with ⟨_, hc₀T, _⟩
-  rw [selectTreePMF, pmfProb_map, pmfProb_uniformOfFintype]
+  rw [pmfProb_uniformOfFintype]
   have hfilt : Finset.univ.filter (fun ω : LocalSampleSpace V Q C =>
-        (selectTreeOutcome Φ 𝒞 c₀ ω).val = some T) =
+        treeChoice Φ 𝒞 c₀ ω = some T) =
       Finset.univ.filter (fun ω : LocalSampleSpace V Q C =>
         T ⊆ violSetOfLocal Φ 𝒞 ω.localAssign ∧
         Disjoint (violSetOfLocal Φ 𝒞 ω.localAssign) (canonicalRejected Φ 𝒞 c₀ T) ∧
         completeAssign Φ T ω.localAssign ω.completion ∈ Φ.solSet (freeOne Φ 𝒞 c₀ T)) := by
     ext ω
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, selectTreeOutcome]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, treeChoice]
     have hchar := canonicalTree_violSetOfLocal_eq_iff Φ hT ω.localAssign
     by_cases hc₀ : c₀ ∈ violSetOfLocal Φ 𝒞 ω.localAssign
     · simp only [hc₀, ↓reduceIte]
@@ -825,13 +815,14 @@ theorem selectTree_raw_prob (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : 
   exact uniformProb_allViolSet_of_indep Φ hT_sub hT_tree.indep
 
 /-- Non-`none` probability of Stage 1 is bounded by `p_{c₀}`. -/
-lemma selectTreePMF_prob_ne_none_le (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
+lemma uniform_treeChoice_prob_ne_none_le (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     (_hc₀ : c₀ ∈ 𝒞) :
-    pmfProb (selectTreePMF Φ 𝒞 c₀) (fun s => s.val ≠ none) ≤ Φ.violProb c₀ := by
+    pmfProb (uniformPMF (LocalSampleSpace V Q C))
+        (fun ω => treeChoice Φ 𝒞 c₀ ω ≠ none) ≤ Φ.violProb c₀ := by
   classical
-  rw [selectTreePMF, pmfProb_map, pmfProb_uniformOfFintype]
+  rw [pmfProb_uniformOfFintype]
   have hsub : Finset.univ.filter (fun ω : LocalSampleSpace V Q C =>
-        (selectTreeOutcome Φ 𝒞 c₀ ω).val ≠ none) ⊆
+        treeChoice Φ 𝒞 c₀ ω ≠ none) ⊆
       Finset.univ.filter (fun ω : LocalSampleSpace V Q C =>
         Φ.violates c₀ (ω.localAssign c₀) = true) := by
     intro ω hω
@@ -839,7 +830,7 @@ lemma selectTreePMF_prob_ne_none_le (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c
     by_contra hnot
     have hc₀not : c₀ ∉ violSetOfLocal Φ 𝒞 ω.localAssign :=
       fun h => hnot (Finset.mem_filter.mp h).2
-    simp [selectTreeOutcome, hc₀not] at hω
+    simp [treeChoice, hc₀not] at hω
   have hcard : ((Finset.univ.filter (fun ω : LocalSampleSpace V Q C =>
         Φ.violates c₀ (ω.localAssign c₀) = true)).card : ℝ) /
       (Fintype.card (LocalSampleSpace V Q C) : ℝ) = Φ.violProb c₀ := by

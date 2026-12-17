@@ -12,6 +12,7 @@ module
 
 public import Papers.arxiv_2608_08616.DynamicPassCore
 
+import Papers.arxiv_2608_08616.TreeWeightsCore
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -24,8 +25,7 @@ import Mathlib.Tactic.Ring
 
 This module re-exports `Papers.arxiv_2608_08616.DynamicPassCore` (the countable loop combinator
 `iterLoopPMF` and coordinate-patching transports `localUnifRedrawPMF` and `localCondDrawPMF`,
-where `localCondDrawPMF` is a two-point cost surrogate coupled independently with the closed-form
-conditional uniform law on `ℰ_T` rather than a simulated rejection-sampling loop) and supplies
+derived from the nested rejection loops and the independent scope draws) and supplies
 the remaining Section 6.2 infrastructure for **Algorithm 4** (`Update`, **Lemma 6.2**
 `lem:samp-insert-erase-completed`) and **Theorem 1.4** (`thm:fpaus-sampling-LLL`) of Hongyang Liu,
 Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou, "A Counting and Sampling Lovász Local
@@ -33,7 +33,7 @@ Lemma" (`arXiv:2608.08616v3`):
 
 1. **Weighted local-draw query cancellation (`sum_treeWeight_mul_localCondDraw_queries`)**:
    under **Condition 1.1** (`cond:sym-counting-LLL`), proves the `ℙ[ℰ_T]`-canceling bound
-   `∑_{T : ℰ_T ≠ ∅} w_T * localCondDrawExpQueries T ≤ 3` (Section 6.2, proof of **Lemma 6.2**,
+   `∑_{T : ℰ_T ≠ ∅} w_T * localCondDrawExpQueries T ≤ 2` (Section 6.2, proof of **Lemma 6.2**,
    using the tree-count and reciprocal-factor bounds from the proof of **Lemma 6.3**).
 2. **Sequential Markov kernel composition (`seqKernel`, `KernelTransportSpec`,
    `SeqKernelTransportSpec`, `kernel_comp_transport`, `seqKernel_transport`)**: composes a list
@@ -232,13 +232,13 @@ private lemma sum_card_mul_pow_pred_le [Finite C] (Φ : CSPFormula V Q C) {𝒞 
 
 /-- Weighted local-draw query cancellation (Section 6.2, proof of **Lemma 6.2**,
 `lem:samp-insert-erase-completed`, under **Condition 1.1**):
-`∑_{T : ℰ_T ≠ ∅} w_T * localCondDrawExpQueries T ≤ 3`. -/
+`∑_{T : ℰ_T ≠ ∅} w_T * localCondDrawExpQueries T ≤ 2`. -/
 theorem sum_treeWeight_mul_localCondDraw_queries [Finite C]
     (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C}
     {p : ℝ} {D : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D) :
     ∑ T ∈ Φ.twoTrees 𝒞 c₀,
       treeWeight Φ 𝒞 c₀ T *
-        (if (treeEvent Φ 𝒞 c₀ T).Nonempty then localCondDrawExpQueries Φ 𝒞 c₀ T else 0) ≤ 3 := by
+        (if (treeEvent Φ 𝒞 c₀ T).Nonempty then localCondDrawExpQueries Φ 𝒞 c₀ T else 0) ≤ 2 := by
   set H : ℝ := (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) with hH_def
   obtain ⟨hpΓ, hp_lt, hH_lt, _, _⟩ := lemma17_constants hLLL.p_nonneg hD hLLL.lll
   rw [← hH_def] at hH_lt
@@ -257,14 +257,15 @@ theorem sum_treeWeight_mul_localCondDraw_queries [Finite C]
     _ ≤ (7 / 5) * H + ((D : ℝ) + 1) * ((7 / 5) * p * H) :=
         add_le_add (sum_card_mul_pow_pred_le Φ hLLL hD)
           (mul_le_mul_of_nonneg_left (sum_card_mul_pow_le Φ hLLL hD) (by positivity))
-    _ ≤ 3 := by
+    _ ≤ 2 := by
         have h1m12p : 0 < 1 - 1.2 * p := by linarith
         have hH_pos : 0 < H := by rw [hH_def, zpow_neg]; positivity
         have hD1 : (1 : ℝ) ≤ (D : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) D]
         have hpD1 : p * ((D : ℝ) + 1) ≤ p * ((D : ℝ) + 1) ^ 2 := by
           have : (D : ℝ) + 1 ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
           exact mul_le_mul_of_nonneg_left this hLLL.p_nonneg
-        nlinarith [hpΓ, hH_lt, hH_pos]
+        have hprod := mul_le_mul_of_nonneg_right (hpD1.trans hpΓ.le) hH_pos.le
+        nlinarith
 
 end LocalDrawCancellation
 

@@ -10,9 +10,9 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Papers.arxiv_2608_08616.TreeWeights
 public import Papers.arxiv_2608_08616.RandomizedCountingCore
 
+import Papers.arxiv_2608_08616.TreeWeightsCore
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
@@ -32,7 +32,7 @@ and Can Zhou, "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3
 1. **Local redraw weights** (`localExpWeight`): single-constraint post-redraw distribution on
    `Assignment V Q` with violation probability $2 p_c / (1 + p_c)$ and satisfaction probability
    $(1 - p_c) / (1 + p_c)$.
-2. **Biased product distribution and Stage 1 law** (`biasedLocalPMF`, `initialPropOutcome`,
+2. **Biased product distribution and Stage 1 law** (`biasedLocalPMF`, `biasedTapeSpec`,
    `initialPropPMF`, `initialPropPMF_prob_some`): exact selection-and-completion law of Stage 1
    via the scope-swapping involution `swapComplete`.
 3. **Tentative $2$-tree size moments** (`BiasedTreeSizeMoments`,
@@ -56,20 +56,6 @@ section LocalExpWeights
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)]
-
-/-- Single-constraint post-redraw distribution on `Assignment V Q` (Section 6.3.1,
-**Algorithm 5** `Propose`): violates `c` with probability `2 p_c / (1 + p_c)` (uniform on
-`Φ.violSet c`) and satisfies `c` with probability `(1 - p_c) / (1 + p_c)`. -/
-@[expose] noncomputable def localExpWeight (Φ : CSPFormula V Q C) (c : C)
-    (a : Assignment V Q) : ℝ :=
-  (if Φ.violates c a = true then (2 : ℝ) else 1) /
-    ((1 + Φ.violProb c) * (Fintype.card (Assignment V Q) : ℝ))
-
-private lemma localExpWeight_nonneg (Φ : CSPFormula V Q C) (c : C) (a : Assignment V Q) :
-    0 ≤ localExpWeight Φ c a := by
-  unfold localExpWeight
-  have hp0 : 0 ≤ Φ.violProb c := uniformProb_nonneg _
-  split_ifs <;> positivity
 
 section NonemptyDomain
 
@@ -395,46 +381,55 @@ private lemma biasedLocalPMF_prob_event [∀ v, DecidableEq (Q v)] (Φ : CSPForm
 
 section Stage1Law
 
+omit [LinearOrder C] in
+/-- The independent tape used for analyzing the repeated local draws in Algorithm 5. -/
+theorem biasedTapeSpec (Φ : CSPFormula V Q C) :
+    LocalTapeSpec Φ (localExpPMF Φ) (biasedLocalPMF Φ) (localExpWeight Φ) where
+  nonneg := localExpWeight_nonneg Φ
+  factor := biasedLocalPMF_toReal Φ
+  observation := costExp_localExpPMF Φ
+
+/-- Stage 1 of Algorithm 5. Each constraint examined by the search invokes the local
+redraw loop. A rejected vertex has no children in the search. -/
+@[expose] noncomputable def initialPropPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (redraw : ScopeDraw V Q := drawVars) : CostedPMF (Option (Finset C)) :=
+  lazyTreePMF Φ 𝒞 c₀ (fun c => localExpPMF Φ c redraw) redraw
+
+/-- Expected costs of the first stage, including all retries of the local experiment. -/
+theorem initialPropPMF_cost (Φ : CSPFormula V Q C) {𝒞 : Finset C} {c₀ : C} {D k : ℕ}
+    (hc₀ : c₀ ∈ 𝒞) (hD : ∀ c ∈ 𝒞, Φ.depDeg 𝒞 c ≤ D)
+    (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) :
+    let e := pmfExp (biasedLocalPMF Φ) (fun ω => (selectedTreeSize Φ 𝒞 c₀ ω : ℝ))
+    HasFiniteCost (initialPropPMF Φ 𝒞 c₀) ∧
+    pmfExpQueries (initialPropPMF Φ 𝒞 c₀) ≤ 2 + 2 * ((D : ℝ) + 1) ^ 2 * e ∧
+    pmfExpSteps (initialPropPMF Φ 𝒞 c₀) ≤
+      5 * ((k : ℝ) + 1) + 10 * (k + 1) * ((D : ℝ) + 1) ^ 2 * e := by
+  have hp (c : C) : 2 / (1 + Φ.violProb c) ≤ 2 :=
+    div_le_self (by norm_num) (le_add_of_nonneg_right (uniformProb_nonneg _))
+  have hq (c : C) (_ : c ∈ 𝒞) : examineCost 1 0 (localExpPMF Φ) c ≤ ↑(2 : ℕ) := by
+    have hs := localExpPMF_spec Φ c
+    rw [examineCost, add_zero, hs.finiteCost.costExp_queries, hs.expQueries]
+    simpa using ENNReal.ofReal_le_ofReal (hp c)
+  have ht (c : C) (hc : c ∈ 𝒞) :
+      examineCost 0 1 (localExpPMF Φ) c ≤ ↑(5 * (k + 1) : ℕ) := by
+    have hs := localExpPMF_spec Φ c
+    rw [examineCost, hs.finiteCost.costExp_steps, ← ENNReal.ofReal_one,
+      ← ENNReal.ofReal_add (pmfExpSteps_nonneg _) (by norm_num), hs.expSteps,
+      ← ENNReal.ofReal_natCast]
+    apply ENNReal.ofReal_le_ofReal
+    push_cast
+    have hw : ((Φ.vbl c).card : ℝ) ≤ k := by exact_mod_cast hk c hc
+    linarith [mul_le_mul_of_nonneg_left (hp c)
+      (by positivity : (0 : ℝ) ≤ 2 * ((Φ.vbl c).card : ℝ) + 2), Nat.cast_nonneg (α := ℝ) k]
+  convert (biasedTapeSpec Φ).cost hc₀ hD hk 2 5 (by decide) hq ht using 1
+  norm_num [initialPropPMF]
+
 variable [∀ v, DecidableEq (Q v)]
 
-/-- Stage 1 outcome of **Algorithm 5** (`Propose`, Section 6.3.1, `alg:samp-propose`):
-local-experiment $2$-tree generation and completion check.
-
-**Modeling disclosure:** The query count `2 * (|T| + |R|) + |free^(1)(T)|` (or `2`) and the
-step count `(maxWidth + 1) * ((maxDepDeg + 1) ^ 2 * |T| + 2)` are closed-form charges. They
-are not accumulated from runs of the local experiment `localExpPMF`, whose geometric query
-cost per constraint has expectation `2 / (1 + p_c) ≤ 2` (`localExpPMF_spec`). -/
-@[expose] noncomputable def initialPropOutcome (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (ω : LocalSampleSpace V Q C) : CostedOutcome (Option (Finset C)) :=
-  let S := violSetOfLocal Φ 𝒞 ω.localAssign
-  if c₀ ∈ S then
-    let T := canonicalTree Φ 𝒞 c₀ S
-    let R := canonicalRejected Φ 𝒞 c₀ S
-    let F := freeOne Φ 𝒞 c₀ T
-    let q := 2 * (T.card + R.card) + F.card
-    let t := (Φ.maxWidth 𝒞 + 1) * ((Φ.maxDepDeg 𝒞 + 1) ^ 2 * T.card + 2)
-    if completeAssign Φ T ω.localAssign ω.completion ∈ Φ.solSet F then
-      ⟨some T, q, t⟩
-    else
-      ⟨none, q, t⟩
-  else
-    ⟨none, 2, 2⟩
-
-/-- Cost-tracked Stage 1 distribution of **Algorithm 5** (`Propose`, Section 6.3.1,
-`alg:samp-propose`).
-
-**Modeling disclosure:** This definition does **not** run `localExpPMF` along the lazy BFS of
-Algorithm 5. It draws all local configurations at once from the closed-form product law
-`biasedLocalPMF Φ`, whose per-constraint weight `localExpWeight` is the same formula as
-`localExpFinalDraw`, the output law of `localExpPMF`. No lemma connects `initialPropPMF` to
-runs of `localExpPMF`, and the costs are the closed-form charges of `initialPropOutcome`. -/
-@[expose] noncomputable def initialPropPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) :
-    CostedPMF (Option (Finset C)) :=
-  (biasedLocalPMF Φ).map (initialPropOutcome Φ 𝒞 c₀)
-
+omit [Fintype C] in
 /-- Exact selection-and-completion law of Stage 1 of **Algorithm 5** (`Propose`, Section 6.3.1,
 proof of **Lemma 6.3** `lem:samp-tree-law`). -/
-theorem initialPropPMF_prob_some (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
+theorem initialPropPMF_prob_some [Finite C] (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c₀ : C}
     (hT : T ∈ Φ.twoTrees 𝒞 c₀) :
     pmfProb (initialPropPMF Φ 𝒞 c₀) (fun s => s.val = some T) =
       uniformProb (treeEvent Φ 𝒞 c₀ T) *
@@ -442,12 +437,13 @@ theorem initialPropPMF_prob_some (Φ : CSPFormula V Q C) {𝒞 T : Finset C} {c�
         (∏ b ∈ canonicalRejected Φ 𝒞 c₀ T,
           (1 - Φ.violProb b) / (1 + Φ.violProb b)) := by
   classical
-  rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT with ⟨_, hc₀T, _⟩
-  rw [initialPropPMF, pmfProb_map, treeEvent,
+  let := Fintype.ofFinite C
+  rcases (Φ.mem_twoTrees_iff 𝒞 c₀ T).mp hT with ⟨hsub, hc₀T, _⟩
+  rw [initialPropPMF, (biasedTapeSpec Φ).prob (hsub hc₀T) (fun t => t = some T), treeEvent,
     ← biasedLocalPMF_prob_event Φ hT (Φ.solSet (freeOne Φ 𝒞 c₀ T))]
   refine pmfProb_congr (biasedLocalPMF Φ) fun ω => ?_
   have hchar := canonicalTree_violSetOfLocal_eq_iff Φ hT ω.localAssign
-  dsimp only [initialPropOutcome]
+  dsimp only [treeChoice]
   split_ifs with h0 hcomp
   · simp only [Option.some.injEq]
     constructor

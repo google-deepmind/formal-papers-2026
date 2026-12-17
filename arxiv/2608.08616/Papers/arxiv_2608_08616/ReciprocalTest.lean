@@ -10,7 +10,7 @@ module
    https://arxiv.org/abs/2608.08616 (author-contributed under the Google CLA and Apache-2.0).
 -/
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
@@ -51,13 +51,9 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
    $\theta < 1/3$, exact integral $\int_0^1 G(z)\,dz = 1 - \frac{\theta}{2(1 - \theta)}$,
    term-by-term series evaluations for $i = 1$ and $i = 3$, and the harmonic-sum bound
    yielding $M < 74 / 25$ for $\theta < 9 / 40$.
-3. **Analytical formulas for Lemma 6.5 (`lem:samp-reciprocal-test`) and target Bernoulli
-   law `reciprocalTestPMF`**: evaluates the contracted-walk series `reciprocalTestProbZero`
-   and `reciprocalTestProbOne` to $1 / (2 B)$ and bounds the analytical expected-call series
-   `reciprocalTestExpectedCalls` by $3 / B$ for $B \in [e^{-3/10}, 1]$
-   (`reciprocalTest_correctness_and_calls`), and packages the target Bernoulli output law as
-   `reciprocalTestPMF`. No random-walk oracle simulation or step-overhead model is formalized
-   in this file.
+3. **Series for Lemma 6.5**. The calculations of the probability and call count use the
+   contracted walk. The companion module `ReciprocalTestLoop` implements `Coin()`, the
+   counter updates and the early returns, and proves the bounds for that execution.
 -/
 
 public section
@@ -870,6 +866,12 @@ theorem tsum_walkHitProb_three_div {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
 @[expose] noncomputable def harmonicReal (k : ℕ) : ℝ :=
   ∑ r ∈ Finset.range k, (1 : ℝ) / ((r : ℝ) + 1)
 
+lemma harmonicReal_def (k : ℕ) :
+    harmonicReal k = ∑ r ∈ Finset.range k, (1 : ℝ) / ((r : ℝ) + 1) := rfl
+
+lemma harmonicReal_nonneg (k : ℕ) : 0 ≤ harmonicReal k :=
+  Finset.sum_nonneg fun _ _ => by positivity
+
 private lemma one_sub_walkGF_div_le {θ z : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3)
     (hz0 : 0 ≤ z) (hz1 : z < 1) :
     (1 - walkGF θ z) / (1 - z) ≤ θ / (1 - 3 * θ * z) := by
@@ -1063,6 +1065,13 @@ private lemma harmonic_poly_bound_lt {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 9 / 
   have hmul_lt := mul_lt_mul_of_pos_left hconst_lt hθ0
   linarith
 
+/-- Finiteness of the harmonic sum `∑_k walkHitProb θ 1 k * H(k)`. -/
+lemma summable_walkHitProb_mul_harmonicReal {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 1 / 3) :
+    Summable fun k : ℕ => walkHitProb θ 1 k * harmonicReal k :=
+  summable_of_sum_range_le
+    (fun k => mul_nonneg (walkHitProb_nonneg hθ0.le (by linarith) 1 k) (harmonicReal_nonneg k))
+    (partial_walkHitProb_harmonic_le_integral hθ0 hθ)
+
 /-- Integral bound for `1 + θ M = (1 / θ) ∫_0^1 (1 - G(z)) / (1 - z) dz`, showing
 `M < 74 / 25` whenever `0 < θ < 9 / 40` (Section 6.3.2, proof of Lemma 6.5). -/
 theorem harmonic_walkHitProb_bound {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 9 / 40) :
@@ -1070,11 +1079,7 @@ theorem harmonic_walkHitProb_bound {θ : ℝ} (hθ0 : 0 < θ) (hθ : θ < 9 / 40
   have hθ13 : θ < 1 / 3 := by linarith
   have hθ1 : θ ≤ 1 := by linarith
   have hpart := partial_walkHitProb_harmonic_le_integral hθ0 hθ13
-  have hsumm_H : Summable (fun k : ℕ => walkHitProb θ 1 k * harmonicReal k) :=
-    summable_of_sum_range_le
-      (fun k => mul_nonneg (walkHitProb_nonneg hθ0.le hθ1 1 k)
-        (Finset.sum_nonneg fun _ _ => by positivity))
-      hpart
+  have hsumm_H := summable_walkHitProb_mul_harmonicReal hθ0 hθ13
   have hstep1 : (1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) ≤
       (1 / θ) * (∫ z in (0 : ℝ)..1, θ / (1 - 3 * θ * z)) :=
     mul_le_mul_of_nonneg_left (hsumm_H.tsum_le_of_sum_range_le hpart) (by positivity)
@@ -1114,7 +1119,7 @@ proof of Lemma 6.5 `lem:samp-reciprocal-test`), with `M` defined by
     let M := ((1 / θ) * (∑' k : ℕ, walkHitProb θ 1 k * harmonicReal k) - 1) / θ
     (1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) * (1 - u + (u / (1 - u + u ^ 2)) * M)) / B
 
-private lemma reciprocalTest_calls_num_lt_three {u : ℝ} (hu0 : 0 < u) (hu_lt : u < 33 / 80) :
+lemma reciprocalTest_calls_num_lt_three {u : ℝ} (hu0 : 0 < u) (hu_lt : u < 33 / 80) :
     1 - u + ((1 - u ^ 2) / (1 - u + u ^ 2)) *
       (1 - u + (u / (1 - u + u ^ 2)) * (74 / 25)) < 3 := by
   have hden_pos : 0 < 1 - u + u ^ 2 := by nlinarith
@@ -1162,7 +1167,7 @@ private lemma reciprocalTest_calls_num_lt_three {u : ℝ} (hu0 : 0 < u) (hu_lt :
     nlinarith
   linarith
 
-private lemma reciprocalTestProbOne_eq {B : ℝ}
+lemma reciprocalTestProbOne_eq {B : ℝ}
     (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
     reciprocalTestProbOne B = 1 / (2 * B) := by
   by_cases hBeq : B = 1
@@ -1254,19 +1259,6 @@ lemma inv_two_mul_le_one_of_exp_le {B : ℝ}
     linarith
   rw [div_le_one (by positivity)]
   linarith
-
-/-- Target Bernoulli output law `PMF Bool` for Algorithm 6 (`ReciprocalTest`,
-Lemma 6.5 `lem:samp-reciprocal-test`): returns `true` (`1`) with exact probability `1 / (2 B)`. -/
-@[expose] noncomputable def reciprocalTestPMF (B : ℝ) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B)
-    (hB1 : B ≤ 1) : PMF Bool :=
-  have _ : B ≤ 1 := hB1
-  have hBpos : 0 < B := lt_of_lt_of_le (Real.exp_pos _) hBlo
-  (ProbabilityTheory.bernoulliMeasure true false
-    ⟨1 / (2 * B), by positivity, inv_two_mul_le_one_of_exp_le hBlo⟩).toPMF
-
-lemma reciprocalTestPMF_true (B : ℝ) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤ B) (hB1 : B ≤ 1) :
-    (reciprocalTestPMF B hBlo hB1 true).toReal = 1 / (2 * B) := by
-  simp [reciprocalTestPMF, Measure.toPMF_apply]
 
 end ReciprocalTestLemma
 

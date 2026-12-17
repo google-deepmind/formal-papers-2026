@@ -12,6 +12,7 @@ module
 
 public import Papers.arxiv_2608_08616.ExactSamplingCore
 
+import Papers.arxiv_2608_08616.FiniteLoop
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
@@ -36,7 +37,7 @@ Hongyang Liu, Chunyang Wang, Yitong Yin, Yiyao Zhang, and Can Zhou,
 - `UpdatePMFSpec` and `updatePMF_correctness_and_efficiency` (**Lemma 6.2**,
   `lem:samp-insert-erase-completed`): exact dynamic insertion/removal transport, uniform
   `HasFiniteCost`, expected oracle queries `≤ 700`, and expected running-time steps
-  `≤ 3500 * (k + 1) * (D + 1)^2` under **Condition 1.1** (`cond:sym-counting-LLL`).
+  `≤ 3200 * (k + 1) * (D + 1)^2` under **Condition 1.1** (`cond:sym-counting-LLL`).
 - `exactSamplerPMF` and `exact_sampling_near_linear_time` (**Theorem 1.4**,
   `thm:fpaus-sampling-LLL`): exact uniform sampling from `μ_𝒞` in expected oracle cost `O(m)`
   (`≤ 700 * |𝒞|`) and expected running time `O(n + k m D^2)`
@@ -60,16 +61,25 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 
 /-- **Algorithm 4 (`Update(Φ, 𝒞, c₀, op, X)`, `alg:samp-update`, Section 6.2)**: recursive dynamic
 sampler inserting (`op = true`) or removing (`op = false`) constraint `c₀ ∈ 𝒞`, iterating
-`updatePassPMF` until returning `Sum.inl`. The recursive oracle `childUpd` is guarded to strict
-subsets `𝒟 ⊆ 𝒞` with `d ∈ 𝒟`. -/
-@[expose] noncomputable def updatePMF [Fintype C] (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
-    (op : Bool) (X : Assignment V Q) : CostedPMF (Assignment V Q) :=
+`updatePassPMF` until returning `Sum.inl`. Only the size comparison is needed for termination.
+Membership of the root and containment in the parent follow from the plan construction. -/
+@[expose] noncomputable def updatePMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (op : Bool) (X : Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
+    CostedPMF (Assignment V Q) :=
   let childUpd : (𝒟 : Finset C) → (d : C) → (op' : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q) := fun 𝒟 d op' Y =>
-    if _h : 𝒟.card < 𝒞.card ∧ 𝒟 ⊆ 𝒞 ∧ d ∈ 𝒟 then updatePMF Φ 𝒟 d op' Y else costPure Y
-  iterLoopOrPure (updatePassPMF Φ 𝒞 c₀ op childUpd) (PMF.pure X) X
+    if _h : 𝒟.card < 𝒞.card then updatePMF Φ 𝒟 d op' Y redraw route else costPure Y
+  iterLoopOrPure (fun Y => updatePassPMF Φ 𝒞 c₀ op childUpd Y redraw route)
+    (PMF.pure X) X
 termination_by 𝒞.card
-decreasing_by exact _h.1
+decreasing_by exact _h
+
+/-- The actual transition obtained by instantiating the recursive oracle in Algorithm 4. -/
+@[expose] noncomputable def updateTransition (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
+    (op : Bool) : Assignment V Q → CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+  updatePassPMF Φ 𝒞 c₀ op fun 𝒟 d op' Y =>
+    if 𝒟.card < 𝒞.card then updatePMF Φ 𝒟 d op' Y else costPure Y
 
 /-- Expected number of direct recursive calls of **Algorithm 4** (`Update`) per top-level
 invocation is `< 1 / 4` under **Condition 1.1** (`cond:sym-counting-LLL`, Section 6.2). -/
@@ -121,12 +131,15 @@ section Lemma62
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
 /-- Exact insertion/removal transport, finite expected cost, and expected query/step bounds for
 **Algorithm 4** (`updatePMF`, `Update`, `alg:samp-update`) from **Lemma 6.2**
 (`lem:samp-insert-erase-completed`, Section 6.2). -/
 structure UpdatePMFSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (D k : ℕ) : Prop where
+  /-- Almost-sure termination from each supported input. -/
+  terminates : ∀ (op : Bool) X, Φ.solMeasure (if op then 𝒟.erase c₀ else 𝒟) X ≠ 0 →
+    Tendsto (loopContMass (updateTransition Φ 𝒟 c₀ op) (PMF.pure X)) atTop (𝓝 0)
   /-- Exact insertion transport `μ_{𝒟 \ {c₀}} → μ_𝒟`. -/
   insert_transport : ∀ Y : Assignment V Q,
     ∑ X : Assignment V Q, Φ.solMeasure (𝒟.erase c₀) X *
@@ -144,28 +157,31 @@ structure UpdatePMFSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (D 
     ∑ X : Assignment V Q, Φ.solMeasure (𝒟.erase c₀) X *
       pmfExpQueries (updatePMF Φ 𝒟 c₀ true X) ≤ 700
   /-- Average expected time steps for insertion (`op = true`) bounded by
-  `3500 * (k + 1) * (D + 1)^2`. -/
+  `3200 * (k + 1) * (D + 1)^2`. -/
   insert_expSteps_le :
     ∑ X : Assignment V Q, Φ.solMeasure (𝒟.erase c₀) X *
-      pmfExpSteps (updatePMF Φ 𝒟 c₀ true X) ≤ 3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
+      pmfExpSteps (updatePMF Φ 𝒟 c₀ true X) ≤ 3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
   /-- Average expected oracle queries for removal (`op = false`) bounded by `700`. -/
   remove_expQueries_le :
     ∑ X : Assignment V Q, Φ.solMeasure 𝒟 X *
       pmfExpQueries (updatePMF Φ 𝒟 c₀ false X) ≤ 700
   /-- Average expected time steps for removal (`op = false`) bounded by
-  `3500 * (k + 1) * (D + 1)^2`. -/
+  `3200 * (k + 1) * (D + 1)^2`. -/
   remove_expSteps_le :
     ∑ X : Assignment V Q, Φ.solMeasure 𝒟 X *
-      pmfExpSteps (updatePMF Φ 𝒟 c₀ false X) ≤ 3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
+      pmfExpSteps (updatePMF Φ 𝒟 c₀ false X) ≤ 3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
 
-private structure UpdateBranchSpec (K : Assignment V Q → CostedPMF (Assignment V Q))
+private structure UpdateBranchSpec
+    (step : Assignment V Q → CostedPMF (Assignment V Q ⊕ Assignment V Q))
+    (K : Assignment V Q → CostedPMF (Assignment V Q))
     (μ_in μ_out : Assignment V Q → ℝ) (D k : ℕ) : Prop where
+  terminates : ∀ X, μ_in X ≠ 0 → Tendsto (loopContMass step (PMF.pure X)) atTop (𝓝 0)
   transport : ∀ Y : Assignment V Q,
     ∑ X : Assignment V Q, μ_in X * pmfProb (K X) (fun s => s.val = Y) = μ_out Y
   finiteCost : ∀ X : Assignment V Q, HasFiniteCost (K X)
   expQueries_le : ∑ X : Assignment V Q, μ_in X * pmfExpQueries (K X) ≤ 700
   expSteps_le :
-    ∑ X : Assignment V Q, μ_in X * pmfExpSteps (K X) ≤ 3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
+    ∑ X : Assignment V Q, μ_in X * pmfExpSteps (K X) ≤ 3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
 
 private lemma ofReal_pow_eq {q : ℝ} (hq0 : 0 ≤ q) (j : ℕ) :
     ENNReal.ofReal (q ^ j) = (ENNReal.ofReal q) ^ j := by
@@ -190,81 +206,12 @@ private lemma geom_ofReal_tsum_half {r : ℝ} (hq0 : 0 ≤ (1 + r) / 2) (hq1 : (
     ENNReal.ofReal_tsum_of_nonneg (fun j => pow_nonneg hq0 j) hs.summable]
   exact tsum_congr fun j => (ofReal_pow_eq hq0 j).symm
 
-omit [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] in
-private lemma loopContMass_pure_halting_fin
-    (st : Assignment V Q → CostedPMF (Assignment V Q ⊕ Assignment V Q))
-    {X : Assignment V Q} (hst0 : st X = costPure (Sum.inl X)) :
-    ∃ _ht : Tendsto (loopContMass st (PMF.pure X)) atTop (𝓝 0),
-      ∑' j, loopContMass st (PMF.pure X) j ≠ ⊤ := by
-  classical
-  have hc0 : ∀ Y, stepContProb st X Y = 0 := fun Y => by
-    rw [stepContProb_eq_ofReal_pmfProb, hst0, pmfProb_costPure]
-    simp only [reduceCtorEq, ↓reduceIte, ENNReal.ofReal_zero]
-  have hl0 : ∀ j Y, loopContLaw st (PMF.pure X) (j + 1) Y = 0 := fun j => by
-    induction j with
-    | zero =>
-      intro Y
-      rw [loopContLaw_succ]
-      simp_rw [loopContLaw_zero, PMF.pure_apply]
-      rw [tsum_eq_single X]
-      · simp only [↓reduceIte, one_mul, hc0]
-      · intro Z hZ; simp only [hZ, ↓reduceIte, zero_mul]
-    | succ m ihm =>
-      intro Y
-      rw [loopContLaw_succ]
-      exact tsum_eq_zero_iff.mpr fun Z => by rw [ihm Z, zero_mul]
-  have hm0 : ∀ j, loopContMass st (PMF.pure X) (j + 1) = 0 := fun j => by
-    rw [loopContMass_eq_tsum_law]
-    exact tsum_eq_zero_iff.mpr (hl0 j)
-  refine ⟨tendsto_const_nhds.congr' (Filter.eventually_atTop.mpr ⟨1, fun j hj => by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hj)
-    exact (hm0 m).symm⟩), ?_⟩
-  rw [tsum_eq_single 0 fun j hj => by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj; exact hm0 m, loopContMass_zero]
-  exact ENNReal.one_ne_top
-
-omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Fintype C] [LinearOrder C] in
-private lemma iterLoopOrPure_pw_of_geom_mass (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
-    (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
-    (st : Assignment V Q → CostedPMF (Assignment V Q ⊕ Assignment V Q))
-    (hst_fin : ∀ X, HasFiniteCost (st X))
-    (hst_out : ∀ X, X ∉ Φ.solSet (𝒟.erase c₀) → st X = costPure (Sum.inl X))
-    {r : ℝ} (hq0 : 0 ≤ (1 + r) / 2) (hq1 : (1 + r) / 2 < 1)
-    (hmass : ∀ j, loopContMass st (solMeasurePMF Φ (𝒟.erase c₀) hpos_m) j =
-      (ENNReal.ofReal ((1 + r) / 2)) ^ j) :
-    ∃ hterm : ∀ X, Tendsto (loopContMass st (PMF.pure X)) atTop (𝓝 0),
-      (∀ X, iterLoopOrPure st (PMF.pure X) X = iterLoopPMF st (PMF.pure X) (hterm X)) ∧
-      (∀ X, HasFiniteCost (iterLoopOrPure st (PMF.pure X) X)) := by
-  let μ_m := solMeasurePMF Φ (𝒟.erase c₀) hpos_m
-  have hgeom_lim := geom_ofReal_tendsto_zero hq0 hq1
-  have hgeom_tsum := geom_ofReal_tsum_half hq0 hq1
-  have hterm_fin : ∀ X, ∃ ht : Tendsto (loopContMass st (PMF.pure X)) atTop (𝓝 0),
-      ∑' j, loopContMass st (PMF.pure X) j ≠ ⊤ := fun X => by
-    by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-    · have hsc := pure_le_partitionFun_mul_solMeasurePMF Φ hpos_m hX
-      refine ⟨loopContMass_tendsto_of_scale st (PMF.pure X) μ_m _ (ENNReal.natCast_ne_top _) hsc
-        (hgeom_lim.congr fun j => (hmass j).symm), ?_⟩
-      have hle : ∀ j, loopContMass st (PMF.pure X) j ≤
-          (Φ.partitionFun (𝒟.erase c₀) : ℝ≥0∞) * (ENNReal.ofReal ((1 + r) / 2)) ^ j := fun j => by
-        rw [← hmass j, loopContMass_eq_tsum_law, loopContMass_eq_tsum_law, ← ENNReal.tsum_mul_left]
-        exact tsum_le_tsum fun Y => loopContLaw_mono_scale st _ _ _ hsc j Y
-      exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
-        (hgeom_tsum ▸ (@ENNReal.ofReal_ne_top (2 / (1 - r)))))
-        ((tsum_le_tsum hle).trans_eq ENNReal.tsum_mul_left)
-    · exact loopContMass_pure_halting_fin st (hst_out X hX)
-  refine ⟨fun X => (hterm_fin X).choose, fun X => iterLoopOrPure_eq_iterLoopPMF st _ _ _,
-    fun X => ?_⟩
-  rw [iterLoopOrPure_eq_iterLoopPMF st _ _ (hterm_fin X).choose]
-  exact iterLoopPMF_hasFiniteCost_of_contMass_tsum st X _ (hterm_fin X).choose_spec hst_fin
-
-omit [∀ v, Nonempty (Q v)] [Fintype C] [LinearOrder C] in
+omit [∀ v, Nonempty (Q v)] [Finite C] [LinearOrder C] in
 private lemma update_wald_avg_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C}
     (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
     (st : Assignment V Q → CostedPMF (Assignment V Q ⊕ Assignment V Q))
     (μ₀ : PMF (Assignment V Q))
     (hterm₀ : Tendsto (loopContMass st μ₀) atTop (𝓝 0))
-    (hterm : ∀ X, Tendsto (loopContMass st (PMF.pure X)) atTop (𝓝 0))
     {r : ℝ} (h1mr_pos : 0 < 1 - r)
     (hocc : ∀ X, ∑' j, loopContLaw st μ₀ j X =
       ENNReal.ofReal (2 / (1 - r)) * solMeasurePMF Φ (𝒟.erase c₀) hpos_m X)
@@ -272,14 +219,14 @@ private lemma update_wald_avg_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀
     (hf_add : ∀ p₁ p₂, f (p₁.1 + p₂.1, p₁.2 + p₂.2) = f p₁ + f p₂)
     (hst_s : ∀ X, Summable (fun z => (st X z).toReal * (f (z.queries, z.steps) : ℝ)))
     (hlp_s : ∀ X, Summable (fun z =>
-      (iterLoopPMF st (PMF.pure X) (hterm X) z).toReal * (f (z.queries, z.steps) : ℝ)))
+      (iterLoopOrPure st (PMF.pure X) X z).toReal * (f (z.queries, z.steps) : ℝ)))
     {B_pass B_tot : ℝ} (hB0 : 0 ≤ B_tot)
     (havg : ∑ X, Φ.solMeasure (𝒟.erase c₀) X *
       pmfExp (st X) (fun z => (f (z.queries, z.steps) : ℝ)) ≤ B_pass)
     (hB_le : (2 / (1 - r)) * B_pass ≤ B_tot) :
-    ∑ X, (μ₀ X).toReal * pmfExp (iterLoopPMF st (PMF.pure X) (hterm X))
+    ∑ X, (μ₀ X).toReal * pmfExp (iterLoopOrPure st (PMF.pure X) X)
       (fun z => (f (z.queries, z.steps) : ℝ)) ≤ B_tot := by
-  refine iterLoopPMF_cost_avg_le st μ₀ hterm₀ hterm f hf0 hf_add hlp_s hB0 ?_
+  refine iterLoopPMF_cost_avg_le st μ₀ hterm₀ f hf0 hf_add hlp_s hB0 ?_
   rw [tsum_comm]
   simp_rw [ENNReal.tsum_mul_right, hocc, mul_assoc]
   rw [tsum_fintype, ← Finset.mul_sum]
@@ -299,28 +246,27 @@ private lemma update_wald_avg_le (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀
   rw [← ENNReal.ofReal_sum_of_nonneg hnn, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_left havg (by positivity)).trans hB_le)
 
+omit [Finite C] in
 private lemma update_cost_of_occupancy (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {D k : ℕ}
     (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀)) (op : Bool)
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)}
-    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3500 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)))
+    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3200 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)))
     (μ₀ : PMF (Assignment V Q))
     (hterm₀ : Tendsto (loopContMass (updatePassPMF Φ 𝒟 c₀ op childUpd) μ₀) atTop (𝓝 0))
-    (hterm : ∀ X, Tendsto (loopContMass (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X))
-      atTop (𝓝 0))
-    (hfin : ∀ X, HasFiniteCost (iterLoopPMF (updatePassPMF Φ 𝒟 c₀ op childUpd)
-      (PMF.pure X) (hterm X)))
+    (hfin : ∀ X, HasFiniteCost (iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ op childUpd)
+      (PMF.pure X) X))
     (h1mr_gt : (9 / 10 : ℝ) < 1 - Φ.marginalViolProb 𝒟 c₀)
     (hbr : (1 - Φ.marginalViolProb 𝒟 c₀)⁻¹ *
       (∑ T ∈ Φ.twoTrees 𝒟 c₀, ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * treeWeight Φ 𝒟 c₀ T) < 1 / 4)
     (hocc : ∀ X, ∑' j, loopContLaw (updatePassPMF Φ 𝒟 c₀ op childUpd) μ₀ j X =
       ENNReal.ofReal (2 / (1 - Φ.marginalViolProb 𝒟 c₀)) * solMeasurePMF Φ (𝒟.erase c₀) hpos_m X) :
     (∑ X, (μ₀ X).toReal *
-        pmfExpQueries (iterLoopPMF (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X) (hterm X)) ≤
+        pmfExpQueries (iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X) X) ≤
       700) ∧
     (∑ X, (μ₀ X).toReal *
-        pmfExpSteps (iterLoopPMF (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X) (hterm X)) ≤
-      3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) := by
+        pmfExpSteps (iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X) X) ≤
+      3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) := by
   set r : ℝ := Φ.marginalViolProb 𝒟 c₀
   set S : ℝ := ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2
   set W_br : ℝ := ∑ T ∈ Φ.twoTrees 𝒟 c₀, ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * treeWeight Φ 𝒟 c₀ T
@@ -331,19 +277,19 @@ private lemma update_cost_of_occupancy (Φ : CSPFormula V Q C) {𝒟 : Finset C}
     field_simp [ne_of_gt h1mr_pos]
   have hS_nn : 0 ≤ S := by positivity
   refine ⟨?_, ?_⟩
-  · refine update_wald_avg_le Φ hpos_m _ μ₀ hterm₀ hterm h1mr_pos hocc Prod.fst rfl
+  · refine update_wald_avg_le Φ hpos_m _ μ₀ hterm₀ h1mr_pos hocc Prod.fst rfl
       (fun _ _ => rfl) (fun X => (hpass.finiteCost op X).summable_queries)
       (fun X => (hfin X).summable_queries) (by positivity) (hpass.expQueries_le op) ?_
     have heq : (2 / (1 - r)) * (204 + (1 / 2) * W_br * 700) =
         (2 / (1 - r)) * 204 + ((1 - r)⁻¹ * W_br) * 700 := by rw [← hbr_eq]; ring
     linarith
-  · rw [show 3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 = 3500 * S by dsimp only [S]; ring]
-    refine update_wald_avg_le Φ hpos_m _ μ₀ hterm₀ hterm h1mr_pos hocc Prod.snd rfl
+  · rw [show 3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 = 3200 * S by dsimp only [S]; ring]
+    refine update_wald_avg_le Φ hpos_m _ μ₀ hterm₀ h1mr_pos hocc Prod.snd rfl
       (fun _ _ => rfl) (fun X => (hpass.finiteCost op X).summable_steps)
       (fun X => (hfin X).summable_steps) (by positivity)
       (hpass.expSteps_le op) ?_
-    have heq : (2 / (1 - r)) * (1005 * S + (1 / 2) * W_br * (3500 * S)) =
-        (2 / (1 - r)) * 1005 * S + ((1 - r)⁻¹ * W_br) * (3500 * S) := by rw [← hbr_eq]; ring
+    have heq : (2 / (1 - r)) * (1005 * S + (1 / 2) * W_br * (3200 * S)) =
+        (2 / (1 - r)) * 1005 * S + ((1 - r)⁻¹ * W_br) * (3200 * S) := by rw [← hbr_eq]; ring
     nlinarith [h2mr_le, hbr, hS_nn]
 
 private lemma update_insert_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {p : ℝ}
@@ -351,8 +297,8 @@ private lemma update_insert_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
     (hpos_p : 0 < Φ.partitionFun 𝒟) (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)}
-    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3500 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2))) :
-    UpdateBranchSpec
+    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3200 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2))) :
+    UpdateBranchSpec (updatePassPMF Φ 𝒟 c₀ true childUpd)
       (fun X => iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ true childUpd) (PMF.pure X) X)
       (Φ.solMeasure (𝒟.erase c₀)) (Φ.solMeasure 𝒟) D k := by
   set step_t := updatePassPMF Φ 𝒟 c₀ true childUpd
@@ -394,17 +340,20 @@ private lemma update_insert_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
     rw [ENNReal.tsum_mul_left, μ_m.tsum_coe, mul_one]
   have hterm_t0 : Tendsto (loopContMass step_t μ_m) atTop (𝓝 0) :=
     (geom_ofReal_tendsto_zero hq0 hq1).congr fun j => (hmass_t j).symm
-  obtain ⟨hterm_t, hdef_t, hfin_t⟩ := iterLoopOrPure_pw_of_geom_mass Φ hpos_m step_t
-    (hpass.finiteCost true) (fun _ hX => ite_eq_right hX) hq0 hq1 hmass_t
-  have hcost := update_cost_of_occupancy Φ hpos_m true hpass μ_m hterm_t0 hterm_t
-    (fun X => hdef_t X ▸ hfin_t X) h1mr_gt
+  have hfin_t := fun X => iterLoopOrPure_hasFiniteCost step_t X (hpass.finiteCost true)
+  have hcost := update_cost_of_occupancy Φ hpos_m true hpass μ_m hterm_t0 hfin_t h1mr_gt
     (update_branching_factor_lt_quarter Φ hLLL_D hD hc₀) fun X => by
       have hlaw' : ∀ j, loopContLaw (updatePassPMF Φ 𝒟 c₀ true childUpd) μ_m j X =
           (ENNReal.ofReal q) ^ j * μ_m X := fun j => hlaw_t j X
       simp_rw [hlaw']; rw [ENNReal.tsum_mul_right, geom_ofReal_tsum_half hq0 hq1]
-  refine ⟨fun Y => ?_, hfin_t, ?_, ?_⟩
-  · simp_rw [← solMeasurePMF_toReal Φ hpos_m, hdef_t]
-    rw [iterLoopPMF_marginal_avg step_t μ_m hterm_t0 hterm_t Y]
+  refine ⟨fun X hX => ?_, fun Y => ?_, hfin_t, ?_, ?_⟩
+  · refine loopContMass_tendsto_of_mem_support step_t μ_m hterm_t0 ?_
+    intro he
+    apply hX
+    rw [← solMeasurePMF_toReal Φ hpos_m]
+    exact congrArg ENNReal.toReal he
+  · simp_rw [← solMeasurePMF_toReal Φ hpos_m]
+    rw [iterLoopPMF_marginal_avg step_t μ_m hterm_t0 Y]
     have hrl : ∀ j, loopRetLaw step_t μ_m j Y =
         (ENNReal.ofReal q) ^ j * (ENNReal.ofReal s_ret * μ_p Y) := fun j => by
       rw [loopRetLaw_eq]; simp_rw [hlaw_t, mul_assoc]; rw [ENNReal.tsum_mul_left, hret_t Y]
@@ -413,9 +362,10 @@ private lemma update_insert_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
       ← ENNReal.ofReal_mul (by positivity),
       show (2 / (1 - r)) * s_ret = 1 by dsimp only [s_ret]; field_simp [ne_of_gt h1mr_pos],
       ENNReal.ofReal_one, one_mul, solMeasurePMF_toReal]
-  · simpa only [μ_m, solMeasurePMF_toReal, step_t, ← hdef_t] using hcost.1
-  · simpa only [μ_m, solMeasurePMF_toReal, step_t, ← hdef_t] using hcost.2
+  · simpa only [μ_m, solMeasurePMF_toReal] using hcost.1
+  · simpa only [μ_m, solMeasurePMF_toReal] using hcost.2
 
+omit [Finite C] in
 private lemma update_remove_cont_eq (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {D k : ℕ}
     (hpos_p : 0 < Φ.partitionFun 𝒟) (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
@@ -425,13 +375,9 @@ private lemma update_remove_cont_eq (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c
     let step_f := updatePassPMF Φ 𝒟 c₀ false childUpd
     let μ_p := solMeasurePMF Φ 𝒟 hpos_p
     let μ_m := solMeasurePMF Φ (𝒟.erase c₀) hpos_m
-    (∀ Y, ENNReal.ofReal ((1 - Φ.marginalViolProb 𝒟 c₀) / 2) * μ_p Y +
-        ∑' X, μ_m X * stepContProb step_f X Y = μ_m Y) ∧
-    (∀ X ∈ Φ.solSet (𝒟.erase c₀), ∀ Y ∉ Φ.solSet (𝒟.erase c₀),
-      stepContProb step_f X Y = 0) := by
-  intro step_f μ_p μ_m
-  have hcont_f_m : ∀ Y, ENNReal.ofReal ((1 - Φ.marginalViolProb 𝒟 c₀) / 2) * μ_p Y +
-      ∑' X, μ_m X * stepContProb step_f X Y = μ_m Y := fun Y => by
+    ∀ Y, ENNReal.ofReal ((1 - Φ.marginalViolProb 𝒟 c₀) / 2) * μ_p Y +
+        ∑' X, μ_m X * stepContProb step_f X Y = μ_m Y := by
+    intro step_f μ_p μ_m Y
     have hreal : ((1 - Φ.marginalViolProb 𝒟 c₀) / 2) * Φ.solMeasure 𝒟 Y +
         ∑ X, Φ.solMeasure (𝒟.erase c₀) X * pmfProb (step_f X) (fun s => s.val = Sum.inr Y) =
         Φ.solMeasure (𝒟.erase c₀) Y := by linarith [hpass.false_prob_inr Y]
@@ -446,57 +392,28 @@ private lemma update_remove_cont_eq (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c
     rw [tsum_fintype]
     simpa only [μ_m, μ_p, ENNReal.ofReal_mul (solMeasure_nonneg Φ (𝒟.erase c₀) _),
       ← solMeasurePMF_apply Φ hpos_m, ← stepContProb_eq_ofReal_pmfProb] using h1
-  refine ⟨hcont_f_m, fun X hX Y hY => ?_⟩
-  have hμm_supp : μ_m Y = 0 := by
-    rw [solMeasurePMF_apply, CSPFormula.solMeasure, ite_eq_right hY, ENNReal.ofReal_zero]
-  have h0 := hcont_f_m Y
-  rw [hμm_supp] at h0
-  have hts := (tsum_eq_zero_iff.mp (add_eq_zero.mp h0).2) X
-  have hμX_ne : μ_m X ≠ 0 := by
-    rw [solMeasurePMF_apply]
-    refine ne_of_gt (ENNReal.ofReal_pos.mpr ?_)
-    unfold CSPFormula.solMeasure
-    rw [ite_eq_left hX]
-    positivity
-  exact (mul_eq_zero.mp hts).resolve_left hμX_ne
 
-private lemma update_remove_supp_and_mass (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {D k : ℕ}
+omit [Finite C] in
+private lemma update_remove_mass (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {D k : ℕ}
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)} {Q_upd T_upd : ℝ}
     (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd Q_upd T_upd)
-    (hstep_supp : ∀ X ∈ Φ.solSet (𝒟.erase c₀), ∀ Y ∉ Φ.solSet (𝒟.erase c₀),
-      stepContProb (updatePassPMF Φ 𝒟 c₀ false childUpd) X Y = 0)
-    (ν : PMF (Assignment V Q)) (hν : ∀ Y ∉ Φ.solSet (𝒟.erase c₀), ν Y = 0) :
+    (ν : PMF (Assignment V Q)) :
     let step_f := updatePassPMF Φ 𝒟 c₀ false childUpd
-    (∀ j, ∀ Y ∉ Φ.solSet (𝒟.erase c₀), loopContLaw step_f ν j Y = 0) ∧
-    (∀ j, loopContMass step_f ν j = (ENNReal.ofReal ((1 + Φ.marginalViolProb 𝒟 c₀) / 2)) ^ j) := by
-  intro step_f
-  have hcont_sum : ∀ X ∈ Φ.solSet (𝒟.erase c₀),
-      ∑' Y, stepContProb step_f X Y = ENNReal.ofReal ((1 + Φ.marginalViolProb 𝒟 c₀) / 2) :=
-    fun X hX => by
-      rw [tsum_fintype]
-      simp_rw [stepContProb_eq_ofReal_pmfProb]
-      rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => pmfProb_nonneg _ _, hpass.false_cont_mass X hX]
-  have hsup : ∀ j, ∀ Y ∉ Φ.solSet (𝒟.erase c₀), loopContLaw step_f ν j Y = 0 := fun j => by
-    induction j with
-    | zero => intro Y hY; rw [loopContLaw_zero]; exact hν Y hY
-    | succ m ihm =>
-      intro Y hY; rw [loopContLaw_succ]; refine tsum_eq_zero_iff.mpr fun X => ?_
-      by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-      · rw [hstep_supp X hX Y hY, mul_zero]
-      · rw [ihm X hX, zero_mul]
-  refine ⟨hsup, fun j => ?_⟩
+    ∀ j, loopContMass step_f ν j = (ENNReal.ofReal ((1 + Φ.marginalViolProb 𝒟 c₀) / 2)) ^ j := by
+  intro step_f j
+  have hcont_sum : ∀ X, ∑' Y, stepContProb step_f X Y =
+      ENNReal.ofReal ((1 + Φ.marginalViolProb 𝒟 c₀) / 2) := fun X => by
+    rw [tsum_fintype]
+    simp_rw [stepContProb_eq_ofReal_pmfProb]
+    rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => pmfProb_nonneg _ _, hpass.false_cont_mass X]
   induction j with
   | zero => rw [loopContMass_zero, pow_zero]
   | succ m ihm =>
-    rw [loopContMass_eq_tsum_law]; simp_rw [loopContLaw_succ]; rw [tsum_comm]
-    have hstep_q : ∀ X, ∑' Y, loopContLaw step_f ν m X * stepContProb step_f X Y =
-        loopContLaw step_f ν m X * ENNReal.ofReal ((1 + Φ.marginalViolProb 𝒟 c₀) / 2) :=
-      fun X => by
-        by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-        · rw [ENNReal.tsum_mul_left, hcont_sum X hX]
-        · rw [hsup m X hX, zero_mul]; exact tsum_eq_zero_iff.mpr fun _ => zero_mul _
-    simp_rw [hstep_q]
+    rw [loopContMass_eq_tsum_law]
+    simp_rw [loopContLaw_succ]
+    rw [tsum_comm]
+    simp_rw [ENNReal.tsum_mul_left, hcont_sum]
     rw [ENNReal.tsum_mul_right, ← loopContMass_eq_tsum_law, ihm, pow_succ]
 
 omit [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
@@ -550,8 +467,8 @@ private lemma update_remove_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
     (hpos_p : 0 < Φ.partitionFun 𝒟) (hpos_m : 0 < Φ.partitionFun (𝒟.erase c₀))
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)}
-    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3500 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2))) :
-    UpdateBranchSpec
+    (hpass : UpdatePassSpec Φ 𝒟 c₀ D k childUpd 700 (3200 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2))) :
+    UpdateBranchSpec (updatePassPMF Φ 𝒟 c₀ false childUpd)
       (fun X => iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ false childUpd) (PMF.pure X) X)
       (Φ.solMeasure 𝒟) (Φ.solMeasure (𝒟.erase c₀)) D k := by
   set step_f := updatePassPMF Φ 𝒟 c₀ false childUpd
@@ -568,29 +485,20 @@ private lemma update_remove_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
   have hq0 : 0 ≤ q := by dsimp only [q]; linarith [hmb.1]
   have hq1 : q < 1 := by dsimp only [q]; linarith
   have hs_nn : 0 ≤ s_ret := by dsimp only [s_ret]; linarith
-  obtain ⟨hcont_f_m, hstep_supp⟩ := update_remove_cont_eq Φ hpos_p hpos_m hpass hs_nn
-  have hμm_supp : ∀ Y ∉ Φ.solSet (𝒟.erase c₀), μ_m Y = 0 := fun Y hY => by
-    rw [solMeasurePMF_apply, CSPFormula.solMeasure, ite_eq_right hY, ENNReal.ofReal_zero]
-  have hμp_supp : ∀ Y ∉ Φ.solSet (𝒟.erase c₀), μ_p Y = 0 := fun Y hY => by
-    rw [solMeasurePMF_apply, CSPFormula.solMeasure, ite_eq_right (fun h =>
-      hY ((CSPFormula.mem_solSet_iff Φ _ Y).mpr fun c hc =>
-        (CSPFormula.mem_solSet_iff Φ 𝒟 Y).mp h c (Finset.mem_of_mem_erase hc))),
-      ENNReal.ofReal_zero]
-  have hsm_m := update_remove_supp_and_mass Φ hpass hstep_supp μ_m hμm_supp
-  have hsm_p := update_remove_supp_and_mass Φ hpass hstep_supp μ_p hμp_supp
+  have hcont_f_m := update_remove_cont_eq Φ hpos_p hpos_m hpass hs_nn
+  have hsm_m := update_remove_mass Φ hpass μ_m
+  have hsm_p := update_remove_mass Φ hpass μ_p
   have hterm_f0 : Tendsto (loopContMass step_f μ_p) atTop (𝓝 0) :=
-    (geom_ofReal_tendsto_zero hq0 hq1).congr fun j => (hsm_p.2 j).symm
-  obtain ⟨hterm_f, hdef_f, hfin_f⟩ := iterLoopOrPure_pw_of_geom_mass Φ hpos_m step_f
-    (hpass.finiteCost false) (fun _ hX => ite_eq_right hX) hq0 hq1 hsm_m.2
-  have hsum_occ := update_remove_telescoping_occ step_f μ_p μ_m hq0 hq1 hcont_f_m hsm_m.2
-  have hret_pt : ∀ X ∈ Φ.solSet (𝒟.erase c₀), ∀ Y,
-      stepRetProb step_f X Y = if Y = X then ENNReal.ofReal s_ret else 0 := fun X hX Y => by
-    rw [stepRetProb_eq_ofReal_pmfProb, hpass.false_prob_inl_pt X hX Y]
+    (geom_ofReal_tendsto_zero hq0 hq1).congr fun j => (hsm_p j).symm
+  have hfin_f := fun X => iterLoopOrPure_hasFiniteCost step_f X (hpass.finiteCost false)
+  have hsum_occ := update_remove_telescoping_occ step_f μ_p μ_m hq0 hq1 hcont_f_m hsm_m
+  have hret_pt : ∀ X Y,
+      stepRetProb step_f X Y = if Y = X then ENNReal.ofReal s_ret else 0 := fun X Y => by
+    rw [stepRetProb_eq_ofReal_pmfProb, hpass.false_prob_inl_pt X Y]
     by_cases hYX : Y = X
     · simp only [hYX, ↓reduceIte, s_ret, r]
     · simp only [hYX, ↓reduceIte, ENNReal.ofReal_zero]
-  have hcost := update_cost_of_occupancy Φ hpos_m false hpass μ_p hterm_f0 hterm_f
-    (fun X => hdef_f X ▸ hfin_f X) h1mr_gt
+  have hcost := update_cost_of_occupancy Φ hpos_m false hpass μ_p hterm_f0 hfin_f h1mr_gt
     (update_branching_factor_lt_quarter Φ hLLL_D hD hc₀) fun X => by
       have h1 := hsum_occ X; rw [ENNReal.tsum_mul_left] at h1
       have h2 := congrArg (ENNReal.ofReal (2 / (1 - r)) * ·) h1
@@ -598,27 +506,23 @@ private lemma update_remove_branch (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c�
         show (2 / (1 - r)) * s_ret = 1 by dsimp only [s_ret]; field_simp [ne_of_gt h1mr_pos],
         ENNReal.ofReal_one, one_mul] at h2
       exact h2
-  refine ⟨fun Y => ?_, hfin_f, ?_, ?_⟩
-  · simp_rw [← solMeasurePMF_toReal Φ hpos_p, hdef_f]
-    rw [iterLoopPMF_marginal_avg step_f μ_p hterm_f0 hterm_f Y]
+  refine ⟨fun X hX => ?_, fun Y => ?_, hfin_f, ?_, ?_⟩
+  · refine loopContMass_tendsto_of_mem_support step_f μ_p hterm_f0 ?_
+    intro he
+    apply hX
+    rw [← solMeasurePMF_toReal Φ hpos_p]
+    exact congrArg ENNReal.toReal he
+  · simp_rw [← solMeasurePMF_toReal Φ hpos_p]
+    rw [iterLoopPMF_marginal_avg step_f μ_p hterm_f0 Y]
     have hrl : ∀ j, loopRetLaw step_f μ_p j Y = ENNReal.ofReal s_ret * loopContLaw step_f μ_p j Y :=
       fun j => by
-        rw [loopRetLaw_eq]
-        by_cases hY : Y ∈ Φ.solSet (𝒟.erase c₀)
-        · rw [tsum_eq_single Y]
-          · rw [hret_pt Y hY Y, ite_eq_left rfl, mul_comm]
-          · intro X hXY
-            by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-            · rw [hret_pt X hX Y, ite_eq_right (Ne.symm hXY), mul_zero]
-            · rw [hsm_p.1 j X hX, zero_mul]
-        · rw [hsm_p.1 j Y hY, mul_zero]
-          refine tsum_eq_zero_iff.mpr fun X => ?_
-          by_cases hX : X ∈ Φ.solSet (𝒟.erase c₀)
-          · rw [hret_pt X hX Y, ite_eq_right (fun h : Y = X => hY (h ▸ hX)), mul_zero]
-          · rw [hsm_p.1 j X hX, zero_mul]
+        rw [loopRetLaw_eq, tsum_eq_single Y]
+        · rw [hret_pt Y Y, ite_eq_left rfl, mul_comm]
+        · intro X hXY
+          rw [hret_pt X Y, ite_eq_right (Ne.symm hXY), mul_zero]
     simp_rw [hrl]; rw [hsum_occ Y, solMeasurePMF_toReal]
-  · simpa only [μ_p, solMeasurePMF_toReal, step_f, ← hdef_f] using hcost.1
-  · simpa only [μ_p, solMeasurePMF_toReal, step_f, ← hdef_f] using hcost.2
+  · simpa only [μ_p, solMeasurePMF_toReal] using hcost.1
+  · simpa only [μ_p, solMeasurePMF_toReal] using hcost.2
 
 /-- **Lemma 6.2 (`lem:samp-insert-erase-completed`)**: exactness and efficiency of **Algorithm 4**
 (`updatePMF`, `Update`, `alg:samp-update`). Under **Condition 1.1**
@@ -628,7 +532,7 @@ and `c₀ ∈ 𝒟`:
 2. `op = false` transports `μ_𝒟` exactly to `μ_{𝒟 \ {c₀}}`;
 3. `HasFiniteCost (updatePMF Φ 𝒟 c₀ op X)` holds for every `op` and `X`;
 4. Averaged over the input distribution, `updatePMF` uses `≤ 700` expected oracle queries and
-   `≤ 3500 * (k + 1) * (D + 1)^2` expected steps. -/
+   `≤ 3200 * (k + 1) * (D + 1)^2` expected steps. -/
 theorem updatePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Finset C}
     {p : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒞 p D) (hD : 1 ≤ D)
     (hk : ∀ c ∈ 𝒞, (Φ.vbl c).card ≤ k) :
@@ -652,7 +556,7 @@ theorem updatePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Fin
         childUpd ℰ d op' X = updatePMF Φ ℰ d op' X := fun ℰ hℰ hlt d hd _ _ =>
       dite_eq_left (⟨hlt, hℰ, hd⟩ : ℰ.card < 𝒟.card ∧ ℰ ⊆ 𝒟 ∧ d ∈ ℰ)
     have hchild_ih :
-        ChildUpdOK Φ 𝒟 childUpd 700 (3500 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)) :=
+        ChildUpdOK Φ 𝒟 childUpd 700 (3200 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)) :=
       { insert_transport := fun ℰ hℰ hlt d hd Y => by
           simpa only [hchild_eq ℰ hℰ hlt d hd] using
             (ih ℰ.card (hcard ▸ hlt) ℰ (hℰ.trans h𝒟) rfl d hd).insert_transport Y
@@ -678,11 +582,20 @@ theorem updatePMF_correctness_and_efficiency (Φ : CSPFormula V Q C) {𝒞 : Fin
     have hpass := updatePassPMF_spec Φ hLLL_D hD hc₀ hk_D childUpd hchild_ih hchild_fin
     have hins := update_insert_branch Φ hLLL_D hD hc₀ hpos_p hpos_m hpass
     have hrem := update_remove_branch Φ hLLL_D hD hc₀ hpos_p hpos_m hpass
+    have htrans (op : Bool) :
+        updateTransition Φ 𝒟 c₀ op = updatePassPMF Φ 𝒟 c₀ op childUpd := by
+      apply updatePassPMF_congr
+      intro ℰ hℰ d hd
+      funext b Y
+      simp [childUpd, hℰ, hd]
     have hdef : ∀ op X, updatePMF Φ 𝒟 c₀ op X =
         iterLoopOrPure (updatePassPMF Φ 𝒟 c₀ op childUpd) (PMF.pure X) X :=
-      fun _ _ => by rw [updatePMF]
+      fun op _ => by rw [updatePMF, ← htrans op]; rfl
     exact
-      { insert_transport := fun Y => by simp_rw [hdef]; exact hins.transport Y
+      { terminates := fun
+          | false, X, hX => by rw [htrans]; exact hrem.terminates X hX
+          | true, X, hX => by rw [htrans]; exact hins.terminates X hX
+        insert_transport := fun Y => by simp_rw [hdef]; exact hins.transport Y
         remove_transport := fun Y => by simp_rw [hdef]; exact hrem.transport Y
         finiteCost := fun
           | false, X => by rw [hdef]; exact hrem.finiteCost X
@@ -700,20 +613,16 @@ section Theorem14
 
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
-  [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
+  [∀ v, Nonempty (Q v)] [Finite C] [DecidableEq C] [LinearOrder C]
 
-/-- Exact uniform CSP sampler (**Theorem 1.4**, `thm:fpaus-sampling-LLL`): draw a uniformly random
-assignment `X₀` (charging `0` queries and `|V|` steps) and sequentially insert the constraints of
-`𝒞` using **Algorithm 4** (`updatePMF`). -/
-@[expose] noncomputable def exactSamplerPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) :
+/-- Exact uniform CSP sampler for Theorem 1.4. Draw all coordinates, build the insertion
+prefixes in order, and run Algorithm 4 once on each new constraint. -/
+@[expose] noncomputable def exactSamplerPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C)
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
     CostedPMF (Assignment V Q) :=
-  let L := 𝒞.sort (· ≤ ·)
-  let initPMF : CostedPMF (Assignment V Q) :=
-    (uniformPMF (Assignment V Q)).map fun X => ⟨X, 0, Fintype.card V⟩
-  let insList : List (Assignment V Q → CostedPMF (Assignment V Q)) :=
-    (List.finRange L.length).map fun i =>
-      updatePMF Φ ((L.take (i.1 + 1)).toFinset) (L[i.1]'i.2) true
-  costBind initPMF (seqKernel insList)
+  let A := childScan (𝒞.sort (· ≤ ·)) ∅
+  let insList := A.1.map fun p X => updatePMF Φ p.1 p.2 true X redraw route
+  addCost 0 A.2 <| costBind (redraw Finset.univ.toList (blankAssign V Q)) (seqKernel insList)
 
 private structure InitSamplerSpec (Φ : CSPFormula V Q C)
     (initPMF : CostedPMF (Assignment V Q)) : Prop where
@@ -722,33 +631,23 @@ private structure InitSamplerSpec (Φ : CSPFormula V Q C)
   expQueries : pmfExpQueries initPMF = 0
   expSteps : pmfExpSteps initPMF = (Fintype.card V : ℝ)
 
-omit [Fintype C] [DecidableEq C] [LinearOrder C] in
+omit [Finite C] [DecidableEq C] [LinearOrder C] in
 private lemma initSamplerPMF_spec (Φ : CSPFormula V Q C) :
-    InitSamplerSpec Φ ((uniformPMF (Assignment V Q)).map fun X => ⟨X, 0, Fintype.card V⟩) := by
-  let gInit : Assignment V Q → CostedOutcome (Assignment V Q) := fun X => ⟨X, 0, Fintype.card V⟩
-  let initPMF : CostedPMF (Assignment V Q) := (uniformPMF (Assignment V Q)).map gInit
+    InitSamplerSpec Φ (drawVars Finset.univ.toList (blankAssign V Q)) := by
   have hsol0 : Φ.solSet ∅ = Finset.univ := by ext X; simp [CSPFormula.mem_solSet_iff]
-  have hq := pmfExp_map_nonneg (uniformPMF (Assignment V Q)) gInit
-    (f := fun z => (z.queries : ℝ)) (fun _ => Nat.cast_nonneg _) (hasSum_fintype _).summable
-  have ht := pmfExp_map_nonneg (uniformPMF (Assignment V Q)) gInit
-    (f := fun z => (z.steps : ℝ)) (fun _ => Nat.cast_nonneg _) (hasSum_fintype _).summable
-  refine ⟨fun X => ?_, ⟨hq.1, ht.1⟩, ?_, ?_⟩
-  · rw [pmfProb_eq_pmfExp, (pmfExp_map_nonneg (uniformPMF (Assignment V Q)) gInit
-      (fun _ => by split_ifs <;> norm_num) (hasSum_fintype _).summable).2, pmfExp_def,
-      tsum_fintype, Finset.sum_eq_single X
-        (fun _ _ hne => by simp only [Function.comp_apply, gInit, hne, ↓reduceIte, mul_zero])
-        (fun h => absurd (Finset.mem_univ X) h)]
-    simp only [Function.comp_apply, gInit, ↓reduceIte, mul_one, uniformPMF_apply,
-      ENNReal.toReal_inv, ENNReal.toReal_natCast]
-    unfold CSPFormula.solMeasure CSPFormula.partitionFun
-    rw [hsol0, ite_eq_left (Finset.mem_univ X), Finset.card_univ, one_div]
-  · rw [pmfExpQueries_def, hq.2, pmfExp_def]
-    simp only [Function.comp_apply, gInit, Nat.cast_zero, mul_zero, tsum_zero]
-  · rw [pmfExpSteps_def, ht.2, pmfExp_def]
-    simp only [Function.comp_apply, gInit]
-    rw [tsum_mul_right, pmf_toReal_tsum, one_mul]
+  obtain ⟨hf, hq, ht⟩ := drawVars_cost Finset.univ (blankAssign V Q)
+  rw [Finset.card_univ] at ht
+  refine ⟨fun X => ?_, hf, hq, ht⟩
+  have hpatch (σ : Assignment V Q) : patchAssign Finset.univ σ (blankAssign V Q) = σ :=
+    funext fun v => patchAssign_of_mem (Finset.mem_univ v) _ _
+  rw [pmfProb_eq_costExp _ (fun Y => Y = X), costExp_drawVars _ _ (Finset.nodup_toList _),
+    zero_mul, zero_add, Finset.toList_toFinset, unifAvg]
+  simp only [hpatch, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
+    ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  unfold CSPFormula.solMeasure CSPFormula.partitionFun
+  rw [hsol0, ite_eq_left (Finset.mem_univ X), Finset.card_univ, one_div]
 
-omit [Fintype C] in
+omit [Finite C] in
 private lemma sort_take_prefix_props (𝒞 : Finset C) (i : Fin (𝒞.sort (· ≤ ·)).length) :
     let L := 𝒞.sort (· ≤ ·)
     L[i.1]'i.2 ∈ (L.take (i.1 + 1)).toFinset ∧
@@ -798,7 +697,7 @@ theorem exact_sampling_near_linear_time (Φ : CSPFormula V Q C) {𝒞 : Finset C
     solMeasurePMF Φ ((L.take j.1).toFinset) (hpos_C _ (hsub j.1))
   have hupd := updatePMF_correctness_and_efficiency Φ hLLL hD hk
   have htr := seqKernel_transport insList laws (fun _ => 700)
-    (fun _ => 3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) fun i => by
+    (fun _ => 3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) fun i => by
       have hi_lt : i.1 < L.length := hins_len ▸ i.2
       have hget : insList[i.1]'i.2 =
           updatePMF Φ ((L.take (i.1 + 1)).toFinset) (L[i.1]'hi_lt) true := by
@@ -814,11 +713,12 @@ theorem exact_sampling_near_linear_time (Φ : CSPFormula V Q C) {𝒞 : Finset C
         rw [← herase]; exact h.insert_expSteps_le
   have hlast : (L.take insList.length).toFinset = 𝒞 := by
     rw [hins_len, List.take_length]; ext c; simp [L]
-  let initPMF : CostedPMF (Assignment V Q) :=
-    (uniformPMF (Assignment V Q)).map fun X => ⟨X, 0, Fintype.card V⟩
+  let initPMF := drawVars Finset.univ.toList (blankAssign V Q)
   have hinit : InitSamplerSpec Φ initPMF := initSamplerPMF_spec Φ
   have hb := costBind_fintype_spec initPMF (seqKernel insList) hinit.finiteCost htr.finiteCost
-  have hdef : exactSamplerPMF Φ 𝒞 = costBind initPMF (seqKernel insList) := rfl
+  have hdef : exactSamplerPMF Φ 𝒞 = addCost 0 𝒞.card (costBind initPMF (seqKernel insList)) := by
+    simp only [exactSamplerPMF, childScan_steps, childScan_val, List.map_map, Function.comp_def,
+      Finset.empty_union, insList, L, initPMF, Finset.length_sort]
   have hlaw0 : ∀ X, (laws 0 X).toReal = Φ.solMeasure ∅ X := fun X => by
     simp only [laws, Fin.val_zero, List.take_zero, List.toFinset_nil, solMeasurePMF_toReal]
   have hlawL : ∀ Y, (laws (Fin.last insList.length) Y).toReal = Φ.solMeasure 𝒞 Y := fun Y => by
@@ -827,13 +727,21 @@ theorem exact_sampling_near_linear_time (Φ : CSPFormula V Q C) {𝒞 : Finset C
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hins_len, hlen]
     ring
   rw [hdef]
-  refine ⟨fun Y => ?_, hb.finiteCost, ?_, ?_⟩
-  · rw [hb.prob (fun x => x = Y)]; simp_rw [hinit.prob, ← hlaw0]
+  refine ⟨fun Y => ?_, addCost_hasFiniteCost _ _ hb.finiteCost, ?_, ?_⟩
+  · rw [pmfProb_addCost (P := fun x => x = Y), hb.prob (fun x => x = Y)]
+    simp_rw [hinit.prob, ← hlaw0]
     exact (htr.transport Y).trans (hlawL Y)
-  · rw [hb.expQueries, hinit.expQueries, zero_add]; simp_rw [hinit.prob, ← hlaw0]
+  · rw [pmfExpQueries_addCost _ _ hb.finiteCost, Nat.cast_zero, zero_add,
+      hb.expQueries, hinit.expQueries, zero_add]
+    simp_rw [hinit.prob, ← hlaw0]
     exact htr.expQueries_le.trans_eq (hcsum 700)
-  · rw [hb.expSteps, hinit.expSteps]; simp_rw [hinit.prob, ← hlaw0]
-    linarith [htr.expSteps_le, hcsum (3500 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)]
+  · rw [pmfExpSteps_addCost _ _ hb.finiteCost, hb.expSteps, hinit.expSteps]
+    simp_rw [hinit.prob, ← hlaw0]
+    have hscale : 1 ≤ ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 :=
+      one_le_mul_of_one_le_of_one_le (by simp) (one_le_pow₀ (by simp))
+    linarith [mul_le_mul_of_nonneg_right hscale (Nat.cast_nonneg (α := ℝ) 𝒞.card),
+      Nat.cast_nonneg (α := ℝ) 𝒞.card, htr.expSteps_le,
+      hcsum (3200 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)]
 
 end Theorem14
 

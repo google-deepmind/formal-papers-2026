@@ -90,7 +90,7 @@ structure ProposeStage23Spec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C
   expSteps_le :
     pmfExpSteps μ ≤
       (T.card : ℝ) *
-        (25 * ((D : ℝ) + 1) ^ 2 +
+        (37 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
             (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
               ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1)) +
@@ -154,7 +154,7 @@ private lemma prod_assignedNbrTwo_eq (Φ : CSPFormula V Q C) (𝒟 : Finset C) (
   rw [← Finset.prod_biUnion]
   · congr 1; ext i
     simp only [Finset.mem_biUnion, List.mem_toFinset, assignedNbrTwo, List.mem_filter,
-      List.mem_finRange, true_and, beq_iff_eq, Finset.mem_univ, iff_true]
+      List.mem_reverse, List.mem_finRange, true_and, beq_iff_eq, Finset.mem_univ, iff_true]
     have hd_nb : (nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2 ∈ Φ.inclNbrTwo 𝒟 T := by
       have hmem := (Finset.mem_sort (· ≤ ·)).mp (List.getElem_mem i.2)
       exact (Finset.mem_erase.mp hmem).2
@@ -163,11 +163,11 @@ private lemma prod_assignedNbrTwo_eq (Φ : CSPFormula V Q C) (𝒟 : Finset C) (
     rw [Function.onFun, Finset.disjoint_left]
     intro i hi1 hi2
     have h1 : assignRoot Φ 𝒟 T ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) = some c₁ := by
-      simpa only [assignedNbrTwo, List.mem_toFinset, List.mem_filter, List.mem_finRange, true_and,
-        beq_iff_eq] using hi1
+      simpa only [assignedNbrTwo, List.mem_toFinset, List.mem_filter, List.mem_reverse,
+        List.mem_finRange, true_and, beq_iff_eq] using hi1
     have h2 : assignRoot Φ 𝒟 T ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) = some c₂ := by
-      simpa only [assignedNbrTwo, List.mem_toFinset, List.mem_filter, List.mem_finRange, true_and,
-        beq_iff_eq] using hi2
+      simpa only [assignedNbrTwo, List.mem_toFinset, List.mem_filter, List.mem_reverse,
+        List.mem_finRange, true_and, beq_iff_eq] using hi2
     rw [h1] at h2
     exact hne (Option.some.inj h2)
 
@@ -182,27 +182,27 @@ private lemma costBind_costPure_eq_costMap {α β : Type*} (μ : CostedPMF α) (
   · intro a ha
     simp only [PMF.pure_apply, ha, ↓reduceIte, ite_self]
 
-omit [∀ v, DecidableEq (Q v)] in
+omit [∀ v, DecidableEq (Q v)] [Fintype V] in
 private lemma proposeStage23PMF_eq_costMap (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C)
     (T : Finset C)
     (childRaw : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C))) :
-    let prepSteps : ℕ := (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card
     let childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)) := fun i =>
-      addCost 0 prepSteps (childRaw i)
+      addCost 0 1 (childRaw i)
     let stage2List : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
       costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
     let stage3List : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     proposeStage23PMF Φ 𝒟 c₀ T childRaw =
-      costMap 0 (fun failed => if failed then none else some T)
-        (shortCircuitPassPMF (stage2List ++ stage3List)) := by
-  intro prepSteps childProp stage2List stage3List
+      addCost 0 (prepareProposal Φ 𝒟 c₀ T).steps
+        (costMap 0 (fun failed => if failed then none else some T)
+          (shortCircuitPassPMF (stage2List ++ stage3List))) := by
+  intro childProp stage2List stage3List
   rw [proposeStage23PMF]
   have hfun : (fun failed : Bool => if failed then costPure (none : Option (Finset C))
       else costPure (some T)) = fun failed => costPure (if failed then none else some T) := by
     funext failed; cases failed <;> rfl
-  rw [hfun]
-  exact costBind_costPure_eq_costMap _ _
+  rw [hfun, costBind_costPure_eq_costMap]
 
 private structure Stage2ItemSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (T : Finset C)
     (p : ℝ) (D k : ℕ)
@@ -223,7 +223,7 @@ private structure Stage2ItemSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀
   expSteps_le :
     pmfExpSteps (costMap 0 Bool.not (reciprocalTestCosted
         (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))) ≤
-      25 * ((D : ℝ) + 1) ^ 2 +
+      25 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
         3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
           (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1)
 
@@ -308,7 +308,8 @@ private lemma stage3List_prod_passProb (Φ : CSPFormula V Q C) {𝒟 T : Finset 
       ProposeStageChildSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
         p D k T.card (childProp i)) :
     let S3 : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     (S3.map (fun μ => pmfProb μ (fun z => z.val = false))).prod =
       ∏ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
         (1 - ∑ S ∈ (Φ.twoTrees (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1))
@@ -316,7 +317,7 @@ private lemma stage3List_prod_passProb (Φ : CSPFormula V Q C) {𝒟 T : Finset 
           treeWeight Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1))
             ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) S) := by
   intro S3
-  simp only [S3, List.map_map]
+  simp only [S3, List.map_map, List.map_reverse, List.prod_reverse]
   have hm : (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map
       ((fun μ => pmfProb μ (fun z => z.val = false)) ∘ fun i => finalCheckPMF (childProp i)) =
       (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i =>
@@ -339,7 +340,8 @@ private lemma stage23_list_finiteCost (Φ : CSPFormula V Q C) {𝒟 T : Finset C
     let S2 : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
       costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
     let S3 : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     ∀ μ ∈ S2 ++ S3, HasFiniteCost μ := by
   intro S2 S3 μ hμ
   rcases List.mem_append.mp hμ with h2 | h3
@@ -367,7 +369,8 @@ private lemma proposeStage23_prob_some (Φ : CSPFormula V Q C) {𝒟 T : Finset 
     let S2 : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
       costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
     let S3 : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     pmfProb (costMap 0 (fun failed => if failed then none else some T)
         (shortCircuitPassPMF (S2 ++ S3))) (fun s => s.val = some T') =
       if T' = T then
@@ -433,7 +436,8 @@ private lemma proposeStage23_expQueries_le (Φ : CSPFormula V Q C) {𝒟 T : Fin
     let S2 : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
       costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
     let S3 : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     pmfExpQueries (shortCircuitPassPMF (S2 ++ S3)) ≤
       (T.card : ℝ) *
         (10 * ((D : ℝ) + 1) ^ 2 +
@@ -471,7 +475,7 @@ private lemma proposeStage23_expQueries_le (Φ : CSPFormula V Q C) {𝒟 T : Fin
       exact (hchild i).expQueries_le)
   have hS2_len : S2.length = T.card := by simp only [S2, List.length_map, Finset.length_sort]
   have hS3_len : S3.length = (nbrTwoList Φ 𝒟 c₀ T).length := by
-    simp only [S3, List.length_map, List.length_finRange]
+    simp only [S3, List.length_map, List.length_reverse, List.length_finRange]
   rw [hS2_len, hS3_len, stage2List_prod_passProb Φ hT childProp h𝒪] at hsum
   exact hsum.trans_eq (by ring)
 
@@ -486,10 +490,11 @@ private lemma proposeStage23_expSteps_le (Φ : CSPFormula V Q C) {𝒟 T : Finse
     let S2 : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
       costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
     let S3 : List (CostedPMF Bool) :=
-      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+      (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+        finalCheckPMF (childProp i)
     pmfExpSteps (shortCircuitPassPMF (S2 ++ S3)) ≤
       (T.card : ℝ) *
-        (25 * ((D : ℝ) + 1) ^ 2 +
+        (25 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
           3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
             (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
               ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1)) +
@@ -510,7 +515,7 @@ private lemma proposeStage23_expSteps_le (Φ : CSPFormula V Q C) {𝒟 T : Finse
   have h1m12p : 0 < 1 - 1.2 * p := by linarith
   have hH_nn : (0 : ℝ) ≤ (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) := by rw [zpow_neg]; positivity
   set cS3 : ℝ := 1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1
-  set cS2 : ℝ := 25 * ((D : ℝ) + 1) ^ 2 +
+  set cS2 : ℝ := 25 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
     3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) * cS3
   have hsc := shortCircuitPassPMF_spec (S2 ++ S3) (stage23_list_finiteCost Φ childProp hchild h𝒪)
   rw [hsc.expSteps]
@@ -528,7 +533,7 @@ private lemma proposeStage23_expSteps_le (Φ : CSPFormula V Q C) {𝒟 T : Finse
       linarith [(hchild i).expSteps_le])
   have hS2_len : S2.length = T.card := by simp only [S2, List.length_map, Finset.length_sort]
   have hS3_len : S3.length = (nbrTwoList Φ 𝒟 c₀ T).length := by
-    simp only [S3, List.length_map, List.length_finRange]
+    simp only [S3, List.length_map, List.length_reverse, List.length_finRange]
   rw [hS2_len, hS3_len, stage2List_prod_passProb Φ hT childProp h𝒪] at hsum
   exact hsum.trans_eq (by ring)
 
@@ -549,31 +554,38 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
 theorem proposeStage23_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hT : T ∈ Φ.twoTrees 𝒟 c₀)
+    (hk : ∀ d ∈ 𝒟, (Φ.vbl d).card ≤ k)
     (childRaw : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)))
     (hchild_raw : ∀ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
       ProposeLawSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
         D k (childRaw i)) :
     ProposeStage23Spec Φ 𝒟 c₀ T p D k (proposeStage23PMF Φ 𝒟 c₀ T childRaw) := by
-  let prepSteps : ℕ := (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card
   let childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)) := fun i =>
-    addCost 0 prepSteps (childRaw i)
+    addCost 0 1 (childRaw i)
   let S2 : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
     costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
   let S3 : List (CostedPMF Bool) :=
-    (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
+    (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+      finalCheckPMF (childProp i)
   have hchild := fun i => proposeStage23_child_spec Φ hLLL hD hT childRaw i (hchild_raw i)
-  have h𝒪 := fun c hcT => proposeStage23_oracle_spec Φ hLLL hD hT childProp hchild c hcT
+  have h𝒪 := fun c hcT => proposeStage23_oracle_spec Φ hLLL hD hT hk childProp hchild c hcT
   have hsc := shortCircuitPassPMF_spec (S2 ++ S3) (stage23_list_finiteCost Φ childProp hchild h𝒪)
   rw [proposeStage23PMF_eq_costMap Φ 𝒟 c₀ T childRaw]
-  refine
-    { prob_some := fun T' => proposeStage23_prob_some Φ hLLL hD hT childProp hchild h𝒪 T'
-      finiteCost := costMap_hasFiniteCost 0 _ hsc.finiteCost
-      expQueries_le := ?_
-      expSteps_le := ?_ }
-  · rw [(costMap_queries 0 _ hsc.finiteCost.summable_queries).2]
+  let dt := (prepareProposal Φ 𝒟 c₀ T).steps
+  have hfc := costMap_hasFiniteCost 0
+    (fun failed : Bool => if failed then none else some T) hsc.finiteCost
+  refine ⟨fun T' => ?_, addCost_hasFiniteCost 0 dt hfc, ?_, ?_⟩
+  · rw [pmfProb_addCost (P := fun x => x = some T')]
+    exact proposeStage23_prob_some Φ hLLL hD hT childProp hchild h𝒪 T'
+  · rw [(addCost_queries 0 dt hfc.summable_queries).2, Nat.cast_zero, add_zero,
+      (costMap_queries 0 _ hsc.finiteCost.summable_queries).2]
     exact proposeStage23_expQueries_le Φ hLLL hD hT childProp hchild h𝒪
-  · rw [(costMap_steps 0 _ hsc.finiteCost.summable_steps).2, Nat.cast_zero, add_zero]
-    exact proposeStage23_expSteps_le Φ hLLL hD hT childProp hchild h𝒪
+  · rw [(addCost_steps 0 dt hfc.summable_steps).2,
+      (costMap_steps 0 _ hsc.finiteCost.summable_steps).2, Nat.cast_zero, add_zero]
+    have hplan : (dt : ℝ) ≤ 12 * ((D : ℝ) + 1) ^ 2 * T.card := by
+      exact_mod_cast prepareProposal_steps_le Φ hLLL.depDeg_le hT
+    have hx : 0 ≤ (k : ℝ) * ((D : ℝ) + 1) ^ 2 * T.card := by positivity
+    linarith [proposeStage23_expSteps_le Φ hLLL hD hT childProp hchild h𝒪]
 
 end Stage23Main
 

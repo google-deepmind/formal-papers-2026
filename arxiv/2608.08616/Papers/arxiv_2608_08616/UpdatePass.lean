@@ -11,6 +11,7 @@ module
 -/
 
 public import Papers.arxiv_2608_08616.UpdatePassCore
+public import Papers.arxiv_2608_08616.UpdatePlan
 public import Papers.arxiv_2608_08616.SamplingPropose
 public import Papers.arxiv_2608_08616.SamplingRoute
 
@@ -33,17 +34,7 @@ and Can Zhou, "A Counting and Sampling Lovász Local Lemma" (`arXiv:2608.08616v3
 1. **One-pass kernel definitions**: `updateRedrawPMF` (Lines 14–15), `updatePostRouteStep` and
    `updatePostRoutePMF` (Lines 12–15), `updateTreeBranchPMF` (Lines 8–15), `updatePassKernel`,
    and `updatePassPMF`.
-   **Modeling disclosure:** `updatePassPMF` wraps the one-pass transition
-   `costBind (proposePMF Φ 𝒞 c₀) (updatePassKernel Φ 𝒞 c₀ op childUpd X)` in the global domain
-   guard `if X ∈ Φ.solSet (𝒞.erase c₀) then ... else costPure (Sum.inl X)`. On the algorithm's
-   invariant support `X ∈ Φ.solSet (𝒞.erase c₀)` (which holds almost surely on every reachable
-   state under both the insertion input law `μ_{𝒞 \ {c₀}}` and the removal input law `μ_𝒞`), this
-   guard is always taken and matches one outer iteration of **Algorithm 4** (composed from
-   `proposePMF`, `localCondDrawPMF`, `routePMF`, and `localUnifRedrawPMF`, with the cost-surrogate
-   disclosures documented in `DynamicPassCore.lean` and `TreeWeights.lean`). Outside
-   `Φ.solSet (𝒞.erase c₀)`, the guard evaluates the non-local membership condition at zero modeled
-   oracle/step cost and halts immediately via `costPure (Sum.inl X)` so that almost-sure
-   termination and finite expected cost hold unconditionally for every `X : Assignment V Q`.
+   Every pass calls the proposal routine and uses only the prescribed local tests.
 2. **Inductive child specifications, `Route` pushforward, and post-`Route` analysis**:
    `ChildUpdOK`, `ChildUpdFiniteCost`, `treeEvent_nonempty_of_treeWeight_ne_zero`,
    `routePMF_transport_fn`, `UpdatePostRoutePointwiseSpec`, and `updatePostRoutePMF_pointwise`.
@@ -69,17 +60,22 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
   [∀ v, Nonempty (Q v)] [Fintype C] [DecidableEq C] [LinearOrder C]
 
+/-- Algorithm 7 with a choice of implementation of the final indexed draw. -/
+abbrev RouteKernel (V : Type*) (Q : V → Type*) (C : Type*) :=
+  Finset C → C → Finset C → Assignment V Q → CostedPMF (Finset C × Assignment V Q)
+
 /-- Local uniform redraw and recursive insertions stage of **Algorithm 4** (`Update`,
 `alg:samp-update`, Lines 14–15, Section 6.2). -/
 @[expose] noncomputable def updateRedrawPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (T' : Finset C) (X' : Assignment V Q) : CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
-  costBind (localUnifRedrawPMF Φ 𝒞 c₀ T' X') fun X₁ =>
-    let L := nbrTwoList Φ 𝒞 c₀ T'
-    let insList := (List.finRange L.length).map fun i =>
-      childUpd (nbrTwoPrefix Φ 𝒞 c₀ T' (i.1 + 1)) (L[i.1]'i.2) true
-    costMap 0 Sum.inr (seqKernel insList X₁)
+    (T' : Finset C) (X' : Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) :
+    CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+  let A := prepareUpdate Φ 𝒞 c₀ T' true
+  let L := A.calls.map fun p => childUpd p.1 p.2 true
+  addCost 0 A.steps <| costBind (redraw A.vars.toList X') fun X₁ =>
+    costMap 0 Sum.inr (seqKernel L X₁)
 
 /-- Post-`Route` continuation branch of **Algorithm 4** (`Update`, `alg:samp-update`,
 Lines 13–15, Section 6.2) given the routed pair `p = (T', X')`. -/
@@ -87,9 +83,11 @@ Lines 13–15, Section 6.2) given the routed pair `p = (T', X')`. -/
     (op : Bool)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (p : Finset C × Assignment V Q) : CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+    (p : Finset C × Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) :
+    CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
   if !op && Odd p.1.card then costPure (Sum.inr p.2)
-  else updateRedrawPMF Φ 𝒞 c₀ childUpd p.1 p.2
+  else updateRedrawPMF Φ 𝒞 c₀ childUpd p.1 p.2 redraw
 
 /-- Post-`Route` stage of **Algorithm 4** (`Update`, `alg:samp-update`, Lines 12–15,
 Section 6.2), composing `routePMF` (**Algorithm 7**) with `updatePostRouteStep`. -/
@@ -97,8 +95,10 @@ Section 6.2), composing `routePMF` (**Algorithm 7**) with `updatePostRouteStep`.
     (op : Bool)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (T : Finset C) (X : Assignment V Q) : CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
-  costBind (routePMF Φ 𝒞 c₀ T X) (updatePostRouteStep Φ 𝒞 c₀ op childUpd)
+    (T : Finset C) (X : Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
+    CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+  costBind (route 𝒞 c₀ T X) fun p => updatePostRouteStep Φ 𝒞 c₀ op childUpd p redraw
 
 /-- Forward-transport stage of **Algorithm 4** (`Update`, `alg:samp-update`, Lines 8–15,
 Section 6.2) for a fixed proposed $2$-tree `T`. -/
@@ -106,13 +106,14 @@ Section 6.2) for a fixed proposed $2$-tree `T`. -/
     (op : Bool)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (T : Finset C) (X : Assignment V Q) : CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
-  let L := nbrTwoList Φ 𝒞 c₀ T
-  let remList := (List.finRange L.length).reverse.map fun i =>
-    childUpd (nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1)) (L[i.1]'i.2) false
-  costBind (seqKernel remList X) fun X₁ =>
-    costBind (localCondDrawPMF Φ 𝒞 c₀ T X₁) fun X₂ =>
-      updatePostRoutePMF Φ 𝒞 c₀ op childUpd T X₂
+    (T : Finset C) (X : Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
+    CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+  let A := prepareUpdate Φ 𝒞 c₀ T false
+  let L := A.calls.reverse.map fun p => childUpd p.1 p.2 false
+  addCost 0 A.steps <| costBind (seqKernel L X) fun X₁ =>
+    costBind (rejectLoop X₁ (localAttemptOn Φ T A.boundary A.vars X₁ redraw)) fun X₂ =>
+      updatePostRoutePMF Φ 𝒞 c₀ op childUpd T X₂ redraw route
 
 /-- Post-`Propose` branching kernel of one outer iteration of **Algorithm 4** (`Update`,
 `alg:samp-update`, Section 6.2). -/
@@ -120,45 +121,72 @@ Section 6.2) for a fixed proposed $2$-tree `T`. -/
     (op : Bool)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (X : Assignment V Q) (optT : Option (Finset C)) :
+    (X : Assignment V Q) (optT : Option (Finset C))
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
     CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
   match op, optT with
   | false, some T =>
     if Even T.card then addCost 0 1 (costPure (Sum.inl X))
     else (uniformPMF Bool).bind fun heads =>
       addCost 0 1 (if heads then costPure (Sum.inr X)
-        else updateTreeBranchPMF Φ 𝒞 c₀ false childUpd T X)
+        else updateTreeBranchPMF Φ 𝒞 c₀ false childUpd T X redraw route)
   | false, none =>
     (uniformPMF Bool).bind fun heads =>
       addCost 0 1 (if heads then costPure (Sum.inr X) else costPure (Sum.inl X))
   | true, _ =>
     (uniformPMF Bool).bind fun heads =>
       if heads then
-        addCost 1 (Φ.maxWidth 𝒞 + 1) (if Φ.satisfies c₀ X then costPure (Sum.inl X)
-          else updatePostRoutePMF Φ 𝒞 c₀ true childUpd {c₀} X)
+        addCost 1 ((Φ.vbl c₀).card + 2) (if Φ.satisfies c₀ X then costPure (Sum.inl X)
+          else updatePostRoutePMF Φ 𝒞 c₀ true childUpd {c₀} X redraw route)
       else
         addCost 0 1 (match optT with
-          | some T => if Even T.card then updateTreeBranchPMF Φ 𝒞 c₀ true childUpd T X
+          | some T => if Even T.card then updateTreeBranchPMF Φ 𝒞 c₀ true childUpd T X redraw route
               else costPure (Sum.inr X)
           | none => costPure (Sum.inr X))
 
-/-- One outer iteration of **Algorithm 4** (`Update`, `alg:samp-update`, Section 6.2).
-
-**Modeling disclosure:** Outside the invariant support `Φ.solSet (𝒞.erase c₀)`, this definition
-applies a zero-cost global domain guard (`if X ∈ Φ.solSet (𝒞.erase c₀) then ... else
-costPure (Sum.inl X)`), halting immediately without executing `proposePMF` or charging any oracle
-or step cost. Under the algorithm's insertion (`μ_{𝒞 \ {c₀}}`) and removal (`μ_𝒞`) input laws,
-every reachable state lies in `Φ.solSet (𝒞.erase c₀)` with probability `1`, so the guard is
-always taken on valid executions while ensuring unconditional termination and finite expected
-cost for every `X : Assignment V Q`. -/
+/-- One outer iteration of **Algorithm 4** (`Update`, `alg:samp-update`, Section 6.2). -/
 @[expose] noncomputable def updatePassPMF (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C)
     (op : Bool)
     (childUpd : (𝒟 : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q))
-    (X : Assignment V Q) : CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
-  if X ∈ Φ.solSet (𝒞.erase c₀) then
-    costBind (proposePMF Φ 𝒞 c₀) (updatePassKernel Φ 𝒞 c₀ op childUpd X)
-  else costPure (Sum.inl X)
+    (X : Assignment V Q)
+    (redraw : ScopeDraw V Q := drawVars) (route : RouteKernel V Q C := routePMF Φ) :
+    CostedPMF (Assignment V Q ⊕ Assignment V Q) :=
+  costBind (proposePMF Φ 𝒞 c₀ redraw) fun o =>
+    updatePassKernel Φ 𝒞 c₀ op childUpd X o redraw route
+
+omit [Fintype V] [∀ v, DecidableEq (Q v)] [Fintype C] in
+/-- Every child produced by a plan has a root in its active family, which is contained in
+the parent. Thus the recursive implementation only needs to test a size counter. -/
+lemma updatePassPMF_congr (Φ : CSPFormula V Q C) (𝒞 : Finset C) (c₀ : C) (op : Bool)
+    {K L : Finset C → C → Bool → Assignment V Q → CostedPMF (Assignment V Q)}
+    (h : ∀ A ⊆ 𝒞, ∀ c ∈ A, K A c = L A c) :
+    updatePassPMF Φ 𝒞 c₀ op K = updatePassPMF Φ 𝒞 c₀ op L := by
+  have hlist (T : Finset C) (b f : Bool) :
+      (prepareUpdate Φ 𝒞 c₀ T b).calls.map (fun e => K e.1 e.2 f) =
+        (prepareUpdate Φ 𝒞 c₀ T b).calls.map (fun e => L e.1 e.2 f) := by
+    apply List.map_congr_left
+    intro e he
+    simp only [prepareUpdate, buildChildren_val] at he
+    obtain ⟨i, _, rfl⟩ := List.mem_map.mp he
+    have hs : nbrTwoPrefix Φ 𝒞 c₀ T (i.1 + 1) ⊆ 𝒞 := by
+      refine Finset.union_subset Finset.sdiff_subset ?_
+      intro c hc
+      have hm := (Finset.mem_sort (· ≤ ·)).mp (List.mem_of_mem_take (List.mem_toFinset.mp hc))
+      exact (Finset.mem_filter.mp (Finset.mem_erase.mp hm).2).1
+    exact congrFun (h _ hs _ (nbrTwoList_getElem_mem_prefix Φ 𝒞 c₀ T i)) f
+  have hpost (b : Bool) (T : Finset C) (X : Assignment V Q) :
+      updatePostRoutePMF Φ 𝒞 c₀ b K T X = updatePostRoutePMF Φ 𝒞 c₀ b L T X := by
+    apply congrArg (costBind (routePMF Φ 𝒞 c₀ T X))
+    funext p
+    simp only [updatePostRouteStep, updateRedrawPMF, hlist]
+  have htree (b : Bool) (T : Finset C) (X : Assignment V Q) :
+      updateTreeBranchPMF Φ 𝒞 c₀ b K T X = updateTreeBranchPMF Φ 𝒞 c₀ b L T X := by
+    simp only [updateTreeBranchPMF, List.map_reverse, hlist, hpost]
+  funext X
+  apply congrArg (costBind (proposePMF Φ 𝒞 c₀))
+  funext t
+  cases op <;> cases t <;> simp only [updatePassKernel, hpost, htree]
 
 end UpdatePassDef
 
@@ -342,7 +370,7 @@ structure UpdatePostRoutePointwiseSpec [Fintype V] [DecidableEq V] [∀ v, Finty
           pmfProb (routePMF Φ 𝒟 c₀ T X) (fun s => s.val = p) *
             pmfExpSteps (updatePostRouteStep Φ 𝒟 c₀ op childUpd p)
 
-private lemma updatePostRouteStep_finiteCost_and_prob_inl [Fintype V] [DecidableEq V]
+private lemma updatePostRouteStep_finiteCost_and_prob_inl [Finite V] [DecidableEq V]
     [∀ v, Fintype (Q v)] [∀ v, Nonempty (Q v)] [DecidableEq C] [LinearOrder C]
     (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (op : Bool)
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
@@ -351,24 +379,23 @@ private lemma updatePostRouteStep_finiteCost_and_prob_inl [Fintype V] [Decidable
     HasFiniteCost (updatePostRouteStep Φ 𝒟 c₀ op childUpd p) ∧
     ∀ Y : Assignment V Q,
       pmfProb (updatePostRouteStep Φ 𝒟 c₀ op childUpd p) (fun s => s.val = Sum.inl Y) = 0 := by
+  let _ := Fintype.ofFinite V
   classical
   unfold updatePostRouteStep
   split_ifs
   · refine ⟨costPure_hasFiniteCost _, fun Y => ?_⟩
     rw [pmfProb_costPure]
     simp only [reduceCtorEq, ↓reduceIte]
-  · have hs := seqKernel_hasFiniteCost
-      ((List.finRange (nbrTwoList Φ 𝒟 c₀ p.1).length).map fun i =>
-        childUpd (nbrTwoPrefix Φ 𝒟 c₀ p.1 (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ p.1)[i.1]'i.2) true)
+  · let A := prepareUpdate Φ 𝒟 c₀ p.1 true
+    have hs := seqKernel_hasFiniteCost (A.calls.map fun e => childUpd e.1 e.2 true)
       (fun K hK => by obtain ⟨i, _, rfl⟩ := List.mem_map.mp hK; exact hsumm _ _ true)
     let inr : Assignment V Q → Assignment V Q ⊕ Assignment V Q := Sum.inr
-    have hb := costBind_fintype_spec (localUnifRedrawPMF Φ 𝒟 c₀ p.1 p.2)
+    have hb := costBind_fintype_spec (drawVars A.vars.toList p.2)
       (fun X₁ => costMap 0 inr (seqKernel _ X₁))
-      (localUnifRedrawPMF_hasFiniteCost Φ 𝒟 c₀ p.1 p.2)
-      (fun X₁ => costMap_hasFiniteCost 0 inr (hs X₁))
-    refine ⟨hb.finiteCost, fun Y => ?_⟩
-    unfold updateRedrawPMF
-    rw [hb.prob (fun x => x = Sum.inl Y)]
+      (drawVars_cost A.vars p.2).1 (fun X₁ => costMap_hasFiniteCost 0 inr (hs X₁))
+    refine ⟨addCost_hasFiniteCost 0 A.steps hb.finiteCost, fun Y => ?_⟩
+    rw [updateRedrawPMF, pmfProb_addCost (P := fun x => x = Sum.inl Y),
+      hb.prob (fun x => x = Sum.inl Y)]
     refine Finset.sum_eq_zero fun X₁ _ => mul_eq_zero_of_right _ ?_
     rw [pmfProb_costMap (P := fun x => x = Sum.inl Y), pmfProb_eq_pmfExp]
     simp only [inr, reduceCtorEq, ↓reduceIte, pmfExp_const]
@@ -398,6 +425,15 @@ section UpdatePassComponents
 variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
   [DecidableEq C] [LinearOrder C]
+
+omit [DecidableEq C] [LinearOrder C] in
+/-- Total mass of `Φ.solMeasure ℰ` equals `1` whenever `0 < Φ.partitionFun ℰ`. -/
+lemma sum_solMeasure_eq_one (Φ : CSPFormula V Q C) {ℰ : Finset C}
+    (hpos : 0 < Φ.partitionFun ℰ) :
+    ∑ X : Assignment V Q, Φ.solMeasure ℰ X = 1 := by
+  have h := pmf_toReal_tsum (solMeasurePMF Φ ℰ hpos)
+  rw [tsum_fintype] at h
+  simpa only [solMeasurePMF_toReal] using h
 
 private structure PrefixKernelListSpec (Φ : CSPFormula V Q C)
     (L : List (Assignment V Q → CostedPMF (Assignment V Q)))
@@ -511,9 +547,9 @@ private lemma remList_transport (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c�
 Section 6.2, proof of **Lemma 6.2** using **Lemma 6.3** tree-weight estimates). -/
 structure OnePassNumericBounds [∀ v, Nonempty (Q v)]
     (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C) (D k : ℕ) : Prop where
-  /-- Weighted tree-size sum scaled by `(D + 1)^2` is at most `1 / 2`. -/
+  /-- Weighted tree-size sum scaled by `(D + 1)^2` is at most `1 / 6`. -/
   cardWeight_mul_gamma_le :
-    (∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) * ((D : ℝ) + 1) ^ 2 ≤ 1 / 2
+    (∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) * ((D : ℝ) + 1) ^ 2 ≤ 1 / 6
   /-- Marginal violation plus weighted tree-size sum scaled by `(D + 1)^2` is at most `1`. -/
   r_add_cardWeight_mul_gamma_le :
     (Φ.marginalViolProb 𝒟 c₀ +
@@ -522,11 +558,6 @@ structure OnePassNumericBounds [∀ v, Nonempty (Q v)]
   route_queries_avg_le :
     ((D : ℝ) ^ 2 + 1) * (Φ.marginalViolProb 𝒟 c₀ +
       ∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) ≤ 1
-  /-- Expected redraw-step sum bounded by `(1 / 2) * (k + 1) * (D + 1)^2`. -/
-  redraw_steps_avg_le :
-    (∑ T ∈ Φ.twoTrees 𝒟 c₀,
-      ((k : ℝ) + 1) * ((D : ℝ) + 1) * (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) ≤
-    (1 / 2) * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2)
 
 lemma onePass_numeric_bounds [∀ v, Nonempty (Q v)] [Finite C]
     (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {p : ℝ} {D k : ℕ}
@@ -544,27 +575,56 @@ lemma onePass_numeric_bounds [∀ v, Nonempty (Q v)] [Finite C]
     (Finset.sum_le_sum fun T hT => mul_le_mul_of_nonneg_left
       (treeWeight_le_pow Φ hLLL hD hT).2.2 (Nat.cast_nonneg _)).trans
       (sum_card_mul_pow_le Φ hLLL hD)
-  have hsum_nn : 0 ≤ ∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T :=
-    Finset.sum_nonneg fun T hT => mul_nonneg (Nat.cast_nonneg _) (treeWeight_le_pow Φ hLLL hD hT).1
   have hpΓH : p * Γ * H ≤ (1 / 10.87) * (9 / 8) := by
     have := mul_le_mul_of_nonneg_left hH_lt.le
       (mul_nonneg hLLL.p_nonneg (sq_nonneg ((D : ℝ) + 1)))
     nlinarith
-  have h1 : (∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) * Γ ≤ 1 / 2 := by
+  have h1 : (∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) * Γ ≤ 1 / 6 := by
     have := mul_le_mul_of_nonneg_right hcard_le (sq_nonneg ((D : ℝ) + 1))
     linarith [show (7 / 5) * p * H * Γ = (7 / 5) * (p * Γ * H) by ring]
   have h2 : (r + ∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) * Γ ≤ 1 := by
     have := mul_le_mul_of_nonneg_right hr_le (sq_nonneg ((D : ℝ) + 1))
     linarith
   have hD0 : (0 : ℝ) ≤ (D : ℝ) := Nat.cast_nonneg D
-  refine ⟨h1, h2, by nlinarith [hmb.1, show (D : ℝ) ^ 2 + 1 ≤ Γ by rw [hΓ_def]; nlinarith], ?_⟩
-  rw [show ∑ T ∈ Φ.twoTrees 𝒟 c₀, ((k : ℝ) + 1) * ((D : ℝ) + 1) * (T.card : ℝ) *
-      treeWeight Φ 𝒟 c₀ T = ((k : ℝ) + 1) * (((D : ℝ) + 1) *
-      ∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ => by ring]
-  have := mul_le_mul_of_nonneg_right (show (D : ℝ) + 1 ≤ Γ by rw [hΓ_def]; nlinarith) hsum_nn
-  nlinarith [show (0 : ℝ) ≤ (k : ℝ) + 1 by positivity]
+  have hsum_nn : 0 ≤ ∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T :=
+    Finset.sum_nonneg fun T hT => mul_nonneg (Nat.cast_nonneg _) (treeWeight_le_pow Φ hLLL hD hT).1
+  exact ⟨h1, h2, by nlinarith [hmb.1, show (D : ℝ) ^ 2 + 1 ≤ Γ by rw [hΓ_def]; nlinarith]⟩
+
+private lemma plan_steps_avg_le [∀ v, Nonempty (Q v)] [Finite C]
+    (Φ : CSPFormula V Q C) {𝒟 : Finset C} (c₀ : C) {p : ℝ} {D k : ℕ}
+    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
+    (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k) (P : Finset C → Prop) [DecidablePred P] (b : Bool) :
+    ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T *
+      (((prepareUpdate Φ 𝒟 c₀ T b).steps +
+        (Φ.vblSet (T ∪ freeOne Φ 𝒟 c₀ T)).card : ℕ) : ℝ) ≤
+      ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 := by
+  by_cases hc : c₀ ∈ 𝒟
+  · have hm := (onePass_numeric_bounds (k := k) Φ hLLL hD hc).cardWeight_mul_gamma_le
+    have hD1 : (1 : ℝ) ≤ D := by exact_mod_cast hD
+    have hD2 : (4 : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
+    refine le_trans (b := (8 + 2 * (k : ℝ)) *
+      ((∑ T ∈ Φ.twoTrees 𝒟 c₀, (T.card : ℝ) * treeWeight Φ 𝒟 c₀ T) *
+        ((D : ℝ) + 1) ^ 2)) ?_ ?_
+    · rw [Finset.sum_mul, Finset.mul_sum]
+      refine le_trans (Finset.sum_le_sum ?_) (Finset.sum_le_sum_of_subset_of_nonneg
+        (Finset.filter_subset _ _) fun T hT _ => ?_)
+      · intro T hT
+        have ht := (Finset.mem_filter.mp hT).1
+        have h := prepareUpdate_steps_le Φ hLLL.depDeg_le hk ht b
+        refine (mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℝ) |>.mpr h)
+          (treeWeight_le_pow Φ hLLL hD ht).1).trans_eq ?_
+        push_cast
+        ring
+      · have := (treeWeight_le_pow Φ hLLL hD hT).1
+        positivity
+    · nlinarith [Nat.cast_nonneg (α := ℝ) k]
+  · have he : Φ.twoTrees 𝒟 c₀ = ∅ := by
+      apply Finset.eq_empty_of_forall_notMem
+      intro T h
+      obtain ⟨hs, ht, _⟩ := (Φ.mem_twoTrees_iff _ _ _).mp h
+      exact hc (hs ht)
+    rw [he, Finset.filter_empty, Finset.sum_empty]
+    positivity
 
 /-- Pointwise finite cost, return-vanishing, and `μ_{𝒟 \ {c₀}}`-averaged transport and cost
 bounds for `updateTreeBranchPMF` (**Algorithm 4**, Lines 8–15, Section 6.2). -/
@@ -596,7 +656,7 @@ structure UpdateTreeBranchAvgSpec [∀ v, Nonempty (Q v)]
     ∑ X : Assignment V Q, Φ.solMeasure (𝒟.erase c₀) X *
         pmfExpSteps (updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X) ≤
       ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * T_upd +
-        (((Φ.maxWidth 𝒟 : ℝ) + 1) * localCondDrawExpQueries Φ 𝒟 c₀ T + 1) +
+        (prepareUpdate Φ 𝒟 c₀ T false).steps + localCondDrawExpSteps Φ 𝒟 c₀ T +
         ∑ X : Assignment V Q, treeCondMeasure Φ 𝒟 c₀ T X *
           pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X)
 
@@ -619,35 +679,41 @@ lemma updateTreeBranchPMF_avg [∀ v, Nonempty (Q v)] [Finite C]
   have hout := fun X => costBind_fintype_spec (seqKernel remList X)
     (fun X₁ => costBind (localCondDrawPMF Φ 𝒟 c₀ T X₁) (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T))
     (hrem.finiteCost X) (fun X₁ => (hin X₁).finiteCost)
-  have hbase1 : ∑ X₁ : Assignment V Q, Φ.solMeasure (nbrTwoBase Φ 𝒟 T) X₁ = 1 := by
-    have h := pmf_toReal_tsum (solMeasurePMF Φ (nbrTwoBase Φ 𝒟 T) (hpos_D _ Finset.sdiff_subset))
-    rw [tsum_fintype] at h
-    simpa only [solMeasurePMF_toReal] using h
+  have hbase1 := sum_solMeasure_eq_one Φ (hpos_D (nbrTwoBase Φ 𝒟 T) Finset.sdiff_subset)
+  have hmass := sum_solMeasure_eq_one Φ (hpos_D (𝒟.erase c₀) (Finset.erase_subset _ _))
   have hp1 := sum_swap_push (Φ.solMeasure (𝒟.erase c₀))
     (fun X X₁ => pmfProb (seqKernel remList X) (fun s => s.val = X₁)) _ hrem.transport
   have hp2 := sum_swap_push (Φ.solMeasure (nbrTwoBase Φ 𝒟 T))
     (fun X₁ X₂ => pmfProb (localCondDrawPMF Φ 𝒟 c₀ T X₁) (fun s => s.val = X₂)) _ hloc.transport
+  let dt := (prepareUpdate Φ 𝒟 c₀ T false).steps
   have hdef : ∀ X, updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X =
-      costBind (seqKernel remList X) fun X₁ =>
-        costBind (localCondDrawPMF Φ 𝒟 c₀ T X₁) (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T) :=
-    fun _ => rfl
-  refine ⟨fun X => (hout X).finiteCost, fun X Y => ?_, fun Y => ?_, ?_, ?_⟩
-  · rw [hdef X, (hout X).prob (fun x => x = Sum.inl Y)]
+      addCost 0 dt (costBind (seqKernel remList X) fun X₁ =>
+        costBind (localCondDrawPMF Φ 𝒟 c₀ T X₁) (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T)) := by
+    intro X
+    simp only [updateTreeBranchPMF, prepareUpdate_vars Φ hT, Bool.false_eq_true, ↓reduceIte]
+    simp only [prepareUpdate, findBoundary_val Φ hT, buildChildren_val, ← List.map_reverse,
+      List.map_map, Function.comp_def, remList, localCondDrawPMF, localCondTrial, dt]
+  refine ⟨fun X => (hdef X).symm ▸ addCost_hasFiniteCost 0 dt (hout X).finiteCost,
+    fun X Y => ?_, fun Y => ?_, ?_, ?_⟩
+  · rw [hdef X, pmfProb_addCost (P := fun x => x = Sum.inl Y),
+      (hout X).prob (fun x => x = Sum.inl Y)]
     exact Finset.sum_eq_zero fun X₁ _ => by
       rw [(hin X₁).prob (fun x => x = Sum.inl Y),
         Finset.sum_eq_zero fun X₂ _ => by rw [(hpr X₂).prob_inl Y, mul_zero], mul_zero]
-  · simp_rw [hdef, (hout _).prob (fun x => x = Sum.inr Y), (hin _).prob (fun x => x = Sum.inr Y)]
+  · simp_rw [hdef, pmfProb_addCost (P := fun x => x = Sum.inr Y),
+      (hout _).prob (fun x => x = Sum.inr Y), (hin _).prob (fun x => x = Sum.inr Y)]
     rw [hp1, hp2]
-  · simp_rw [hdef, (hout _).expQueries, (hin _).expQueries, hloc.expQueries]
+  · simp_rw [hdef, fun X => pmfExpQueries_addCost 0 dt (hout X).finiteCost, Nat.cast_zero,
+      zero_add, (hout _).expQueries, (hin _).expQueries, hloc.expQueries]
     simp only [mul_add, Finset.sum_add_distrib]
     rw [hp1 (fun _ => localCondDrawExpQueries Φ 𝒟 c₀ T), hp1, hp2, ← Finset.sum_mul, hbase1,
       one_mul]
     linarith [hrem.expQueries_le]
-  · simp_rw [hdef, (hout _).expSteps, (hin _).expSteps, hloc.expSteps]
+  · simp_rw [hdef, fun X => pmfExpSteps_addCost 0 dt (hout X).finiteCost,
+      (hout _).expSteps, (hin _).expSteps, hloc.expSteps]
     simp only [mul_add, Finset.sum_add_distrib]
-    rw [hp1 (fun _ => ((Φ.maxWidth 𝒟 : ℝ) + 1) * localCondDrawExpQueries Φ 𝒟 c₀ T),
-      hp1 (fun _ => (1 : ℝ)), hp1, hp2, ← Finset.sum_mul, ← Finset.sum_mul, hbase1, one_mul,
-      one_mul]
+    rw [← Finset.sum_mul, hmass, one_mul, hp1 (fun _ => localCondDrawExpSteps Φ 𝒟 c₀ T),
+      hp1, hp2, ← Finset.sum_mul, hbase1, one_mul]
     linarith [hrem.expSteps_le]
 
 /-- Filtered tree-weight-averaged pushforward and expected query/step bounds for
@@ -694,7 +760,8 @@ private structure RedrawSingleAvgSpec [∀ v, Nonempty (Q v)]
   expSteps_le :
     ∑ X : Assignment V Q, treeCondMeasure Φ 𝒟 c₀ T' X *
       pmfExpSteps (updateRedrawPMF Φ 𝒟 c₀ childUpd T' X) ≤
-    (((Φ.maxWidth 𝒟 + 1) * (Φ.maxDepDeg 𝒟 + 1) * T'.card + 1 : ℕ) : ℝ) +
+    (((prepareUpdate Φ 𝒟 c₀ T' true).steps +
+      (Φ.vblSet (T' ∪ freeOne Φ 𝒟 c₀ T')).card : ℕ) : ℝ) +
       ((nbrTwoList Φ 𝒟 c₀ T').length : ℝ) * T_upd
 
 private lemma updateRedrawPMF_single_avg [∀ v, Nonempty (Q v)]
@@ -720,26 +787,40 @@ private lemma updateRedrawPMF_single_avg [∀ v, Nonempty (Q v)]
       (Sum.inr : Assignment V Q → Assignment V Q ⊕ Assignment V Q) (hins.finiteCost X₁))
   have hpush := sum_swap_push (treeCondMeasure Φ 𝒟 c₀ T')
     (fun X X₁ => pmfProb (localUnifRedrawPMF Φ 𝒟 c₀ T' X) (fun s => s.val = X₁)) _ hred.transport
+  let dt := (prepareUpdate Φ 𝒟 c₀ T' true).steps
+  have hdef : ∀ X, updateRedrawPMF Φ 𝒟 c₀ childUpd T' X =
+      addCost 0 dt (costBind (localUnifRedrawPMF Φ 𝒟 c₀ T' X) fun X₁ =>
+        costMap 0 Sum.inr (seqKernel ((List.finRange (nbrTwoList Φ 𝒟 c₀ T').length).map fun i =>
+          childUpd (nbrTwoPrefix Φ 𝒟 c₀ T' (i.1 + 1))
+            ((nbrTwoList Φ 𝒟 c₀ T')[i.1]'i.2) true) X₁)) := by
+    intro X
+    simp only [updateRedrawPMF, prepareUpdate_vars Φ hT', ↓reduceIte]
+    simp only [prepareUpdate, buildChildren_val, List.map_map, Function.comp_def,
+      localUnifRedrawPMF, dt]
   refine ⟨fun Y => ?_, ?_, ?_⟩
-  · simp_rw [updateRedrawPMF, (hb _).prob (fun x => x = Sum.inr Y),
+  · simp_rw [hdef, pmfProb_addCost (P := fun x => x = Sum.inr Y),
+      (hb _).prob (fun x => x = Sum.inr Y),
       pmfProb_costMap (P := fun x => x = Sum.inr Y), Sum.inr.injEq]
     rw [hpush]
     exact hins.transport Y
-  · simp_rw [updateRedrawPMF, (hb _).expQueries, hred.expQueries, zero_add,
+  · simp_rw [hdef, fun X => pmfExpQueries_addCost 0 dt (hb X).finiteCost, Nat.cast_zero,
+      (hb _).expQueries, hred.expQueries, zero_add,
       fun X₁ => (costMap_queries 0 (Sum.inr : Assignment V Q → Assignment V Q ⊕ Assignment V Q)
         (hins.finiteCost X₁).summable_queries).2]
     rw [hpush]
     exact hins.expQueries_le
-  · simp_rw [updateRedrawPMF, (hb _).expSteps, hred.expSteps,
+  · simp_rw [hdef, fun X => pmfExpSteps_addCost 0 dt (hb X).finiteCost,
+      (hb _).expSteps, hred.expSteps,
       fun X₁ => (costMap_steps 0 (Sum.inr : Assignment V Q → Assignment V Q ⊕ Assignment V Q)
         (hins.finiteCost X₁).summable_steps).2,
       Nat.cast_zero, add_zero, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hsum1, one_mul]
     rw [hpush]
+    rw [Nat.cast_add]
     linarith [hins.expSteps_le]
 
 private lemma redraw_filter_steps_avg_le [∀ v, Nonempty (Q v)] [Finite C]
     (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {p : ℝ} {D k : ℕ}
-    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hc₀ : c₀ ∈ 𝒟)
+    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k)
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)} {Q_upd T_upd : ℝ}
@@ -752,58 +833,19 @@ private lemma redraw_filter_steps_avg_le [∀ v, Nonempty (Q v)] [Finite C]
       ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
         ∑ T' ∈ (Φ.twoTrees 𝒟 c₀).filter P,
           ((nbrTwoList Φ 𝒟 c₀ T').length : ℝ) * treeWeight Φ 𝒟 c₀ T' * T_upd := by
-  have hW_le : (Φ.maxWidth 𝒟 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Finset.sup_le fun c hc => hk c hc
-  have hM_le : (Φ.maxDepDeg 𝒟 : ℝ) ≤ (D : ℝ) := by
-    exact_mod_cast Finset.sup_le fun c hc => hLLL.depDeg_le c hc
-  have hnum := onePass_numeric_bounds (k := k) Φ hLLL hD hc₀
-  have hw_b := sum_treeWeight_bounds Φ hLLL hD (c₀ := c₀)
-  have hstep : ∑ T' ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T' *
-        (∑ X, treeCondMeasure Φ 𝒟 c₀ T' X *
-          pmfExpSteps (updateRedrawPMF Φ 𝒟 c₀ childUpd T' X)) ≤
-      ∑ T' ∈ (Φ.twoTrees 𝒟 c₀).filter P,
-        (treeWeight Φ 𝒟 c₀ T' * (((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1) +
-          ((nbrTwoList Φ 𝒟 c₀ T').length : ℝ) * treeWeight Φ 𝒟 c₀ T' * T_upd) := by
-    refine Finset.sum_le_sum fun T' hT' => ?_
-    by_cases hw : treeWeight Φ 𝒟 c₀ T' = 0
-    · simp only [hw, zero_mul, mul_zero, add_zero, le_refl]
-    · have hT'm := (Finset.mem_filter.mp hT').1
-      have h12 : ((Φ.maxWidth 𝒟 : ℝ) + 1) * ((Φ.maxDepDeg 𝒟 : ℝ) + 1) ≤
-          ((k : ℝ) + 1) * ((D : ℝ) + 1) := by
-        nlinarith [Nat.cast_nonneg (α := ℝ) (Φ.maxWidth 𝒟), Nat.cast_nonneg (α := ℝ) D]
-      have hcast : (((Φ.maxWidth 𝒟 + 1) * (Φ.maxDepDeg 𝒟 + 1) * T'.card + 1 : ℕ) : ℝ) ≤
-          ((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1 := by
-        push_cast
-        linarith [mul_le_mul_of_nonneg_right h12 (Nat.cast_nonneg (α := ℝ) T'.card)]
-      have hsum_le : ∑ X, treeCondMeasure Φ 𝒟 c₀ T' X *
-            pmfExpSteps (updateRedrawPMF Φ 𝒟 c₀ childUpd T' X) ≤
-          (((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1) +
-            ((nbrTwoList Φ 𝒟 c₀ T').length : ℝ) * T_upd :=
-        (hsingle T' hT'm hw).expSteps_le.trans (by linarith)
-      exact (mul_le_mul_of_nonneg_left hsum_le
-        (treeWeight_le_pow Φ hLLL hD hT'm).1).trans_eq (by ring)
-  rw [Finset.sum_add_distrib] at hstep
-  have hsub : ∑ T' ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T' *
-        (((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1) ≤
-      ∑ T' ∈ Φ.twoTrees 𝒟 c₀, treeWeight Φ 𝒟 c₀ T' *
-        (((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1) :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun T' hT' _ =>
-      mul_nonneg (treeWeight_le_pow Φ hLLL hD hT').1 (by positivity)
-  have hsp : ∑ T' ∈ Φ.twoTrees 𝒟 c₀, treeWeight Φ 𝒟 c₀ T' *
-        (((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) + 1) =
-      (∑ T' ∈ Φ.twoTrees 𝒟 c₀, ((k : ℝ) + 1) * ((D : ℝ) + 1) * (T'.card : ℝ) *
-        treeWeight Φ 𝒟 c₀ T') + ∑ T' ∈ Φ.twoTrees 𝒟 c₀, treeWeight Φ 𝒟 c₀ T' := by
-    simp_rw [mul_add, mul_one, Finset.sum_add_distrib]
-    congr 1
-    exact Finset.sum_congr rfl fun _ _ => by ring
-  have hD1 : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
-  have hD2 : (4 : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
-  have hS4 : (4 : ℝ) ≤ ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 := by
-    nlinarith [Nat.cast_nonneg (α := ℝ) k]
-  linarith [hnum.redraw_steps_avg_le, hw_b.total_lt_one]
+  have hp := plan_steps_avg_le Φ c₀ hLLL hD hk P true
+  refine le_trans ?_ (add_le_add_left hp _)
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun T hT => ?_
+  by_cases hw : treeWeight Φ 𝒟 c₀ T = 0
+  · simp [hw]
+  have ht := (Finset.mem_filter.mp hT).1
+  exact (mul_le_mul_of_nonneg_left (hsingle T ht hw).expSteps_le
+    (treeWeight_le_pow Φ hLLL hD ht).1).trans_eq (by ring)
 
 lemma redraw_filter_avg [∀ v, Nonempty (Q v)] [Finite C]
     (Φ : CSPFormula V Q C) {𝒟 : Finset C} {c₀ : C} {p : ℝ} {D k : ℕ}
-    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hc₀ : c₀ ∈ 𝒟)
+    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hk : ∀ c ∈ 𝒟, (Φ.vbl c).card ≤ k)
     {childUpd : (ℰ : Finset C) → (d : C) → (op : Bool) → Assignment V Q →
       CostedPMF (Assignment V Q)} {Q_upd T_upd : ℝ}
@@ -815,7 +857,7 @@ lemma redraw_filter_avg [∀ v, Nonempty (Q v)] [Finite C]
   have hsingle : ∀ T' ∈ Φ.twoTrees 𝒟 c₀, treeWeight Φ 𝒟 c₀ T' ≠ 0 →
       RedrawSingleAvgSpec Φ 𝒟 T' c₀ childUpd Q_upd T_upd := fun _ hT' hw =>
     updateRedrawPMF_single_avg Φ hT' hpos_D hw hchild hsumm
-  refine ⟨fun Y => ?_, ?_, redraw_filter_steps_avg_le Φ hLLL hD hc₀ hk hsingle P⟩
+  refine ⟨fun Y => ?_, ?_, redraw_filter_steps_avg_le Φ hLLL hD hk hsingle P⟩
   · rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun T' hT' => ?_
     by_cases hw : treeWeight Φ 𝒟 c₀ T' = 0
@@ -854,14 +896,14 @@ structure TreeBranchFilterAvgSpec [∀ v, Nonempty (Q v)]
       ∑ X : Assignment V Q, ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         (treeWeight Φ 𝒟 c₀ T * treeCondMeasure Φ 𝒟 c₀ T X) *
           pmfExpQueries (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X)
-  /-- Average expected time steps bounded by recursive removals + `(k + 1)(D + 1)^2` +
+  /-- Average expected time steps bounded by recursive removals + `2(k + 1)(D + 1)^2` +
   post-`Route`. -/
   expSteps_avg_le :
     ∑ X : Assignment V Q, Φ.solMeasure (𝒟.erase c₀) X * (∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         treeWeight Φ 𝒟 c₀ T * pmfExpSteps (updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X)) ≤
       (∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * treeWeight Φ 𝒟 c₀ T * T_upd) +
-        ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
+        2 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) +
       ∑ X : Assignment V Q, ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         (treeWeight Φ 𝒟 c₀ T * treeCondMeasure Φ 𝒟 c₀ T X) *
           pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X)
@@ -871,7 +913,7 @@ private lemma filter_treeWeight_mul_localCondDraw_queries_le [∀ v, Nonempty (Q
     (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (P : Finset C → Prop) [DecidablePred P] :
     ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T *
-      (if (treeEvent Φ 𝒟 c₀ T).Nonempty then localCondDrawExpQueries Φ 𝒟 c₀ T else 0) ≤ 3 :=
+      (if (treeEvent Φ 𝒟 c₀ T).Nonempty then localCondDrawExpQueries Φ 𝒟 c₀ T else 0) ≤ 2 :=
   (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun T hT _ =>
     mul_nonneg (treeWeight_le_pow Φ hLLL hD hT).1 (by
       split_ifs
@@ -930,20 +972,20 @@ private lemma treeBranch_filter_steps_avg_le [∀ v, Nonempty (Q v)] [Finite C]
           pmfExpSteps (updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X)) ≤
       (∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * treeWeight Φ 𝒟 c₀ T * T_upd) +
-        ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
+        2 * (((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2) +
       ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T *
         (∑ X, treeCondMeasure Φ 𝒟 c₀ T X *
           pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X)) := by
   have hq_loc := filter_treeWeight_mul_localCondDraw_queries_le Φ hLLL hD (c₀ := c₀) P
-  have hW_le : (Φ.maxWidth 𝒟 : ℝ) ≤ (k : ℝ) := by exact_mod_cast Finset.sup_le fun c hc => hk c hc
   have hle : ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T *
         (∑ X, Φ.solMeasure (𝒟.erase c₀) X *
           pmfExpSteps (updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X)) ≤
       ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P,
         (((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * treeWeight Φ 𝒟 c₀ T * T_upd +
-          ((k : ℝ) + 1) * (treeWeight Φ 𝒟 c₀ T * (if (treeEvent Φ 𝒟 c₀ T).Nonempty then
+          (2 * (k : ℝ) + 1) * (treeWeight Φ 𝒟 c₀ T * (if (treeEvent Φ 𝒟 c₀ T).Nonempty then
             localCondDrawExpQueries Φ 𝒟 c₀ T else 0)) +
-          treeWeight Φ 𝒟 c₀ T +
+          treeWeight Φ 𝒟 c₀ T * (((prepareUpdate Φ 𝒟 c₀ T false).steps +
+            (Φ.vblSet (T ∪ freeOne Φ 𝒟 c₀ T)).card : ℕ) : ℝ) +
           treeWeight Φ 𝒟 c₀ T * ∑ X, treeCondMeasure Φ 𝒟 c₀ T X *
             pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X)) := by
     refine Finset.sum_le_sum fun T hT => ?_
@@ -954,22 +996,26 @@ private lemma treeBranch_filter_steps_avg_le [∀ v, Nonempty (Q v)] [Finite C]
       have h1 : ∑ X, Φ.solMeasure (𝒟.erase c₀) X *
             pmfExpSteps (updateTreeBranchPMF Φ 𝒟 c₀ op childUpd T X) ≤
           ((nbrTwoList Φ 𝒟 c₀ T).length : ℝ) * T_upd +
-            (((k : ℝ) + 1) * localCondDrawExpQueries Φ 𝒟 c₀ T + 1) +
+            (2 * (k : ℝ) + 1) * localCondDrawExpQueries Φ 𝒟 c₀ T +
+            (((prepareUpdate Φ 𝒟 c₀ T false).steps +
+              (Φ.vblSet (T ∪ freeOne Φ 𝒟 c₀ T)).card : ℕ) : ℝ) +
             ∑ X, treeCondMeasure Φ 𝒟 c₀ T X *
               pmfExpSteps (updatePostRoutePMF Φ 𝒟 c₀ op childUpd T X) :=
         (updateTreeBranchPMF_avg Φ op hTm hpos_D hE hchild hsumm).expSteps_avg_le.trans
-          (by nlinarith [localCondDrawExpQueries_nonneg Φ 𝒟 c₀ T])
+          (by
+            have hsub := ((Φ.mem_twoTrees_iff _ _ _).mp hTm).1
+            rw [Nat.cast_add]
+            linarith [localCondDrawExpSteps_le (c₀ := c₀) Φ hsub hk,
+              Nat.cast_nonneg (α := ℝ) (Φ.vblSet (T ∪ freeOne Φ 𝒟 c₀ T)).card])
       exact (mul_le_mul_of_nonneg_left h1
         (treeWeight_le_pow Φ hLLL hD hTm).1).trans_eq (by rw [ite_eq_left hE]; ring)
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
     ← Finset.mul_sum] at hle
-  have hw_sub : ∑ T ∈ (Φ.twoTrees 𝒟 c₀).filter P, treeWeight Φ 𝒟 c₀ T ≤ 1 :=
-    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun T hT _ =>
-      (treeWeight_le_pow Φ hLLL hD hT).1).trans (sum_treeWeight_bounds Φ hLLL hD).total_lt_one.le
+  have hp := plan_steps_avg_le Φ c₀ hLLL hD hk P false
   have hD1 : (1 : ℝ) ≤ (D : ℝ) := by exact_mod_cast hD
   have hD2 : (4 : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by nlinarith
-  have hq3 := mul_le_mul_of_nonneg_left hq_loc (by positivity : (0 : ℝ) ≤ (k : ℝ) + 1)
-  have h4k : ((k : ℝ) + 1) * 3 + 1 ≤ ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 := by
+  have hq2 := mul_le_mul_of_nonneg_left hq_loc (by positivity : (0 : ℝ) ≤ 2 * (k : ℝ) + 1)
+  have h4k : (2 * (k : ℝ) + 1) * 2 + 1 ≤ ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 := by
     nlinarith [Nat.cast_nonneg (α := ℝ) k]
   linarith
 

@@ -11,6 +11,8 @@ module
 -/
 
 public import Papers.arxiv_2608_08616.BiasedSampling
+public import Papers.arxiv_2608_08616.ProposalPlan
+public import Papers.arxiv_2608_08616.ReciprocalTestLoop
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FieldSimp
@@ -245,15 +247,45 @@ $2$-tree `T ∈ 𝔗_{𝒟, c₀}`, parameterized by the recursive child proposa
     (T : Finset C)
     (childRaw : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C))) :
     CostedPMF (Option (Finset C)) :=
-  let prepSteps : ℕ := (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card
   let childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)) := fun i =>
-    addCost 0 prepSteps (childRaw i)
+    addCost 0 1 (childRaw i)
   let stage2List : List (CostedPMF Bool) := (T.sort (· ≤ ·)).map fun c =>
     costMap 0 Bool.not (reciprocalTestCosted (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c))
   let stage3List : List (CostedPMF Bool) :=
-    (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).map (fun i => finalCheckPMF (childProp i))
-  costBind (shortCircuitPassPMF (stage2List ++ stage3List)) fun failed =>
+    (List.finRange (nbrTwoList Φ 𝒟 c₀ T).length).reverse.map fun i =>
+      finalCheckPMF (childProp i)
+  addCost 0 (prepareProposal Φ 𝒟 c₀ T).steps <|
+    costBind (shortCircuitPassPMF (stage2List ++ stage3List)) fun failed =>
+      if failed then costPure none else costPure (some T)
+
+/-- Stages 2 and 3 executed on the prepared lists. Each invocation looks up a persistent
+prefix, runs the child, and returns its result. The reciprocal walk can invoke the same
+local check repeatedly, with new random choices on every invocation. -/
+@[expose] noncomputable def runProposalPlan (Φ : CSPFormula V Q C) (T : Finset C)
+    (A : ProposalPlan C) (child : Finset C × C → CostedPMF (Option (Finset C)))
+    (redraw : ScopeDraw V Q := drawVars) : CostedPMF (Option (Finset C)) :=
+  let call := fun e => addCost 0 1 (child e)
+  let stage2 := A.roots.map fun c =>
+    let chk1 := [halfLocalSatPMF Φ c redraw]
+    let chk2 := ((A.rejected c).sort (· ≤ ·)).map (fun d => localSatCheckPMF Φ d redraw)
+    let chk3 := (A.checks c).map fun e => twoPropCheckPMF (call e)
+    costMap 0 Bool.not (reciprocalTestCosted (shortCircuitPassPMF (chk1 ++ chk2 ++ chk3)))
+  let stage3 := A.finalCalls.map fun e => finalCheckPMF (call e)
+  addCost 0 A.steps <| costBind (shortCircuitPassPMF (stage2 ++ stage3)) fun failed =>
     if failed then costPure none else costPure (some T)
+
+omit [Fintype V] [∀ v, DecidableEq (Q v)] in
+/-- Exact joint law, including preparation and lookup costs, in the indices of Section 6.3. -/
+theorem runProposalPlan_eq (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
+    (hT : T ∈ Φ.twoTrees 𝒟 c₀)
+    (child : Finset C × C → CostedPMF (Option (Finset C))) :
+    runProposalPlan Φ T (prepareProposal Φ 𝒟 c₀ T) child =
+      proposeStage23PMF Φ 𝒟 c₀ T fun i =>
+        child (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1), (nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) := by
+  have hroots : (prepareProposal Φ 𝒟 c₀ T).roots = T.sort (· ≤ ·) := rfl
+  simp only [runProposalPlan, hroots, prepareProposal_rejected Φ hT, prepareProposal_checks,
+    prepareProposal_final, proposeStage23PMF, proposeStage2OraclePMF, List.map_map,
+    Function.comp_def]
 
 /-- Inductive tree-proposal law and expected query/step budget (**Lemma 6.3**, `lem:samp-tree-law`,
 Eq. 39) for a costed proposal distribution `μ` on `(𝒟, c₀)` with parameters `(D, k)`. -/
@@ -336,7 +368,7 @@ structure ProposeStageOracleSpec (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀
   scaledSteps_le :
     (3 / pmfProb (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) (fun z => z.val = false)) *
         pmfExpSteps (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) + 10 ≤
-      25 * ((D : ℝ) + 1) ^ 2 +
+      25 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
         3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
           (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1)
 
@@ -374,17 +406,8 @@ private lemma one_sub_marginal_mul_one_sub_even_ge (Φ : CSPFormula V Q C) {𝒟
     linarith [hbal]
   linarith [hwb.odd_le]
 
-omit [∀ v, DecidableEq (Q v)] [∀ v, Nonempty (Q v)] [Finite C] [LinearOrder C] in
-private lemma prepSteps_cast_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {p : ℝ} {D : ℕ}
-    (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) :
-    (((Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card : ℕ) : ℝ) ≤ ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) := by
-  have hmaxD : Φ.maxDepDeg 𝒟 ≤ D := Finset.sup_le fun c hc => hLLL.depDeg_le c hc
-  have hnat : (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card ≤ (D + 1) ^ 2 * T.card :=
-    Nat.mul_le_mul_right _ (Nat.pow_le_pow_left (Nat.add_le_add_right hmaxD 1) 2)
-  exact (Nat.cast_le (α := ℝ).mpr hnat).trans_eq (by push_cast; rfl)
-
 /-- Lifts a recursive child proposal `childRaw i` satisfying `ProposeLawSpec` through the
-preparation overhead `addCost 0 ((Φ.maxDepDeg 𝒟 + 1)^2 * T.card)` to `ProposeStageChildSpec`
+lookup of the prepared prefix to `ProposeStageChildSpec`
 (Section 6.3.1, **Algorithm 5** `Propose`, **Lemma 6.3**). -/
 theorem proposeStage23_child_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ}
@@ -394,9 +417,9 @@ theorem proposeStage23_child_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c
     (hchild_i : ProposeLawSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1))
       ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) D k (childRaw i)) :
     ProposeStageChildSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
-      p D k T.card (addCost 0 ((Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card) (childRaw i)) := by
+      p D k T.card (addCost 0 1 (childRaw i)) := by
   rcases (Φ.mem_twoTrees_iff 𝒟 c₀ T).mp hT with ⟨hT_sub, hc₀T, _⟩
-  set prepSteps : ℕ := (Φ.maxDepDeg 𝒟 + 1) ^ 2 * T.card
+  set prepSteps : ℕ := 1
   set μ := addCost 0 prepSteps (childRaw i)
   set 𝒟ᵢ := nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)
   set dᵢ := (nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2
@@ -442,7 +465,10 @@ theorem proposeStage23_child_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c
     rw [hp, hWodd, hWev, hbal]
   · rw [hq, Nat.cast_zero, add_zero]; exact hchild_i.expQueries_le
   · rw [ht]
-    linarith [hchild_i.expSteps_le, prepSteps_cast_le Φ (T := T) hLLL]
+    have hprep : (prepSteps : ℝ) ≤ ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) := by
+      have hcard : 1 ≤ T.card := Finset.card_pos.mpr ⟨_, hc₀T⟩
+      exact_mod_cast hcard.trans (Nat.le_mul_of_pos_left _ (show 0 < (D + 1) ^ 2 by positivity))
+    linarith [hchild_i.expSteps_le]
 
 end ChildSpec
 
@@ -454,8 +480,9 @@ variable {V : Type*} {Q : V → Type*} {C : Type*}
   [Fintype V] [DecidableEq V] [∀ v, Fintype (Q v)] [∀ v, DecidableEq (Q v)]
   [∀ v, Nonempty (Q v)] [DecidableEq C] [LinearOrder C]
 
-omit [∀ v, DecidableEq (Q v)] in
-private lemma proposeStage2Oracle_list_finiteCost (Φ : CSPFormula V Q C) (𝒟 : Finset C) (c₀ : C)
+omit [∀ v, DecidableEq (Q v)] [Fintype V] in
+private lemma proposeStage2Oracle_list_finiteCost [Finite V] (Φ : CSPFormula V Q C)
+    (𝒟 : Finset C) (c₀ : C)
     (T : Finset C)
     (childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)))
     (hfin_child : ∀ i, HasFiniteCost (childProp i)) (c : C) :
@@ -465,6 +492,7 @@ private lemma proposeStage2Oracle_list_finiteCost (Φ : CSPFormula V Q C) (𝒟 
     let L3 : List (CostedPMF Bool) :=
       (assignedNbrTwo Φ 𝒟 c₀ T c).map (fun i => twoPropCheckPMF (childProp i))
     ∀ μ ∈ L1 ++ L2 ++ L3, HasFiniteCost μ := by
+  let := Fintype.ofFinite V
   intro L1 L2 L3 μ hμ
   rcases List.mem_append.mp hμ with h12 | h3
   · rcases List.mem_append.mp h12 with h1 | h2
@@ -519,7 +547,8 @@ private lemma proposeStage2Oracle_passProb_eq (Φ : CSPFormula V Q C) {𝒟 T : 
             treeWeight Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1))
               ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2) S)) :=
       List.map_congr_left fun i _ => (hchild i).twoPropCheck_passProb
-    have hnd : (assignedNbrTwo Φ 𝒟 c₀ T c).Nodup := (List.nodup_finRange _).filter _
+    have hnd : (assignedNbrTwo Φ 𝒟 c₀ T c).Nodup :=
+      (List.nodup_reverse.mpr (List.nodup_finRange _)).filter _
     rw [hm]
     exact (List.prod_toFinset _ hnd).symm
 
@@ -591,7 +620,8 @@ private lemma neg_log_assignedNbrTwo_le (Φ : CSPFormula V Q C) {𝒟 T : Finset
         simp only [Finset.sum_const, nsmul_eq_mul]
     _ ≤ ((D : ℝ) + 1) ^ 2 * (1.236 * p) := by
         have hcard_le : ((assignedNbrTwo Φ 𝒟 c₀ T c).toFinset.card : ℝ) ≤ ((D : ℝ) + 1) ^ 2 := by
-          have hnd : (assignedNbrTwo Φ 𝒟 c₀ T c).Nodup := (List.nodup_finRange _).filter _
+          have hnd : (assignedNbrTwo Φ 𝒟 c₀ T c).Nodup :=
+            (List.nodup_reverse.mpr (List.nodup_finRange _)).filter _
           rw [List.toFinset_card_of_nodup hnd]
           have hcast : ((assignedNbrTwo Φ 𝒟 c₀ T c).length : ℝ) ≤ (((D + 1) ^ 2 : ℕ) : ℝ) :=
             Nat.cast_le.mpr (length_assignedNbrTwo_le Φ hLLL.depDeg_le (T := T) (c₀ := c₀) c)
@@ -788,15 +818,16 @@ private lemma proposeStage2Oracle_scaledQueries_le (Φ : CSPFormula V Q C) {𝒟
 private lemma proposeStage2Oracle_scaledSteps_le (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ} (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D)
     (hT : T ∈ Φ.twoTrees 𝒟 c₀)
+    (hk : ∀ d ∈ 𝒟, (Φ.vbl d).card ≤ k)
     (childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)))
     (hchild : ∀ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
       ProposeStageChildSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
         p D k T.card (childProp i))
-    (c : C) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤
+    (c : C) (hcT : c ∈ T) (hBlo : Real.exp (-(3 / 10 : ℝ)) ≤
       pmfProb (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) (fun z => z.val = false)) :
     (3 / pmfProb (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) (fun z => z.val = false)) *
         pmfExpSteps (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) + 10 ≤
-      25 * ((D : ℝ) + 1) ^ 2 +
+      25 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 +
         3 * ((D : ℝ) + 1) ^ 2 * (1 - 1.2 * p) ^ (-(D + 1) ^ 2 : ℤ) * (1 + 2.4 * p) *
           (1000 * ((k : ℝ) + 1) * ((D : ℝ) + 1) ^ 2 + ((D : ℝ) + 1) ^ 2 * (T.card : ℝ) + 1) := by
   set Γ : ℝ := ((D : ℝ) + 1) ^ 2
@@ -829,20 +860,27 @@ private lemma proposeStage2Oracle_scaledSteps_le (Φ : CSPFormula V Q C) {𝒟 T
       Nat.cast_le.mpr (length_assignedNbrTwo_le Φ hLLL.depDeg_le c)
     push_cast at hcast; exact hcast
   have hsum_le : pmfExpSteps (proposeStage2OraclePMF Φ 𝒟 c₀ T childProp c) ≤
-      (1 + (D : ℝ) ^ 2) * 3 +
+      (1 + (D : ℝ) ^ 2) * (4 * ((k : ℝ) + 1)) +
         Γ * (B_c * H * ((1 + 2.4 * p) * (T_bound + Γ * (T.card : ℝ) + 1))) := by
     rw [proposeStage2OraclePMF, hsc.expSteps]
     refine (shortCircuit_append_sum_le L12 L3 pmfExpSteps
-      (fun μ => pmfExp_nonneg μ fun _ => Nat.cast_nonneg _) (by norm_num)
+      (fun μ => pmfExp_nonneg μ fun _ => Nat.cast_nonneg _) (by positivity)
       (mul_nonneg hBc_pos.le hH_pos.le) (by positivity) ?_
       (proposeStage2Oracle_prefix_L3_le Φ hLLL hD childProp hchild c) ?_).trans
-      (add_le_add (mul_le_mul_of_nonneg_right hL12_len (by norm_num))
+      (add_le_add (mul_le_mul_of_nonneg_right hL12_len (by positivity))
         (mul_le_mul_of_nonneg_right hL3_len (by positivity)))
     · intro μ hμ
+      obtain ⟨hsub, hc₀T, _⟩ := (Φ.mem_twoTrees_iff _ _ _).mp hT
       rcases List.mem_append.mp hμ with h1 | h2
-      · rw [List.mem_singleton.mp h1]; linarith [(halfLocalSatPMF_spec Φ c).expSteps_le]
-      · rcases List.mem_map.mp h2 with ⟨b, _, rfl⟩
-        exact (localSatCheckPMF_spec Φ b).expSteps_le
+      · rw [List.mem_singleton.mp h1]
+        have hw : ((Φ.vbl c).card : ℝ) ≤ k := by exact_mod_cast hk c (hsub hcT)
+        linarith [(halfLocalSatPMF_spec Φ c).expSteps_le, Nat.cast_nonneg (α := ℝ) k]
+      · rcases List.mem_map.mp h2 with ⟨b, hb, rfl⟩
+        have hR : assignedRejected Φ 𝒟 c₀ T c ⊆ 𝒟 :=
+          (Finset.filter_subset _ _).trans (canonicalTreeState_spec Φ (hsub hc₀T) hc₀T).rejected_sub
+        have hw : ((Φ.vbl b).card : ℝ) ≤ k := by
+          exact_mod_cast hk b (hR ((Finset.mem_sort (· ≤ ·)).mp hb))
+        linarith [(localSatCheckPMF_spec Φ b).expSteps_le]
     · intro μ hμ
       rcases List.mem_map.mp hμ with ⟨i, _, rfl⟩
       rw [(twoPropCheckPMF_spec (childProp i) (hchild i).finiteCost).expSteps]
@@ -851,10 +889,14 @@ private lemma proposeStage2Oracle_scaledSteps_le (Φ : CSPFormula V Q C) {𝒟 T
           1 + pmfProb (childProp i) (fun z => z.val ≠ none) ≤ 1 + 2.4 * p)
         (hchild i).expSteps_le (pmfExp_nonneg _ fun _ => Nat.cast_nonneg _) (by linarith)
       linarith [(hchild i).prob_nonempty_le, pmfProb_le_one (childProp i) (fun z => z.val ≠ none)]
-  have h1 : (3 / B_c) * ((1 + (D : ℝ) ^ 2) * 3) + 10 ≤ 25 * Γ := by
+  have h1 : (3 / B_c) * ((1 + (D : ℝ) ^ 2) * (4 * ((k : ℝ) + 1))) + 10 ≤
+      25 * ((k : ℝ) + 1) * Γ := by
     have h3B : 3 / B_c ≤ 30 / 7 := by rw [div_le_iff₀ hBc_pos]; linarith
-    have h3D2 : (1 + (D : ℝ) ^ 2) * 3 ≤ 3 * Γ := by dsimp only [Γ]; nlinarith
-    linarith [mul_le_mul h3B h3D2 (by positivity) (by norm_num), hΓ_ge]
+    have h4D2 := mul_le_mul_of_nonneg_right
+      (show (1 + (D : ℝ) ^ 2) ≤ Γ by dsimp only [Γ]; nlinarith)
+      (by positivity : 0 ≤ 4 * ((k : ℝ) + 1))
+    have hkg : 0 ≤ (k : ℝ) * Γ := by positivity
+    linarith [mul_le_mul h3B h4D2 (by positivity) (by norm_num)]
   have h2 : (3 / B_c) * (Γ * (B_c * H * ((1 + 2.4 * p) * (T_bound + Γ * (T.card : ℝ) + 1)))) =
       3 * Γ * H * (1 + 2.4 * p) * (T_bound + Γ * (T.card : ℝ) + 1) := by
     field_simp [ne_of_gt hBc_pos]
@@ -867,6 +909,7 @@ expected query/step bounds for `proposeStage2OraclePMF Φ 𝒟 c₀ T childProp 
 theorem proposeStage23_oracle_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {c₀ : C}
     {p : ℝ} {D k : ℕ}
     (hLLL : Φ.SatisfiesCountingLLL 𝒟 p D) (hD : 1 ≤ D) (hT : T ∈ Φ.twoTrees 𝒟 c₀)
+    (hk : ∀ d ∈ 𝒟, (Φ.vbl d).card ≤ k)
     (childProp : Fin (nbrTwoList Φ 𝒟 c₀ T).length → CostedPMF (Option (Finset C)))
     (hchild : ∀ i : Fin (nbrTwoList Φ 𝒟 c₀ T).length,
       ProposeStageChildSpec Φ (nbrTwoPrefix Φ 𝒟 c₀ T (i.1 + 1)) ((nbrTwoList Φ 𝒟 c₀ T)[i.1]'i.2)
@@ -881,7 +924,8 @@ theorem proposeStage23_oracle_spec (Φ : CSPFormula V Q C) {𝒟 T : Finset C} {
       passProb_ge := hBlo
       finiteCost := hsc.finiteCost
       scaledQueries_le := proposeStage2Oracle_scaledQueries_le Φ hLLL hD hT childProp hchild c hBlo
-      scaledSteps_le := proposeStage2Oracle_scaledSteps_le Φ hLLL hD hT childProp hchild c hBlo }
+      scaledSteps_le := proposeStage2Oracle_scaledSteps_le Φ hLLL hD hT hk
+        childProp hchild c hcT hBlo }
 
 end OracleSpec
 
