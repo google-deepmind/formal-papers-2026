@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-ternary-seven-cycle-least-period"
+  description: "The exact seven-step return and the absence of earlier positive return times."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Lean Formalization of the Ternary Seven-Cycle's Least Period"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-ternary-seven-cycle-least-period"
+    type: "article"
+    location: "SciLayer research preprint, December 10, 2026, Map and theorem"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://sci-layer.vercel.app/articles/ternary-seven-cycle-least-period"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/lefttosolve2/open-math-agents/pull/251078"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted with adapting the author's existing finite certificate to this package."
+
+status:
+  scope: "The stated ternary map, exact divisions, finite orbit trace, and least positive return of seed 4."
+  axioms:
+    - propext
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_ternary_seven_cycle_least_period.cycle_trace"
+      file: "Papers/manoharan_ternary_seven_cycle_least_period/LeastPeriod.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_seven_cycle_least_period.least_period"
+      file: "Papers/manoharan_ternary_seven_cycle_least_period/LeastPeriod.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "The statements were compared to the SciLayer preprint's map, theorem and proof trace."
