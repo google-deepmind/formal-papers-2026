@@ -1,0 +1,34 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+PaperLib 6fbdced1be1cb1154052f19f5ca64052e32dc819
+Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+
+Exact compiled signatures and kernel axiom output
+@finiteParityPrecision : ∀ {k n m : ℕ},
+  n ≡ m [MOD 2 ^ k] →
+    parityWord k n = parityWord k m ∧ ∀ (j : ℕ), j ≤ k → shortcutCollatz^[j] n ≡ shortcutCollatz^[j] m [MOD 2 ^ (k - j)]
+fixedPowerTwoObstruction : ∀ (k : ℕ),
+  0 < k → ∃ n m, 0 < n ∧ 0 < m ∧ n ≡ m [MOD 2 ^ k] ∧ ¬shortcutCollatz n ≡ shortcutCollatz m [MOD 2 ^ k]
+noFixedPowerTwoFactor : ∀ (k : ℕ), 0 < k → ¬∃ G, Function.Semiconj (fun n => n % 2 ^ k) shortcutCollatz G
+reachesTargetOfStrictDescent : ∀ (F : ℕ → ℕ) (target : Set ℕ),
+  (∀ (n : ℕ), 0 < n → 0 < F n) →
+    (∀ (n : ℕ), 0 < n → ¬n ∈ target → ∃ j, 0 < j ∧ F^[j] n < n) → ∀ (n : ℕ), 0 < n → ∃ t, F^[t] n ∈ target
+shortcutReachesOneOfStrictDescent : (∀ (n : ℕ), 1 < n → ∃ j, 0 < j ∧ shortcutCollatz^[j] n < n) →
+  ∀ (n : ℕ), 0 < n → ∃ t, shortcutCollatz^[t] n = 1
+'Papers.manoharan_collatz_finite_parity_precision_quotient_obstruction.finiteParityPrecision' depends on axioms: [propext,
+ Quot.sound]
+'Papers.manoharan_collatz_finite_parity_precision_quotient_obstruction.fixedPowerTwoObstruction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_collatz_finite_parity_precision_quotient_obstruction.noFixedPowerTwoFactor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_collatz_finite_parity_precision_quotient_obstruction.reachesTargetOfStrictDescent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_collatz_finite_parity_precision_quotient_obstruction.shortcutReachesOneOfStrictDescent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+Package audit
+duplicate-declarations: checked 1 local modules and 2306 dependency modules; no duplicate declarations.
+axioms: audited 36 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
