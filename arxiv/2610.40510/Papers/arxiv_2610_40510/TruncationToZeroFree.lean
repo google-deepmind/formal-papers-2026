@@ -1239,8 +1239,7 @@ theorem hardcore_zero_free_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
   exact ⟨η, hη, hlim⟩
 
 /-- **Corollary 1.3 (`cor:hardcore-counting`) from pointwise variational zero-freeness**:
-gives a deterministic polynomial-time approximation algorithm (`hardcoreCountAlg`) with uniform
-`(η', C, k)` for all rational `α ∈ (0, alphaRSB d - δ]`, succeeding `whp` under `rrgMeasure d n`. -/
+a single bit-polynomial algorithm works on the full rational interval. -/
 theorem hardcore_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < alphaRSB d)
     (hpt : ∀ α : ℝ, 0 < α → α < 1 / 2 →
@@ -1250,19 +1249,7 @@ theorem hardcore_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
         {G : SimpleGraph (Fin n) |
           ∀ z ∈ Metric.closedBall (α : ℂ) r, hardcoreZ d G z ≠ 0})
         (admissibleFilter d) (𝓝 1)) :
-    ∃ (η' : ℝ) (C k : ℕ), 0 < η' ∧
-      ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) ≤ alphaRSB d - δ →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((hardcoreCountAlg d α η' G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ (hardcoreCountAlg d α η' G ε).val ∧
-            (hardcoreCountAlg d α η' G ε).val ≤
-              (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
+    HardcoreFPTAS d (alphaRSB d - δ) := by
   obtain ⟨η, hη, hZF⟩ := hardcore_zero_free_of_pointwise_variational hd hδ_pos hδ_lt hpt
   exact hardcore_whp_fptas_of_zero_free_sleeve hd hδ_pos hδ_lt hη hZF
 
@@ -1333,24 +1320,10 @@ theorem potts_counting_of_pointwise_variational {d q : ℕ} (hd : 3 ≤ d) (hq :
         {G : SimpleGraph (Fin n) |
           ∀ z ∈ Metric.closedBall (β : ℂ) r, pottsPartitionFn G q z ≠ 0})
         (admissibleFilter d) (𝓝 1)) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ), betaRSB d q + δ ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
+    PottsFPTAS d q (betaRSB d q + δ) := by
   obtain ⟨η, hη, hZF⟩ := potts_zero_free_of_pointwise_variational hd hq hδ_pos hδ_lt hpt
-  obtain ⟨C, k, hF⟩ := potts_whp_fptas_of_zero_free_sleeve hd hq
+  exact potts_whp_fptas_of_zero_free_sleeve hd hq
     (add_nonneg (betaRSB_nonneg d q) hδ_pos.le) (by linarith) hη hZF
-  exact ⟨η, C, k, hη, hF⟩
 
 /-- **Corollary 1.5(2) (`cor:potts-counting`, proper `q`-coloring case)** from pointwise
 variational zero-freeness: deterministic polynomial-time approximation algorithm (`pottsCountAlg`)
@@ -1364,23 +1337,9 @@ theorem coloring_counting_of_pointwise_variational {d q : ℕ} (hd : 3 ≤ d) (h
         {G : SimpleGraph (Fin n) |
           ∀ z ∈ Metric.closedBall (β : ℂ) r, pottsPartitionFn G q z ≠ 0})
         (admissibleFilter d) (𝓝 1)) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
+    PottsFPTAS d q 0 := by
   obtain ⟨η, hη, hZF⟩ := coloring_zero_free_of_pointwise_variational hd hq hd_lt hpt
-  obtain ⟨C, k, hF⟩ := coloring_whp_fptas_of_zero_free_sleeve hd hq hη hZF
-  exact ⟨η, C, k, hη, hF⟩
+  exact coloring_whp_fptas_of_zero_free_sleeve hd hq hη hZF
 
 /-- **Corollary 1.6 (`cor:ising-zero`)** from pointwise variational zero-freeness at `q = 2` and
 `CojaOghlanLoickMezeiSorkin2022IsingHyp`. -/
@@ -1415,29 +1374,14 @@ theorem ising_counting_of_pointwise_variational {d : ℕ} (hd : 3 ≤ d)
         {G : SimpleGraph (Fin n) |
           ∀ z ∈ Metric.closedBall (β : ℂ) r, pottsPartitionFn G 2 z ≠ 0})
         (admissibleFilter d) (𝓝 1)) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ),
-        (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ ≤ (β : ℝ) →
-        (β : ℝ) ≤ 1 → ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ d) →
-            ((pottsCountAlg d 2 β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure d n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg d 2 β η G ε).val ∧
-              (pottsCountAlg d 2 β η G ε).val ≤
-                (1 + ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re})
-            (admissibleFilter d) (𝓝 1) := by
+    PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) := by
   have heq := ising_betaRSB_eq hd hIsing
   have hden : 0 < Real.sqrt ((d : ℝ) - 1) + 1 := by linarith [Real.sqrt_nonneg ((d : ℝ) - 1)]
   have h1m : 1 - betaRSB d 2 = 2 / (Real.sqrt ((d : ℝ) - 1) + 1) := by
     rw [heq]; field_simp [hden.ne']; ring
   obtain ⟨η, hη, hZF⟩ :=
     potts_zero_free_of_pointwise_variational hd (le_refl 2) hδ_pos (by linarith) hpt
-  obtain ⟨C, k, hF⟩ := ising_whp_fptas_of_zero_free_sleeve hd hIsing hδ_pos hδ_lt hη hZF
-  exact ⟨η, C, k, hη, hF⟩
+  exact ising_whp_fptas_of_zero_free_sleeve hd hIsing hδ_pos hδ_lt hη hZF
 
 end MasterAssembly
 

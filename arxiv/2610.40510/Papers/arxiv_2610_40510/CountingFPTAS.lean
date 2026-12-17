@@ -7,7 +7,7 @@ Apache-2.0). -/
 public import Papers.arxiv_2610_40510.SpinModels
 public import Papers.arxiv_2610_40510.EndpointZeroFree
 public import Papers.arxiv_2610_40510.BarvinokInterpolation
-public import Papers.arxiv_2610_40510.PatelRegts
+public import Papers.arxiv_2610_40510.BitBarvinok
 public import Papers.arxiv_2610_40510.VariationalConditions
 public import Papers.arxiv_2610_40510.ThresholdAsymptotics
 
@@ -28,10 +28,9 @@ Lemma 5.8 (`BarvinokInterpolation`), Lemma 5.9 (`PatelRegts`), and Eq. (5)
 2. **Heine–Borel Zero-Free Sleeve Gluing**: lifts pointwise `whp` disk zero-freeness on a compact
    real interval `[a, b]` to a uniform open sleeve `complexNbhd (realIccC a b) η`, and specializes
    the endpoints `α = 0` and `β = 1` via Lemma 5.7 (`EndpointZeroFree`).
-3. **Deterministic FPTAS Algorithms**: constructs `hardcoreCountAlg` and `pottsCountAlg` (returning
-   `Costed ℝ` with exact rational values computed via `patelRegtsHardcoreAlg` / `patelRegtsPottsAlg`
-   and `barvinokTaylorEval`) and proves uniform polynomial step-count bounds `≤ C * ((n + 1) / ε)^k`
-   and deterministic `(1 ± ε)` approximation from sleeve zero-freeness.
+3. **Bit complexity**. The machines from `BitCountingTime` compute exact rational
+   approximations on binary inputs. The proof uses `BitCounting.exists_plan` and the
+   coefficient correctness theorems from `BitPatelRegts`.
 4. **Probabilistic `whp` FPTAS & Ising Corollaries**: lifts `whp` sleeve zero-freeness under
    `rrgMeasure d n` to the exact counting guarantees of Corollaries 1.3, 1.5, 1.6, and 1.7.
 -/
@@ -697,312 +696,57 @@ end SleeveGluing
 
 section DeterministicFPTAS
 
-private lemma barvinokDeg_mul_self (N : ℕ) {z₀ δ ε : ℝ} (hz₀ : 0 < z₀) (hδ : 0 < δ) :
-    barvinokDeg N z₀ (z₀ * δ) ε = barvinokDeg N 1 δ ε := by
-  have hη : 0 < z₀ * δ := mul_pos hz₀ hδ
-  have hdiv : (z₀ * δ) / z₀ = δ := mul_div_cancel_left₀ δ hz₀.ne'
-  simp only [barvinokDeg, hz₀, hη, zero_lt_one, hδ, true_and, hdiv, div_one]
+open BitCounting
 
-private lemma barvinokDeg_uniform_le {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C_deg : ℝ, 0 < C_deg ∧ ∀ (N : ℕ) (ε : ℝ), 0 < ε → ε < 1 →
-      (barvinokDeg N 1 δ ε : ℝ) ≤ C_deg * Real.log (((N + 1 : ℕ) : ℝ) / ε) := by
-  obtain ⟨C_deg, hC_pos, hB⟩ := barvinok_taylor_interpolation zero_le_one hδ
-  refine ⟨C_deg, hC_pos, fun N ε hε0 hε1 ↦ ?_⟩
-  exact (hB N ε hε0 hε1 1 (by simp) (by simp) (fun _ _ ↦ by simp)).2.1
-
-private lemma barvinokTaylorEval_val_ratCast_congr (P0 z₀ : ℚ) (δ : ℝ) (m : ℕ)
-    (ℓQ : ℕ → ℚ) (ℓR : ℕ → ℝ) (hℓ : ∀ k ≤ m, (ℓQ k : ℝ) = ℓR k) :
-    ((barvinokTaylorEval P0 z₀ δ m ℓQ).val : ℝ) =
-      (barvinokTaylorEval (P0 : ℝ) (z₀ : ℝ) δ m ℓR).val := by
-  by_cases hm : m = 0
-  · simp [barvinokTaylorEval, hm]
-  · simp only [barvinokTaylorEval, hm, ↓reduceIte, Rat.cast_mul]
-    congr 1
-    set ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
-      (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
-    have hcoeffQ : (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k)) = fun k ↦ ψ.coeff k := rfl
-    have hcoeffR : (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k)) =
-        fun k ↦ (ψ.map (algebraMap ℚ ℝ)).coeff k := funext fun k ↦ by simp
-    have hcompQ := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓQ j) ψ).1
-    have hcompR := (truncSeriesComp_spec m (fun j ↦ (z₀ : ℝ) ^ j * ℓR j)
-      (ψ.map (algebraMap ℚ ℝ))).1
-    have hhatL : ((∑ k ∈ Finset.Icc 1 m,
-          (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓQ j)
-            (fun k ↦ algebraMap ℚ ℚ (ψ.coeff k))).val k : ℚ) : ℝ) =
-        ∑ k ∈ Finset.Icc 1 m,
-          (truncSeriesComp m (fun j ↦ (z₀ : ℝ) ^ j * ℓR j)
-            (fun k ↦ algebraMap ℚ ℝ (ψ.coeff k))).val k := by
-      rw [Rat.cast_sum]
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hkm : k ≤ m := (Finset.mem_Icc.mp hk).2
-      rw [hcoeffQ, hcoeffR, hcompQ k hkm, hcompR k hkm]
-      let S : ℚ[X] := ∑ j ∈ Finset.Icc 1 m, Polynomial.C (z₀ ^ j * ℓQ j) * ψ ^ j
-      have hmap : (S.map (algebraMap ℚ ℝ)).coeff k =
-          (∑ j ∈ Finset.Icc 1 m, Polynomial.C ((z₀ : ℝ) ^ j * ℓR j) *
-            (ψ.map (algebraMap ℚ ℝ)) ^ j).coeff k := by
-        dsimp only [S]; rw [Polynomial.map_sum]
-        refine congrArg (fun p : ℝ[X] ↦ p.coeff k) (Finset.sum_congr rfl fun j hj ↦ ?_)
-        have hjm : j ≤ m := (Finset.mem_Icc.mp hj).2
-        simp [hℓ j hjm]
-      have hcm : ((S.coeff k : ℚ) : ℝ) = (S.map (algebraMap ℚ ℝ)).coeff k :=
-        (Polynomial.coeff_map (algebraMap ℚ ℝ) k).symm
-      exact hcm.trans hmap
-    dsimp only [barvinokExpApprox]
-    rw [Rat.cast_pow, Rat.cast_sum]
-    refine congrArg (· ^ (2 ^ m)) (Finset.sum_congr rfl fun j _ ↦ ?_)
-    rw [Rat.cast_div, Rat.cast_pow, Rat.cast_div, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_natCast,
-      hhatL]
-
-private lemma barvinokTaylorEval_steps_le {K : Type*} [Field K] [Algebra ℚ K]
-    (P0 z₀ : K) (δ : ℝ) (m : ℕ) (ℓ : ℕ → K) :
-    (barvinokTaylorEval P0 z₀ δ m ℓ).steps ≤ 15 * (m + 1) ^ 3 := by
-  by_cases hm : m = 0
-  · simp [barvinokTaylorEval, hm]
-  · simp only [barvinokTaylorEval, hm, ↓reduceIte]
-    set ψ : ℚ[X] := (Complex.intervalConformalPoly δ).comp
-      (Polynomial.C (Complex.intervalConformalTarget δ) * Polynomial.X)
-    have hcomp_s : (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j)
-        (fun k ↦ algebraMap ℚ K (ψ.coeff k))).steps ≤ 2 * (m + 1) ^ 3 := by
-      have h := (truncSeriesComp_spec m (fun j ↦ z₀ ^ j * ℓ j) (ψ.map (algebraMap ℚ K))).2
-      have hce : (fun k ↦ (ψ.map (algebraMap ℚ K)).coeff k) =
-          fun k ↦ algebraMap ℚ K (ψ.coeff k) := funext fun k ↦ by simp
-      rwa [hce] at h
-    set hatL : K := ∑ k ∈ Finset.Icc 1 m,
-      (truncSeriesComp m (fun j ↦ z₀ ^ j * ℓ j) (fun k ↦ algebraMap ℚ K (ψ.coeff k))).val k
-    have hexp_s : (barvinokExpApprox m (2 * m + 4) hatL).steps = m + 2 * (2 * m + 4) + 3 := rfl
-    have hm3 : m + 1 ≤ (m + 1) ^ 3 := Nat.le_self_pow (by decide) (m + 1)
-    nlinarith [hcomp_s, hexp_s]
-
-private lemma poly_steps_of_barvinok_patel {d : ℕ} (hd : 1 ≤ d) {C₁ C₃ C_deg : ℝ}
-    (hC₁ : 0 < C₁) (hC₃ : 0 < C₃) (hC_deg : 0 < C_deg) :
-    ∃ C k : ℕ, ∀ (n m patSteps evalSteps : ℕ) (ε : ℝ), 0 < ε → ε < 1 →
-      (m : ℝ) ≤ C_deg * Real.log (((d * n + 1 : ℕ) : ℝ) / ε) →
-      (patSteps : ℝ) ≤ C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ)) →
-      evalSteps ≤ 15 * (m + 1) ^ 3 →
-      ((patSteps + evalSteps + d * n + 2 : ℕ) : ℝ) ≤
-        (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k := by
-  let r : ℕ := Nat.ceil (C₃ * C_deg)
-  let k : ℕ := max 3 (r + 1)
-  let A : ℝ := C₁ * Real.exp (C₃ * C_deg * Real.log (d : ℝ))
-  let B : ℝ := 15 * (C_deg * (d : ℝ) + 1) ^ 3
-  let C : ℕ := Nat.ceil (A + B + (d : ℝ) + 2)
-  refine ⟨C, k, fun n m patSteps evalSteps ε hε0 hε1 hm hpat heval ↦ ?_⟩
-  set X : ℝ := ((n + 1 : ℕ) : ℝ) / ε
-  have hdR : (1 : ℝ) ≤ (d : ℝ) := Nat.one_le_cast.mpr hd
-  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
-  have hX_ge1 : (1 : ℝ) ≤ X := (one_le_div hε0).mpr (by linarith)
-  have hX_pos : 0 < X := lt_of_lt_of_le zero_lt_one hX_ge1
-  have hn1_le_X : ((n + 1 : ℕ) : ℝ) ≤ X :=
-    (le_div_iff₀ hε0).mpr (by nlinarith)
-  have hdn1 : ((d * n + 1 : ℕ) : ℝ) / ε ≤ (d : ℝ) * X := by
-    have hnat : d * n + 1 ≤ d * (n + 1) := by nlinarith
-    have hR : ((d * n + 1 : ℕ) : ℝ) ≤ (d : ℝ) * ((n + 1 : ℕ) : ℝ) := by exact_mod_cast hnat
-    rw [show (d : ℝ) * X = ((d : ℝ) * ((n + 1 : ℕ) : ℝ)) / ε by dsimp only [X]; ring]
-    exact div_le_div_of_nonneg_right hR hε0.le
-  have hlog_le : Real.log (((d * n + 1 : ℕ) : ℝ) / ε) ≤ Real.log (d : ℝ) + Real.log X := by
-    calc Real.log (((d * n + 1 : ℕ) : ℝ) / ε)
-        ≤ Real.log ((d : ℝ) * X) := Real.log_le_log (by positivity) hdn1
-      _ = Real.log (d : ℝ) + Real.log X := Real.log_mul (by linarith) hX_pos.ne'
-  have hlogX_nn : 0 ≤ Real.log X := Real.log_nonneg hX_ge1
-  have hpat_bd : (patSteps : ℝ) ≤ A * X ^ k := by
-    have hexp_le : Real.exp (C₃ * (m : ℝ)) ≤
-        Real.exp (C₃ * C_deg * Real.log (d : ℝ)) * X ^ r := by
-      have harg : C₃ * (m : ℝ) ≤ C₃ * C_deg * Real.log (d : ℝ) + (r : ℝ) * Real.log X := by
-        have h1 : C₃ * (m : ℝ) ≤ C₃ * C_deg * (Real.log (d : ℝ) + Real.log X) := by
-          have := mul_le_mul_of_nonneg_left hm hC₃.le
-          have := mul_le_mul_of_nonneg_left hlog_le (mul_nonneg hC₃.le hC_deg.le)
-          linarith
-        have hr_ge : C₃ * C_deg ≤ (r : ℝ) := Nat.le_ceil _
-        nlinarith
-      calc Real.exp (C₃ * (m : ℝ))
-          ≤ Real.exp (C₃ * C_deg * Real.log (d : ℝ) + (r : ℝ) * Real.log X) :=
-            Real.exp_le_exp.mpr harg
-        _ = Real.exp (C₃ * C_deg * Real.log (d : ℝ)) * Real.exp ((r : ℝ) * Real.log X) :=
-            Real.exp_add _ _
-        _ = Real.exp (C₃ * C_deg * Real.log (d : ℝ)) * X ^ r := by
-            rw [Real.exp_nat_mul, Real.exp_log hX_pos]
-    have hpow : X ^ (r + 1) ≤ X ^ k := pow_le_pow_right₀ hX_ge1 (le_max_right 3 (r + 1))
-    calc (patSteps : ℝ)
-        ≤ C₁ * ((n + 1 : ℕ) : ℝ) * Real.exp (C₃ * (m : ℝ)) := hpat
-      _ ≤ C₁ * X * (Real.exp (C₃ * C_deg * Real.log (d : ℝ)) * X ^ r) :=
-          mul_le_mul (mul_le_mul_of_nonneg_left hn1_le_X hC₁.le) hexp_le
-            (Real.exp_pos _).le (by positivity)
-      _ = A * X ^ (r + 1) := by dsimp only [A]; rw [pow_succ]; ring
-      _ ≤ A * X ^ k := mul_le_mul_of_nonneg_left hpow (by positivity)
-  have heval_bd : (evalSteps : ℝ) ≤ B * X ^ k := by
-    have hlog_lin : Real.log (((d * n + 1 : ℕ) : ℝ) / ε) ≤ (d : ℝ) * X :=
-      (Real.log_le_sub_one_of_pos (by positivity)).trans (by linarith)
-    have hm1 : (m : ℝ) + 1 ≤ (C_deg * (d : ℝ) + 1) * X := by
-      have hm_le : (m : ℝ) ≤ C_deg * ((d : ℝ) * X) :=
-        hm.trans (mul_le_mul_of_nonneg_left hlog_lin hC_deg.le)
-      nlinarith
-    have hpow3 : ((m : ℝ) + 1) ^ 3 ≤ ((C_deg * (d : ℝ) + 1) * X) ^ 3 :=
-      pow_le_pow_left₀ (by positivity) hm1 3
-    have hXk : X ^ 3 ≤ X ^ k := pow_le_pow_right₀ hX_ge1 (le_max_left 3 (r + 1))
-    have hevR : (evalSteps : ℝ) ≤ 15 * ((m : ℝ) + 1) ^ 3 := by exact_mod_cast heval
-    calc (evalSteps : ℝ)
-        ≤ 15 * ((C_deg * (d : ℝ) + 1) * X) ^ 3 := hevR.trans (by linarith)
-      _ = B * X ^ 3 := by dsimp only [B]; rw [mul_pow]; ring
-      _ ≤ B * X ^ k := mul_le_mul_of_nonneg_left hXk (by positivity)
-  have hlin_bd : ((d * n + 2 : ℕ) : ℝ) ≤ ((d : ℝ) + 2) * X ^ k := by
-    have h1 : ((d * n + 2 : ℕ) : ℝ) ≤ ((d : ℝ) + 2) * ((n + 1 : ℕ) : ℝ) := by
-      push_cast; nlinarith
-    have hXk : X ≤ X ^ k := by
-      simpa only [pow_one] using pow_le_pow_right₀ hX_ge1
-        (show 1 ≤ k by dsimp only [k]; omega)
-    calc ((d * n + 2 : ℕ) : ℝ)
-        ≤ ((d : ℝ) + 2) * ((n + 1 : ℕ) : ℝ) := h1
-      _ ≤ ((d : ℝ) + 2) * X := mul_le_mul_of_nonneg_left hn1_le_X (by positivity)
-      _ ≤ ((d : ℝ) + 2) * X ^ k := mul_le_mul_of_nonneg_left hXk (by positivity)
-  have hC_ge : A + B + (d : ℝ) + 2 ≤ (C : ℝ) := Nat.le_ceil _
-  have hsum : ((patSteps + evalSteps + d * n + 2 : ℕ) : ℝ) =
-      (patSteps : ℝ) + (evalSteps : ℝ) + ((d * n + 2 : ℕ) : ℝ) := by push_cast; ring
-  rw [hsum]
-  calc (patSteps : ℝ) + (evalSteps : ℝ) + ((d * n + 2 : ℕ) : ℝ)
-      ≤ A * X ^ k + B * X ^ k + ((d : ℝ) + 2) * X ^ k := add_le_add (add_le_add hpat_bd heval_bd)
-        hlin_bd
-    _ = (A + B + (d : ℝ) + 2) * X ^ k := by ring
-    _ ≤ (C : ℝ) * X ^ k := mul_le_mul_of_nonneg_right hC_ge (pow_nonneg hX_pos.le k)
-
-/-- **Explicit deterministic hardcore counting algorithm (Section 5.4)**: combines Lemma 5.9
-(`patelRegtsHardcoreAlg`) and Lemma 5.8 (`barvinokTaylorEval`) with uniformly scaled conformal
-ratio `2 * η`, returning an exact rational approximation cast to `ℝ` and its step count. -/
-@[expose] noncomputable def hardcoreCountAlg (d : ℕ) (α : ℚ) (η : ℝ) {n : ℕ}
-    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ε : ℝ) : Costed ℝ :=
-  let η_eff : ℝ := (2 * (α : ℝ)) * η
-  let m : ℕ := barvinokDeg (d * n) (α : ℝ) η_eff ε
-  let pat : Costed (ℕ → ℚ) := patelRegtsHardcoreAlg G d m
-  let eval : Costed ℚ := barvinokTaylorEval (1 : ℚ) α (2 * η) m pat.val
-  let scale : ℚ := ((1 - 2 * α) ^ (d * n))⁻¹
-  ⟨((scale * eval.val : ℚ) : ℝ), pat.steps + eval.steps + d * n + 2⟩
-
-/-- **Explicit deterministic Potts/coloring/Ising counting algorithm (Section 5.4)**: combines
-Lemma 5.9 (`patelRegtsPottsAlg`) and Lemma 5.8 (`barvinokTaylorEval`) at target `u = 1 - β` with
-uniformly scaled conformal ratio `η`, returning an exact rational approximation cast to `ℝ`
-together with its step count. -/
-@[expose] noncomputable def pottsCountAlg (d q : ℕ) (β : ℚ) (η : ℝ) {n : ℕ}
-    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (ε : ℝ) : Costed ℝ :=
-  let u : ℚ := 1 - β
-  let η_eff : ℝ := (u : ℝ) * η
-  let m : ℕ := barvinokDeg (d * n) (u : ℝ) η_eff ε
-  let pat : Costed (ℕ → ℚ) := patelRegtsPottsAlg G d q m
-  let eval : Costed ℚ := barvinokTaylorEval (1 : ℚ) u η m pat.val
-  let scale : ℚ := (q : ℚ) ^ n
-  ⟨((scale * eval.val : ℚ) : ℝ), pat.steps + eval.steps + n + 2⟩
-
-/-- **Deterministic hardcore FPTAS from zero-freeness of `hardcoreNormalizedPoly`**: for fixed
-`d ≥ 1` and sleeve width `η > 0`, there exist uniform `C k : ℕ` (depending only on `d, η`) such
-that for every rational `α ∈ (0, 1/2)`, every `n : ℕ`, every simple graph `G` on `Fin n` of max
-degree `≤ d`, and every `ε ∈ (0, 1)`:
-1. `hardcoreCountAlg d α η G ε` runs in `≤ C * ((n + 1) / ε)^k` steps;
-2. if `hardcoreNormalizedPoly G d` is zero-free on `complexNbhd (realIccC 0 α) η`, then its output
-   satisfies `(1 - ε) * (hardcoreZ d G α).re ≤ res.val ≤ (1 + ε) * (hardcoreZ d G α).re`. -/
-theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    ∃ C k : ℕ, ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) < 1 / 2 →
-      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℝ, 0 < ε → ε < 1 →
-        let res := hardcoreCountAlg d α η G ε
-        (res.steps : ℝ) ≤ (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k ∧
-        ((∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η,
-            ((hardcoreNormalizedPoly G d).map (algebraMap ℚ ℂ)).eval z ≠ 0) →
-          (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res.val ∧
-          res.val ≤ (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re) := by
-  obtain ⟨C₁, C₃, hC₁, hC₃, hPR⟩ := (patel_regts_taylor_coeffs hd (le_refl 2)).1
-  obtain ⟨C_deg, hC_deg, hdeg_unif⟩ := barvinokDeg_uniform_le (δ := 2 * η) (by linarith)
-  obtain ⟨C, k, hpoly⟩ := poly_steps_of_barvinok_patel hd hC₁ hC₃ hC_deg
-  refine ⟨C, k, fun α hα0 hα_half n G _ hdeg ε hε0 hε1 ↦ ?_⟩
-  let η_eff : ℝ := (2 * (α : ℝ)) * η
-  have hη_eff_pos : 0 < η_eff := by dsimp only [η_eff]; positivity
-  have hη_eff_le : η_eff ≤ η := by dsimp only [η_eff]; nlinarith
-  have hm_eq : barvinokDeg (d * n) (α : ℝ) η_eff ε = barvinokDeg (d * n) 1 (2 * η) ε := by
-    have hmul : η_eff = (α : ℝ) * (2 * η) := by dsimp only [η_eff]; ring
-    rw [hmul]
-    exact barvinokDeg_mul_self (d * n) hα0 (by linarith)
-  let m := barvinokDeg (d * n) (α : ℝ) η_eff ε
-  have hm_bd : (m : ℝ) ≤ C_deg * Real.log (((d * n + 1 : ℕ) : ℝ) / ε) := by
-    dsimp only [m]; rw [hm_eq]; exact hdeg_unif (d * n) ε hε0 hε1
-  have hPR_n := hPR n G hdeg m
-  have heval_s : (barvinokTaylorEval (1 : ℚ) α (2 * η) m (patelRegtsHardcoreAlg G d m).val).steps ≤
-      15 * (m + 1) ^ 3 := barvinokTaylorEval_steps_le _ _ _ _ _
-  refine ⟨hpoly n m _ _ ε hε0 hε1 hm_bd hPR_n.2.2 heval_s, fun hZF ↦ ?_⟩
-  obtain ⟨_, _, hBI⟩ := barvinok_taylor_interpolation hα0.le hη_eff_pos
-  set P_Q : ℚ[X] := hardcoreNormalizedPoly G d
-  set P_R : ℝ[X] := P_Q.map (algebraMap ℚ ℝ)
-  have hP_deg : P_R.natDegree ≤ d * n :=
-    Polynomial.natDegree_map_le.trans
-      (by simpa [Fintype.card_fin] using hardcoreNormalizedPoly_natDegree_le G hd)
-  have hP0 : P_R.eval 0 = 1 := by
-    have h1 := Polynomial.eval_map_apply (p := P_Q) (algebraMap ℚ ℝ) 0
-    simpa [P_R, P_Q, hardcoreNormalizedPoly_eval_zero G d] using h1
-  have hP_nz : ∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η_eff,
-      (P_R.map (algebraMap ℝ ℂ)).eval z ≠ 0 := fun z hz ↦ by
-    have hmap : P_R.map (algebraMap ℝ ℂ) = P_Q.map (algebraMap ℚ ℂ) := by
-      dsimp only [P_R]; rw [Polynomial.map_map]; congr 1
-    rw [hmap]
-    exact hZF z (lt_of_lt_of_le hz hη_eff_le)
-  have hres := hBI (d * n) ε hε0 hε1 P_R hP_deg (by linarith) hP_nz
-  have hdiv : η_eff / (α : ℝ) = 2 * η := by
-    dsimp only [η_eff]; field_simp [hα0.ne']
-  have hℓ : ∀ j ≤ m, (((patelRegtsHardcoreAlg G d m).val j : ℚ) : ℝ) =
-      logSeriesCoeff P_R j := fun j hj ↦ by
-    rw [hPR_n.1 j hj]
-    unfold logSeriesCoeff
-    have hmap := logSeriesCoeffFrom_map (algebraMap ℚ ℝ) (fun i ↦ P_Q.coeff i) j
-    have hc : (fun i ↦ (algebraMap ℚ ℝ) (P_Q.coeff i)) = fun i ↦ P_R.coeff i :=
-      funext fun i ↦ by simp [P_R]
-    rw [hc] at hmap
-    exact hmap
-  have hval_eq : ((barvinokTaylorEval (1 : ℚ) α (2 * η) m
-        (patelRegtsHardcoreAlg G d m).val).val : ℝ) =
-      (barvinokTaylorEval (P_R.eval 0) (α : ℝ) (η_eff / (α : ℝ)) m
-        (logSeriesCoeff (Polynomial.C (P_R.eval 0)⁻¹ * P_R))).val := by
-    rw [hP0, hdiv, inv_one, map_one, one_mul]
-    simpa only [Rat.cast_one] using barvinokTaylorEval_val_ratCast_congr 1 α (2 * η) m _ _ hℓ
-  have h1m2_pos : 0 < 1 - 2 * (α : ℝ) := by linarith
-  have hPeval : P_R.eval (α : ℝ) =
-      (1 - 2 * (α : ℝ)) ^ (d * n) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
-    simpa [P_R, P_Q, Fintype.card_fin] using hardcoreNormalizedPoly_eval_real G d h1m2_pos.ne'
-  have hsc_pos : (0 : ℝ) < ((1 - 2 * (α : ℝ)) ^ (d * n))⁻¹ := by positivity
-  have hres_lo : (1 - ε) * P_R.eval (α : ℝ) ≤
-      ((barvinokTaylorEval (1 : ℚ) α (2 * η) m (patelRegtsHardcoreAlg G d m).val).val : ℝ) := by
-    rw [hval_eq]; exact hres.2.2.2.1
-  have hres_hi : ((barvinokTaylorEval (1 : ℚ) α (2 * η) m
-        (patelRegtsHardcoreAlg G d m).val).val : ℝ) ≤ (1 + ε) * P_R.eval (α : ℝ) := by
-    rw [hval_eq]; exact hres.2.2.2.2
-  have hout : (hardcoreCountAlg d α η G ε).val =
-      ((1 - 2 * (α : ℝ)) ^ (d * n))⁻¹ *
-        ((barvinokTaylorEval (1 : ℚ) α (2 * η) m (patelRegtsHardcoreAlg G d m).val).val : ℝ) := by
-    simp only [hardcoreCountAlg]; push_cast; rfl
-  rw [hout]
+private lemma scale_approx {z y t ε : ℝ} (ht : 0 < t)
+    (h : (1 - ε) * (t * z) ≤ y ∧ y ≤ (1 + ε) * (t * z)) :
+    (1 - ε) * z ≤ t⁻¹ * y ∧ t⁻¹ * y ≤ (1 + ε) * z := by
   constructor
-  · have h1 := mul_le_mul_of_nonneg_left hres_lo hsc_pos.le
-    rw [hPeval] at h1
-    calc (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re
-        = ((1 - 2 * (α : ℝ)) ^ (d * n))⁻¹ *
-            ((1 - ε) * ((1 - 2 * (α : ℝ)) ^ (d * n) * (hardcoreZ d G ((α : ℝ) : ℂ)).re)) := by
-          field_simp [h1m2_pos.ne']
-      _ ≤ _ := h1
-  · have h2 := mul_le_mul_of_nonneg_left hres_hi hsc_pos.le
-    rw [hPeval] at h2
-    calc _ ≤ ((1 - 2 * (α : ℝ)) ^ (d * n))⁻¹ *
-            ((1 + ε) * ((1 - 2 * (α : ℝ)) ^ (d * n) * (hardcoreZ d G ((α : ℝ) : ℂ)).re)) := h2
-      _ = (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by field_simp [h1m2_pos.ne']
+  · calc (1 - ε) * z = t⁻¹ * ((1 - ε) * (t * z)) := by field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_left h.1 (by positivity)
+  · calc _ ≤ t⁻¹ * ((1 + ε) * (t * z)) := mul_le_mul_of_nonneg_left h.2 (by positivity)
+      _ = (1 + ε) * z := by field_simp
 
-/-- Variant of `hardcore_fptas_of_zero_free` assuming zero-freeness directly on `hardcoreZ d G`
-on `complexNbhd (realIccC 0 α) η` with `η ≤ 1 / 2 - α` (so `1 - 2z ≠ 0` throughout the sleeve). -/
-theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
-    ∃ C k : ℕ, ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) + η ≤ 1 / 2 →
+/-- Deterministic approximation from a zero-free normalized hardcore polynomial.
+The same machine handles every rational parameter in the indicated range. -/
+theorem hardcore_fptas_of_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
+    ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
+      ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) < 1 / 2 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℝ, 0 < ε → ε < 1 →
-        let res := hardcoreCountAlg d α η G ε
-        (res.steps : ℝ) ≤ (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k ∧
-        ((∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η, hardcoreZ d G z ≠ 0) →
-          (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res.val ∧
-          res.val ≤ (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re) := by
-  obtain ⟨C, k, hF⟩ := hardcore_fptas_of_zero_free hd hη
-  refine ⟨C, k, fun α hα0 hαη n G _ hdeg ε hε0 hε1 ↦ ?_⟩
-  have h := hF α hα0 (by linarith) n G hdeg ε hε0 hε1
-  refine ⟨h.1, fun hZF ↦ h.2 fun z hz ↦ ?_⟩
+        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+        (∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η,
+          ((hardcoreNormalizedPoly G d).map (algebraMap ℚ ℂ)).eval z ≠ 0) →
+        let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+        (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
+        res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
+  obtain ⟨p, _, hp⟩ := exists_plan hη
+  refine ⟨p, hardcore_time d p, fun α hα0 hα n G _ hdeg ε he he1 hnz => ?_⟩
+  let N := d * n + 1
+  let m := BitCounting.degree p.factor N (precision ε)
+  have hdg : (hardcoreNormalizedPoly G d).natDegree ≤ N :=
+    (hardcoreNormalizedPoly_natDegree_le G hd).trans (by simp [N])
+  have h := hp N (Nat.succ_pos _) α hα0 (by linarith) ε he he1 (hardcoreNormalizedPoly G d)
+    hdg (hardcoreNormalizedPoly_eval_zero G d) hnz
+    (hcCoeffs d (matrixBits G) m (budget d 2 m)) (fun _ hj => hcCoeffs_spec G hdeg le_rfl hj)
+  have ht : 0 < 1 - 2 * (α : ℝ) := by linarith
+  rw [hardcoreNormalizedPoly_eval_real G d ht.ne', Fintype.card_fin] at h
+  simp only [hardcoreCountAlg, matrixBits_order, Rat.cast_mul, Rat.cast_inv, Rat.cast_pow,
+    Rat.cast_sub, Rat.cast_one, Rat.cast_ofNat]
+  exact scale_approx (pow_pos ht _) h
+
+/-- The corresponding reduction directly from the hardcore partition function. -/
+theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ} (hη : 0 < η) :
+    ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
+      ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) + η ≤ 1 / 2 →
+      ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
+        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+        (∀ z ∈ complexNbhd (realIccC 0 (α : ℝ)) η, hardcoreZ d G z ≠ 0) →
+        let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+        (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
+        res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re := by
+  obtain ⟨p, ht, hF⟩ := hardcore_fptas_of_zero_free hd hη
+  refine ⟨p, ht, fun α hα0 hαη n G _ hdeg ε hε0 hε1 hZF => ?_⟩
+  refine hF α hα0 (by linarith) n G hdeg ε hε0 hε1 fun z hz => ?_
   have hne : (realIccC 0 (α : ℝ)).Nonempty := ⟨(0 : ℂ), 0, ⟨le_rfl, hα0.le⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩
   have hre : z.re < 1 / 2 := by
@@ -1014,182 +758,104 @@ theorem hardcore_fptas_of_hardcoreZ_zero_free {d : ℕ} (hd : 1 ≤ d) {η : ℝ
   rw [hardcoreNormalizedPoly_eval_complex G d h1m2]
   exact mul_ne_zero (pow_ne_zero _ h1m2) (hZF z hz)
 
-/-- **Deterministic Potts/coloring/Ising FPTAS from zero-freeness**: for fixed `d ≥ 1`, `q ≥ 2`,
-and sleeve width `η > 0`, there exist uniform `C k : ℕ` (depending only on `d, q, η`) such that
-for every rational `β ∈ [0, 1]` (including proper `q`-colorings `β = 0` and Ising `q = 2`), every
-`n : ℕ`, every simple graph `G` on `Fin n` of max degree `≤ d`, and every `ε ∈ (0, 1)`:
-1. `pottsCountAlg d q β η G ε` runs in `≤ C * ((n + 1) / ε)^k` steps;
-2. if `pottsPartitionFn G q` is zero-free on `complexNbhd (realIccC β 1) η`, then `res.val` lies
-   in `[(1 - ε) * (pottsPartitionFn G q β).re, (1 + ε) * (pottsPartitionFn G q β).re]`. -/
-theorem potts_fptas_of_zero_free {d q : ℕ} (hd : 1 ≤ d) (hq : 2 ≤ q) {η : ℝ} (hη : 0 < η) :
-    ∃ C k : ℕ, ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
+/-- Deterministic approximation for all Potts parameters, including the proper colouring case
+and the exactly evaluable endpoint `β = 1`. -/
+theorem potts_fptas_of_zero_free {d q : ℕ} (hq : 2 ≤ q) {η : ℝ} (hη : 0 < η) :
+    ∃ p : Plan, FPTASTime (pottsCountAlg d q p) ∧
+      ∀ β : ℚ, 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
       ∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℝ, 0 < ε → ε < 1 →
-        let res := pottsCountAlg d q β η G ε
-        (res.steps : ℝ) ≤ (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k ∧
-        ((∀ z ∈ complexNbhd (realIccC (β : ℝ) 1) η, pottsPartitionFn G q z ≠ 0) →
-          (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res.val ∧
-          res.val ≤ (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re) := by
-  obtain ⟨C₁, C₃, hC₁, hC₃, hPR⟩ := (patel_regts_taylor_coeffs hd hq).2
-  obtain ⟨C_deg, hC_deg, hdeg_unif⟩ := barvinokDeg_uniform_le hη
-  obtain ⟨C, k, hpoly⟩ := poly_steps_of_barvinok_patel hd hC₁ hC₃ hC_deg
-  refine ⟨C, k, fun β hβ0 hβ1 n G _ hdeg ε hε0 hε1 ↦ ?_⟩
-  let u : ℚ := 1 - β
-  have hu_nn : 0 ≤ (u : ℝ) := by dsimp only [u]; push_cast; linarith
-  have hu_le1 : (u : ℝ) ≤ 1 := by dsimp only [u]; push_cast; linarith
-  let η_eff : ℝ := (u : ℝ) * η
-  let m : ℕ := barvinokDeg (d * n) (u : ℝ) η_eff ε
-  have hm_bd : (m : ℝ) ≤ C_deg * Real.log (((d * n + 1 : ℕ) : ℝ) / ε) := by
-    rcases hu_nn.eq_or_lt with hu0 | hu_pos
-    · have hm0 : m = 0 := by simp [m, barvinokDeg, ← hu0]
-      have hlog : 0 ≤ Real.log (((d * n + 1 : ℕ) : ℝ) / ε) :=
-        Real.log_nonneg ((one_le_div hε0).mpr (by
-          have : (1 : ℝ) ≤ ((d * n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos (d * n)
-          linarith))
-      rw [hm0, Nat.cast_zero]; exact mul_nonneg hC_deg.le hlog
-    · have hm_eq : m = barvinokDeg (d * n) 1 η ε := barvinokDeg_mul_self (d * n) hu_pos hη
-      rw [hm_eq]; exact hdeg_unif (d * n) ε hε0 hε1
-  have hPR_n := hPR n G hdeg m
-  have heval_s : (barvinokTaylorEval (1 : ℚ) u η m (patelRegtsPottsAlg G d q m).val).steps ≤
-      15 * (m + 1) ^ 3 := barvinokTaylorEval_steps_le _ _ _ _ _
-  have hsteps_le : ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-      (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k := by
-    have hnat : (pottsCountAlg d q β η G ε).steps ≤
-        (patelRegtsPottsAlg G d q m).steps +
-          (barvinokTaylorEval (1 : ℚ) u η m (patelRegtsPottsAlg G d q m).val).steps +
-          d * n + 2 := by
-      dsimp only [pottsCountAlg, u, η_eff, m]
-      have : n ≤ d * n := Nat.le_mul_of_pos_left n (by omega)
-      omega
-    exact (Nat.cast_le.mpr hnat).trans (hpoly n m _ _ ε hε0 hε1 hm_bd hPR_n.2.2 heval_s)
-  refine ⟨hsteps_le, fun hZF ↦ ?_⟩
-  rcases hu_nn.eq_or_lt with hu0 | hu_pos
-  · have hβ_eq1 : (β : ℝ) = 1 := by dsimp only [u] at hu0; push_cast at hu0; linarith
-    have hm0 : m = 0 := by simp [m, barvinokDeg, ← hu0]
-    have hout : (pottsCountAlg d q β η G ε).val = (q : ℝ) ^ n := by
-      simp only [pottsCountAlg, show barvinokDeg (d * n) ((1 - β : ℚ) : ℝ)
-          (((1 - β : ℚ) : ℝ) * η) ε = 0 from hm0, barvinokTaylorEval, ↓reduceIte, mul_one]
-      push_cast; rfl
+        (∀ u : Fin n, G.degree u ≤ d) → ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+        (∀ z ∈ complexNbhd (realIccC (β : ℝ) 1) η, pottsPartitionFn G q z ≠ 0) →
+        let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
+        (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
+        res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by
+  obtain ⟨p, _, hp⟩ := exists_plan hη
+  have hq0 : 0 < q := by omega
+  refine ⟨p, potts_time d hq0 p, fun β hβ0 hβ1 n G _ hdeg ε he he1 hnz => ?_⟩
+  have hqp : (0 : ℝ) < (q : ℝ) ^ n := by positivity
+  by_cases hb : β = 1
+  · have hβ_eq1 : (β : ℝ) = 1 := by simp [hb]
     have hZ1 : (pottsPartitionFn G q ((β : ℝ) : ℂ)).re = (q : ℝ) ^ n := by
       rw [hβ_eq1, pottsPartitionFn]
       simp only [Complex.ofReal_one, one_pow, Finset.sum_const, Finset.card_univ, Fintype.card_fun,
         Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_pow]
       rw [← Complex.ofReal_natCast, ← Complex.ofReal_pow, Complex.ofReal_re]
-    have hqn_pos : (0 : ℝ) < (q : ℝ) ^ n := by positivity
-    rw [hout, hZ1]; constructor <;> nlinarith
-  · have hη_eff_pos : 0 < η_eff := mul_pos hu_pos hη
-    have hη_eff_le : η_eff ≤ η := by dsimp only [η_eff]; nlinarith
-    obtain ⟨_, _, hBI⟩ := barvinok_taylor_interpolation hu_pos.le hη_eff_pos
-    set P_Q : ℚ[X] := pottsNormalizedPoly G q
-    set P_R : ℝ[X] := P_Q.map (algebraMap ℚ ℝ)
-    have hP_deg : P_R.natDegree ≤ d * n := by
-      have hqdeg : P_Q.natDegree ≤ d * n / 2 := by
-        simpa [P_Q, Fintype.card_fin] using pottsNormalizedPoly_natDegree_le G hdeg q
-      exact Polynomial.natDegree_map_le.trans (hqdeg.trans (Nat.div_le_self _ 2))
-    have hP0 : P_R.eval 0 = 1 := by
-      have hq0 : P_Q.eval 0 = 1 := pottsNormalizedPoly_eval_zero G (by omega)
-      have h1 := Polynomial.eval_map_apply (p := P_Q) (algebraMap ℚ ℝ) 0
-      rw [hq0] at h1
-      simpa [P_R] using h1
-    have hP_nz : ∀ z ∈ complexNbhd (realIccC 0 (u : ℝ)) η_eff,
-        (P_R.map (algebraMap ℝ ℂ)).eval z ≠ 0 := fun z hz ↦ by
-      have hmap : P_R.map (algebraMap ℝ ℂ) = P_Q.map (algebraMap ℚ ℂ) := by
-        dsimp only [P_R]; rw [Polynomial.map_map]; congr 1
-      rw [hmap]
-      have hu_eq : (u : ℝ) = 1 - (β : ℝ) := by dsimp only [u]; push_cast; ring
-      rw [hu_eq] at hz
-      exact pottsNormalizedPoly_zero_free_of_pottsPartitionFn G (by omega) le_rfl hβ1 hZF z
-        (lt_of_lt_of_le hz hη_eff_le)
-    have hres := hBI (d * n) ε hε0 hε1 P_R hP_deg (by linarith) hP_nz
-    have hdiv : η_eff / (u : ℝ) = η := mul_div_cancel_left₀ η hu_pos.ne'
-    have hℓ : ∀ j ≤ m, (((patelRegtsPottsAlg G d q m).val j : ℚ) : ℝ) =
-        logSeriesCoeff P_R j := fun j hj ↦ by
-      rw [hPR_n.1 j hj]
-      unfold logSeriesCoeff
-      have hmap := logSeriesCoeffFrom_map (algebraMap ℚ ℝ) (fun i ↦ P_Q.coeff i) j
-      have hc : (fun i ↦ (algebraMap ℚ ℝ) (P_Q.coeff i)) = fun i ↦ P_R.coeff i :=
-        funext fun i ↦ by simp [P_R]
-      rw [hc] at hmap
-      exact hmap
-    have hval_eq : ((barvinokTaylorEval (1 : ℚ) u η m
-          (patelRegtsPottsAlg G d q m).val).val : ℝ) =
-        (barvinokTaylorEval (P_R.eval 0) (u : ℝ) (η_eff / (u : ℝ)) m
-          (logSeriesCoeff (Polynomial.C (P_R.eval 0)⁻¹ * P_R))).val := by
-      rw [hP0, hdiv, inv_one, map_one, one_mul]
-      simpa only [Rat.cast_one] using barvinokTaylorEval_val_ratCast_congr 1 u η m _ _ hℓ
-    have hPeval : P_R.eval (u : ℝ) =
-        ((q : ℝ) ^ n)⁻¹ * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by
-      have hu_eq : (u : ℝ) = 1 - (β : ℝ) := by dsimp only [u]; push_cast; ring
-      rw [hu_eq]
-      simpa [P_R, P_Q, Fintype.card_fin] using pottsNormalizedPoly_eval_real G q (β : ℝ)
-    have hqn_pos : (0 : ℝ) < (q : ℝ) ^ n := by positivity
-    have hres_lo : (1 - ε) * P_R.eval (u : ℝ) ≤
-        ((barvinokTaylorEval (1 : ℚ) u η m (patelRegtsPottsAlg G d q m).val).val : ℝ) := by
-      rw [hval_eq]; exact hres.2.2.2.1
-    have hres_hi : ((barvinokTaylorEval (1 : ℚ) u η m
-          (patelRegtsPottsAlg G d q m).val).val : ℝ) ≤ (1 + ε) * P_R.eval (u : ℝ) := by
-      rw [hval_eq]; exact hres.2.2.2.2
-    have hout : (pottsCountAlg d q β η G ε).val =
-        (q : ℝ) ^ n *
-          ((barvinokTaylorEval (1 : ℚ) u η m (patelRegtsPottsAlg G d q m).val).val : ℝ) := by
-      dsimp only [pottsCountAlg, u, η_eff, m]
-      rw [Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast]
-    rw [hout]
-    constructor
-    · have h1 := mul_le_mul_of_nonneg_left hres_lo hqn_pos.le
-      rw [hPeval] at h1
-      calc (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re
-          = (q : ℝ) ^ n *
-              ((1 - ε) * (((q : ℝ) ^ n)⁻¹ * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re)) := by
-            field_simp [hqn_pos.ne']
-        _ ≤ _ := h1
-    · have h2 := mul_le_mul_of_nonneg_left hres_hi hqn_pos.le
-      rw [hPeval] at h2
-      calc _ ≤ (q : ℝ) ^ n *
-              ((1 + ε) * (((q : ℝ) ^ n)⁻¹ * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re)) := h2
-        _ = (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re := by field_simp [hqn_pos.ne']
+    rw [hb] at hZ1
+    simp only [hZ1, pottsCountAlg, hb, ↓reduceIte, matrixBits_order, mul_one, Rat.cast_pow,
+      Rat.cast_natCast]
+    constructor <;> nlinarith
+  let N := d * n + 1
+  let m := BitCounting.degree p.factor N (precision ε)
+  let u : ℚ := 1 - β
+  have hu : (u : ℝ) = 1 - (β : ℝ) := by simp [u]
+  have hne : (β : ℝ) ≠ 1 := by exact_mod_cast hb
+  have hdeg' : (pottsNormalizedPoly G q).natDegree ≤ N := by
+    refine (pottsNormalizedPoly_natDegree_le G hdeg q).trans ?_
+    rw [Fintype.card_fin]; dsimp only [N]; omega
+  have hnz' := pottsNormalizedPoly_zero_free_of_pottsPartitionFn G (q := q) hq0 le_rfl hβ1 hnz
+  rw [← hu] at hnz'
+  have h := hp N (Nat.succ_pos _) u (by rw [hu]; exact sub_pos.mpr (lt_of_le_of_ne hβ1 hne))
+    (by rw [hu]; linarith)
+    ε he he1 (pottsNormalizedPoly G q) hdeg' (pottsNormalizedPoly_eval_zero G hq0) hnz'
+    (pottsCoeffs q (matrixBits G) m (budget d q m))
+    (fun _ hj => pottsCoeffs_spec G hdeg hq0 le_rfl hj)
+  rw [hu, pottsNormalizedPoly_eval_real G q _, Fintype.card_fin] at h
+  have hres := scale_approx (inv_pos.mpr hqp) h
+  rw [inv_inv] at hres
+  simp only [pottsCountAlg, hb, ↓reduceIte, matrixBits_order, Rat.cast_mul, Rat.cast_pow,
+    Rat.cast_natCast]
+  exact hres
 
 end DeterministicFPTAS
 
-/-! ### 4. Probabilistic `whp` FPTAS & Ising Threshold Wrappers (Corollaries 1.3, 1.5, 1.6, 1.7) -/
+/-! ### 4. High probability over the random regular graph -/
 
 section WhpFPTAS
 
-/-- **Corollary 1.3 reduction (`cor:hardcore-counting` from Theorem 1.2)**: given a `whp` zero-free
-sleeve `complexNbhd (realIccC 0 (alphaRSB d - δ)) η` for `hardcoreZ d G`, there exist a shrunk
-sleeve width `η' > 0` and uniform constants `C k : ℕ` (depending only on `d, δ, η`) such that for
-every rational `α ∈ (0, alphaRSB d - δ]` and every `ε ∈ (0, 1)`, the deterministic algorithm
-`hardcoreCountAlg d α η'` runs in `≤ C * ((n + 1) / ε)^k` steps on every `G` of max degree `≤ d`
-and outputs a `(1 ± ε)` approximation of `(hardcoreZ d G α).re` with probability `→ 1` under
-`rrgMeasure d n`. -/
+open BitCounting
+
+/-- A single polynomial-time machine for the full rational hardcore interval, with success
+probability tending to one for each fixed parameter and accuracy. -/
+@[expose] def HardcoreFPTAS (d : ℕ) (upper : ℝ) : Prop :=
+  ∃ p : Plan, FPTASTime (hardcoreCountAlg d p) ∧
+    ∀ α : ℚ, 0 < (α : ℝ) → (α : ℝ) ≤ upper →
+    ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+      Tendsto (fun n => (rrgMeasure d n).real
+        {G : SimpleGraph (Fin n) | open scoped Classical in
+          let res := (hardcoreCountAlg d p (matrixBits G) α ε : ℝ)
+          (1 - (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ res ∧
+          res ≤ (1 + (ε : ℝ)) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
+        (admissibleFilter d) (𝓝 1)
+
+/-- The same bit-complexity and accuracy guarantee for the Potts interval `[lower, 1]`.
+Taking `lower = 0` includes proper colourings. Taking `q = 2` gives the Ising model. -/
+@[expose] def PottsFPTAS (d q : ℕ) (lower : ℝ) : Prop :=
+  ∃ p : Plan, FPTASTime (pottsCountAlg d q p) ∧
+    ∀ β : ℚ, lower ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
+    ∀ ε : ℚ, 0 < (ε : ℝ) → (ε : ℝ) < 1 →
+      Tendsto (fun n => (rrgMeasure d n).real
+        {G : SimpleGraph (Fin n) | open scoped Classical in
+          let res := (pottsCountAlg d q p (matrixBits G) β ε : ℝ)
+          (1 - (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤ res ∧
+          res ≤ (1 + (ε : ℝ)) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
+        (admissibleFilter d) (𝓝 1)
+
+/-- Corollary 1.3 from Theorem 1.2. -/
 theorem hardcore_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
     {δ η : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < alphaRSB d) (hη : 0 < η)
     (hZF : Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC 0 (alphaRSB d - δ)) η, hardcoreZ d G z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
-    ∃ (η' : ℝ) (C k : ℕ), 0 < η' ∧
-      ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) ≤ alphaRSB d - δ →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((hardcoreCountAlg d α η' G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ (hardcoreCountAlg d α η' G ε).val ∧
-            (hardcoreCountAlg d α η' G ε).val ≤
-              (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
+    HardcoreFPTAS d (alphaRSB d - δ) := by
   have hlt_half : alphaRSB d - δ < 1 / 2 := by linarith [alphaRSB_lt_half hd]
   let η' : ℝ := min η ((1 / 2 - (alphaRSB d - δ)) / 2)
   have hη'_pos : 0 < η' := lt_min hη (by linarith)
-  obtain ⟨C, k, hF⟩ := hardcore_fptas_of_hardcoreZ_zero_free (d := d) (by omega) hη'_pos
-  refine ⟨η', C, k, hη'_pos, fun α hα0 hα_le ε hε0 hε1 ↦ ?_⟩
+  obtain ⟨p, ht, hF⟩ := hardcore_fptas_of_hardcoreZ_zero_free (d := d) (by omega) hη'_pos
+  refine ⟨p, ht, fun α hα0 hα_le ε hε0 hε1 ↦ ?_⟩
   have hαη' : (α : ℝ) + η' ≤ 1 / 2 := by
     have : η' ≤ (1 / 2 - (alphaRSB d - δ)) / 2 := min_le_right _ _
     linarith
-  refine ⟨fun n G _ hdeg ↦ (hF α hα0 hαη' n G hdeg ε hε0 hε1).1, ?_⟩
   have hinter := tendsto_rrg_biInter_of_finset hd ({true, false} : Finset Bool)
     (A := fun b n ↦ if b then
         SimpleGraph.prescribedDegreeSet (fun _ : Fin n ↦ d)
@@ -1211,42 +877,24 @@ theorem hardcore_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
     have h1 := SimpleGraph.mem_prescribedDegreeSet.mp hGdeg u
     rw [← SimpleGraph.coe_neighborFinset, Set.ncard_coe_finset] at h1
     exact h1.le
-  refine (hF α hα0 hαη' n G hdeg ε hε0 hε1).2 fun z hz ↦ hGzf z ?_
+  refine hF α hα0 hαη' n G hdeg ε hε0 hε1 fun z hz ↦ hGzf z ?_
   have hne : (realIccC 0 (α : ℝ)).Nonempty := ⟨(0 : ℂ), 0, ⟨le_rfl, hα0.le⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩
   have hne' : (realIccC 0 (alphaRSB d - δ)).Nonempty := ⟨(0 : ℂ), 0, ⟨le_rfl, by linarith⟩, rfl⟩
   rw [complexNbhd, Set.mem_ofPred_eq, Metric.infDist_lt_iff hne']
   exact ⟨(t : ℂ), ⟨t, ⟨ht.1, ht.2.trans hα_le⟩, rfl⟩, lt_of_lt_of_le hzw (min_le_left _ _)⟩
 
-/-- **Corollary 1.5(1) reduction (`cor:potts-counting` from Theorem 1.4(1))**: given a `whp`
-zero-free sleeve `complexNbhd (realIccC β_lo 1) η` for `pottsPartitionFn G q` (`0 ≤ β_lo ≤ 1`),
-there exist uniform `C k : ℕ` (depending only on `d, q, η`) such that for every rational
-`β ∈ [β_lo, 1]` and every `ε ∈ (0, 1)`, `pottsCountAlg d q β η` runs in `≤ C * ((n + 1) / ε)^k`
-steps on every `G` of max degree `≤ d` and outputs a `(1 ± ε)` approximation of
-`(pottsPartitionFn G q β).re` with probability `→ 1` under `rrgMeasure d n`. -/
+/-- Corollary 1.5 from Theorem 1.4. -/
 theorem potts_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {β_lo η : ℝ} (hβ_lo0 : 0 ≤ β_lo) (hβ_lo1 : β_lo ≤ 1) (hη : 0 < η)
     (hZF : Tendsto (fun n ↦ (rrgMeasure d n).real
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC β_lo 1) η, pottsPartitionFn G q z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
-    ∃ C k : ℕ, ∀ (β : ℚ), β_lo ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
-  obtain ⟨C, k, hF⟩ := potts_fptas_of_zero_free (d := d) (q := q) (by omega) hq hη
-  refine ⟨C, k, fun β hβ_lo hβ1 ε hε0 hε1 ↦ ?_⟩
+    PottsFPTAS d q β_lo := by
+  obtain ⟨p, ht, hF⟩ := potts_fptas_of_zero_free (d := d) (q := q) hq hη
+  refine ⟨p, ht, fun β hβ_lo hβ1 ε hε0 hε1 ↦ ?_⟩
   have hβ0 : 0 ≤ (β : ℝ) := hβ_lo0.trans hβ_lo
-  refine ⟨fun n G _ hdeg ↦ (hF β hβ0 hβ1 n G hdeg ε hε0 hε1).1, ?_⟩
   have hinter := tendsto_rrg_biInter_of_finset hd ({true, false} : Finset Bool)
     (A := fun b n ↦ if b then
         SimpleGraph.prescribedDegreeSet (fun _ : Fin n ↦ d)
@@ -1268,7 +916,7 @@ theorem potts_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 2 �
     have h1 := SimpleGraph.mem_prescribedDegreeSet.mp hGdeg u
     rw [← SimpleGraph.coe_neighborFinset, Set.ncard_coe_finset] at h1
     exact h1.le
-  refine (hF β hβ0 hβ1 n G hdeg ε hε0 hε1).2 fun z hz ↦ hGzf z ?_
+  refine hF β hβ0 hβ1 n G hdeg ε hε0 hε1 fun z hz ↦ hGzf z ?_
   have hne : (realIccC (β : ℝ) 1).Nonempty := ⟨(1 : ℂ), 1, ⟨hβ1, le_rfl⟩, rfl⟩
   rcases (Metric.infDist_lt_iff hne).mp hz with ⟨w, ⟨t, ht, rfl⟩, hzw⟩
   have hne' : (realIccC β_lo 1).Nonempty := ⟨(1 : ℂ), 1, ⟨hβ_lo1, le_rfl⟩, rfl⟩
@@ -1284,19 +932,7 @@ theorem coloring_whp_fptas_of_zero_free_sleeve {d q : ℕ} (hd : 3 ≤ d) (hq : 
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC 0 1) η, pottsPartitionFn G q z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
-    ∃ C k : ℕ, ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) :=
+    PottsFPTAS d q 0 :=
   potts_whp_fptas_of_zero_free_sleeve hd (by omega) le_rfl zero_le_one hη hZF
 
 /-- **Corollary 1.6 reduction (`cor:ising-zero`)**: under `CojaOghlanLoickMezeiSorkin2022IsingHyp`,
@@ -1327,12 +963,7 @@ theorem ising_zero_free_sleeve_of_potts {d : ℕ} (hd : 3 ≤ d)
   rw [heq] at hlim
   exact ⟨η, hη, hlim⟩
 
-/-- **Corollary 1.7 reduction (`cor:ising-counting`)**: under
-`CojaOghlanLoickMezeiSorkin2022IsingHyp`, combining `ising_betaRSB_eq` (Eq. 5) with a `q = 2`
-Potts zero-free sleeve yields a deterministic polynomial-time algorithm `pottsCountAlg d 2 β η`
-with uniform `(C, k)` depending only on `(d, δ, η)` approximating `(isingPartitionFn G β).re`
-within `1 ± ε` with probability `→ 1` under `rrgMeasure d n` for every rational
-`β ∈ [(√(d - 1) - 1) / (√(d - 1) + 1) + δ, 1]`. -/
+/-- Corollary 1.7 follows by specializing the Potts algorithm to two spins. -/
 theorem ising_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
     (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ η : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) (hη : 0 < η)
@@ -1340,20 +971,7 @@ theorem ising_whp_fptas_of_zero_free_sleeve {d : ℕ} (hd : 3 ≤ d)
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC (betaRSB d 2 + δ) 1) η, pottsPartitionFn G 2 z ≠ 0})
       (admissibleFilter d) (𝓝 1)) :
-    ∃ C k : ℕ, ∀ (β : ℚ),
-      (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ ≤ (β : ℝ) →
-      (β : ℝ) ≤ 1 → ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d 2 β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d 2 β η G ε).val ∧
-            (pottsCountAlg d 2 β η G ε).val ≤
-              (1 + ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) := by
+    PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) := by
   have heq := ising_betaRSB_eq hd hIsing
   have hd3 : (3 : ℝ) ≤ (d : ℝ) := Nat.cast_le.mpr hd
   have hs1 : 1 < Real.sqrt ((d : ℝ) - 1) := by

@@ -122,24 +122,11 @@ theorem thm_hardcore_zero_free {d : ℕ} (hd : 3 ≤ d)
     fun _ hα0 hα2 hUVM hKS ↦ variational_zero_free_hardcore hd hα0 hα2 hUVM hKS
 
 /-- **Corollary 1.3 (`cor:hardcore-counting`)**: for every `d ≥ 3` and `0 < δ < alphaRSB d`, there
-exists a deterministic polynomial-time approximation algorithm (`hardcoreCountAlg`) with uniform
-`(η', C, k)` that approximates `hardcoreZ d G α` within `(1 ± ε)` with probability `→ 1` for every
-rational `α ∈ (0, alphaRSB d - δ]` and every `ε ∈ (0, 1)`. -/
+a deterministic multi-tape Turing machine computes a relative approximation with high probability
+for each rational target in the interval and each rational accuracy in `(0, 1)`. -/
 theorem cor_hardcore_counting {d : ℕ} (hd : 3 ≤ d)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < alphaRSB d) :
-    ∃ (η' : ℝ) (C k : ℕ), 0 < η' ∧
-      ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) ≤ alphaRSB d - δ →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((hardcoreCountAlg d α η' G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re ≤ (hardcoreCountAlg d α η' G ε).val ∧
-            (hardcoreCountAlg d α η' G ε).val ≤
-              (1 + ε) * (hardcoreZ d G ((α : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) :=
+    HardcoreFPTAS d (alphaRSB d - δ) :=
   hardcore_counting_of_pointwise_variational hd hδ_pos hδ_lt
     fun _ hα0 hα2 hUVM hKS ↦ variational_zero_free_hardcore hd hα0 hα2 hUVM hKS
 
@@ -195,20 +182,7 @@ polynomial-time approximation algorithm (`pottsCountAlg`) for all rational
 `β ∈ [betaRSB d q + δ, 1]`, succeeding w.h.p. under `rrgMeasure d n`. -/
 theorem cor_potts_counting {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 1 - betaRSB d q) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ), betaRSB d q + δ ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) :=
+    PottsFPTAS d q (betaRSB d q + δ) :=
   potts_counting_of_pointwise_variational hd hq hδ_pos hδ_lt
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_potts hd hq hβ0 hβ1 hUVM hKS
 
@@ -217,20 +191,7 @@ polynomial-time approximation algorithm (`pottsCountAlg`) for all rational `β �
 particular counting proper `q`-colorings at `β = 0`), succeeding w.h.p. when `d < dRSB q`. -/
 theorem cor_coloring_counting {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
     (hd_lt : ((d : ℝ) : EReal) < dRSB q) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ d) →
-          ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure d n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg d q β η G ε).val ∧
-            (pottsCountAlg d q β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-          (admissibleFilter d) (𝓝 1) :=
+    PottsFPTAS d q 0 :=
   coloring_counting_of_pointwise_variational hd hq hd_lt
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_coloring hd hq hβ0 hβ1 hUVM hKS
 
@@ -238,35 +199,9 @@ theorem cor_coloring_counting {d q : ℕ} (hd : 3 ≤ d) (hq : 3 ≤ q)
 Corollary 1.5 for the antiferromagnetic Potts model and proper `q`-colorings. -/
 theorem cor_potts_and_coloring_counting {d q : ℕ} (hd : 3 ≤ d) (hq : 2 ≤ q) :
     (∀ δ : ℝ, 0 < δ → δ < 1 - betaRSB d q →
-      ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-        ∀ (β : ℚ), betaRSB d q + δ ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-        ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ d) →
-            ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure d n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg d q β η G ε).val ∧
-              (pottsCountAlg d q β η G ε).val ≤
-                (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-            (admissibleFilter d) (𝓝 1)) ∧
+      PottsFPTAS d q (betaRSB d q + δ)) ∧
     (3 ≤ q → ((d : ℝ) : EReal) < dRSB q →
-      ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-        ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-        ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ d) →
-            ((pottsCountAlg d q β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure d n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg d q β η G ε).val ∧
-              (pottsCountAlg d q β η G ε).val ≤
-                (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-            (admissibleFilter d) (𝓝 1)) :=
+      PottsFPTAS d q 0) :=
   ⟨fun _ hδ_pos hδ_lt ↦ cor_potts_counting hd hq hδ_pos hδ_lt,
    fun hq3 hd_lt ↦ cor_coloring_counting hd hq3 hd_lt⟩
 
@@ -299,21 +234,7 @@ algorithm (`pottsCountAlg d 2`) for `isingPartitionFn G β` succeeding w.h.p. fo
 theorem cor_ising_counting {d : ℕ} (hd : 3 ≤ d)
     (hIsing : CojaOghlanLoickMezeiSorkin2022IsingHyp)
     {δ : ℝ} (hδ_pos : 0 < δ) (hδ_lt : δ < 2 / (Real.sqrt ((d : ℝ) - 1) + 1)) :
-    ∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ),
-        (Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ ≤ (β : ℝ) →
-        (β : ℝ) ≤ 1 → ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ d) →
-            ((pottsCountAlg d 2 β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure d n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg d 2 β η G ε).val ∧
-              (pottsCountAlg d 2 β η G ε).val ≤
-                (1 + ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re})
-            (admissibleFilter d) (𝓝 1) :=
+    PottsFPTAS d 2 ((Real.sqrt ((d : ℝ) - 1) - 1) / (Real.sqrt ((d : ℝ) - 1) + 1) + δ) :=
   ising_counting_of_pointwise_variational hd hIsing hδ_pos hδ_lt
     fun _ hβ0 hβ1 hUVM hKS ↦ variational_zero_free_potts hd (le_refl 2) hβ0 hβ1 hUVM hKS
 

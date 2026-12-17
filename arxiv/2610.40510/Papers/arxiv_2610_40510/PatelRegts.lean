@@ -140,7 +140,7 @@ private lemma enumRootedConn_val {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableR
           by rw [Finset.card_erase_of_mem hwT, hTcard]; omega, hconn'⟩, u, huE, w,
           ⟨huw, Finset.notMem_erase w T⟩, Finset.insert_erase hwT⟩
 
-private lemma enumRootedConn_card_le {n d : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma enumRootedConn_card_le {n d : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hdeg : ∀ u : Fin n, G.degree u ≤ d) (v : Fin n) (s : ℕ) :
     ((enumRootedConn G d v s).val.card : ℝ) ≤
       Real.exp 1 * (Real.exp 1 * ((d + 1 : ℕ) : ℝ)) ^ s := by
@@ -799,7 +799,7 @@ private lemma hardcoreNormalizedPoly_coeff_zero {V : Type*} [Fintype V]
     simp [Polynomial.eval_mul, Polynomial.eval_pow, zero_pow (Finset.card_eq_zero.not.mpr hIne)]
   · intro h; exact (h hmem).elim
 
-private lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma patelRegtsHardcoreAlg_exact {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (d m : ℕ) {k : ℕ} (hk : k ≤ m) :
     (patelRegtsHardcoreAlg G d m).val k = logSeriesCoeff (hardcoreNormalizedPoly G d) k := by
   classical
@@ -1234,7 +1234,7 @@ steps. -/
           (2 ^ s * (q ^ s * (s * s + m + 1) + (m + 1) * (m + 1)) + 1))
   ⟨val, steps⟩
 
-private lemma patelRegtsPottsAlg_exact {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin n))
+lemma patelRegtsPottsAlg_exact {n q : ℕ} (hq : 1 ≤ q) (G : SimpleGraph (Fin n))
     [DecidableRel G.Adj] (d m : ℕ) {k : ℕ} (hk : k ≤ m) :
     (patelRegtsPottsAlg G d q m).val k = logSeriesCoeff (pottsNormalizedPoly G q) k := by
   classical

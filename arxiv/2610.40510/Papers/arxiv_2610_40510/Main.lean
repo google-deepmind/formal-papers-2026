@@ -73,19 +73,7 @@ theorem witness_hardcore_headline_d3 :
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC 0 (alphaRSB 3 - δ)) η, hardcoreZ 3 G z ≠ 0})
       (admissibleFilter 3) (𝓝 1)) ∧
-    (∃ (η' : ℝ) (C k : ℕ), 0 < η' ∧
-      ∀ (α : ℚ), 0 < (α : ℝ) → (α : ℝ) ≤ alphaRSB 3 - δ →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ 3) →
-          ((hardcoreCountAlg 3 α η' G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure 3 n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (hardcoreZ 3 G ((α : ℝ) : ℂ)).re ≤ (hardcoreCountAlg 3 α η' G ε).val ∧
-            (hardcoreCountAlg 3 α η' G ε).val ≤
-              (1 + ε) * (hardcoreZ 3 G ((α : ℝ) : ℂ)).re})
-          (admissibleFilter 3) (𝓝 1)) := by
+    HardcoreFPTAS 3 (alphaRSB 3 - δ) := by
   have hd : 3 ≤ (3 : ℕ) := le_rfl
   have hα_pos : 0 < alphaRSB 3 := alphaRSB_pos hd
   have hα_lt : alphaRSB 3 < 1 / 2 := alphaRSB_lt_half hd
@@ -109,20 +97,7 @@ theorem witness_potts_headline_d3_q3 :
       {G : SimpleGraph (Fin n) |
         ∀ z ∈ complexNbhd (realIccC (betaRSB 3 3 + δ) 1) η, pottsPartitionFn G 3 z ≠ 0})
       (admissibleFilter 3) (𝓝 1)) ∧
-    (∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ), betaRSB 3 3 + δ ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-      ∀ ε : ℝ, 0 < ε → ε < 1 →
-        (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          (∀ u : Fin n, G.degree u ≤ 3) →
-          ((pottsCountAlg 3 3 β η G ε).steps : ℝ) ≤
-            (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-        Tendsto (fun n ↦ (rrgMeasure 3 n).real
-          {G : SimpleGraph (Fin n) | open scoped Classical in
-            (1 - ε) * (pottsPartitionFn G 3 ((β : ℝ) : ℂ)).re ≤
-              (pottsCountAlg 3 3 β η G ε).val ∧
-            (pottsCountAlg 3 3 β η G ε).val ≤
-              (1 + ε) * (pottsPartitionFn G 3 ((β : ℝ) : ℂ)).re})
-          (admissibleFilter 3) (𝓝 1)) := by
+    PottsFPTAS 3 3 (betaRSB 3 3 + δ) := by
   have hd : 3 ≤ (3 : ℕ) := le_rfl
   have hq : 2 ≤ (3 : ℕ) := by decide
   have hβ0 : 0 ≤ betaRSB 3 3 := betaRSB_nonneg 3 3
@@ -145,21 +120,7 @@ theorem witness_ising_headline_d3 (hIsing : CojaOghlanLoickMezeiSorkin2022IsingH
           ((Real.sqrt ((3 : ℝ) - 1) - 1) / (Real.sqrt ((3 : ℝ) - 1) + 1) + δ) 1) η,
           isingPartitionFn G z ≠ 0})
       (admissibleFilter 3) (𝓝 1)) ∧
-    (∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-      ∀ (β : ℚ),
-        (Real.sqrt ((3 : ℝ) - 1) - 1) / (Real.sqrt ((3 : ℝ) - 1) + 1) + δ ≤ (β : ℝ) →
-        (β : ℝ) ≤ 1 → ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ 3) →
-            ((pottsCountAlg 3 2 β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure 3 n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg 3 2 β η G ε).val ∧
-              (pottsCountAlg 3 2 β η G ε).val ≤
-                (1 + ε) * (isingPartitionFn G ((β : ℝ) : ℂ)).re})
-            (admissibleFilter 3) (𝓝 1)) := by
+    PottsFPTAS 3 2 ((Real.sqrt ((3 : ℝ) - 1) - 1) / (Real.sqrt ((3 : ℝ) - 1) + 1) + δ) := by
   have hd : 3 ≤ (3 : ℕ) := le_rfl
   have hden : 0 < Real.sqrt ((3 : ℝ) - 1) + 1 := by positivity
   have hδ_pos : 0 < 1 / (Real.sqrt ((3 : ℝ) - 1) + 1) := div_pos zero_lt_one hden
@@ -182,20 +143,7 @@ theorem witness_coloring_headline
         {G : SimpleGraph (Fin n) |
           ∀ z ∈ complexNbhd (realIccC 0 1) η, pottsPartitionFn G q z ≠ 0})
         (admissibleFilter 3) (𝓝 1)) ∧
-      (∃ (η : ℝ) (C k : ℕ), 0 < η ∧
-        ∀ (β : ℚ), 0 ≤ (β : ℝ) → (β : ℝ) ≤ 1 →
-        ∀ ε : ℝ, 0 < ε → ε < 1 →
-          (∀ (n : ℕ) (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-            (∀ u : Fin n, G.degree u ≤ 3) →
-            ((pottsCountAlg 3 q β η G ε).steps : ℝ) ≤
-              (C : ℝ) * (((n + 1 : ℕ) : ℝ) / ε) ^ k) ∧
-          Tendsto (fun n ↦ (rrgMeasure 3 n).real
-            {G : SimpleGraph (Fin n) | open scoped Classical in
-              (1 - ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re ≤
-                (pottsCountAlg 3 q β η G ε).val ∧
-              (pottsCountAlg 3 q β η G ε).val ≤
-                (1 + ε) * (pottsPartitionFn G q ((β : ℝ) : ℂ)).re})
-            (admissibleFilter 3) (𝓝 1)) := by
+      PottsFPTAS 3 q 0 := by
   refine ⟨⟨three_le_dRSB 3, dRSB_lt_top (by decide)⟩, ?_⟩
   have hlow := dRSB_toReal_asymptotic hCKPZ
   have hbig : ∀ᶠ q : ℕ in atTop,
