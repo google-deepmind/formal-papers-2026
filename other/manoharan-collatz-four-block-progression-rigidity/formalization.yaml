@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-collatz-four-block-progression-rigidity"
+  description: "Midpoint propagation and exact normalized gap classes for arithmetic progressions in four aligned Collatz blocks."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Arithmetic Progression Rigidity for Four Expanding Collatz Blocks"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-collatz-four-block-progression-rigidity"
+    type: "article"
+    location: "SciLayer preprint version 1, December 12, 2026, Sections 1–4"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    year: 2026
+    url: "https://sci-layer.vercel.app/articles/collatz-four-block-progression-rigidity"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/ilakkmanoharan/open-math-agents/blob/8eca5a20431a137ea2ccc88fa8451e26dcafb1a7/research/collatz-four-block-rigidity/FourBlockRigidity.lean"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted the manuscript, the original Lean proofs and the PaperLib port."
+
+status:
+  scope: "Four parity words, the mod-64 midpoint assertion, exact forward gap scaling, the normalized mod-32 gap classes, divisibility, and the all-depth corollary."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.allowed_iff_parityWord"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_residues_mod_64"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_propagates"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_normalized_gap"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap_quotient"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.no_infinite_surviving_progression"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_four_block_progression_rigidity.infinite_surviving_progression_gap_zero"
+      file: "Papers/manoharan_collatz_four_block_progression_rigidity/FourBlockRigidity.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Statements and hypotheses compared against the source version 1 manuscript."
