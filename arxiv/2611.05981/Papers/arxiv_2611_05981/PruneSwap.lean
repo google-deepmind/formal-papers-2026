@@ -67,24 +67,20 @@ private theorem exchange_twice (V : Finset (Fin n)) (p : Assignment n × Assignm
     exchangeOn V (exchangeOn V p) = p := by
   apply Prod.ext <;> funext i <;> by_cases hi : i ∈ V <;> simp [exchangeOn, hi]
 
-/-- Swap the surviving coordinates between a conditioned and an
-unconditioned sample. The pinned coordinates in the difference stay put. -/
-private theorem exchange_count {A : Finset (Assignment n)}
-    (he : ∀ z, z ∈ A ↔ z ∈ supportAt G J x V P ∧ ∀ i ∈ U, i ∉ V → z i = x i)
+/-- Swap a subtree with an independent sample. The first support must
+be closed under replacement by any locally feasible assignment. -/
+theorem exchange_count {A : Finset (Assignment n)}
+    (hsub : A ⊆ supportAt G J x V P)
+    (he : ∀ y ∈ A, ∀ z ∈ supportAt G J x V P, (fun i ↦ if i ∈ V then z i else y i) ∈ A)
     (hv : v ∈ V) (b : Bool) :
     (A.filter fun z ↦ z v = b).card * (supportAt G J x V P).card =
       A.card * ((supportAt G J x V P).filter fun z ↦ z v = b).card := by
   let B := supportAt G J x V P
   have hs (p : Assignment n × Assignment n) (ha : p.1 ∈ A) (hb : p.2 ∈ B) :
       (exchangeOn V p).1 ∈ A ∧ (exchangeOn V p).2 ∈ B := by
-    obtain ⟨ha', hpin⟩ := (he _).mp ha
-    refine ⟨(he _).mpr ⟨supportAt_local hb ?_, ?_⟩, supportAt_local ha' ?_⟩
-    · intro i hi
-      simp [exchangeOn, hi]
-    · intro i hi h
-      simpa [exchangeOn, h] using hpin i hi h
-    · intro i hi
-      simp [exchangeOn, hi]
+    refine ⟨he _ ha _ hb, supportAt_local (hsub ha) ?_⟩
+    intro i hi
+    simp [exchangeOn, hi]
   rw [← card_product, ← card_product]
   refine card_bij' (fun p _ ↦ exchangeOn V p) (fun p _ ↦ exchangeOn V p) ?_ ?_
     (fun p _ ↦ exchange_twice _ _) (fun p _ ↦ exchange_twice _ _)
@@ -110,7 +106,7 @@ theorem probAt_congr (h : ∀ i ∈ U, i ∈ R ↔ i ∈ P) (b : Bool) :
   unfold supportAt at he
   simp only [probAt, marginal, he]
 
-private theorem probAt_eq (hx : Satisfies F I x) (U R : Finset (Fin n)) (v : Fin n) (b : Bool) :
+theorem probAt_eq (hx : Satisfies F I x) (U R : Finset (Fin n)) (v : Fin n) (b : Bool) :
     probAt F I x U R v b =
       ((supportAt F I x U R).filter fun z ↦ z v = b).card / ((supportAt F I x U R).card : ℝ) := by
   exact ite_eq_left ⟨x, extensions_self F I hx U R⟩
@@ -126,7 +122,16 @@ theorem probAt_of_support (hx : Satisfies F I x) (hy : Satisfies G J x)
   have hb : 0 < (supportAt G J x V P).card := card_pos.mpr ⟨x, extensions_self G J hy V P⟩
   rw [probAt_eq hx, probAt_eq hy, div_eq_div_iff (Nat.cast_pos.mpr ha).ne'
     (Nat.cast_pos.mpr hb).ne', mul_comm _ ((supportAt F I x U R).card : ℝ)]
-  exact_mod_cast exchange_count he hv b
+  have hsub : supportAt F I x U R ⊆ supportAt G J x V P :=
+    fun z hz ↦ ((he z).mp hz).1
+  have hs (y) (hy : y ∈ supportAt F I x U R) (z) (hz : z ∈ supportAt G J x V P) :
+      (fun i ↦ if i ∈ V then z i else y i) ∈ supportAt F I x U R := by
+    refine (he _).mpr ⟨supportAt_local hz ?_, ?_⟩
+    · intro i hi
+      simp [hi]
+    · intro i hi h
+      simpa [h] using ((he _).mp hy).2 i hi h
+  exact_mod_cast exchange_count hsub hs hv b
 
 end
 

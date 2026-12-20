@@ -108,8 +108,9 @@ step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
 It gives twice the required mean per root throughout the remaining interval.
 [TreeFlowSample](Papers/arxiv_2611_05981/TreeFlowSample.lean) identifies the
 functional with the free-size payoff of recursive messages on the finite
-ordered planted tree. The reveal transcript, the finite-neighborhood
-comparison and the degree cutoff still need to be accounted for.
+ordered planted tree. [TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean)
+proves the comparison with the actual update on each matching tree.
+The finite-neighborhood comparison and the degree cutoff remain.
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
@@ -226,8 +227,24 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   including the retention bits. [TreeFlowGain](Papers/arxiv_2611_05981/TreeFlowGain.lean)
   gives the claimed lower bound on the message payoff for the full rate
   interval, with one depth and coin working for the full and active trees.
-  Relating these messages to the assignment counts in Algorithm 1 is
-  a separate step.
+- **Conditional counts and the planted payoff.**
+  [TreeCountCover](Papers/arxiv_2611_05981/TreeCountCover.lean) partitions the internal clauses.
+  [TreeCountReplace](Papers/arxiv_2611_05981/TreeCountReplace.lean) computes a marginal by
+  exchanging a child subtree with an independent conditional sample.
+  [TreeCountOdds](Papers/arxiv_2611_05981/TreeCountOdds.lean) multiplies the conditional odds
+  as parent clauses are added. [TreeCountVolume](Papers/arxiv_2611_05981/TreeCountVolume.lean)
+  recovers the free size and the marginal-window test.
+  [TreeCountJump](Papers/arxiv_2611_05981/TreeCountJump.lean) checks the surviving field and size
+  after the child tests. [TreeCountTranscript](Papers/arxiv_2611_05981/TreeCountTranscript.lean)
+  proves `RootMatch.records` for the actual bottom-up transcript.
+  [TreeCountCell](Papers/arxiv_2611_05981/TreeCountCell.lean) and
+  [TreeCountPayoff](Papers/arxiv_2611_05981/TreeCountPayoff.lean) compare its final support
+  and Hamming distance to the root message. [TreeFlowAverage](Papers/arxiv_2611_05981/TreeFlowAverage.lean)
+  integrates the independent depth-one bits.
+  [TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean) proves `Reveal.Realizes.flow`
+  for any acyclic ball matching the ordered tree and any satisfying
+  planting. This pointwise comparison leaves the construction and
+  distribution of matching labelled balls to be proved.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential
