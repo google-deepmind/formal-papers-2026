@@ -42,22 +42,22 @@ of the children. All `2^(d+1)` choices have the same probability. -/
 abbrev Signs (d : ℕ) := Bool × (Fin d → Bool)
 
 /-- Probability of the sign-selected child value. -/
-def signed (q : ℝ) (s : Bool) : ℝ := if s then q else 1 - q
+@[expose] def signed (q : ℝ) (s : Bool) : ℝ := if s then q else 1 - q
 
 /-- The probability of satisfying one clause for a specified root value. -/
-def factor (b : Bool) (q : Fin d → ℝ) (s : Signs d) : ℝ :=
+@[expose] def factor (b : Bool) (q : Fin d → ℝ) (s : Signs d) : ℝ :=
   if s.1 = b then 1 - ∏ i, signed (q i) (s.2 i) else 1
 
 /-- Root weights `W_b` of Definitions 4.1 and 6.3. -/
-def weight (b : Bool) (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
+@[expose] def weight (b : Bool) (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
   ∏ j, factor b (q j) (s j)
 
 /-- The normalizer `F` is twice the acceptance probability. -/
-def normalizer (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
+@[expose] def normalizer (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
   weight false q s + weight true q s
 
 /-- Posterior root marginal. Use the null-event convention of Definition 6.3. -/
-def posterior (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
+@[expose] def posterior (q : Fin N → Fin d → ℝ) (s : Fin N → Signs d) : ℝ :=
   if normalizer q s = 0 then 1 / 2 else weight true q s / normalizer q s
 
 theorem sum_factor (b : Bool) (q : Fin d → ℝ) :
@@ -92,7 +92,7 @@ where
     simp only [normalizer, sum_add_distrib, sum_weight]
 
 /-- The accepted degree parameter `(2^(d+1) - 1) λ`. -/
-def acceptedRate (d : ℕ) (a : ℝ≥0) : ℝ≥0 :=
+@[expose] def acceptedRate (d : ℕ) (a : ℝ≥0) : ℝ≥0 :=
   ⟨((2 : ℝ) ^ (d + 1) - 1) * a, mul_nonneg
     (sub_nonneg.mpr (one_le_pow₀ (by norm_num))) a.coe_nonneg⟩
 

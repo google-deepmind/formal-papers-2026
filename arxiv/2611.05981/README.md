@@ -560,7 +560,26 @@ The general local limit of Lemma 2.4 remains open.
   boundary weights. It proves `Gibbs.mass_sum`, `Gibbs.mass_of_unsat`,
   `Gibbs.boundary_separation`, `Gibbs.Coupling.variance_identity` and
   `Gibbs.posterior_monotonicity`. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) proves `TreeUpdate.invert_root`.
-  The distributional update and Lemmas 6.2 and 6.4–6.9 remain open.
+  The distributional update and Lemmas 6.2, 6.4–6.7 and 6.9 remain open.
+- **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
+  proves `Pinning.factorization` with the stated constant for every nonempty
+  coordinate set, positive pin bound and tuple length, including repeated
+  coordinates. [PinInformation](Papers/arxiv_2611_05981/PinInformation.lean)
+  computes the expected relative entropy by concatenating independent tuples.
+  [PinDistance](Papers/arxiv_2611_05981/PinDistance.lean) derives the finite
+  Pinsker inequality from PaperLib's scalar inequality.
+- **Finite estimates for Lemmas 6.2 and 6.9.**
+  [HellingerUnpin](Papers/arxiv_2611_05981/HellingerUnpin.lean) proves
+  `Ordinary.tuple_bound`, removing the pins with error bounded by the pinning
+  term plus the tuple length times the square root of the mean discrepancy.
+  [PinVariance](Papers/arxiv_2611_05981/PinVariance.lean) proves the variance
+  bound on large fibers and bounds the mass of the remaining fibers.
+  [HellingerScale](Papers/arxiv_2611_05981/HellingerScale.lean) proves
+  reference normalization for finite measures. In
+  [CavityInsert](Papers/arxiv_2611_05981/CavityInsert.lean),
+  `Ordinary.Extension.transfer` gives the finite reference inequality by
+  counting extensions of cavity solutions and comparing the resulting joint
+  law of the pins and root with the reference law.
 
 
 
