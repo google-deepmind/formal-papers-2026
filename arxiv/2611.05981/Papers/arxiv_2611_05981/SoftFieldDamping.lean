@@ -25,19 +25,22 @@ noncomputable section
 
 open Real
 
-/-- A bounded test which decays quadratically near zero and exponentially
-at infinity. Its complement measures dispersion of a field. -/
-@[expose] def damp (t z : ℝ) := 1 / cosh (t * z) ^ 2
+/-- The sixth power of sech. This power gives a signed-shift loss
+coefficient of 10/3, small enough for the constant in Lemma 4.6. -/
+@[expose] def damp (t z : ℝ) := 1 / (cosh (t * z) ^ 2) ^ 3
+
+theorem damp_cube (t z : ℝ) : damp t z = (1 / cosh (t * z) ^ 2) ^ 3 := by
+  rw [damp, div_pow, one_pow]
 
 /-- Loss relative to the constant test. -/
 @[expose] def spread (t z : ℝ) := 1 - damp t z
 
 theorem damp_pos (t z : ℝ) : 0 < damp t z :=
-  one_div_pos.mpr (pow_pos (cosh_pos _) 2)
+  one_div_pos.mpr (pow_pos (pow_pos (cosh_pos _) 2) 3)
 
 theorem damp_le (t z : ℝ) : damp t z ≤ 1 := by
-  rw [damp, div_le_one (pow_pos (cosh_pos _) _), cosh_sq]
-  exact le_add_of_nonneg_left (sq_nonneg _)
+  rw [damp, div_le_one (pow_pos (pow_pos (cosh_pos _) _) _), cosh_sq]
+  exact one_le_pow₀ (le_add_of_nonneg_left (sq_nonneg _))
 
 theorem spread_nonneg (t z : ℝ) : 0 ≤ spread t z := sub_nonneg.mpr (damp_le t z)
 
@@ -68,24 +71,48 @@ private theorem exp_support (t r u z : ℝ) :
   rw [four_sq, four_sq, sinh_eq]
   linarith only [hp, hn, add_one_le_exp (r * (z - u))]
 
-private theorem slope_bounds {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1 / 2) (u : ℝ) :
-    |t * sinh (2 * (t * u))| ≤ cosh (t * u) ^ 2 := by
+private theorem cube_support (t r u z : ℝ) :
+    (cosh (t * u) ^ 2) ^ 3 + (z - u) *
+      (r * (cosh (t * u) ^ 2) ^ 3 +
+        3 * (t * sinh (2 * (t * u))) * (cosh (t * u) ^ 2) ^ 2) ≤
+      exp (r * (z - u)) * (cosh (t * z) ^ 2) ^ 3 := by
+  let x := cosh (t * u) ^ 2
+  let y := exp (r / 3 * (z - u)) * cosh (t * z) ^ 2
+  have hp := mul_le_mul_of_nonneg_left (exp_support t (r / 3) u z)
+    (by positivity : 0 ≤ 3 * x ^ 2)
+  have hx : 0 ≤ x := sq_nonneg _
+  have hy : 0 ≤ y := mul_nonneg (exp_pos _).le (sq_nonneg _)
+  have hb := mul_nonneg (sq_nonneg (y - x))
+    (add_nonneg hy (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hx))
+  have he : y ^ 3 = exp (r * (z - u)) * (cosh (t * z) ^ 2) ^ 3 := by
+    unfold y
+    rw [mul_pow, ← exp_nat_mul]
+    rw [show ((3 : ℕ) : ℝ) * (r / 3 * (z - u)) = r * (z - u) by norm_num; ring]
+  rw [← he]
+  unfold y x at *
+  linarith only [hp, hb]
+
+private theorem slope_bounds {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1 / 6) (u : ℝ) :
+    |3 * (t * sinh (2 * (t * u))) * (cosh (t * u) ^ 2) ^ 2| ≤
+      (cosh (t * u) ^ 2) ^ 3 := by
   have h : |sinh (2 * (t * u))| ≤ 2 * cosh (t * u) ^ 2 := by
     rw [sinh_eq, four_sq, abs_le]
     constructor <;> linarith only [exp_pos (2 * (t * u)), exp_pos (-(2 * (t * u)))]
-  rw [abs_mul, abs_of_nonneg ht]
-  exact (mul_le_mul hu h (abs_nonneg _) (by norm_num)).trans_eq (by ring)
+  have hb := mul_le_mul hu h (abs_nonneg _) (by norm_num)
+  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg ht, abs_of_pos (by norm_num : (0 : ℝ) < 3),
+    abs_of_nonneg (sq_nonneg (cosh (t * u) ^ 2))]
+  linarith only [mul_le_mul_of_nonneg_right hb (sq_nonneg (cosh (t * u) ^ 2))]
 
 /-- Choose the two exponential slopes to cancel the linear term of the
 denominator. Each bound uses only the tangent inequality for exp. -/
-theorem damp_test {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1 / 2) : Test (damp t) := by
+theorem damp_test {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1 / 6) : Test (damp t) := by
   refine ⟨fun z ↦ (damp_pos t z).le, ⟨1, damp_le t⟩, ?_⟩
   intro u
-  let C := cosh (t * u) ^ 2
-  let d := t * sinh (2 * (t * u))
+  let C := (cosh (t * u) ^ 2) ^ 3
+  let d := 3 * (t * sinh (2 * (t * u))) * (cosh (t * u) ^ 2) ^ 2
   let a := C - d
   let b := C + d
-  have hc : 0 < C := pow_pos (cosh_pos _) _
+  have hc : 0 < C := pow_pos (pow_pos (cosh_pos _) _) _
   have h : -C ≤ d ∧ d ≤ C := abs_le.mp (slope_bounds ht hu u)
   have ha : 0 ≤ a := sub_nonneg.mpr h.2
   have hb : 0 ≤ b := by unfold b; linarith only [h.1]
@@ -98,15 +125,15 @@ theorem damp_test {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1 / 2) : Test (damp t) :=
     unfold D
     field_simp
   · intro z
-    have hp : C + (z - u) * (C + d) ≤ exp (z - u) * cosh (t * z) ^ 2 := by
-      simpa only [one_mul] using exp_support t 1 u z
-    have hn : C + (z - u) * (-C + d) ≤ exp (-(z - u)) * cosh (t * z) ^ 2 := by
-      simpa only [neg_one_mul] using exp_support t (-1) u z
-    have hl : D ≤ (a * exp (z - u) + b * exp (-(z - u))) * cosh (t * z) ^ 2 := by
+    have hp : C + (z - u) * (C + d) ≤ exp (z - u) * (cosh (t * z) ^ 2) ^ 3 := by
+      simpa only [one_mul] using cube_support t 1 u z
+    have hn : C + (z - u) * (-C + d) ≤ exp (-(z - u)) * (cosh (t * z) ^ 2) ^ 3 := by
+      simpa only [neg_one_mul] using cube_support t (-1) u z
+    have hl : D ≤ (a * exp (z - u) + b * exp (-(z - u))) * (cosh (t * z) ^ 2) ^ 3 := by
       have he := add_le_add (mul_le_mul_of_nonneg_left hp ha) (mul_le_mul_of_nonneg_left hn hb)
       unfold D a b at *
       linarith only [he]
-    rw [damp, div_le_iff₀ (pow_pos (cosh_pos _) _)]
+    rw [damp, div_le_iff₀ (pow_pos (pow_pos (cosh_pos _) _) _)]
     rw [neg_sub, sub_eq_add_neg, sub_eq_add_neg, exp_add, exp_add] at hl
     field_simp
     rw [mul_comm z t]

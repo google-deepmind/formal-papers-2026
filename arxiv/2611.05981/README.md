@@ -23,7 +23,11 @@ guarantee. [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean)
 proves `CoreLaw.transition`, all of Theorem 1.3, including the rigidity side
 and a component mass bound. [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean)
 proves Theorems 8.2 and 1.4 for the full shattering interval.
-Theorem 1.2 and parts of the supporting material remain open.
+[ReconstructionOnset](Papers/arxiv_2611_05981/ReconstructionOnset.lean)
+proves `Reconstruction.reconstruction_onset`, Theorem 1.2, including the
+first-onset formula. All four main results have proofs. The remaining
+work concerns supporting statements, including general laws in the
+tree recursion and the independent two-root local limit.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -46,7 +50,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
-| Theorem 1.2, reconstruction | [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) and [SquareMargin](Papers/arxiv_2611_05981/SquareMargin.lean) give the two regimes for finite tree approximations. [LocalApprox](Papers/arxiv_2611_05981/LocalApprox.lean) transfers scalar tests of the joint prior and posterior to the formula at every fixed radius. | Prove the ordered limits and the onset statement. |
+| Theorem 1.2, reconstruction | [ReconstructionOnset](Papers/arxiv_2611_05981/ReconstructionOnset.lean) proves both density ranges, prediction by an exterior majority vote and the limit of the centered threshold. | Complete. |
 | Theorem 1.3, looseness and rigidity | [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean) proves `CoreLaw.transition`. [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) gives both time bounds on the same event below the window. [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) gives `CoreLaw.rigidity` above the window. | Complete. |
 | Theorem 1.4, shattering | [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean) proves `Shatter.shattering` with linear step and energy cutoffs and an exponentially small mass bound. [Geometry](Papers/arxiv_2611_05981/Geometry.lean) defines `Shattered` and proves the deterministic partition and barrier implications. | Complete. |
 
@@ -412,19 +416,30 @@ The general local limit of Lemma 2.4 remains open.
   [SoftFieldComparison](Papers/arxiv_2611_05981/SoftFieldComparison.lean) proves order preservation for
   this class and the potential contraction. [SoftFieldMonotone](Papers/arxiv_2611_05981/SoftFieldMonotone.lean)
   proves the parameter order and continuity at each depth. The comparison
-  for arbitrary continuous concave tests remains outside this result.
-- **Lemmas 4.6 and 4.7.** [SoftFieldDamping](Papers/arxiv_2611_05981/SoftFieldDamping.lean) and
-  [SoftFieldPoissonDamp](Papers/arxiv_2611_05981/SoftFieldPoissonDamp.lean) use $\operatorname{sech}^2(tz)$
-  and a recurrence for the two signed Poisson clouds. [SoftFieldDrift](Papers/arxiv_2611_05981/SoftFieldDrift.lean)
-  proves $H_{r+1}-H_r\ge u^2/9$ if $0\le u\le\log M_{r+2}$ and $u$
-  is below a fixed positive cutoff. [SoftFieldApproach](Papers/arxiv_2611_05981/SoftFieldApproach.lean)
+  for every continuous concave posterior test vanishing at both endpoints
+  follows for countable inputs in
+  [SoftFieldPosterior](Papers/arxiv_2611_05981/SoftFieldPosterior.lean).
+  [SoftFieldConcave](Papers/arxiv_2611_05981/SoftFieldConcave.lean) clips
+  the field-coordinate score. The converse uses finite minima of affine
+  majorants in [SoftFieldPolygon](Papers/arxiv_2611_05981/SoftFieldPolygon.lean)
+  and dominated convergence.
+- **Lemmas 4.6 and 4.7.** [SoftFieldDamping](Papers/arxiv_2611_05981/SoftFieldDamping.lean)
+  uses $\operatorname{sech}^6(tz)$ with $0\le t\le 1/6$.
+  [SoftFieldCubic](Papers/arxiv_2611_05981/SoftFieldCubic.lean) and
+  [SoftFieldSpread](Papers/arxiv_2611_05981/SoftFieldSpread.lean) give a
+  $10/3$ loss coefficient on the product of two dispersions under a random sign.
+  [SoftFieldPoissonDamp](Papers/arxiv_2611_05981/SoftFieldPoissonDamp.lean) sums
+  the inequality over the two independent Poisson clouds.
+  [SoftFieldDrift](Papers/arxiv_2611_05981/SoftFieldDrift.lean) proves
+  $H_{r+1}-H_r\ge 3u^2(1-u)/20$ for small $0\le u\le \log M_{r+2}$.
+  [SoftFieldSupercritical](Papers/arxiv_2611_05981/SoftFieldSupercritical.lean)
+  deduces the stated $\varepsilon^2/7$ lower bound for $M_{r+1}\ge1+\varepsilon$,
+  without a bound on $M_r$. [SoftFieldApproach](Papers/arxiv_2611_05981/SoftFieldApproach.lean)
   gives $H_r\ge\gamma_*-4/(r+4)$ for $\gamma<\gamma_*$.
-  The sharper increment $u^2(1-u)/8$ from the same proof gives the
-  exponent in Lemma 4.7. [SoftFieldPassage](Papers/arxiv_2611_05981/SoftFieldPassage.lean) and
-  [SoftFieldBands](Papers/arxiv_2611_05981/SoftFieldBands.lean) prove `near_critical_escape` with
-  depth $O(\delta^{-1})$ and product $O(\delta^{-8})$ uniformly for
-  $0<\delta\le1$ and $\gamma\le\gamma_*-\delta$. The precise
-  $1/7$ drift inequality of Lemma 4.6 remains open.
+  [SoftFieldPassage](Papers/arxiv_2611_05981/SoftFieldPassage.lean) and
+  [SoftFieldBands](Papers/arxiv_2611_05981/SoftFieldBands.lean) prove
+  `near_critical_escape` with depth $O(\delta^{-1})$ and product
+  $O(\delta^{-8})$ uniformly for $0<\delta\le1$ and $\gamma\le\gamma_*-\delta$.
 - **Excess in Section 5.** [ExcessScore](Papers/arxiv_2611_05981/ExcessScore.lean)
   counts incidences beyond the first in a scope. [ExcessMoment](Papers/arxiv_2611_05981/ExcessMoment.lean)
   controls a product with separate weights for the total count and the count
@@ -696,6 +711,22 @@ The general local limit of Lemma 2.4 remains open.
   single-site observable with the uniform-solution average conditional on
   the exterior. [LocalInformation](Papers/arxiv_2611_05981/LocalInformation.lean)
   proves that its expected absolute change decreases weakly with radius.
+- **Theorem 1.2.** [ReconstructionDraw](Papers/arxiv_2611_05981/ReconstructionDraw.lean)
+  proves `radius_limit`, the convergence to $R_k(\alpha)$ of the inner
+  limit superiors as the radius tends to infinity.
+  [ReconstructionFloor](Papers/arxiv_2611_05981/ReconstructionFloor.lean)
+  specializes the comparison to $m=\lfloor\alpha n\rfloor$.
+  [ReconstructionBelow](Papers/arxiv_2611_05981/ReconstructionBelow.lean)
+  proves non-reconstruction, including $\alpha=0$.
+  [ReconstructionGuess](Papers/arxiv_2611_05981/ReconstructionGuess.lean) identifies
+  the misclassification probability of the majority vote in the observed cell.
+  [ReconstructionAbove](Papers/arxiv_2611_05981/ReconstructionAbove.lean)
+  bounds this error by $1/(k\log k)+o_n(1)$ and proves
+  $R_k(\alpha)\ge 1/4-1/(k\log k)$ throughout the upper range.
+  [ReconstructionOnset](Papers/arxiv_2611_05981/ReconstructionOnset.lean)
+  takes the infimum over densities where the probability of unsatisfiability
+  tends to zero and $R_k(\alpha)>0$. The proof uses a lower exclusion interval
+  and a single upper witness, with no assumption of monotonicity in density.
 
 ### Section 7
 

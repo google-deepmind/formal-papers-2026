@@ -31,10 +31,10 @@ variable {L : Law} {t β u γ : ℝ}
 /-- Dispersion growth gives a mass increment by testing with the
 complementary damping function. -/
 theorem Regular.mass_increment (h : Regular L) (hb : 0 ≤ β) (ho : Precedes L (update β L))
-    (ht : 0 ≤ t) (hu : t ≤ 1 / 2)
-    (hd : 4 * dispersion L.intensity L.jump t ≤ 2 * ∑' i, L.intensity i) :
-    let D := 4 * dispersion L.intensity L.jump t
-    (update β L).total * (1 - exp (-D)) - D ≤ 4 * ((update β L).total - L.total) := by
+    (ht : 0 ≤ t) (hu : t ≤ 1 / 6)
+    (hd : (10 / 3) * dispersion L.intensity L.jump t ≤ 2 * ∑' i, L.intensity i) :
+    let D := (10 / 3) * dispersion L.intensity L.jump t
+    (update β L).total * (1 - exp (-D)) - D ≤ (10 / 3) * ((update β L).total - L.total) := by
   have ha := ho _ (damp_test ht hu)
   rw [h.pair_damp hb ht hu] at ha
   have hc := mul_le_mul_of_nonneg_left (poisson_damp_le h.p_nonneg h.p_finite L.jump ht hu hd)
@@ -57,7 +57,7 @@ theorem driftCap_pos : 0 < driftCap :=
 theorem driftCap_le : driftCap ≤ 1 / 10 := min_le_left _ _
 
 private theorem scalar_increment (hu : 0 ≤ u) :
-    4 * (u ^ 2 * (1 - u) / 8) ≤ 1 - exp (-u) - u * exp (-u) := by
+    (10 / 3) * (3 * u ^ 2 * (1 - u) / 20) ≤ 1 - exp (-u) - u * exp (-u) := by
   have ha := mul_le_mul_of_nonneg_right (quadratic_le_exp_of_nonneg hu) (exp_pos (-u)).le
   rw [← exp_add, add_neg_cancel, exp_zero] at ha
   have hh : 1 - u ≤ exp (-u) := by linarith only [add_one_le_exp (-u)]
@@ -66,15 +66,15 @@ private theorem scalar_increment (hu : 0 ≤ u) :
 theorem Regular.drift (h : Regular L) (hb : 0 ≤ β) (ho : Precedes L (update β L))
     (hl : exp (-1) ≤ L.total) (hu : 0 ≤ u) (hc : u ≤ driftCap)
     (hm : exp u ≤ (update β L).total) :
-    (update β L).total * (u ^ 2 * (1 - u) / 8) ≤ (update β L).total - L.total := by
+    (update β L).total * (3 * u ^ 2 * (1 - u) / 20) ≤ (update β L).total - L.total := by
   have hu' : u ≤ L.total * spreadFloor :=
     (hc.trans (min_le_right _ _)).trans (mul_le_mul_of_nonneg_right hl spreadFloor_pos.le)
-  obtain ⟨t, ⟨ht, ht'⟩, he⟩ := h.choose_scale (x := u / 4) (by positivity)
+  obtain ⟨t, ⟨ht, ht'⟩, he⟩ := h.choose_scale (x := u / (10 / 3)) (by positivity)
     (by linarith only [hu, hu'])
-  have he' : 4 * dispersion L.intensity L.jump t = u := by rw [he]; ring
+  have he' : (10 / 3) * dispersion L.intensity L.jump t = u := by rw [he]; ring
   have hle : u ≤ L.total :=
     hu'.trans (mul_le_of_le_one_right ((exp_pos _).le.trans hl) (spread_lt _ _).le)
-  have hd : 4 * dispersion L.intensity L.jump t ≤ 2 * ∑' i, L.intensity i := by
+  have hd : (10 / 3) * dispersion L.intensity L.jump t ≤ 2 * ∑' i, L.intensity i := by
     linarith only [he', hu, hle, h.rate_ge]
   have ha := h.mass_increment hb ho ht ht' hd
   dsimp only at ha
@@ -86,14 +86,14 @@ theorem Regular.drift (h : Regular L) (hb : 0 ≤ β) (ho : Precedes L (update �
 
 /-- In this version of the drift argument the threshold is on the
 logarithm of the next mass. The increment is indexed by its right endpoint. -/
-theorem log_mass_drift_sharp (hγ : γ ≤ 1) (r : ℕ) (hu : 0 ≤ u) (hc : u ≤ driftCap)
+theorem log_mass_drift_cubic (hγ : γ ≤ 1) (r : ℕ) (hu : 0 ≤ u) (hc : u ≤ driftCap)
     (hm : u ≤ H γ (r + 1) - γ) :
-    u ^ 2 * (1 - u) / 8 ≤ H γ (r + 1) - H γ r := by
+    3 * u ^ 2 * (1 - u) / 20 ≤ H γ (r + 1) - H γ r := by
   have hl : exp (-1) ≤ M γ (r + 1) := by
     rw [M_step, exp_le_exp]
     linarith only [H_nonneg γ r, hγ]
   have hm' : exp u ≤ M γ (r + 2) := by rw [M_step, exp_le_exp]; exact hm
-  have hstep : M γ (r + 2) * (u ^ 2 * (1 - u) / 8) ≤ M γ (r + 2) - M γ (r + 1) := by
+  have hstep : M γ (r + 2) * (3 * u ^ 2 * (1 - u) / 20) ≤ M γ (r + 2) - M γ (r + 1) := by
     have ho := fields_depth γ (Nat.le_succ (r + 1))
     have hs : fields γ (r + 2) = update (exp (-γ)) (fields γ (r + 1)) := by rw [fields]
     rw [hs] at ho
@@ -109,11 +109,17 @@ theorem log_mass_drift_sharp (hγ : γ ≤ 1) (r : ℕ) (hu : 0 ≤ u) (hc : u �
   apply le_of_mul_le_mul_left _ (M_pos γ (r + 1))
   linarith only [he, hid, hstep]
 
+theorem log_mass_drift_sharp (hγ : γ ≤ 1) (r : ℕ) (hu : 0 ≤ u) (hc : u ≤ driftCap)
+    (hm : u ≤ H γ (r + 1) - γ) :
+    u ^ 2 * (1 - u) / 8 ≤ H γ (r + 1) - H γ r := by
+  have hp : 0 ≤ 1 - u := by linarith only [hc, driftCap_le]
+  linarith only [log_mass_drift_cubic hγ r hu hc hm, mul_nonneg (sq_nonneg u) hp]
+
 theorem log_mass_drift (hγ : γ ≤ 1) (r : ℕ) (hu : 0 ≤ u) (hc : u ≤ driftCap)
     (hm : u ≤ H γ (r + 1) - γ) :
     u ^ 2 / 9 ≤ H γ (r + 1) - H γ r := by
   have he := mul_le_mul_of_nonneg_left (hc.trans driftCap_le) (sq_nonneg u)
-  linarith only [he, sq_nonneg u, log_mass_drift_sharp hγ r hu hc hm]
+  linarith only [he, sq_nonneg u, log_mass_drift_cubic hγ r hu hc hm]
 
 end
 

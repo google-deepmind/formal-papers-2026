@@ -52,8 +52,8 @@ theorem continuous_dispersion (h : Regular L) : Continuous (dispersion L.intensi
   have hc (i : L.Sample) : Continuous (fun t ↦ L.intensity i * spread t (L.jump i)) := by
     unfold spread damp
     exact continuous_const.mul (continuous_const.sub (continuous_const.div
-      ((continuous_cosh.comp (continuous_id.mul continuous_const)).pow 2)
-      (fun _ ↦ (pow_pos (cosh_pos _) 2).ne')))
+      (((continuous_cosh.comp (continuous_id.mul continuous_const)).pow 2).pow 3)
+      (fun _ ↦ (pow_pos (pow_pos (cosh_pos _) 2) 3).ne')))
   refine continuous_const.mul (continuous_tsum hc h.p_finite ?_)
   intro i t
   rw [Real.norm_of_nonneg (mul_nonneg (h.p_nonneg i) (spread_nonneg _ _))]
@@ -94,20 +94,20 @@ theorem Regular.spread_le (h : Regular L) (t : ℝ) :
 theorem Regular.rate_ge (h : Regular L) : L.total ≤ ∑' i, L.intensity i :=
   h.finite.tsum_le_tsum (fun i ↦ le_mul_of_one_le_right (h.nonneg i) (w_one _)) h.p_finite
 
-/-- A strictly positive uniform amount of dispersion at scale one half
+/-- A strictly positive uniform amount of dispersion at scale one sixth
 per unit of input mass. -/
-@[expose] def spreadFloor := spread (1 / 2) (a 0)
+@[expose] def spreadFloor := spread (1 / 6) (a 0)
 
 theorem spreadFloor_pos : 0 < spreadFloor := spread_pos (by norm_num) (a_pos 0)
 
 theorem Regular.choose_scale (h : Regular L) (hx : 0 ≤ x) (hu : x ≤ L.total * spreadFloor) :
-    ∃ t ∈ Set.Icc (0 : ℝ) (1 / 2), dispersion L.intensity L.jump t = x := by
+    ∃ t ∈ Set.Icc (0 : ℝ) (1 / 6), dispersion L.intensity L.jump t = x := by
   have h0 : dispersion L.intensity L.jump 0 = 0 := by simp [dispersion, spread, damp]
-  have h1 : L.total * spreadFloor ≤ dispersion L.intensity L.jump (1 / 2) := by
+  have h1 : L.total * spreadFloor ≤ dispersion L.intensity L.jump (1 / 6) := by
     rw [Law.total, ← tsum_mul_right]
     exact h.dispersion_lower _ (g := fun _ ↦ spreadFloor) (h.finite.mul_right _)
       (fun _ ↦ rfl) (fun _ hz ↦ spread_mono _ (a_nonneg 0) (a_antitone (neg_nonpos.mpr hz)))
-  exact intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1 / 2)
+  exact intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1 / 6)
     (continuous_dispersion h).continuousOn ⟨h0.le.trans hx, hu.trans h1⟩
 
 end
