@@ -74,20 +74,18 @@ private theorem eventual_linear (T : ℕ) (hρ : 0 < ρ) :
   exact mul_le_mul_of_nonneg_right (by linarith [show (1 : ℝ) ≤ n by exact_mod_cast hn])
     (Real.exp_pos _).le
 
-/-- The two error terms at time `T * n` together meet the escape target for
-every sufficiently large `T` and then every sufficiently large `n`. -/
-theorem eventual_rates (hη : 0 < η) (hρ : 0 < ρ) (hρ' : ρ ≤ 1)
+/-- Decouple the exponent for the initial mass from the escape exponent. -/
+theorem rates_at {B : ℝ} (hη : 0 < η) (hρ : 0 < ρ) (hpow : ρ ^ 10 ≤ B)
     (hsmall : 128 * ρ ^ 10 ≤ η) (hc : 0 < c) :
     ∀ᶠ T : ℕ in atTop, ∀ᶠ n : ℕ in atTop,
-      ((↑(T * n) : ℝ) + 1) * Real.exp (-10 * ρ ^ 8 * n) +
+      ((↑(T * n) : ℝ) + 1) * Real.exp (-10 * B * n) +
         Real.sqrt (Real.exp (η / 8 * n) * (2 / Real.exp (η * Real.log 2 / 2 * n) +
           Real.exp (-(c ^ 2 / 2) * (↑(T * n) : ℝ)))) ≤ Real.exp (-4 * ρ ^ 10 * n) := by
   filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (η / 4 / (c ^ 2 / 2))]
     with T h
   have hT : η / 4 ≤ c ^ 2 / 2 * T := (div_le_iff₀' (by positivity)).mp h
   filter_upwards [eventual_linear T hρ] with n hn
-  have hpow := pow_le_pow_of_le_one hρ.le hρ' (show 8 ≤ 10 by decide)
-  have hrate : -10 * ρ ^ 8 * n ≤ -8 * ρ ^ 10 * n :=
+  have hrate : -10 * B * n ≤ -8 * ρ ^ 10 * n :=
     mul_le_mul_of_nonneg_right (by linarith [pow_pos hρ 10]) (Nat.cast_nonneg _)
   refine (add_le_add (mul_le_mul_of_nonneg_left (Real.exp_monotone hrate) (by positivity))
     (ball_decay hη hsmall hT n)).trans ?_
@@ -95,6 +93,16 @@ theorem eventual_rates (hη : 0 < η) (hρ : 0 < ρ) (hρ' : ρ ≤ 1)
   rw [mul_assoc _ (Real.exp _) (Real.exp _), ← Real.exp_add,
     show -4 * ρ ^ 10 * n + -4 * ρ ^ 10 * n = -8 * ρ ^ 10 * n by ring]
   exact le_of_eq (by ring)
+
+/-- The two error terms at time `T * n` together meet the escape target for
+every sufficiently large `T` and then every sufficiently large `n`. -/
+theorem eventual_rates (hη : 0 < η) (hρ : 0 < ρ) (hρ' : ρ ≤ 1)
+    (hsmall : 128 * ρ ^ 10 ≤ η) (hc : 0 < c) :
+    ∀ᶠ T : ℕ in atTop, ∀ᶠ n : ℕ in atTop,
+      ((↑(T * n) : ℝ) + 1) * Real.exp (-10 * ρ ^ 8 * n) +
+        Real.sqrt (Real.exp (η / 8 * n) * (2 / Real.exp (η * Real.log 2 / 2 * n) +
+          Real.exp (-(c ^ 2 / 2) * (↑(T * n) : ℝ)))) ≤ Real.exp (-4 * ρ ^ 10 * n) :=
+  rates_at hη hρ (pow_le_pow_of_le_one hρ.le hρ' (by decide : 8 ≤ 10)) hsmall hc
 
 /-- The prescribed repair scale is small relative to the tree tolerance. -/
 theorem scale_small {k : ℕ} (hk : 16 ≤ k) :

@@ -28,6 +28,7 @@ namespace Papers.arxiv_2611_05981.Augmentation
 public section
 
 open Finset ProbabilityTheory
+open scoped NNReal
 
 variable {C : Type*} [Fintype C] {w : C → ℝ} {m : ℕ} {μ : ℝ}
 
@@ -61,14 +62,14 @@ theorem mark_one (w : C → ℝ) (f : Multiset C → C → ℝ) (j : ℕ) :
   simp only [bag, Fin.consEquiv_apply, Fin.prod_univ_succ, Fin.sum_univ_succ, Fin.cons_zero,
     Fin.cons_succ, mul_assoc, mul_left_comm]
 
-private theorem poisson_step (m j : ℕ) :
+private theorem poisson_step (m : ℝ≥0) (j : ℕ) :
     (poissonMeasure m).real {j + 1} * ((j + 1 : ℕ) : ℝ) =
       (poissonMeasure m).real {j} * m := by
-  simp only [poissonMeasure_real_singleton, NNReal.coe_natCast, Nat.factorial_succ,
+  simp only [poissonMeasure_real_singleton, Nat.factorial_succ,
     Nat.cast_mul, pow_succ]
   field_simp
 
-private theorem fixed_mark_le (hw : ∀ c, 0 ≤ w c) (g g' : Multiset C → ℝ)
+private theorem fixed_mark_le {m : ℝ≥0} (hw : ∀ c, 0 ≤ w c) (g g' : Multiset C → ℝ)
     (f : Multiset C → C → ℝ) (r : ℕ)
     (hmark : ∀ (l : ℕ) (d : Fin l → C), (r + 1 : ℝ) * g' (bag d) ≤ ∑ i, f (bag d) (d i))
     (hins : ∀ S, m * (∑ c, w c * f ({c} + S) c) ≤ μ * g S) (j : ℕ) :
@@ -93,20 +94,25 @@ private theorem fixed_mark_le (hw : ∀ c, 0 ≤ w c) (g g' : Multiset C → ℝ
 /-- A tail bound for a family of events admitting a deletion argument. Each
 sample in event `r+1` contributes at least `r+1` marks. Summing over a newly
 inserted mark costs at most `μ` times the rate of event `r`. -/
-theorem poisson_deletion_tail (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (hμ : 0 ≤ μ)
+theorem poisson_deletion_tail_real (m : ℝ≥0)
+    (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (hμ : 0 ≤ μ)
     (g : ℕ → Multiset C → ℝ) (hg : ∀ r S, g r S ∈ Set.Icc (0 : ℝ) 1)
     (f : ℕ → Multiset C → C → ℝ)
     (hmark : ∀ (r l : ℕ) (d : Fin l → C),
       (r + 1 : ℝ) * g (r + 1) (bag d) ≤ ∑ i, f r (bag d) (d i))
     (hins : ∀ r S, m * (∑ c, w c * f r ({c} + S) c) ≤ μ * g r S) (r : ℕ) :
-    poissonMass w (g r) m ≤ μ ^ r / r.factorial := by
-  have hs (i : ℕ) := poissonMass_summable hw hw' (hg i) m
+    (∑' j, (poissonMeasure m).real {j} * fixedMass w (g r) j) ≤ μ ^ r / r.factorial := by
+  have ht : HasSum (fun j : ℕ ↦ (poissonMeasure m).real {j}) 1 := by
+    simp only [poissonMeasure_real_singleton]
+    exact hasSum_one_poissonMeasure m
+  have hs (i : ℕ) : Summable fun j ↦ (poissonMeasure m).real {j} * fixedMass w (g i) j :=
+    Summable.of_nonneg_of_le
+      (fun j ↦ mul_nonneg (by positivity) (fixedMass_mem hw hw' (hg i) j).1)
+      (fun j ↦ mul_le_of_le_one_right (by positivity) (fixedMass_mem hw hw' (hg i) j).2)
+      ht.summable
   induction r with
   | zero =>
-    simp only [Nat.factorial_zero, Nat.cast_one, pow_zero, div_one, poissonMass]
-    have ht : HasSum (fun j : ℕ ↦ (poissonMeasure m).real {j}) 1 := by
-      simp only [poissonMeasure_real_singleton]
-      exact hasSum_one_poissonMeasure m
+    simp only [Nat.factorial_zero, Nat.cast_one, pow_zero, div_one]
     refine (Summable.tsum_le_tsum ?_ (hs 0) ht.summable).trans_eq ht.tsum_eq
     exact fun j ↦ mul_le_of_le_one_right (by positivity) (fixedMass_mem hw hw' (hg 0) j).2
   | succ r ih =>
@@ -117,8 +123,9 @@ theorem poisson_deletion_tail (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (h�
         h.not_gt (mul_pos (by positivity) hh)
       have he := hz.antisymm (hg (r + 1) 0).1
       simp [fixedMass, bag, he]
-    have step : (r + 1 : ℝ) * poissonMass w (g (r + 1)) m ≤ μ * poissonMass w (g r) m := by
-      unfold poissonMass
+    have step : (r + 1 : ℝ) * (∑' j, (poissonMeasure m).real {j} *
+        fixedMass w (g (r + 1)) j) ≤ μ * (∑' j, (poissonMeasure m).real {j} *
+          fixedMass w (g r) j) := by
       rw [(hs (r + 1)).tsum_eq_zero_add, h0, mul_zero, zero_add]
       have ht := (summable_nat_add_iff 1).mpr (hs (r + 1))
       rw [← ht.tsum_mul_left, ← (hs r).tsum_mul_left]
@@ -128,6 +135,17 @@ theorem poisson_deletion_tail (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (h�
     refine (step.trans (mul_le_mul_of_nonneg_left ih hμ)).trans_eq ?_
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
     field_simp
+
+/-- Specialization of the deletion estimate to an integer Poisson mean. -/
+theorem poisson_deletion_tail (hw : ∀ c, 0 ≤ w c) (hw' : ∑ c, w c = 1) (hμ : 0 ≤ μ)
+    (g : ℕ → Multiset C → ℝ) (hg : ∀ r S, g r S ∈ Set.Icc (0 : ℝ) 1)
+    (f : ℕ → Multiset C → C → ℝ)
+    (hmark : ∀ (r l : ℕ) (d : Fin l → C),
+      (r + 1 : ℝ) * g (r + 1) (bag d) ≤ ∑ i, f r (bag d) (d i))
+    (hins : ∀ r S, m * (∑ c, w c * f r ({c} + S) c) ≤ μ * g r S) (r : ℕ) :
+    poissonMass w (g r) m ≤ μ ^ r / r.factorial := by
+  refine poisson_deletion_tail_real (m : ℝ≥0) hw hw' hμ g hg f hmark ?_ r
+  simpa only [NNReal.coe_natCast] using hins
 
 end
 

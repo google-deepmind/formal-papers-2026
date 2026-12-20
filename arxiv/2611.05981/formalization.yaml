@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-2611.05981"
-  description: "Partial Lean 4 formalization of Single-Variable Connectivity in Random k-SAT (arXiv:2611.05981v1)."
+  description: "Lean 4 formalization of Single-Variable Connectivity in Random k-SAT (arXiv:2611.05981v1)."
   authors:
     - "Chunyang Wang"
   license: "Apache-2.0"

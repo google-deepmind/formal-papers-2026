@@ -46,7 +46,8 @@ variable {n k m t D : ℕ} {ρ η s : ℝ}
     S ∈ regularSet n k D ρ η ∧
       s < ((exceptionalClauses S z (endpoint z us S)).card : ℝ))
 
-private theorem factorial_cutoff {a : ℝ} (ha : 0 < a) (hs : 0 < s) :
+/-- A factorial moment sufficient to bound a strict upper tail at a real threshold. -/
+theorem factorial_cutoff {a : ℝ} (ha : 0 < a) (hs : 0 < s) :
     ∃ r : ℕ, r ≤ ⌈s⌉₊ ∧ a ^ r / r.factorial ≤ (Real.exp 1 * a / s) ^ s := by
   rcases le_total s a with h | h
   · refine ⟨0, Nat.zero_le _, ?_⟩
@@ -63,7 +64,8 @@ private theorem factorial_cutoff {a : ℝ} (ha : 0 < a) (hs : 0 < s) :
     (by positivity) (by positivity))
   rw [← mul_div_assoc, ← mul_pow, div_mul_cancel₀ a hs.ne']
 
-private theorem rates_cover {r : ℕ} (hr : r ≤ ⌈s⌉₊) (z : Assignment n)
+/-- Split the exceptional-clause event according to the endpoint distance. -/
+theorem rates_cover {r : ℕ} (hr : r ≤ ⌈s⌉₊) (z : Assignment n)
     (S : Multiset (RandomClause n k)) :
     manyRate t k D ρ η s z S ≤ shortRate t k D ρ η z S + farRate t ρ z r S := by
   classical

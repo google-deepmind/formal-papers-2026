@@ -28,7 +28,8 @@ namespace Papers.arxiv_2611_05981.ConnectEvents
 
 public section
 
-open Finset Augmentation
+open Finset Augmentation ProbabilityTheory
+open scoped NNReal
 
 noncomputable section
 
@@ -98,12 +99,26 @@ private theorem mark_weight (hk : 4 ≤ k) (hkn : k ≤ n) (hm : m ≤ 2 ^ k * n
 
 /-- The joint probability of escaping the ball and having at least `r`
 exceptional occurrences, uniform in the walk duration and the starting point. -/
+theorem poisson_far_many_real (hk : 4 ≤ k) (hkn : k ≤ n) {a : ℝ≥0}
+    (ha : (a : ℝ) ≤ 2 ^ k * n) (hρ : 0 < ρ) (hρk : ρ ≤ 1 / (k : ℝ))
+    (t : ℕ) (z : Assignment n) (r : ℕ) :
+    (∑' j, (poissonMeasure a).real {j} * fixedMass (clauseWeight hkn) (farRate t ρ z r) j) ≤
+      (ρ ^ 5 * n) ^ r / r.factorial := by
+  refine poisson_deletion_tail_real a (fun c ↦ (clauseWeight_pos hkn c).le)
+    (sum_clauseWeight hkn) (by positivity) _ (fun _ _ ↦ scheduleRate_mem _) (markRate t ρ z)
+    (fun i _ d ↦ mark_sum t ρ z i d) ?_ r
+  intro i S
+  refine le_trans ?_ (mark_weight hk hkn le_rfl hρ hρk z i S t)
+  refine mul_le_mul_of_nonneg_right (by simpa only [Nat.cast_mul, Nat.cast_pow,
+    Nat.cast_ofNat] using ha) (sum_nonneg fun c _ ↦ ?_)
+  exact mul_nonneg (clauseWeight_pos hkn c).le (scheduleRate_mem _).1
+
+/-- Specialization to integer means for the augmentation argument. -/
 theorem poisson_far_many (hk : 4 ≤ k) (hkn : k ≤ n) (hm : m ≤ 2 ^ k * n)
     (hρ : 0 < ρ) (hρk : ρ ≤ 1 / (k : ℝ)) (t : ℕ) (z : Assignment n) (r : ℕ) :
-    poissonMass (clauseWeight hkn) (farRate t ρ z r) m ≤ (ρ ^ 5 * n) ^ r / r.factorial :=
-  poisson_deletion_tail (fun c ↦ (clauseWeight_pos hkn c).le) (sum_clauseWeight hkn)
-    (by positivity) _ (fun _ _ ↦ scheduleRate_mem _) (markRate t ρ z)
-    (fun i _ d ↦ mark_sum t ρ z i d) (fun i S ↦ mark_weight hk hkn hm hρ hρk z i S t) r
+    poissonMass (clauseWeight hkn) (farRate t ρ z r) m ≤ (ρ ^ 5 * n) ^ r / r.factorial := by
+  refine poisson_far_many_real hk hkn (a := m) ?_ hρ hρk t z r
+  exact_mod_cast hm
 
 end
 

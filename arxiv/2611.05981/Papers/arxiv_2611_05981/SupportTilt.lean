@@ -41,16 +41,16 @@ theorem atom_prob (a : ℝ≥0) : Prob (atom a) := by
   simp only [poissonMeasure_real_singleton]
   exact hasSum_one_poissonMeasure a
 
-private theorem exponent (ha : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) :
-    -a + -(a : ℝ) ≤ 1 + -(b : ℝ) + -((a : ℝ) ^ 2 / b) := by
-  have h : ((a : ℝ) - b) ^ 2 ≤ 1 :=
-    by simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) he 2
+variable {K : ℝ}
+
+private theorem exponent (ha : 1 ≤ (b : ℝ)) (he : ((a : ℝ) - b) ^ 2 ≤ K * b) :
+    -a + -(a : ℝ) ≤ K + -(b : ℝ) + -((a : ℝ) ^ 2 / b) := by
   have hb : 0 < (b : ℝ) := lt_of_lt_of_le zero_lt_one ha
   rw [← sub_eq_add_neg, ← sub_eq_add_neg, le_sub_comm, div_le_iff₀ hb]
-  nlinarith only [h, ha]
+  nlinarith only [he]
 
-theorem atom_square (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (j : ℕ) :
-    atom a j ^ 2 ≤ exp 1 * atom b j * atom (a ^ 2 / b) j := by
+theorem atom_square (hb : 1 ≤ (b : ℝ)) (he : ((a : ℝ) - b) ^ 2 ≤ K * b) (j : ℕ) :
+    atom a j ^ 2 ≤ exp K * atom b j * atom (a ^ 2 / b) j := by
   have h : 0 < (b : ℝ) := lt_of_lt_of_le zero_lt_one hb
   have hp : (a : ℝ) ^ j * (a : ℝ) ^ j =
       (b : ℝ) ^ j * ((a : ℝ) ^ 2 / b) ^ j := by
@@ -61,7 +61,7 @@ theorem atom_square (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (j : ℕ
   calc
     _ = (exp (-(a : ℝ)) * exp (-(a : ℝ))) *
         ((a : ℝ) ^ j * (a : ℝ) ^ j) / j.factorial ^ 2 := by ring
-    _ ≤ (exp 1 * exp (-(b : ℝ)) * exp (-((a : ℝ) ^ 2 / b))) *
+    _ ≤ (exp K * exp (-(b : ℝ)) * exp (-((a : ℝ) ^ 2 / b))) *
         ((b : ℝ) ^ j * ((a : ℝ) ^ 2 / b) ^ j) / j.factorial ^ 2 := by
       rw [hp]
       gcongr
@@ -73,10 +73,10 @@ private theorem two_le {x y z : ℝ} (hz : 0 ≤ y + z) (hx : x ^ 2 ≤ y * z) :
   nlinarith only [sq_nonneg (y - z), hx, mul_pos (sub_pos.mpr h) (add_pos_of_pos_of_nonneg
     (hz.trans_lt h) hz)]
 
-theorem atom_tilt (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (j : ℕ)
+theorem atom_tilt (hb : 1 ≤ (b : ℝ)) (he : ((a : ℝ) - b) ^ 2 ≤ K * b) (j : ℕ)
     {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) (D : ℝ) :
     2 * (atom a j * x) ≤ exp (2 * D) * (atom b j * x) +
-      exp (1 - 2 * D) * atom (a ^ 2 / b) j := by
+      exp (K - 2 * D) * atom (a ^ 2 / b) j := by
   have h₁ := (atom_prob b).pos j
   have h₂ := (atom_prob (a ^ 2 / b)).pos j
   have h₀ := hx.1
@@ -85,22 +85,31 @@ theorem atom_tilt (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (j : ℕ)
   have h := mul_le_mul (atom_square hb he j) (pow_le_of_le_one h₀ hx.2 (by decide : 2 ≠ 0))
     (sq_nonneg x) (by positivity)
   exact h.trans_eq (by
-    rw [show exp (1 : ℝ) = exp (2 * D) * exp (1 - 2 * D) by rw [← exp_add]; ring_nf]
+    rw [show exp K = exp (2 * D) * exp (K - 2 * D) by rw [← exp_add]; ring_nf]
     ring)
 
-theorem tilt (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (hD : 1 ≤ D)
+theorem tilt_of_square (hb : 1 ≤ (b : ℝ)) (he : ((a : ℝ) - b) ^ 2 ≤ K * b)
+    (hK : K ≤ D) (hD : 1 ≤ D)
     {f : ℕ → ℝ} (hf : Pay f) (ht : avg (atom b) f ≤ exp (-(4 * D))) :
     avg (atom a) f ≤ exp (-D) := by
   have hu := ((atom_prob b).summable hf).hasSum.mul_left (exp (2 * D))
-  have hv := (atom_prob (a ^ 2 / b)).total.mul_left (exp (1 - 2 * D))
+  have hv := (atom_prob (a ^ 2 / b)).total.mul_left (exp (K - 2 * D))
   have hs := ((atom_prob a).summable hf).hasSum.mul_left 2
-  have h : 2 * avg (atom a) f ≤ exp (2 * D) * avg (atom b) f + exp (1 - 2 * D) * 1 :=
+  have h : 2 * avg (atom a) f ≤ exp (2 * D) * avg (atom b) f + exp (K - 2 * D) * 1 :=
     hasSum_le (fun j ↦ atom_tilt hb he j (hf j) D) hs (hu.add hv)
   have hh : exp (2 * D) * avg (atom b) f ≤ exp (-D) :=
     (mul_le_mul_of_nonneg_left ht (exp_pos _).le).trans
       (by rw [← exp_add]; exact exp_monotone (by linarith only [hD]))
-  have hh' : exp (1 - 2 * D) ≤ exp (-D) := exp_monotone (by linarith only [hD])
+  have hh' : exp (K - 2 * D) ≤ exp (-D) := exp_monotone (by linarith only [hK])
   linarith only [h, hh, hh']
+
+theorem tilt (hb : 1 ≤ (b : ℝ)) (he : |(a : ℝ) - b| ≤ 1) (hD : 1 ≤ D)
+    {f : ℕ → ℝ} (hf : Pay f) (ht : avg (atom b) f ≤ exp (-(4 * D))) :
+    avg (atom a) f ≤ exp (-D) := by
+  refine tilt_of_square hb ?_ hD hD hf ht
+  have h : ((a : ℝ) - b) ^ 2 ≤ 1 := by
+    simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) he 2
+  simpa only [one_mul] using h.trans hb
 
 end
 
