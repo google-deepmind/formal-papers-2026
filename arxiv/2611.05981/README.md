@@ -583,7 +583,7 @@ The general local limit of Lemma 2.4 remains open.
   [OrdinaryTree](Papers/arxiv_2611_05981/OrdinaryTree.lean) iterates these
   updates and initializes the observed boundary. The cutoff assigns the
   Poisson tail to degree zero. Its mass tends to zero.
-- **Lemma 6.5 for finite input laws.**
+- **Lemma 6.5.**
   [OrdinaryFixed](Papers/arxiv_2611_05981/OrdinaryFixed.lean) proves
   `Ordinary.fixed_degree`. The clause estimate charges the inverse clause
   factor to one child distinct from the position being changed. The other
@@ -592,7 +592,14 @@ The general local limit of Lemma 2.4 remains open.
   bounds the mean coefficient by
   $128d^2\lambda\exp(-2(d-1)v_0)$ and the updated inverse bias by $7/2$.
   Both bounds hold uniformly over degree cutoffs and for the Poisson sums.
-- **Lemma 6.4 for finite input laws.**
+  [WeakComparison](Papers/arxiv_2611_05981/WeakComparison.lean) proves
+  `Weak.hellinger_comparison` for arbitrary joint probability laws. The
+  first coordinate is the reference marginal $q$ in this statement.
+  [WeakJensen](Papers/arxiv_2611_05981/WeakJensen.lean) proves that
+  averaging within finite cells preserves both input inequalities.
+  [WeakLower](Papers/arxiv_2611_05981/WeakLower.lean) passes the nonnegative
+  ratios through these approximations by Fatou's lemma.
+- **Lemma 6.4.**
   [UpdateDecay](Papers/arxiv_2611_05981/UpdateDecay.lean) bounds the
   discrepancy for every bounded test by its supremum bound times
   $(9/10)^d$. This includes indicators of arbitrary events. The proof
@@ -600,6 +607,15 @@ The general local limit of Lemma 2.4 remains open.
   moment computed by Poisson summation. [UpdateStability](Papers/arxiv_2611_05981/UpdateStability.lean)
   proves the $4d\lambda$ bound for every finite coupling tested against
   normalized 1-Lipschitz functions.
+  [WeakOrdinary](Papers/arxiv_2611_05981/WeakOrdinary.lean) and
+  [WeakPlanted](Papers/arxiv_2611_05981/WeakPlanted.lean) construct
+  probability measures for the full Poisson updates by changing density
+  and pushing forward the product measures.
+  [WeakVariation](Papers/arxiv_2611_05981/WeakVariation.lean) proves
+  `Weak.planted_approximation` for arbitrary input laws and every Borel
+  event. [WeakWasserstein](Papers/arxiv_2611_05981/WeakWasserstein.lean)
+  proves `Weak.wasserstein_stability` with constant $4d\lambda$ using
+  TauCeti's optimal coupling and Kantorovich–Rubinstein duality.
 - **Comparison tools for Lemmas 6.6 and 6.7.**
   [SquareProduct](Papers/arxiv_2611_05981/SquareProduct.lean) bounds the
   square-root test on a product of independent signed child marginals.
