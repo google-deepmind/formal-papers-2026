@@ -27,12 +27,12 @@ open Finset
 open Program
 
 theorem Program.iterate_spec {A B : Type} [Store A] [Store B] (l : List A)
-    (f : List A → B) (p : Program) (e : Word) (b : ℕ)
+    (f : List A → B) (p : Program) (port : Port) (e : Word) (b : ℕ)
     (h : ∀ x xs, x :: xs <:+ l →
       let acc := f xs
       let a := frame (code x) (code acc) e
-      (p.run a).value = code (f (x :: xs)) ∧ (p.run a).ticks + a.size ≤ b) :
-    let r := iterate p.run e (code (f [])) (code l)
+      (p.runWith port a).value = code (f (x :: xs)) ∧ (p.runWith port a).ticks + a.size ≤ b) :
+    let r := iterate (p.runWith port) e (code (f [])) (code l)
     r.value = code (f l) ∧ r.ticks ≤ (code (f [])).size + 1 + l.length * (b + b + 1) := by
   induction l with
   | nil => simp [code_nil, iterate, emit]
@@ -41,7 +41,7 @@ theorem Program.iterate_spec {A B : Type} [Store A] [Store B] (l : List A)
     obtain ⟨hf, hb⟩ := h x xs List.suffix_rfl
     simp only [code_cons, iterate, he, emit, hf, List.length_cons, Nat.succ_mul,
       true_and]
-    have hu := size_le p (frame (code x) (code (f xs)) e)
+    have hu := size_le p port (frame (code x) (code (f xs)) e)
     rw [hf] at hu
     omega
 
@@ -54,21 +54,23 @@ theorem Fast.foldr_program (hl : Fast Γ l) (f : ∀ i, List (A i) → B i)
     (h : ∀ i x xs, x :: xs <:+ l i →
       let acc := f i xs
       let a := frame (code x) (code acc) (Γ.input i)
-      (p.run a).value = code (f i (x :: xs)) ∧ (p.run a).ticks + a.size ≤ b i) :
+      (p.runWith (Γ.port i) a).value = code (f i (x :: xs)) ∧
+        (p.runWith (Γ.port i) a).ticks + a.size ≤ b i) :
     Fast Γ (fun i ↦ f i (l i)) := by
   have hi := (hz.fits.size.add (.const Γ 1)).add
     (hl.fits.length.mul ((hb.add hb).add (.const Γ 1)))
-  have spec (i : Γ) := iterate_spec (l i) (f i) p (Γ.input i) (b i) (h i)
+  have spec (i : Γ) := iterate_spec (l i) (f i) p (Γ.port i) (Γ.input i) (b i) (h i)
   obtain ⟨q, hq, hu⟩ := hl.raw
   obtain ⟨s, hs, hv⟩ := hz.raw
   refine ⟨.fold q s p, fun i ↦ ?_, ?_⟩
-  · simp only [run, emit, hq, hs]
+  · simp only [runWith, emit, hq, hs]
     exact (spec i).1
   · exact ((((hu.add hv).add hi).add hi).add (.const Γ 1)).mono fun i ↦ by
-      simp only [run, emit, hq, hs]
+      simp only [runWith, emit, hq, hs]
       have ht := (spec i).2
-      have hsize : ∀ y, (iterate p.run (Γ.input i) (code (f i [])) y).value.size ≤
-          (iterate p.run (Γ.input i) (code (f i [])) y).ticks := by
+      let step := p.runWith (Γ.port i)
+      have hsize : ∀ y, (iterate step (Γ.input i) (code (f i [])) y).value.size ≤
+          (iterate step (Γ.input i) (code (f i [])) y).ticks := by
         intro y
         cases y <;> rw [iterate] <;> simp only [emit] <;> omega
       exact Nat.add_le_add_right (Nat.add_le_add (Nat.add_le_add_left ht _)

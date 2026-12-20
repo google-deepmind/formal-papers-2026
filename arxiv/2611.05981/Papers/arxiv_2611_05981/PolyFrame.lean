@@ -31,6 +31,7 @@ variable {Γ Δ : World} {A : Γ → Type} [∀ i, Store (A i)] {x : ∀ i, A i}
   pt := J
   scale j := Γ.scale (f j)
   input j := Γ.input (f j)
+  port j := Γ.port (f j)
   two j := Γ.two (f j)
   bounded := by
     obtain ⟨d, hd⟩ := Γ.bounded
@@ -39,7 +40,7 @@ variable {Γ Δ : World} {A : Γ → Type} [∀ i, Store (A i)] {x : ∀ i, A i}
 /-- Access to a reindexed family. -/
 @[expose] def Access.index (Γ : World) {J : Type} (f : J → Γ) :
     Access (Γ.index J f) Γ :=
-  ⟨f, fun _ ↦ rfl, Builds.input _⟩
+  ⟨f, fun _ ↦ rfl, Builds.input _, fun _ ↦ rfl⟩
 
 /-- Add a register containing a polynomial-size value. -/
 abbrev World.push (Γ : World) {A : Γ → Type} [∀ i, Store (A i)] (x : ∀ i, A i)
@@ -47,12 +48,13 @@ abbrev World.push (Γ : World) {A : Γ → Type} [∀ i, Store (A i)] (x : ∀ i
   pt := Γ
   input i := .pair (code (x i)) (Γ.input i)
   scale := Γ.scale
+  port := Γ.port
   two := Γ.two
   bounded := (Small.add h (Small.env Γ)).add (.const Γ 1)
 
 /-- The tail of a stack gives access to the original registers. -/
 @[expose] def Access.pop (h : Fits Γ x) : Access (Γ.push x h) Γ :=
-  ⟨fun i ↦ i, fun _ ↦ rfl, (Builds.input (Γ.push x h)).tail⟩
+  ⟨fun i ↦ i, fun _ ↦ rfl, (Builds.input (Γ.push x h)).tail, fun _ ↦ rfl⟩
 
 theorem Fast.top (h : Fits Γ x) : Fast (Γ.push x h) (fun i ↦ x i) :=
   (Builds.input (Γ.push x h)).head

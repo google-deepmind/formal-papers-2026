@@ -75,7 +75,9 @@ theorem two (i : Bare) : 2 ≤ scale i := by
   omega
 
 theorem size_bound : ∃ D : ℕ, ∀ i : Bare, (code (data i)).size ≤ scale i ^ D := by
-  let Γ : World := ⟨Bare, fun _ ↦ .nil, scale, two, 0, fun _ ↦ by simp [Word.size]⟩
+  let Γ : World :=
+    ⟨Bare, fun _ ↦ .nil, scale, fun _ ↦ emptyPort, two, 0,
+       fun _ ↦ by simp [Word.size]⟩
   have h : Small Γ (fun i : Bare ↦ i.n + i.m + 1) := Small.scale Γ
   have hn : Small Γ n := h.mono fun i ↦ by omega
   have hm : Small Γ m := h.mono fun i ↦ by omega
@@ -86,7 +88,8 @@ theorem size_bound : ∃ D : ℕ, ∀ i : Bare, (code (data i)).size ≤ scale i
   exact ha.pair ((hn.draw hm d).pair hx)
 
 /-- Arbitrary formulas and bits on the indicated variable set. -/
-@[expose] def world : World := ⟨Bare, fun i ↦ code (data i), scale, two, size_bound⟩
+@[expose] def world : World :=
+  ⟨Bare, fun i ↦ code (data i), scale, fun _ ↦ emptyPort, two, size_bound⟩
 
 end Bare
 

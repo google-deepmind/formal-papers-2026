@@ -16,9 +16,10 @@ width, the walk multiplier, block count and tree limit are fixed integers.
 [ConnectivityUniform](Papers/arxiv_2611_05981/ConnectivityUniform.lean) also
 proves `Connectivity.uniform_connectivity`, with no supplied loop parameters
 and absolute polynomial bounds on time and bit count.
-[LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves the simultaneous path
-and probability claims of Theorem 1.3(a,b). Their time bounds, the rigidity
-claim, Theorems 1.2 and 1.4 and parts of the supporting material remain open.
+[LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves Theorem 1.3(a)
+including a linear clock and gives the simultaneous path and probability
+claims of part (b). The quadratic time bound of part (b), rigidity, Theorems
+1.2 and 1.4 and parts of the supporting material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -42,7 +43,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
-| Theorem 1.3, looseness and rigidity | [LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves `Looseness.looseness_paths`. [LooseJoint](Papers/arxiv_2611_05981/LooseJoint.lean) specifies one set of solutions and both deterministic path algorithms. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the linear and quadratic runtimes and the random core and flippable-set estimates. |
+| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness`. [LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves `Looseness.looseness_paths`. [LooseJoint](Papers/arxiv_2611_05981/LooseJoint.lean) specifies one set of solutions and both deterministic path algorithms. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the quadratic runtime for local connectivity and the random core and flippable-set estimates. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
@@ -110,8 +111,10 @@ each execution of its body.
 [PolyWorld](Papers/arxiv_2611_05981/PolyWorld.lean) and
 [PolyData](Papers/arxiv_2611_05981/PolyData.lean) define `Time.Fast`.
 For an indexed family of inputs this asserts the existence of **one**
-program and **one** polynomial exponent. The program can read only the
-specified input tree. [PolyFold](Papers/arxiv_2611_05981/PolyFold.lean)
+program and **one** polynomial exponent. For Theorem 1.1, the program reads
+only the specified input tree. Its read-only store is empty. The local
+algorithm in Theorem 1.3(a) uses the same language with a store built from
+the formula and starting assignment. [PolyFold](Papers/arxiv_2611_05981/PolyFold.lean)
 proves the rule for a scan from a size bound for every accumulator and
 a uniform program for updating it. [PolyLoop](Papers/arxiv_2611_05981/PolyLoop.lean)
 implements iteration and arithmetic on unary integers.
@@ -454,6 +457,27 @@ The general local limit of Lemma 2.4 remains open.
   coefficient 6 in place of 8 in the subtracted term. The local path to
   any other solution within distance $\rho^2 n/2$ has length at most
   $\rho n$, where $\rho=k^{-100\lceil(\ln k)^6\rceil}$.
+- **Linear time for Theorem 1.3(a).** [LocalScan](Papers/arxiv_2611_05981/LocalScan.lean)
+  and [LocalSetup](Papers/arxiv_2611_05981/LocalSetup.lean) count a word RAM
+  pass through the literal lists. The model uses words of $O_k(\log(n+2))$
+  bits, unit cost arithmetic including integer division, constant cost array
+  access and linked list insertion, and a quadratic allowance in the width
+  for ordering the variables in each clause. The array of row heads is
+  updated in place. The pass includes the degree test.
+  [LocalBinary](Papers/arxiv_2611_05981/LocalBinary.lean) verifies the binary
+  address representation and [LocalRecords](Papers/arxiv_2611_05981/LocalRecords.lean)
+  specifies the two types of records. Each fetch charges the fourth power
+  of one plus the two address widths and the sizes of the key and response,
+  in addition to the machine's copying cost. Incidence lists are encoded
+  on demand. [LocalProgram](Papers/arxiv_2611_05981/LocalProgram.lean) proves
+  that for each integer tree limit a single program implements the local
+  search, with a clock polynomial in the address widths, clause width and
+  number of attachments. [LocalMachine](Papers/arxiv_2611_05981/LocalMachine.lean)
+  includes preprocessing and integer parameter calculation.
+  [LocalLinear](Papers/arxiv_2611_05981/LocalLinear.lean) absorbs the
+  polylogarithmic local cost into $n$ at sufficiently large $n$ for fixed
+  width and tree limit, even on unsuccessful calls. The clock measures this
+  algorithm on the stated model. The executable search is `Looseness.run`.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.

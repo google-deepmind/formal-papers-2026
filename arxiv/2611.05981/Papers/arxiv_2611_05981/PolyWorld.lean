@@ -33,6 +33,8 @@ structure World where
   input : pt → Word
   /-- Common size parameter for all subcomputations on one instance. -/
   scale : pt → ℕ
+  /-- A read-only table available throughout a run. -/
+  port : pt → Port
   /-- Lets us absorb constant factors by changing an absolute exponent. -/
   two : ∀ i, 2 ≤ scale i
   /-- The input can be copied at polynomial cost. -/
@@ -94,12 +96,12 @@ end Small
 
 /-- One finite program evaluates to the indicated family in polynomial time. -/
 @[expose] def Builds (Γ : World) (x : Γ → Word) : Prop :=
-  ∃ p : Program, (∀ i, (p.run (Γ.input i)).value = x i) ∧
-    Small Γ (fun i ↦ (p.run (Γ.input i)).ticks)
+  ∃ p : Program, (∀ i, (p.runWith (Γ.port i) (Γ.input i)).value = x i) ∧
+    Small Γ (fun i ↦ (p.runWith (Γ.port i) (Γ.input i)).ticks)
 
 theorem Builds.size {x : Γ → Word} (h : Builds Γ x) : Small Γ (fun i ↦ (x i).size) := by
   obtain ⟨p, hp, ht⟩ := h
-  exact ht.mono fun i ↦ by rw [← hp]; exact Program.size_le _ _
+  exact ht.mono fun i ↦ by rw [← hp]; exact Program.size_le _ _ _
 
 /-- Restriction or extension of registers. Only a polynomial-time calculation
 may recover the outer input from an inner input. -/
@@ -110,6 +112,8 @@ structure Access (Δ Γ : World) where
   same : ∀ i, Γ.scale (proj i) = Δ.scale i
   /-- Executable access to the outer registers. -/
   read : Builds Δ (fun i ↦ Γ.input (proj i))
+  /-- Access does not alter the attached records. -/
+  records : ∀ i, Γ.port (proj i) = Δ.port i
 
 instance : CoeFun (Access Δ Γ) (fun _ ↦ Δ → Γ) := ⟨Access.proj⟩
 

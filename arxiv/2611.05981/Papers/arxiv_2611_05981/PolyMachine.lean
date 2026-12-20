@@ -86,6 +86,9 @@ abbrev cond (b x y : Program) : Program := .node 5 b (.node 0 x y)
 /-- Use the output of a subprogram as the new input. -/
 abbrev call (f x : Program) : Program := .node 6 f x
 
+/-- Fetch one record by its computed key, when a read-only store is attached. -/
+abbrev fetch (x : Program) : Program := .node 8 x .nil
+
 /-- Fold a list with a given seed and body. -/
 abbrev fold (xs z step : Program) : Program := .node 7 xs (.node 0 z step)
 
@@ -97,6 +100,13 @@ structure Output where
   value : Word
   /-- Includes the cost of emitting the tree. -/
   ticks : ℕ
+
+/-- A read-only table with a cost for servicing a key. Copying the answer
+to the register is charged by the fetch instruction itself. -/
+abbrev Port := Word → Output
+
+/-- Ordinary runs have no external records. -/
+@[expose] def emptyPort : Port := fun _ ↦ ⟨.nil, 0⟩
 
 namespace Program
 
@@ -119,40 +129,48 @@ for forming the entire input to the body. -/
 /-- Deterministic evaluation. Lexicographic comparison has a quadratic charge:
 there are at most as many recursive calls as input tags, each with at most
 one structural equality test. The cost does not presume shared subexpressions. -/
-@[expose] def run : Program → Word → Output
+@[expose] def runWith (port : Port) : Program → Word → Output
   | .nil, e => emit e 0
   | .node 0 _ _, _ => emit .nil 0
   | .node 1 x _, e =>
-    let a := run x e
+    let a := runWith port x e
     emit a.value.head a.ticks
   | .node 2 x _, e =>
-    let a := run x e
+    let a := runWith port x e
     emit a.value.tail a.ticks
   | .node 3 x y, e =>
-    let a := run x e
-    let b := run y e
+    let a := runWith port x e
+    let b := runWith port y e
     emit (.pair a.value b.value) (a.ticks + b.ticks)
   | .node 4 x y, e =>
-    let a := run x e
-    let b := run y e
+    let a := runWith port x e
+    let b := runWith port y e
     emit (.bit (a.value.less b.value)) (a.ticks + b.ticks + (a.value.size + b.value.size) ^ 2)
   | .node 5 b (.node _ x y), e =>
-    let a := run b e
-    let r := if a.value.test then run x e else run y e
+    let a := runWith port b e
+    let r := if a.value.test then runWith port x e else runWith port y e
     emit r.value (a.ticks + r.ticks)
   | .node 6 f x, e =>
-    let a := run x e
-    let r := run f a.value
+    let a := runWith port x e
+    let r := runWith port f a.value
     emit r.value (a.ticks + r.ticks)
   | .node 7 xs (.node _ z step), e =>
-    let a := run xs e
-    let b := run z e
-    let r := iterate (run step) e b.value a.value
+    let a := runWith port xs e
+    let b := runWith port z e
+    let r := iterate (runWith port step) e b.value a.value
     emit r.value (a.ticks + b.ticks + r.ticks)
+  | .node 8 key _, e =>
+    let a := runWith port key e
+    let r := port a.value
+    emit r.value (a.ticks + r.ticks)
   | _, _ => emit .nil 0
 
-theorem size_le (p : Program) (e : Word) : (p.run e).value.size ≤ (p.run e).ticks := by
-  unfold run
+/-- Closed evaluation of the program on its input. -/
+@[expose] def run (p : Program) (e : Word) := p.runWith emptyPort e
+
+theorem size_le (p : Program) (port : Port) (e : Word) :
+    (p.runWith port e).value.size ≤ (p.runWith port e).ticks := by
+  unfold runWith
   split <;> simp only [emit] <;> omega
 
 end Program

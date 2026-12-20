@@ -46,7 +46,7 @@ theorem Fast.unpack {u : ∀ i, Block (bits (n i) (k i) (m i) (t i))}
     (hn : Fast Γ n) (hk : Fast Γ k) (hm : Fast Γ m) (ht : Fast Γ t) (hu : Fast Γ u) :
     Fast Γ (fun i ↦ FairBits.unpack (n i) (k i) (m i) (t i) (u i)) := by
   have he := hn.parse hk hm ht
-  exact (he.split he).apply (Δ := Γ) ⟨id, fun _ ↦ rfl, Builds.input Γ⟩ u hu
+  exact (he.split he).apply (Δ := Γ) (.self Γ) u hu
 
 theorem Fast.solve {u : ∀ i, Block (bits (n i) (k i) (m i) (T i * n i))}
     (hd : Fast Γ d) (hx : Fast Γ x) (hz : Fast Γ z) (hu : Fast Γ u)

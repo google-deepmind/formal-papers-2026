@@ -61,7 +61,7 @@ theorem Sequence.along {f : ∀ i, ℕ → A i} (h : Sequence Γ f)
 
 /-- Read a computed entry directly in the outer context. -/
 @[expose] def Access.self (Γ : World) : Access Γ Γ :=
-  ⟨id, fun _ ↦ rfl, Builds.input Γ⟩
+  ⟨id, fun _ ↦ rfl, Builds.input Γ, fun _ ↦ rfl⟩
 
 theorem Sequence.get {f : ∀ i, ℕ → A i} (h : Sequence Γ f)
     {j : Γ → ℕ} (hj : Fast Γ j) : Fast Γ (fun i ↦ f i (j i)) :=

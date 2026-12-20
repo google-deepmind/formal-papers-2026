@@ -88,7 +88,9 @@ theorem factor_le (i : RunInput) : factor i.k i.limit i.b i.T ≤ scale i :=
 theorem two (i : RunInput) : 2 ≤ scale i := (two_factor ..).trans i.factor_le
 
 theorem size_bound : ∃ D : ℕ, ∀ i : RunInput, (code i.data).size ≤ i.scale ^ D := by
-  let Γ : World := ⟨RunInput, fun _ ↦ .nil, scale, two, 0, fun _ ↦ by simp [Word.size]⟩
+  let Γ : World :=
+    ⟨RunInput, fun _ ↦ .nil, scale, fun _ ↦ emptyPort, two, 0,
+       fun _ ↦ by simp [Word.size]⟩
   have h : Small Γ (fun i : RunInput ↦ i.n + i.m + 1) :=
     (Small.scale Γ).mono fun i ↦ Nat.le_mul_of_pos_left _
       (lt_of_lt_of_le (by decide : 0 < 2) (two_factor ..))
@@ -107,7 +109,8 @@ theorem size_bound : ∃ D : ℕ, ∀ i : RunInput, (code i.data).size ≤ i.sca
   exact ha.pair (hc.pair ((hn.draw hm d).pair hx))
 
 /-- All input fields are available to the machine. -/
-@[expose] def world : World := ⟨RunInput, fun i ↦ code i.data, scale, two, size_bound⟩
+@[expose] def world : World :=
+  ⟨RunInput, fun i ↦ code i.data, scale, fun _ ↦ emptyPort, two, size_bound⟩
 
 end RunInput
 
