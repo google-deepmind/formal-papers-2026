@@ -416,6 +416,16 @@ The general local limit of Lemma 2.4 remains open.
   depth $O(\delta^{-1})$ and product $O(\delta^{-8})$ uniformly for
   $0<\delta\le1$ and $\gamma\le\gamma_*-\delta$. The precise
   $1/7$ drift inequality of Lemma 4.6 remains open.
+- **Excess in Section 5.** [ExcessScore](Papers/arxiv_2611_05981/ExcessScore.lean)
+  counts incidences beyond the first in a scope. [ExcessMoment](Papers/arxiv_2611_05981/ExcessMoment.lean)
+  controls a product with separate weights for the total count and the count
+  from clauses forcing variables inside the set. [ExcessTail](Papers/arxiv_2611_05981/ExcessTail.lean)
+  bounds the factorial moments of the intersection size and
+  [ExcessSigns](Papers/arxiv_2611_05981/ExcessSigns.lean) handles sign patterns.
+  [ExcessBound](Papers/arxiv_2611_05981/ExcessBound.lean) proves `Excess.eventual_unsafe`.
+  The expected solution fraction with such a witness is at most $n^{-5}$.
+  This uses the forcing count for parents inside the set, which suffices for
+  the exploration, without testing connectivity through other parents.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
