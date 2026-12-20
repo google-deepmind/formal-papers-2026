@@ -16,7 +16,9 @@ width, the walk multiplier, block count and tree limit are fixed integers.
 [ConnectivityUniform](Papers/arxiv_2611_05981/ConnectivityUniform.lean) also
 proves `Connectivity.uniform_connectivity`, with no supplied loop parameters
 and absolute polynomial bounds on time and bit count.
-Theorems 1.2–1.4 and parts of the supporting material remain open.
+[LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves the simultaneous path
+and probability claims of Theorem 1.3(a,b). Their time bounds, the rigidity
+claim, Theorems 1.2 and 1.4 and parts of the supporting material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -40,7 +42,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
-| Theorem 1.3, looseness and rigidity | [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) gives legal flips in complete trees. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`, including a component size bound. | Obtain enough small forcing trees and prove the core-size and flippable-set estimates for a typical formula and solution. |
+| Theorem 1.3, looseness and rigidity | [LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves `Looseness.looseness_paths`. [LooseJoint](Papers/arxiv_2611_05981/LooseJoint.lean) specifies one set of solutions and both deterministic path algorithms. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the linear and quadratic runtimes and the random core and flippable-set estimates. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
@@ -441,6 +443,17 @@ The general local limit of Lemma 2.4 remains open.
   extracts the obstructed subtree if an occurrence remains after the last
   attachment. [LoosePath](Papers/arxiv_2611_05981/LoosePath.lean) checks every
   prefix of the flip order.
+- **Joint event in Theorem 1.3(a,b).** [LooseBudget](Papers/arxiv_2611_05981/LooseBudget.lean)
+  checks the integer cutoff $q=\lfloor\log_k(n^{16})\rfloor$.
+  [LooseUnion](Papers/arxiv_2611_05981/LooseUnion.lean) gives an expected
+  excluded fraction at most $2/n^5$ on the count event.
+  [LooseDegree](Papers/arxiv_2611_05981/LooseDegree.lean) gives an error at most
+  $1/n^6$ for the cutoff $4(1+\lfloor\log_2 n\rfloor)$.
+  [LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) combines these with
+  Lemmas 2.8 and 7.13. The estimate holds up to `repairDensity`, with
+  coefficient 6 in place of 8 in the subtracted term. The local path to
+  any other solution within distance $\rho^2 n/2$ has length at most
+  $\rho n$, where $\rho=k^{-100\lceil(\ln k)^6\rceil}$.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.

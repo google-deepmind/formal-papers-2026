@@ -43,7 +43,7 @@ theorem loosenessLower_le {k : ℕ} (hk : 2 ≤ k) : loosenessLower k ≤ repair
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by norm_num)
     (sq_nonneg _)) (sq_nonneg _)
 
-private theorem repair_le_count {k : ℕ} (hk : Large k) : repairDensity k ≤ countDensity k := by
+theorem repair_le_count {k : ℕ} (hk : Large k) : repairDensity k ≤ countDensity k := by
   have hp := hk.kpos
   have hl : 4 ≤ Real.log k := by linarith only [hk.hl]
   have hh : mean k ≤ k / 4 := by nlinarith only [hk.mean_le, hk.hl, hk.hlk]
