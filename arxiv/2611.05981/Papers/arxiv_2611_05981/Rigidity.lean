@@ -32,7 +32,7 @@ variable {n m D : ℕ} {F : Formula n m} {x y z : Assignment n}
   {U S : Finset (Fin n)} {a : ℝ}
 
 /-- Section 2. A solution in the Hamming ball reverses the specified variable. -/
-def Loose (F : Formula n m) (x : Assignment n) (r : ℝ) (v : Fin n) : Prop :=
+@[expose] def Loose (F : Formula n m) (x : Assignment n) (r : ℝ) (v : Fin n) : Prop :=
   ∃ y, Satisfies F univ y ∧ (hammingDist x y : ℝ) ≤ r ∧ x v ≠ y v
 
 /-- The gap event in Lemma 5.7. Its endpoints are both excluded. -/

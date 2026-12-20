@@ -19,8 +19,10 @@ and absolute polynomial bounds on time and bit count.
 [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves
 `RepairRAM.local_connectivity`, Theorem 1.3(a,b). One set of solutions has
 both the linear time reversal guarantee and the quadratic time local path
-guarantee. Rigidity, Theorems 1.2 and 1.4 and parts of the supporting material
-remain open.
+guarantee. [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean)
+proves `CoreLaw.transition`, all of Theorem 1.3, including the rigidity side
+and a component mass bound. Theorems 1.2 and 1.4 and parts of the supporting
+material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -44,7 +46,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
-| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness` and [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves `RepairRAM.local_connectivity` on the same event. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the size estimate for the random core and transfer the rigidity bounds. |
+| Theorem 1.3, looseness and rigidity | [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean) proves `CoreLaw.transition`. [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) gives both time bounds on the same event below the window. [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) gives `CoreLaw.rigidity` above the window. | Complete. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
@@ -523,8 +525,36 @@ The general local limit of Lemma 2.4 remains open.
   [CoreRates](Papers/arxiv_2611_05981/CoreRates.lean) apply this comparison to
   the original Poisson sample. [CoreGap](Papers/arxiv_2611_05981/CoreGap.lean)
   also bounds the joint probability of the two core size conditions and a
-  flippable set in the forbidden interval. Lemma 5.5 and the transfer to
-  Theorem 5.1 remain open.
+  flippable set in the forbidden interval.
+- **Lemma 5.5.** [CoreSize](Papers/arxiv_2611_05981/CoreSize.lean) proves
+  `CoreLaw.poisson_size` for the original independent rows. A nested
+  sequence of deterministic partner sets gives the comparison process.
+  [CoreSurvival](Papers/arxiv_2611_05981/CoreSurvival.lean) controls its
+  finite survival probabilities with sampling without replacement.
+  [CoreCensus](Papers/arxiv_2611_05981/CoreCensus.lean) and
+  [CoreReliability](Papers/arxiv_2611_05981/CoreReliability.lean) count zero
+  and single rows, then apply a deviation bound simultaneously over sizes.
+  The joint failure bound for the size and gap tests is $3e^{-n/k^{30}}$.
+- **Theorem 5.1 and Theorem 1.3(c).** [CoreBag](Papers/arxiv_2611_05981/CoreBag.lean)
+  identifies the finite row tests with the star core and single supports of
+  an indexed formula. Removing clauses with no forced variable leaves these
+  tests unchanged. [CorePlanted](Papers/arxiv_2611_05981/CorePlanted.lean)
+  derives the exact planted law with row mean $mk/(n(2^k-1))$.
+  [CoreExpansion](Papers/arxiv_2611_05981/CoreExpansion.lean) and
+  [CoreDensity](Papers/arxiv_2611_05981/CoreDensity.lean) prove the sharper
+  lower endpoint with coefficient seven and $m=\lfloor\alpha n\rfloor$.
+  [CoreExponent](Papers/arxiv_2611_05981/CoreExponent.lean) bounds the mean
+  exceptional fraction on the solution-count event by $e^{-n/(2k^{35})}$.
+  [CoreComponent](Papers/arxiv_2611_05981/CoreComponent.lean) handles every
+  component by using a rigid set from one good solution, or by charging
+  the entire component to the exceptional fraction.
+  [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) proves
+  `CoreLaw.quantitative_rigidity`. With probability at least $1-1/n$,
+  at least a $1-e^{-n/k^{40}}$ fraction of solutions each have at least
+  $(1-2/(k\ln k))n$ variables that require distance greater than $n/k^{40}$
+  to reverse. Every component with step size at most $n/k^{40}$ has mass at
+  most $e^{-n/k^{40}}$. The coefficient eight in Theorem 1.3(c) follows
+  by inclusion.
 - **Definitions 6.1 and 6.3.** [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) treats a finite formula with realized
   boundary weights. It proves `Gibbs.mass_sum`, `Gibbs.mass_of_unsat`,
   `Gibbs.boundary_separation`, `Gibbs.Coupling.variance_identity` and
