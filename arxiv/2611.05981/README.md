@@ -577,7 +577,23 @@ The general local limit of Lemma 2.4 remains open.
   bounds the mean coefficient by
   $128d^2\lambda\exp(-2(d-1)v_0)$ and the updated inverse bias by $7/2$.
   Both bounds hold uniformly over degree cutoffs and for the Poisson sums.
-  The unrestricted input law, Lemmas 6.2, 6.4, 6.6, 6.7, 6.9 and the main
+- **Lemma 6.4 for finite input laws.**
+  [UpdateDecay](Papers/arxiv_2611_05981/UpdateDecay.lean) bounds the
+  discrepancy for every bounded test by its supremum bound times
+  $(9/10)^d$. This includes indicators of arbitrary events. The proof
+  compares densities before applying the posterior map, with a second
+  moment computed by Poisson summation. [UpdateStability](Papers/arxiv_2611_05981/UpdateStability.lean)
+  proves the $4d\lambda$ bound for every finite coupling tested against
+  normalized 1-Lipschitz functions.
+- **Comparison tools for Lemmas 6.6 and 6.7.**
+  [SquareProduct](Papers/arxiv_2611_05981/SquareProduct.lean) bounds the
+  square-root test on a product of independent signed child marginals.
+  [SquareExponential](Papers/arxiv_2611_05981/SquareExponential.lean) lifts
+  inequalities for translated tests to the compensated Poisson sums.
+  [SquarePlant](Papers/arxiv_2611_05981/SquarePlant.lean) and
+  [SquareAction](Papers/arxiv_2611_05981/SquareAction.lean) identify the
+  resulting operators with the planted and soft-field updates respectively.
+  The unrestricted input law, Lemmas 6.2, 6.6, 6.7, 6.9 and the main
   reconstruction theorem remain open.
 - **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
   proves `Pinning.factorization` with the stated constant for every nonempty
