@@ -13,6 +13,9 @@ endpoints and the random tape, and the giant component has the stated
 connected subset. The theorem gives an absolute polynomial time exponent,
 a linear flip bound and a polynomial number of fair bits. For each fixed
 width, the walk multiplier, block count and tree limit are fixed integers.
+[ConnectivityUniform](Papers/arxiv_2611_05981/ConnectivityUniform.lean) also
+proves `Connectivity.uniform_connectivity`, with no supplied loop parameters
+and absolute polynomial bounds on time and bit count.
 Theorems 1.2–1.4 and parts of the supporting material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
@@ -148,6 +151,27 @@ All naturals use unary encoding, scopes are sorted and signs outside the
 scope are padded with false. The output is failure or a list of coordinates.
 For fixed $k$, the constants $T,b$ are existential and the tree limit is
 $\lfloor(\ln k)^6\rfloor$. The machine reads the three integers.
+
+### A uniform algorithm without supplied loop parameters
+
+[TimeTune](Papers/arxiv_2611_05981/TimeTune.lean) tries the integer triples
+$(r,b,T)$ in $[0,n]^3$ with $(k+1)^r\le n$ and keeps the shortest verified
+return. [TimeGuard](Papers/arxiv_2611_05981/TimeGuard.lean) caps powers at
+$n+1$ so that rejected parameters also cost polynomial time.
+[TimeAbsolute](Papers/arxiv_2611_05981/TimeAbsolute.lean) proves that a single
+program implements `Time.tune` on dimensions, clauses, endpoints and a
+single bit string, with at most $(n+m+1)^{10}$ bits and $(n+m+1)^D$ ticks
+for an absolute $D$.
+
+[TimePrefix](Papers/arxiv_2611_05981/TimePrefix.lean) proves that the prefix
+seen by each attempt is uniform. No independence between attempts is
+needed. For each sufficiently large width, eventually the admissible triples
+include the one from the fixed-parameter proof.
+[ConnectivityUniform](Papers/arxiv_2611_05981/ConnectivityUniform.lean)
+counts only returns of length at most the linear budget as successes.
+Longer paths can be returned on exceptional inputs. Every returned path
+is verified. In the fixed-parameter version the length limit holds on all
+runs.
 
 ### Proof of the full density range
 
