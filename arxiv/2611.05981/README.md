@@ -560,7 +560,25 @@ The general local limit of Lemma 2.4 remains open.
   boundary weights. It proves `Gibbs.mass_sum`, `Gibbs.mass_of_unsat`,
   `Gibbs.boundary_separation`, `Gibbs.Coupling.variance_identity` and
   `Gibbs.posterior_monotonicity`. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) proves `TreeUpdate.invert_root`.
-  The distributional update and Lemmas 6.2, 6.4–6.7 and 6.9 remain open.
+  [OrdinaryStep](Papers/arxiv_2611_05981/OrdinaryStep.lean)
+  implements the ordinary distributional update at fixed degree for every
+  finite prior and posterior pair with the right conditional mean.
+  [OrdinaryMartingale](Papers/arxiv_2611_05981/OrdinaryMartingale.lean)
+  proves preservation of the prior data under the change of law.
+  [OrdinaryTree](Papers/arxiv_2611_05981/OrdinaryTree.lean) iterates these
+  updates and initializes the observed boundary. The cutoff assigns the
+  Poisson tail to degree zero. Its mass tends to zero.
+- **Lemma 6.5 for finite input laws.**
+  [OrdinaryFixed](Papers/arxiv_2611_05981/OrdinaryFixed.lean) proves
+  `Ordinary.fixed_degree`. The clause estimate charges the inverse clause
+  factor to one child distinct from the position being changed. The other
+  $d-2$ positions give the second-moment decay.
+  [OrdinaryComparison](Papers/arxiv_2611_05981/OrdinaryComparison.lean)
+  bounds the mean coefficient by
+  $128d^2\lambda\exp(-2(d-1)v_0)$ and the updated inverse bias by $7/2$.
+  Both bounds hold uniformly over degree cutoffs and for the Poisson sums.
+  The unrestricted input law, Lemmas 6.2, 6.4, 6.6, 6.7, 6.9 and the main
+  reconstruction theorem remain open.
 - **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
   proves `Pinning.factorization` with the stated constant for every nonempty
   coordinate set, positive pin bound and tuple length, including repeated
