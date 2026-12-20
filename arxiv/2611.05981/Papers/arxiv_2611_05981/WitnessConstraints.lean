@@ -33,7 +33,7 @@ variable {n m h : ℕ} {F : Formula n m} {x : Assignment n}
   {S B R : Finset (Fin n)} {v w : Fin n} {j : Fin m} {ε κ N : ℝ}
 
 /-- The variables of clause `j` in the enlarged set `U`, apart from `v`. -/
-def partners (F : Formula n m) (x : Assignment n) (S : Finset (Fin n)) (v : Fin n)
+@[expose] def partners (F : Formula n m) (x : Assignment n) (S : Finset (Fin n)) (v : Fin n)
     (j : Fin m) : Finset (Fin n) :=
   ((F j).vars ∩ (unforced F x ∪ S)).erase v
 
@@ -60,28 +60,30 @@ theorem mem_active : w ∈ active F x S B ↔ w ∈ B ∧ ∃ v ∈ S, 0 < entry
   rw [active, mem_filter, sum_pos_iff_of_nonneg (fun _ _ => Nat.zero_le _)]
 
 /-- Rows that vanish in every retained column. -/
-def zeroRows (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) : Finset (Fin n) :=
+@[expose] def zeroRows (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
+    Finset (Fin n) :=
   S.filter fun v => ∀ w ∈ S ∪ R, entry F x S v w = 0
 
 /-- Retained columns that vanish in every row. -/
-def zeroCols (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) : Finset (Fin n) :=
+@[expose] def zeroCols (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
+    Finset (Fin n) :=
   (S ∪ R).filter fun w => ∀ v ∈ S, entry F x S v w = 0
 
 /-- The first pool, counted by `V_f`. -/
-def forcingPool (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
+@[expose] def forcingPool (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
     Finset (Fin m) :=
   univ.filter fun j => ∃ v ∈ S, Forces (F j) x v ∧
     (partners F x S v j = ∅ ∨ ∃ w ∈ unforced F x \ R, partners F x S v j = {w})
 
 /-- The second pool, counted by `V₂`. All variables in `U` are exactly the two true ones. -/
-def pairPool (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
+@[expose] def pairPool (F : Formula n m) (x : Assignment n) (S R : Finset (Fin n)) :
     Finset (Fin m) :=
   univ.filter fun j => (sat (F j) x).card = 2 ∧ sat (F j) x ⊆ S ∪ R ∧
     (F j).vars ∩ (unforced F x ∪ S) = sat (F j) x
 
 open scoped Classical in
 /-- Count incidences with `U` over all exceptional clause occurrences. -/
-noncomputable def exceptionalIncidences (F : Formula n m) (x : Assignment n)
+@[expose] noncomputable def exceptionalIncidences (F : Formula n m) (x : Assignment n)
     (S : Finset (Fin n)) : ℕ :=
   ∑ j ∈ univ.filter (Exceptional F x S), ((F j).vars ∩ (unforced F x ∪ S)).card
 
