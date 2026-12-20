@@ -25,8 +25,12 @@ and a component mass bound. [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheo
 proves Theorems 8.2 and 1.4 for the full shattering interval.
 [ReconstructionOnset](Papers/arxiv_2611_05981/ReconstructionOnset.lean)
 proves `Reconstruction.reconstruction_onset`, Theorem 1.2, including the
-first-onset formula. All four main results have proofs. The remaining
-work concerns the supporting statements about general laws in Section 4.
+first-onset formula. [DensityExamples](Papers/arxiv_2611_05981/DensityExamples.lean) and [MainExamples](Papers/arxiv_2611_05981/MainExamples.lean)
+prove `Instances.main_instances`. At every sufficiently large width and size,
+one draw with $m=n$ witnesses connectivity and looseness together. A second
+draw with $m>n$ witnesses rigidity and shattering together, with positive
+step and energy cutoffs. The corresponding reconstruction parameters are
+zero and strictly positive, respectively.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -287,8 +291,17 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
 - **Definition 4.1.** [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) defines the weights and posterior. For fixed
   child marginals, `TreeUpdate.mean_acceptance`, `TreeUpdate.accepted_degree`
   and `TreeUpdate.acceptance_hasSum` give the sign averages, the accepted Poisson
-  degree and the mean acceptance probability $e^{-\lambda}$. The full distributional
-  iteration and Lemma 4.3 remain open.
+  degree and the mean acceptance probability $e^{-\lambda}$. [PlantedRecDegree](Papers/arxiv_2611_05981/PlantedRecDegree.lean)
+  gives the degree law and the number of compatible sign patterns.
+  [PlantedRecIteration](Papers/arxiv_2611_05981/PlantedRecIteration.lean) proves `PlantedRec.distributional_iteration` by
+  assembling independent child trees from the pinned boundary. The proof of
+  `boundary_count` identifies the root posterior by counting compatible
+  assignments on each observation of positive probability.
+- **Lemma 4.3.** [PlantedRecLimit](Papers/arxiv_2611_05981/PlantedRecLimit.lean) proves the two scalar envelopes, the
+  one-step estimate for all bounded Borel tests vanishing at the endpoints
+  and local Lipschitz continuity in weighted total variation and the rate.
+  The constant multiplying $u^2/\lambda$ in `one_step_error` is
+  $48\beta\exp(6U)\exp(1+4U\exp(6U))$.
 - **Algorithm 1 and Theorem 4.8(i).** [RevealRules](Papers/arxiv_2611_05981/RevealRules.lean) uses the child clauses in
   each layer, counts conditional extensions in the descendant subformulas
   and implements the two bottom-up reveal tests. [RevealCoins](Papers/arxiv_2611_05981/RevealCoins.lean) proves the
@@ -316,12 +329,18 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
   function of the marked neighborhood. [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean) proves that the score
   has the required locality and proves a concentration bound given its mean.
   [PruneResult](Papers/arxiv_2611_05981/PruneResult.lean) proves the score comparison in Lemma 4.11(i)
-  for the retained formula.
+  for the retained formula. [FlowScoreComparison](Papers/arxiv_2611_05981/FlowScoreComparison.lean) proves the inequality and
+  the equality case for a tree ball of an arbitrary formula. [FlowScoreResult](Papers/arxiv_2611_05981/FlowScoreResult.lean)
+  proves `FlowScore.eventual_concentration` for the Poisson planted model,
+  uniformly in the assignment and the permitted real densities, with
+  $b_k=\exp(-40(L+1)\log k)$.
 - **Lemma 4.10.** [SoftFieldCampbell](Papers/arxiv_2611_05981/SoftFieldCampbell.lean)
   sums additive marks on a Poisson cloud. [SoftFieldFirst](Papers/arxiv_2611_05981/SoftFieldFirst.lean)
   gives the two first-moment bounds. [SoftFieldBins](Papers/arxiv_2611_05981/SoftFieldBins.lean)
   and [SoftFieldCentral](Papers/arxiv_2611_05981/SoftFieldCentral.lean) give the central mass
   lower bound $1/(10(1+h))$ by grouping the two independent sums into bins.
+  [SymmetricMoment](Papers/arxiv_2611_05981/SymmetricMoment.lean) and [SymmetricCentral](Papers/arxiv_2611_05981/SymmetricCentral.lean) give both conclusions for
+  every symmetric finite measure supported on the specified interval.
 - **Finite recursion in Lemma 4.9 and Theorem 4.8(iii).**
   [SoftFieldFinite](Papers/arxiv_2611_05981/SoftFieldFinite.lean) includes the probability that
   the other children are frozen and the marginal cutoff at $T$.
@@ -408,8 +427,10 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
   moments. [SoftFieldPoisson](Papers/arxiv_2611_05981/SoftFieldPoisson.lean) normalizes the ordered Poisson samples, including
   zero intensity. [SoftFieldUpdate](Papers/arxiv_2611_05981/SoftFieldUpdate.lean) and [SoftFieldMoment](Papers/arxiv_2611_05981/SoftFieldMoment.lean) prove preservation
   of the moment conditions and both identities $m'=\beta e^h$, $u'=\beta e^u$.
-  This construction covers all iterates from the frozen boundary. The general
-  map on measures with arbitrary support is outside its scope.
+  [SymmetricUpdate](Papers/arxiv_2611_05981/SymmetricUpdate.lean) constructs the update for general measures as the scaled
+  law of the difference of independent compound Poisson sums.
+  [SymmetricIteration](Papers/arxiv_2611_05981/SymmetricIteration.lean) identifies this construction with the countable
+  model on every iterate from the frozen boundary and proves `Symmetric.threshold`.
 - **Theorem 4.4.** [SoftFieldThreshold](Papers/arxiv_2611_05981/SoftFieldThreshold.lean) proves
   `SoftField.critical_threshold` for the countable iterates from the frozen
   boundary. The mass and potential increase with depth. At and above
@@ -431,7 +452,10 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
   [SoftFieldConcave](Papers/arxiv_2611_05981/SoftFieldConcave.lean) clips
   the field-coordinate score. The converse uses finite minima of affine
   majorants in [SoftFieldPolygon](Papers/arxiv_2611_05981/SoftFieldPolygon.lean)
-  and dominated convergence.
+  and dominated convergence. For general measures [SymmetricOrder](Papers/arxiv_2611_05981/SymmetricOrder.lean) and
+  [SymmetricComparison](Papers/arxiv_2611_05981/SymmetricComparison.lean) prove `Ordered.update_le` and `Ordered.contraction`.
+  [SymmetricIteration](Papers/arxiv_2611_05981/SymmetricIteration.lean) gives the two orders on iterates, monotonicity of the
+  deficit and continuity in the parameter at every fixed depth.
 - **Lemmas 4.6 and 4.7.** [SoftFieldDamping](Papers/arxiv_2611_05981/SoftFieldDamping.lean)
   uses $\operatorname{sech}^6(tz)$ with $0\le t\le 1/6$.
   [SoftFieldCubic](Papers/arxiv_2611_05981/SoftFieldCubic.lean) and
@@ -600,6 +624,8 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
   boundary has zero weight. [WeakSymmetry](Papers/arxiv_2611_05981/WeakSymmetry.lean)
   and [WeakReflection](Papers/arxiv_2611_05981/WeakReflection.lean) prove joint
   complementation symmetry at every depth and the fair depth-zero posterior.
+  [WeakMonotone](Papers/arxiv_2611_05981/WeakMonotone.lean) proves that the expected posterior variance is nondecreasing
+  in the radius by passing the finite exterior comparison to the joint limit.
 - **Lemma 6.5.**
   [OrdinaryFixed](Papers/arxiv_2611_05981/OrdinaryFixed.lean) proves
   `Ordinary.fixed_degree`. The clause estimate charges the inverse clause
@@ -831,7 +857,7 @@ at the retagged endpoint of the walk.
 | Lemma 8.8 | [ClauseIncidence](Papers/arxiv_2611_05981/ClauseIncidence.lean) proves `AuxiliaryCore.clause_incidence` with $c=\epsilon\kappa/256$ for all sufficiently large $k$ and every $n\ge k$. [Incidence](Papers/arxiv_2611_05981/Incidence.lean) and [IncidenceEstimate](Papers/arxiv_2611_05981/IncidenceEstimate.lean) derive the simultaneous tail bound. [IncidenceParameters](Papers/arxiv_2611_05981/IncidenceParameters.lean) and [IncidenceScale](Papers/arxiv_2611_05981/IncidenceScale.lean) control the prefix length, unforced-variable scale and error terms. |
 | Lemma 8.9 | [WitnessCensus](Papers/arxiv_2611_05981/WitnessCensus.lean) proves `Witness.energy_census`. [WitnessDecay](Papers/arxiv_2611_05981/WitnessDecay.lean) proves uniform exponential decay for each admissible pair of sizes. [WitnessTails](Papers/arxiv_2611_05981/WitnessTails.lean) bounds both tails of the unforced count. |
 | Lemma 8.10 | [WitnessMatrix](Papers/arxiv_2611_05981/WitnessMatrix.lean) proves `Witness.weighted_matrix` for arbitrary finite alphabets. [WitnessTables](Papers/arxiv_2611_05981/WitnessTables.lean) identifies the ordered expansion with the full sum over multiplicities. [WitnessColumns](Papers/arxiv_2611_05981/WitnessColumns.lean) bounds the column series by tracking the number of missing symbols and using the finite negative binomial sum in [WitnessBinomial](Papers/arxiv_2611_05981/WitnessBinomial.lean). |
-| Lemma 8.11 | [WitnessPressure](Papers/arxiv_2611_05981/WitnessPressure.lean) proves `Witness.pressure_bound` on the closed unit interval. The proof uses tangent inequalities and a quadratic with rational coefficients. [WitnessNumerics](Papers/arxiv_2611_05981/WitnessNumerics.lean) certifies the logarithms, and [WitnessMargin](Papers/arxiv_2611_05981/WitnessMargin.lean) proves uniform negativity for nearby parameters. |
+| Lemma 8.11 | [WitnessPressure](Papers/arxiv_2611_05981/WitnessPressure.lean) proves `Witness.pressure_bound` on the closed unit interval. [WitnessMaximum](Papers/arxiv_2611_05981/WitnessMaximum.lean) gives the strict bound at an attained maximum. The proof uses tangent inequalities and a quadratic with rational coefficients. [WitnessNumerics](Papers/arxiv_2611_05981/WitnessNumerics.lean) certifies the logarithms, and [WitnessMargin](Papers/arxiv_2611_05981/WitnessMargin.lean) proves uniform negativity for nearby parameters. |
 | Lemma 8.12 | [WitnessConstraints](Papers/arxiv_2611_05981/WitnessConstraints.lean) proves both inequalities of `AuxiliaryCore.witness_constraints`, bounding the clause pools and the total number of zero rows and columns. |
 | Lemma 8.13 | [WitnessWindow](Papers/arxiv_2611_05981/WitnessWindow.lean) proves `Witness.conditional_first_moment` for all sufficiently large fixed widths and then all sufficiently large instance sizes. [WitnessMoment](Papers/arxiv_2611_05981/WitnessMoment.lean) defines the random count and its conditional expectation and proves `Witness.conditional_moment` under the finite bounds in [WitnessFixed](Papers/arxiv_2611_05981/WitnessFixed.lean). [WitnessLaw](Papers/arxiv_2611_05981/WitnessLaw.lean) proves the exact distribution of the unforced set. |
 | Lemma 8.14 | [PlantExpansion](Papers/arxiv_2611_05981/PlantExpansion.lean) proves `Planted.forcing_expansion` with failure probability at most $\exp(-n/(5\log k))$. [PlantSample](Papers/arxiv_2611_05981/PlantSample.lean) uses elementary symmetric sums to count partner sets with fewer than two hits. [PlantHits](Papers/arxiv_2611_05981/PlantHits.lean), [PlantAvoid](Papers/arxiv_2611_05981/PlantAvoid.lean) and [PlantEntropy](Papers/arxiv_2611_05981/PlantEntropy.lean) bound the probability that a large subset is missed. |
