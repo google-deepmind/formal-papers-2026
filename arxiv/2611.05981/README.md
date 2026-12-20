@@ -636,6 +636,22 @@ The general local limit of Lemma 2.4 remains open.
   `Ordinary.Base.contraction` for the mean insertion cost with independent
   child labels at fixed degree. Its error separates the pinning estimate,
   the small fibers and the probability of pinning the root.
+- **The finite graph model in Section 6.**
+  [GraphUniform](Papers/arxiv_2611_05981/GraphUniform.lean) gives an exact
+  degree decomposition for the original uniform clause sample.
+  [GraphRows](Papers/arxiv_2611_05981/GraphRows.lean) compares the ordered
+  partners with independent labels at a density ratio tending to one.
+  [GraphSolutions](Papers/arxiv_2611_05981/GraphSolutions.lean) identifies
+  the solution space of the restored formula with the cavity extension.
+  [GraphReference](Papers/arxiv_2611_05981/GraphReference.lean) defines
+  the degree-truncated free reference by recursive root deletion.
+  [GraphPerturb](Papers/arxiv_2611_05981/GraphPerturb.lean) bounds the mean
+  change in any empirical unit-interval test after restoring a fixed number
+  of incident clauses. [GraphRoot](Papers/arxiv_2611_05981/GraphRoot.lean)
+  combines fixed-degree limits into a Poisson average. The density filter
+  in [GraphDensity](Papers/arxiv_2611_05981/GraphDensity.lean) uses the excess
+  of the number of variables over the width as index, and `actual_ratio`
+  verifies the limit for the actual variable count.
 
 
 
