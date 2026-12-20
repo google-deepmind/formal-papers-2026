@@ -113,7 +113,7 @@ section Law
 variable (d M) [MeasurableSpace M]
 
 /-- Independent Poisson degrees and independent uniform marks at each address. -/
-def law (D : ℝ≥0) : Measure (Sample d M) :=
+@[expose] def law (D : ℝ≥0) : Measure (Sample d M) :=
   Measure.infinitePi fun _ : Node d ↦ (poissonMeasure D).prod
     (Measure.infinitePi fun _ : ℕ ↦ uniformOn (Set.univ : Set M))
 
@@ -153,12 +153,12 @@ theorem planted_nonempty (d : ℕ) : Nonempty (PlantedMark d) :=
   ⟨⟨{0}, by simp⟩⟩
 
 /-- Uniform spins and independently sampled nonempty truth patterns. -/
-def planted (d : ℕ) (a : ℝ≥0) :=
+@[expose] def planted (d : ℕ) (a : ℝ≥0) :=
   (Measure.infinitePi (fun _ : Node d ↦ uniformOn (Set.univ : Set Bool))).prod
     (law d (PlantedMark d) (TreeUpdate.acceptedRate d a))
 
 /-- One uniformly chosen true position in each clause. -/
-def one (d : ℕ) (a : ℝ≥0) := law d (Fin (d + 1)) ((d + 1 : ℝ≥0) * a)
+@[expose] def one (d : ℕ) (a : ℝ≥0) := law d (Fin (d + 1)) ((d + 1 : ℝ≥0) * a)
 
 instance prob_ordinary (d : ℕ) (D : ℝ≥0) : IsProbabilityMeasure (ordinary d D) := by
   unfold ordinary

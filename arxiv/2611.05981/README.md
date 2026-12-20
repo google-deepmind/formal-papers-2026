@@ -26,8 +26,7 @@ proves Theorems 8.2 and 1.4 for the full shattering interval.
 [ReconstructionOnset](Papers/arxiv_2611_05981/ReconstructionOnset.lean)
 proves `Reconstruction.reconstruction_onset`, Theorem 1.2, including the
 first-onset formula. All four main results have proofs. The remaining
-work concerns supporting statements, including general laws in the
-tree recursion and the independent two-root local limit.
+work concerns the supporting statements about general laws in Section 4.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -241,7 +240,8 @@ Declaration names below are relative to `Papers.arxiv_2611_05981`.
 | --- | --- |
 | Model and Definition 2.1 | [Basic](Papers/arxiv_2611_05981/Basic.lean) defines `Clause`, `Formula`, `Satisfies`, `solutions` and `delta`. [RandomFormula](Papers/arxiv_2611_05981/RandomFormula.lean) gives the uniform indexed draw `FormulaDraw`, `sum_drawMass` and `firstMoment`. [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) defines `restrictedFactorGraph`. |
 | Definition 2.2 | [PoissonSupport](Papers/arxiv_2611_05981/PoissonSupport.lean) defines `PoissonSupport.law` and `PoissonSupport.formula`. The count and partner marginals, clause widths, unique true literals and exact counts are proved. |
-| Definition 2.3 | [PoissonTree](Papers/arxiv_2611_05981/PoissonTree.lean) constructs `PoissonTree.ordinary`, `PoissonTree.planted` and `PoissonTree.one`, their finite truncations, and the sign correspondence `PoissonTree.plantedSigns`. Forward thinning remains open. |
+| Definition 2.3 | [PoissonTree](Papers/arxiv_2611_05981/PoissonTree.lean) constructs `PoissonTree.ordinary`, `PoissonTree.planted` and `PoissonTree.one`, their finite truncations, and the sign correspondence `PoissonTree.plantedSigns`. [BallLimitForward](Papers/arxiv_2611_05981/BallLimitForward.lean) proves independent Poisson thinning at every finite set of addresses for both planted and one-true trees. |
+| Lemma 2.4 | [BallLimitTheorem](Papers/arxiv_2611_05981/BallLimitTheorem.lean) proves `BallLimit.poisson_local_limit` for ordinary, planted and one-true marks. [BallLimitEncode](Papers/arxiv_2611_05981/BallLimitEncode.lean) identifies the fixed-assignment and joint planted draws. [BallLimitSupport](Papers/arxiv_2611_05981/BallLimitSupport.lean) transfers the one-true law to the support model. |
 | Lemma 2.5 | [Sampling](Papers/arxiv_2611_05981/Sampling.lean) proves `samplingWithoutReplacement` and specializes it to agreement sets. |
 | Lemma 2.6 | [Concentration](Papers/arxiv_2611_05981/Concentration.lean) proves `ClauseCount.fixed`, `ClauseCount.poisson` and the discrete version `ClauseCount.poisson_discrete`. |
 | Lemma 2.7 | [BallSensitivity](Papers/arxiv_2611_05981/BallSensitivity.lean) relates radius-$2r$ walks to ball membership and proves `truncatedBall_card`, `coveringRoots_card`, `ballSensitivity` and `ballSensitivity_sum`. |
@@ -271,7 +271,16 @@ is strict. In fact [OverlapRate](Papers/arxiv_2611_05981/OverlapRate.lean) prove
 is at most $\epsilon/n$ for sufficiently large $k$ and then sufficiently
 large $n$, uniformly in the clause count up to the endpoint. This follows by
 applying the overlap bound to an integer multiple of the clause count.
-The general local limit of Lemma 2.4 remains open.
+
+In Lemma 2.4, [BallLimitExplore](Papers/arxiv_2611_05981/BallLimitExplore.lean)
+specifies agreement of tests on disjoint tree neighborhoods. On collisions
+the finite test can take any value within the prescribed bound.
+[BallLimitForest](Papers/arxiv_2611_05981/BallLimitForest.lean) proves a
+total variation bound uniform in such tests and the distinct root labels,
+for every fixed finite list of radii. The comparison law is the product
+of independent Poisson trees. [BallLimitEmpirical](Papers/arxiv_2611_05981/BallLimitEmpirical.lean)
+uses the one- and two-root estimates for convergence in probability of the
+empirical average. The conclusions cover fixed and Poisson clause counts.
 
 ### Sections 4–6
 
@@ -583,6 +592,14 @@ The general local limit of Lemma 2.4 remains open.
   [OrdinaryTree](Papers/arxiv_2611_05981/OrdinaryTree.lean) iterates these
   updates and initializes the observed boundary. The cutoff assigns the
   Poisson tail to degree zero. Its mass tends to zero.
+  [WeakGibbs](Papers/arxiv_2611_05981/WeakGibbs.lean) integrates out the
+  independent child boundaries for either proposed root bit.
+  [WeakBayes](Papers/arxiv_2611_05981/WeakBayes.lean) obtains the root
+  marginal, boundary reweighting and posterior from the joint probability
+  after enforcing all the new clauses. The identity also holds when the
+  boundary has zero weight. [WeakSymmetry](Papers/arxiv_2611_05981/WeakSymmetry.lean)
+  and [WeakReflection](Papers/arxiv_2611_05981/WeakReflection.lean) prove joint
+  complementation symmetry at every depth and the fair depth-zero posterior.
 - **Lemma 6.5.**
   [OrdinaryFixed](Papers/arxiv_2611_05981/OrdinaryFixed.lean) proves
   `Ordinary.fixed_degree`. The clause estimate charges the inverse clause
@@ -874,8 +891,7 @@ and $h=\lfloor n/k^{60}\rfloor$.
 - The tree estimate in Lemma 7.6 uses direct finite counting. For fixed
   width, depth and degree cutoff, the expected number of roots in small
   dense sets is bounded independently of $n$. An exponential moment handles
-  roots near high degrees. This argument leaves the general local convergence
-  theorem open.
+  roots near high degrees. Lemma 2.4 has a separate proof by joint exploration.
 - For the internal-flow bound, summing over all coordinate cuts counts a
   pair of assignments once for each disagreement. Dividing by Hamming
   distance cancels this multiplicity. The proof then recurses on a separating
