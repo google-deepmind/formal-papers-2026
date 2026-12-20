@@ -16,10 +16,11 @@ width, the walk multiplier, block count and tree limit are fixed integers.
 [ConnectivityUniform](Papers/arxiv_2611_05981/ConnectivityUniform.lean) also
 proves `Connectivity.uniform_connectivity`, with no supplied loop parameters
 and absolute polynomial bounds on time and bit count.
-[LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves Theorem 1.3(a)
-including a linear clock and gives the simultaneous path and probability
-claims of part (b). The quadratic time bound of part (b), rigidity, Theorems
-1.2 and 1.4 and parts of the supporting material remain open.
+[RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves
+`RepairRAM.local_connectivity`, Theorem 1.3(a,b). One set of solutions has
+both the linear time reversal guarantee and the quadratic time local path
+guarantee. Rigidity, Theorems 1.2 and 1.4 and parts of the supporting material
+remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -43,7 +44,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
-| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness`. [LooseLaw](Papers/arxiv_2611_05981/LooseLaw.lean) proves `Looseness.looseness_paths`. [LooseJoint](Papers/arxiv_2611_05981/LooseJoint.lean) specifies one set of solutions and both deterministic path algorithms. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the quadratic runtime for local connectivity and the random core and flippable-set estimates. |
+| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness` and [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves `RepairRAM.local_connectivity` on the same event. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the random core and flippable-set estimates. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
@@ -478,6 +479,22 @@ The general local limit of Lemma 2.4 remains open.
   polylogarithmic local cost into $n$ at sufficiently large $n$ for fixed
   width and tree limit, even on unsuccessful calls. The clock measures this
   algorithm on the stated model. The executable search is `Looseness.run`.
+- **Quadratic time for Theorem 1.3(b).** [RAMPath](Papers/arxiv_2611_05981/RAMPath.lean)
+  defines the counted deterministic algorithm `RepairRAM.path` and proves
+  agreement with `LocalRepair.localPath`. For $n>0$, [RAMRepair](Papers/arxiv_2611_05981/RAMRepair.lean)
+  bounds repair by $C_k n(n+m)$ on arbitrary subformulas, including failure.
+  The density range implies $m\le 2^k n$. [RAMOrder](Papers/arxiv_2611_05981/RAMOrder.lean)
+  uses stable passes that scan the list once per digit value, preserving
+  the occurrence index as the last tie breaker. [RAMDigits](Papers/arxiv_2611_05981/RAMDigits.lean)
+  counts these visits. [RAMBranch](Papers/arxiv_2611_05981/RAMBranch.lean)
+  bounds all branches of the tree search, including duplicate candidates,
+  validation and comparisons. [RAMState](Papers/arxiv_2611_05981/RAMState.lean)
+  bounds a forest traversal by $3n$ live entries. [RAMLoop](Papers/arxiv_2611_05981/RAMLoop.lean)
+  charges the actual iterations, using reverse breadth-first search.
+  The word RAM count uses direct addressing, clause lists and bitmaps,
+  with shared tree tables and a list of their live entries. It includes
+  sorting, initialization, the target assignment and greedy routing.
+  It makes no claim about the cost of Lean's native finite set operations.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
