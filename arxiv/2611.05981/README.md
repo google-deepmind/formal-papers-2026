@@ -13,7 +13,9 @@ the algorithm succeeds with probability at least $1-1/n$ over the uniform
 endpoints and the random tape, and the giant component has the stated
 connected subset. The proof includes the linear flip bound and a polynomial
 bound on the operations charged in `Connectivity.RunBounds`.
-An end-to-end running time proof is still needed. All four main
+[ConnectivityBits](Papers/arxiv_2611_05981/ConnectivityBits.lean) extends the
+probability bounds to an executable algorithm on a polynomial number of
+fair bits. An end-to-end running time proof is still needed. All four main
 theorems are incomplete in their full form.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
@@ -58,6 +60,24 @@ clause and coordinate scans, tree nodes, forcing tests and matching table
 entries. It omits sorting, set and list operations, completed-tree validity
 checks, path comparisons, arithmetic implementation and random sampling.
 These omissions matter for a proof of polynomial running time.
+
+[BitsString](Papers/arxiv_2611_05981/BitsString.lean) defines `FairBits.solve`
+on a single block of independent fair bits. Two calls to the verified
+procedure suffice. [BitsRank](Papers/arxiv_2611_05981/BitsRank.lean) chooses
+each scope and update coordinate by ranking independent bit strings,
+breaking ties by label. [BitsDecode](Papers/arxiv_2611_05981/BitsDecode.lean)
+proves exact uniformity on the event of no within-row ties.
+[BitsCollision](Papers/arxiv_2611_05981/BitsCollision.lean) and
+[BitsWidth](Papers/arxiv_2611_05981/BitsWidth.lean) bound the omitted fraction
+by $1/(2N)$, where $N$ is the number of ideal tapes.
+[BitsRepeat](Papers/arxiv_2611_05981/BitsRepeat.lean) uses the gap of at
+least $1/N$ to certainty for each proper success event.
+[BitsRun](Papers/arxiv_2611_05981/BitsRun.lean) proves that the two-attempt
+algorithm succeeds at least as often as one ideal call on each pair of
+endpoints. [BitsBudget](Papers/arxiv_2611_05981/BitsBudget.lean) bounds the tape
+length by $2(1+T)(7+3T)(n+m+1)^4$.
+[ConnectivityBits](Papers/arxiv_2611_05981/ConnectivityBits.lean) proves
+`Connectivity.eventual_fair` with these bits at the full endpoint.
 
 For a fixed sufficiently large width, the walk multiplier $T$ and block count
 $b$ can be chosen independently of $n,m$. With probability at least $1-1/n$
