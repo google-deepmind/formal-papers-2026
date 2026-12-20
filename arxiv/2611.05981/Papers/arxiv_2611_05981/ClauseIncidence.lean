@@ -33,7 +33,7 @@ namespace AuxiliaryCore
 open Filter
 
 /-- The step size in Section 8, extended by zero for widths below two. -/
-noncomputable def stepSize (k n : ℕ) : ℕ :=
+@[expose] noncomputable def stepSize (k n : ℕ) : ℕ :=
   if 2 ≤ k then ⌊(n : ℝ) / (2 ^ k * (k : ℝ) ^ 3)⌋₊ else 0
 
 private theorem step_bounds {k n : ℕ} (hk : 2 ≤ k) :

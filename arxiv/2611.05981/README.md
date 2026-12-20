@@ -21,8 +21,9 @@ and absolute polynomial bounds on time and bit count.
 both the linear time reversal guarantee and the quadratic time local path
 guarantee. [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean)
 proves `CoreLaw.transition`, all of Theorem 1.3, including the rigidity side
-and a component mass bound. Theorems 1.2 and 1.4 and parts of the supporting
-material remain open.
+and a component mass bound. [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean)
+proves Theorems 8.2 and 1.4 for the full shattering interval.
+Theorem 1.2 and parts of the supporting material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -47,7 +48,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
 | Theorem 1.3, looseness and rigidity | [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean) proves `CoreLaw.transition`. [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) gives both time bounds on the same event below the window. [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) gives `CoreLaw.rigidity` above the window. | Complete. |
-| Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
+| Theorem 1.4, shattering | [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean) proves `Shatter.shattering` with linear step and energy cutoffs and an exponentially small mass bound. [Geometry](Papers/arxiv_2611_05981/Geometry.lean) defines `Shattered` and proves the deterministic partition and barrier implications. | Complete. |
 
 ### Theorem 1.1 in Lean
 
@@ -616,7 +617,8 @@ at the retagged endpoint of the walk.
 | Lemma 8.11 | [WitnessPressure](Papers/arxiv_2611_05981/WitnessPressure.lean) proves `Witness.pressure_bound` on the closed unit interval. The proof uses tangent inequalities and a quadratic with rational coefficients. [WitnessNumerics](Papers/arxiv_2611_05981/WitnessNumerics.lean) certifies the logarithms, and [WitnessMargin](Papers/arxiv_2611_05981/WitnessMargin.lean) proves uniform negativity for nearby parameters. |
 | Lemma 8.12 | [WitnessConstraints](Papers/arxiv_2611_05981/WitnessConstraints.lean) proves both inequalities of `AuxiliaryCore.witness_constraints`, bounding the clause pools and the total number of zero rows and columns. |
 | Lemma 8.13 | [WitnessWindow](Papers/arxiv_2611_05981/WitnessWindow.lean) proves `Witness.conditional_first_moment` for all sufficiently large fixed widths and then all sufficiently large instance sizes. [WitnessMoment](Papers/arxiv_2611_05981/WitnessMoment.lean) defines the random count and its conditional expectation and proves `Witness.conditional_moment` under the finite bounds in [WitnessFixed](Papers/arxiv_2611_05981/WitnessFixed.lean). [WitnessLaw](Papers/arxiv_2611_05981/WitnessLaw.lean) proves the exact distribution of the unforced set. |
-| Theorems 8.2 and 1.4 | [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `component_in_ball`, `region_bound_of_exceptions` and `volume_bound`. The partition, strict separation and barrier implications are in [Geometry](Papers/arxiv_2611_05981/Geometry.lean). |
+| Lemma 8.14 | [PlantExpansion](Papers/arxiv_2611_05981/PlantExpansion.lean) proves `Planted.forcing_expansion` with failure probability at most $\exp(-n/(5\log k))$. [PlantSample](Papers/arxiv_2611_05981/PlantSample.lean) uses elementary symmetric sums to count partner sets with fewer than two hits. [PlantHits](Papers/arxiv_2611_05981/PlantHits.lean), [PlantAvoid](Papers/arxiv_2611_05981/PlantAvoid.lean) and [PlantEntropy](Papers/arxiv_2611_05981/PlantEntropy.lean) bound the probability that a large subset is missed. |
+| Theorems 8.2 and 1.4 | [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean) proves `Shatter.low_energy_components` and `Shatter.shattering`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `component_in_ball`, `region_bound_of_exceptions` and `volume_bound`. The partition, strict separation and barrier implications are in [Geometry](Papers/arxiv_2611_05981/Geometry.lean). |
 
 [WitnessProduct](Papers/arxiv_2611_05981/WitnessProduct.lean) gives a finite
 logarithmic bound for the column product. [WitnessTilt](Papers/arxiv_2611_05981/WitnessTilt.lean)
@@ -634,8 +636,17 @@ the rounded prefix and the correction for sampling without replacement.
 [PlantList](Papers/arxiv_2611_05981/PlantList.lean) compares ordered planted clauses
 with the Poissonized experiment, and [PlantPrefix](Papers/arxiv_2611_05981/PlantPrefix.lean)
 proves the prefix law and the transfer to the full formula.
-Lemma 8.14 remains open. Theorem 8.2 still needs expansion and the estimates
-for the exceptional share and Hamming ball.
+
+[ShatterTransfer](Papers/arxiv_2611_05981/ShatterTransfer.lean) uses both
+planted estimates and the solution-count cutoff to bound the exceptional
+share. [ShatterBall](Papers/arxiv_2611_05981/ShatterBall.lean) counts the
+binary ball with a product weight. [ShatterScale](Papers/arxiv_2611_05981/ShatterScale.lean)
+sets $\delta_k=1/(2^k k^3)$ and $\zeta_k=\min(1,\eta/4)/(8k\log k)$.
+[ShatterComponents](Papers/arxiv_2611_05981/ShatterComponents.lean) applies
+localization and bounds every component, with no restriction on its
+reference assignment. The two conclusions hold uniformly in the density
+and take $m=\lfloor\alpha n\rfloor$, $D=\lfloor\delta_k n\rfloor$
+and $h=\lfloor n/k^{60}\rfloor$.
 
 ## Formalization Notes
 
