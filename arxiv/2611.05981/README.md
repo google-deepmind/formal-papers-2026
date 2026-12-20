@@ -103,6 +103,11 @@ Poisson draw must be at least $32768\,n(\ln k)^8/k$ for every starting
 assignment. The paper obtains a stronger mean from Theorem 4.8(iii), the
 local limit and a bound on the degree cutoff error. The finite concentration
 step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
+[SoftFieldEndpoint](Papers/arxiv_2611_05981/SoftFieldEndpoint.lean) proves
+`SoftField.eventual_prediction` for the corresponding marked recursion.
+It gives twice the required mean per root throughout the remaining interval.
+Identifying this functional with the planted tree payoff and controlling the
+loss in the finite formula are separate obligations.
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
@@ -179,15 +184,33 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   successive layers, [PruneEnd](Papers/arxiv_2611_05981/PruneEnd.lean) proves equality of the final
   resampling classes, and [PruneCoins](Papers/arxiv_2611_05981/PruneCoins.lean) integrates out the
   discarded retention bits. This includes both endpoints of the coin parameter.
-- **Theorem 4.8(iii) and Lemmas 4.9–4.11.** [RevealMask](Papers/arxiv_2611_05981/RevealMask.lean) transfers
+- **Theorem 4.8(iii) and Lemma 4.11.** [RevealMask](Papers/arxiv_2611_05981/RevealMask.lean) transfers
   neighborhoods, solutions and tree tests across the retained indexing.
   [RevealKernel](Papers/arxiv_2611_05981/RevealKernel.lean) proves `Reveal.kernel_updates` on the retained formula.
   [RevealBall](Papers/arxiv_2611_05981/RevealBall.lean) checks that the active ball, including multiplicities, is a
   function of the marked neighborhood. [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean) proves that the score
   has the required locality and proves a concentration bound given its mean.
   [PruneResult](Papers/arxiv_2611_05981/PruneResult.lean) proves the score comparison in Lemma 4.11(i)
-  for the retained formula. The planted-flow bound and distributional
-  estimates remain open.
+  for the retained formula.
+- **Lemma 4.10.** [SoftFieldCampbell](Papers/arxiv_2611_05981/SoftFieldCampbell.lean)
+  sums additive marks on a Poisson cloud. [SoftFieldFirst](Papers/arxiv_2611_05981/SoftFieldFirst.lean)
+  gives the two first-moment bounds. [SoftFieldBins](Papers/arxiv_2611_05981/SoftFieldBins.lean)
+  and [SoftFieldCentral](Papers/arxiv_2611_05981/SoftFieldCentral.lean) give the central mass
+  lower bound $1/(10(1+h))$ by grouping the two independent sums into bins.
+- **Finite recursion in Lemma 4.9 and Theorem 4.8(iii).**
+  [SoftFieldFinite](Papers/arxiv_2611_05981/SoftFieldFinite.lean) includes the probability that
+  the other children are frozen and the marginal cutoff at $T$.
+  [SoftFieldPrefix](Papers/arxiv_2611_05981/SoftFieldPrefix.lean) controls the accumulated
+  truncation error up to escape. [SoftFieldTarget](Papers/arxiv_2611_05981/SoftFieldTarget.lean)
+  chooses the first depth attaining the target and the retention probability.
+  [SoftFieldSize](Papers/arxiv_2611_05981/SoftFieldSize.lean) carries a size mark on each
+  history. [SoftFieldVolume](Papers/arxiv_2611_05981/SoftFieldVolume.lean) and
+  [SoftFieldPayoff](Papers/arxiv_2611_05981/SoftFieldPayoff.lean) bound the size moment and
+  the expected flip divided by size for these histories.
+  [SoftFieldPrediction](Papers/arxiv_2611_05981/SoftFieldPrediction.lean) proves a lower
+  bound $(\log k)^{10}/k$ at depth $O((\log\log k)^{1/16})$ for rates from
+  $\tfrac12\log k$ to the upper limit of Theorem 4.8(iii). The probabilistic
+  interpretation of the recursion remains open.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential
