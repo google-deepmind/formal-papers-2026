@@ -88,6 +88,34 @@ $n$ for the empty formula. [GiantComponent](Papers/arxiv_2611_05981/GiantCompone
 connected ball of relative size at least $1-1/n$ and intrinsic diameter at most
 twice the length budget.
 
+### Machine model for the runtime proof
+
+[PolyMachine](Papers/arxiv_2611_05981/PolyMachine.lean) defines an executable
+first-order language over binary trees. Programs read the input, construct
+and project pairs, write the empty value, compare trees, branch, compose
+and fold over a list. Each instruction pays for dispatch and copying the
+result. Structural comparison pays a quadratic cost in the combined
+length of the operands. A fold pays for forming the complete input to
+each execution of its body.
+
+[PolyWorld](Papers/arxiv_2611_05981/PolyWorld.lean) and
+[PolyData](Papers/arxiv_2611_05981/PolyData.lean) define `Time.Fast`.
+For an indexed family of inputs this asserts the existence of **one**
+program and **one** polynomial exponent. The program can read only the
+specified input tree. [PolyFold](Papers/arxiv_2611_05981/PolyFold.lean)
+proves the rule for a scan from a size bound for every accumulator and
+a uniform program for updating it. [PolyLoop](Papers/arxiv_2611_05981/PolyLoop.lean)
+implements iteration and arithmetic on unary integers.
+[PolyArray](Papers/arxiv_2611_05981/PolyArray.lean) materializes every
+entry of a finite table and implements lookup by scanning a list.
+[PolySort](Papers/arxiv_2611_05981/PolySort.lean) proves the cost of
+insertion sort given the comparison program.
+[PolyBag](Papers/arxiv_2611_05981/PolyBag.lean) through
+[PolyChoice](Papers/arxiv_2611_05981/PolyChoice.lean) implement the
+operations on multisets and finite sets, including removal of duplicates
+when forming a set. These bounds concern evaluation in this language.
+They make no claim about the speed of the Lean compiler or interpreter.
+
 ### Proof of the full density range
 
 [SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) defines $\gamma_*$ as the infimum of the parameters
