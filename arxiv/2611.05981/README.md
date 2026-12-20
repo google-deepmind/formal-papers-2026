@@ -158,7 +158,7 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   child marginals, `TreeUpdate.mean_acceptance`, `TreeUpdate.accepted_degree`
   and `TreeUpdate.acceptance_hasSum` give the sign averages, the accepted Poisson
   degree and the mean acceptance probability $e^{-\lambda}$. The full distributional
-  iteration and Lemmas 4.3 and 4.5–4.7 remain open.
+  iteration and Lemma 4.3 remain open.
 - **Algorithm 1 and Theorem 4.8(i).** [RevealRules](Papers/arxiv_2611_05981/RevealRules.lean) uses the child clauses in
   each layer, counts conditional extensions in the descendant subformulas
   and implements the two bottom-up reveal tests. [RevealCoins](Papers/arxiv_2611_05981/RevealCoins.lean) proves the
@@ -196,15 +196,34 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   of the moment conditions and both identities $m'=\beta e^h$, $u'=\beta e^u$.
   This construction covers all iterates from the frozen boundary. The general
   map on measures with arbitrary support is outside its scope.
-- **Theorem 4.4.** [SoftFieldBound](Papers/arxiv_2611_05981/SoftFieldBound.lean) and [SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) give the scalar
-  comparison and the lower bound below. [SoftFieldGap](Papers/arxiv_2611_05981/SoftFieldGap.lean) uses the exact
-  Laplace transform of the two independent shifts to prove
-  $m'-h'\ge\beta(1-c_0)$, where $c_0=2(\sqrt{2}-1)$.
-  [SoftFieldEscape](Papers/arxiv_2611_05981/SoftFieldEscape.lean) and [SoftFieldPhase](Papers/arxiv_2611_05981/SoftFieldPhase.lean) prove divergence of $m_r,h_r$ for
-  $\gamma<\gamma_*$ and the bounds
-  $$1+\ln c_0\le\gamma_*\le 1-e^{-1}(1-c_0)<1.$$
-  The sharper lower bound $c_0$, monotonicity, the entire bounded regime
-  and the limits at equality remain open.
+- **Theorem 4.4.** [SoftFieldThreshold](Papers/arxiv_2611_05981/SoftFieldThreshold.lean) proves
+  `SoftField.critical_threshold` for the countable iterates from the frozen
+  boundary. The mass and potential increase with depth. At and above
+  $\gamma_*$, every mass is at most one. At equality the mass converges to
+  one and the potential to $\gamma_*$. Below criticality both diverge.
+  [SoftFieldGap](Papers/arxiv_2611_05981/SoftFieldGap.lean) and [SoftFieldPhase](Papers/arxiv_2611_05981/SoftFieldPhase.lean)
+  give an explicit upper bound. Together the bounds are
+  $$c_0=2(\sqrt{2}-1)\le\gamma_*\le 1-e^{-1}(1-c_0)<1.$$
+- **Lemma 4.5.** [SoftFieldTest](Papers/arxiv_2611_05981/SoftFieldTest.lean) represents bounded tests by
+  supporting linear forms in likelihood coordinates. These include the
+  mass, the potential, and their difference. [SoftFieldExponentiate](Papers/arxiv_2611_05981/SoftFieldExponentiate.lean)
+  groups the Poisson series by the total count after adding null events.
+  [SoftFieldComparison](Papers/arxiv_2611_05981/SoftFieldComparison.lean) proves order preservation for
+  this class and the potential contraction. [SoftFieldMonotone](Papers/arxiv_2611_05981/SoftFieldMonotone.lean)
+  proves the parameter order and continuity at each depth. The comparison
+  for arbitrary continuous concave tests remains outside this result.
+- **Lemmas 4.6 and 4.7.** [SoftFieldDamping](Papers/arxiv_2611_05981/SoftFieldDamping.lean) and
+  [SoftFieldPoissonDamp](Papers/arxiv_2611_05981/SoftFieldPoissonDamp.lean) use $\operatorname{sech}^2(tz)$
+  and a recurrence for the two signed Poisson clouds. [SoftFieldDrift](Papers/arxiv_2611_05981/SoftFieldDrift.lean)
+  proves $H_{r+1}-H_r\ge u^2/9$ if $0\le u\le\log M_{r+2}$ and $u$
+  is below a fixed positive cutoff. [SoftFieldApproach](Papers/arxiv_2611_05981/SoftFieldApproach.lean)
+  gives $H_r\ge\gamma_*-4/(r+4)$ for $\gamma<\gamma_*$.
+  The sharper increment $u^2(1-u)/8$ from the same proof gives the
+  exponent in Lemma 4.7. [SoftFieldPassage](Papers/arxiv_2611_05981/SoftFieldPassage.lean) and
+  [SoftFieldBands](Papers/arxiv_2611_05981/SoftFieldBands.lean) prove `near_critical_escape` with
+  depth $O(\delta^{-1})$ and product $O(\delta^{-8})$ uniformly for
+  $0<\delta\le1$ and $\gamma\le\gamma_*-\delta$. The precise
+  $1/7$ drift inequality of Lemma 4.6 remains open.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
