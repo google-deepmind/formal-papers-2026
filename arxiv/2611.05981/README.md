@@ -46,7 +46,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
-| Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
+| Theorem 1.2, reconstruction | [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) and [SquareMargin](Papers/arxiv_2611_05981/SquareMargin.lean) give the two regimes for finite tree approximations. [GraphRegime](Papers/arxiv_2611_05981/GraphRegime.lean) gives geometric contraction of the pinned discrepancy with a degree cutoff sent to infinity. | Identify the graph posterior law and prove the ordered limits and the onset statement. |
 | Theorem 1.3, looseness and rigidity | [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean) proves `CoreLaw.transition`. [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) gives both time bounds on the same event below the window. [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) gives `CoreLaw.rigidity` above the window. | Complete. |
 | Theorem 1.4, shattering | [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean) proves `Shatter.shattering` with linear step and energy cutoffs and an exponentially small mass bound. [Geometry](Papers/arxiv_2611_05981/Geometry.lean) defines `Shattered` and proves the deterministic partition and barrier implications. | Complete. |
 
@@ -652,8 +652,28 @@ The general local limit of Lemma 2.4 remains open.
   in [GraphDensity](Papers/arxiv_2611_05981/GraphDensity.lean) uses the excess
   of the number of variables over the width as index, and `actual_ratio`
   verifies the limit for the actual variable count.
-
-
+- **Empirical priors and contraction in Lemma 6.9.**
+  [GraphEmpirical](Papers/arxiv_2611_05981/GraphEmpirical.lean) proves
+  convergence of the empirical reference distribution in mean total variation
+  for fixed depth and degree cutoff. The proof uses the same root insertion to
+  evaluate its first two moments. [GraphCount](Papers/arxiv_2611_05981/GraphCount.lean)
+  gives the lower solution count along the whole density filter.
+  [GraphCavity](Papers/arxiv_2611_05981/GraphCavity.lean) then bounds the cost
+  of a restored root, assigning zero discrepancy to an unsatisfiable formula.
+  [GraphContraction](Papers/arxiv_2611_05981/GraphContraction.lean) takes the
+  graph limit followed by the pinning limit, retaining an explicit Poisson
+  tail, and finally sends the degree cutoff to infinity.
+  [GraphRegime](Papers/arxiv_2611_05981/GraphRegime.lean) proves
+  `Regime.geometric` with $\kappa_k=\exp(-k/(256\log^2 k))$ throughout
+  the counting range, including zero density.
+- **Neighborhoods in Section 6.**
+  [GraphReach](Papers/arxiv_2611_05981/GraphReach.lean) identifies variable
+  distances for the clause multiset with the original formula balls.
+  [GraphRegion](Papers/arxiv_2611_05981/GraphRegion.lean) proves an exact
+  identity for the union of the hidden regions when replacing a root of
+  maximal radius by its children. [GraphSeparated](Papers/arxiv_2611_05981/GraphSeparated.lean)
+  proves that two independent uniform variables have vanishing probability
+  of lying within any fixed distance of each other.
 
 ### Section 7
 
