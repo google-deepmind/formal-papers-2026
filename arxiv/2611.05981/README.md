@@ -3,20 +3,17 @@
 > This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 **Partial formalization of [arXiv:2611.05981v1](https://arxiv.org/abs/2611.05981v1).**
-[ConnectivityRange](Papers/arxiv_2611_05981/ConnectivityRange.lean) proves
-`Connectivity.eventual_endpoint`, the probability and path conclusions
-of Theorem 1.1 at the full stated density
+[ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) proves
+`Connectivity.algorithmic_connectivity`, Theorem 1.1 at the full stated density
 $$0\le m/n\le (2^k/k)\bigl(\ln k+\ln\ln k+\gamma_*-(\ln\ln k)^{-1/16}\bigr).$$
 For sufficiently large $k$ and then sufficiently large $n$, the probability
 over formulas is at least $1-1/n$. On this event the formula is satisfiable,
 the algorithm succeeds with probability at least $1-1/n$ over the uniform
 endpoints and the random tape, and the giant component has the stated
-connected subset. The proof includes the linear flip bound and a polynomial
-bound on the operations charged in `Connectivity.RunBounds`.
-[ConnectivityBits](Papers/arxiv_2611_05981/ConnectivityBits.lean) extends the
-probability bounds to an executable algorithm on a polynomial number of
-fair bits. An end-to-end running time proof is still needed. All four main
-theorems are incomplete in their full form.
+connected subset. The theorem gives an absolute polynomial time exponent,
+a linear flip bound and a polynomial number of fair bits. For each fixed
+width, the walk multiplier, block count and tree limit are fixed integers.
+Theorems 1.2–1.4 and parts of the supporting material remain open.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -38,12 +35,19 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
-| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. [ConnectivityRange](Papers/arxiv_2611_05981/ConnectivityRange.lean) gives both nested probability guarantees with the fixed repair algorithm at the stated endpoint. | Complete the runtime bound. |
+| Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
 | Theorem 1.3, looseness and rigidity | [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) gives legal flips in complete trees. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`, including a component size bound. | Obtain enough small forcing trees and prove the core-size and flippable-set estimates for a typical formula and solution. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
+
+[ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) measures
+success directly as the fraction of bit strings on which a single program
+returns a path. `machine_run` handles every valid input, even if the formula
+is unsatisfiable. The bound holds for arbitrary integer parameters.
+`algorithmic_connectivity` takes the program and exponent before choosing
+the width or the size. It uses the fixed-width parameters in Section 7.
 
 [ConnectivityExecute](Papers/arxiv_2611_05981/ConnectivityExecute.lean) defines `Connectivity.execute`. It takes an integer tree
 budget, a block count, the original and auxiliary clause draws, two endpoints
@@ -59,7 +63,7 @@ $C(k,b,T,\mathrm{limit})(n+m+1)^4$. This includes failure. The bound counts
 clause and coordinate scans, tree nodes, forcing tests and matching table
 entries. It omits sorting, set and list operations, completed-tree validity
 checks, path comparisons, arithmetic implementation and random sampling.
-These omissions matter for a proof of polynomial running time.
+The separate machine proof below accounts for these operations.
 
 [BitsString](Papers/arxiv_2611_05981/BitsString.lean) defines `FairBits.solve`
 on a single block of independent fair bits. Two calls to the verified
@@ -128,6 +132,22 @@ and [TimeMatching](Papers/arxiv_2611_05981/TimeMatching.lean) implement
 the dynamic program, path comparisons, exchanges and both augmentations.
 [TimeFuel](Papers/arxiv_2611_05981/TimeFuel.lean) bounds forest size by
 the number of inspections on every trace, including failure.
+
+[TimeConnect](Papers/arxiv_2611_05981/TimeConnect.lean) combines
+the augmented formula, walks, repairs, route construction and path
+verification. [TimeRank](Papers/arxiv_2611_05981/TimeRank.lean) computes the
+keys' ranks, selected scopes and signs, including ties.
+[TimeSplit](Papers/arxiv_2611_05981/TimeSplit.lean) implements the offsets for
+reading blocks and rows. [TimeSolve](Papers/arxiv_2611_05981/TimeSolve.lean)
+combines the parser with both trials.
+[TimeProgram](Papers/arxiv_2611_05981/TimeProgram.lean) proves that a single
+program on the explicit header, clauses, assignments and bit string
+computes exactly `FairBits.solve` within
+$((2+k+\mathrm{limit}+b+T+(k+1)^{\mathrm{limit}})(n+m+1))^D$ ticks.
+All naturals use unary encoding, scopes are sorted and signs outside the
+scope are padded with false. The output is failure or a list of coordinates.
+For fixed $k$, the constants $T,b$ are existential and the tree limit is
+$\lfloor(\ln k)^6\rfloor$. The machine reads the three integers.
 
 ### Proof of the full density range
 
