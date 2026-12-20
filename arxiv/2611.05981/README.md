@@ -593,8 +593,22 @@ The general local limit of Lemma 2.4 remains open.
   [SquarePlant](Papers/arxiv_2611_05981/SquarePlant.lean) and
   [SquareAction](Papers/arxiv_2611_05981/SquareAction.lean) identify the
   resulting operators with the planted and soft-field updates respectively.
-  The unrestricted input law, Lemmas 6.2, 6.6, 6.7, 6.9 and the main
-  reconstruction theorem remain open.
+- **Lemmas 6.6 and 6.7 for finite approximations.**
+  [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) proves
+  `Square.tree_seed`. The posterior variance is at least
+  $(\log k)^{10}/(8k)$ at a common depth of order $(\log\log k)^{1/16}$
+  and at all greater depths. After $s$ more levels, the square of the
+  expected absolute discrepancy is at most $2(1/2)^s$.
+  [SquareMinorize](Papers/arxiv_2611_05981/SquareMinorize.lean) uses
+  the chord of a rescaled test to retain the single free child contribution.
+  [SquareVariance](Papers/arxiv_2611_05981/SquareVariance.lean) bounds
+  the marked payoff by the variance using $\sqrt{1+3p}-(1+p)$.
+  Above onset, [SquareMargin](Papers/arxiv_2611_05981/SquareMargin.lean)
+  proves `Square.tree_prediction`, with prediction error at most
+  $1/(k\log k)$ at every radius. Both results hold uniformly over all
+  free depths and sufficiently large degree cutoffs.
+  The unrestricted input laws, the graph limits in Lemmas 6.2 and 6.9,
+  and the main reconstruction theorem remain open.
 - **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
   proves `Pinning.factorization` with the stated constant for every nonempty
   coordinate set, positive pin bound and tuple length, including repeated
@@ -614,6 +628,14 @@ The general local limit of Lemma 2.4 remains open.
   `Ordinary.Extension.transfer` gives the finite reference inequality by
   counting extensions of cavity solutions and comparing the resulting joint
   law of the pins and root with the reference law.
+  [CavityInterior](Papers/arxiv_2611_05981/CavityInterior.lean)
+  supplies an explicit denominator bound for fixed cutoff and depth.
+  [CavityCharge](Papers/arxiv_2611_05981/CavityCharge.lean) handles
+  the possibility of pinning the removed variable.
+  [CavityAverage](Papers/arxiv_2611_05981/CavityAverage.lean) proves
+  `Ordinary.Base.contraction` for the mean insertion cost with independent
+  child labels at fixed degree. Its error separates the pinning estimate,
+  the small fibers and the probability of pinning the root.
 
 
 
