@@ -110,7 +110,10 @@ It gives twice the required mean per root throughout the remaining interval.
 functional with the free-size payoff of recursive messages on the finite
 ordered planted tree. [TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean)
 proves the comparison with the actual update on each matching tree.
-The finite-neighborhood comparison and the degree cutoff remain.
+[NeighborhoodSimulation](Papers/arxiv_2611_05981/NeighborhoodSimulation.lean)
+reduces the mean comparison to a bound on completed explorations.
+The comparison of a completed exploration with the ball read by the
+algorithm and the cutoff at its outer boundary remain.
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
@@ -243,8 +246,28 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   integrates the independent depth-one bits.
   [TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean) proves `Reveal.Realizes.flow`
   for any acyclic ball matching the ordered tree and any satisfying
-  planting. This pointwise comparison leaves the construction and
-  distribution of matching labelled balls to be proved.
+  planting.
+- **Finite exposure of the active tree.**
+  [NeighborhoodCoding](Papers/arxiv_2611_05981/NeighborhoodCoding.lean) identifies each
+  incident active clause by its scope and truth pattern.
+  [NeighborhoodPoisson](Papers/arxiv_2611_05981/NeighborhoodPoisson.lean) and
+  [NeighborhoodSplit](Papers/arxiv_2611_05981/NeighborhoodSplit.lean) split the Poisson
+  clause draw into one such row and an independent remainder.
+  [NeighborhoodCompare](Papers/arxiv_2611_05981/NeighborhoodCompare.lean) bounds the
+  error due to repeated labels and rows of length at least $k^4$ by
+  $2\exp(-k^4/2)$ per row, for $k\ge 8$, sufficiently large $n$ and
+  forward mean at most $2\ln k$.
+  [NeighborhoodStep](Papers/arxiv_2611_05981/NeighborhoodStep.lean) proves that a
+  successful inspection preserves the distances, degrees and counts.
+  [NeighborhoodSiblings](Papers/arxiv_2611_05981/NeighborhoodSiblings.lean) processes
+  independent child histories sequentially.
+  [NeighborhoodSimulation](Papers/arxiv_2611_05981/NeighborhoodSimulation.lean)
+  proves `Neighborhood.Scale.root` for bounded payoffs at any fixed height $H$.
+  It costs at most $2(1+2k^5)^H\exp(-k^4/2)$ in addition to the error
+  on completed explorations.
+  [NeighborhoodDistance](Papers/arxiv_2611_05981/NeighborhoodDistance.lean) shows
+  that their levels and occurrences are exactly those of the corresponding
+  untruncated factor balls.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential
