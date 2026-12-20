@@ -248,6 +248,7 @@ Declaration names below are relative to `Papers.arxiv_2611_05981`.
 | Lemma 3.3 applied in Section 7 | [RepairPacking](Papers/arxiv_2611_05981/RepairPacking.lean) compares the exponential scales. [RepairMean](Papers/arxiv_2611_05981/RepairMean.lean) verifies the forcing mean and depth range. [RepairFull](Papers/arxiv_2611_05981/RepairFull.lean) proves `LocalRepair.eventual_packing` and `eventual_avoidance` for the signed Poisson formula used by the walk. For each fixed assignment the guarantee is simultaneous over all subformulas and allowed forbidden sets. |
 | Lemma 3.3, arbitrary intensities | [SupportAvoidance](Papers/arxiv_2611_05981/SupportAvoidance.lean) proves `PoissonSupport.small_complete_forcing_trees` for `PoissonSupport.law`. [SupportRows](Papers/arxiv_2611_05981/SupportRows.lean) and [SupportCombine](Papers/arxiv_2611_05981/SupportCombine.lean) derive the law of the observed lists from infinite streams. [SupportIntensity](Papers/arxiv_2611_05981/SupportIntensity.lean) identifies the one-true restriction. [SupportTilt](Papers/arxiv_2611_05981/SupportTilt.lean) and [SupportPacking](Papers/arxiv_2611_05981/SupportPacking.lean) change the Poisson mean and recover the claimed exponent. [SupportIndexed](Papers/arxiv_2611_05981/SupportIndexed.lean) transfers tree witnesses to the original numbering of occurrences. |
 | Lemma 3.4 | [AveragingSigns](Papers/arxiv_2611_05981/AveragingSigns.lean) proves `averagingLiteralSigns_pinned` and `averagingLiteralSigns`. |
+| Lemma 3.5 | [ObstructionBound](Papers/arxiv_2611_05981/ObstructionBound.lean) proves `Obstruction.obstructed_forcing_trees` with the two stated errors. [ObstructionMass](Papers/arxiv_2611_05981/ObstructionMass.lean) identifies the expectation. [ObstructionResample](Papers/arxiv_2611_05981/ObstructionResample.lean) pins the forced variables. [ObstructionRoots](Papers/arxiv_2611_05981/ObstructionRoots.lean) preserves a common set of roots across all admissible resamplings. [ObstructionSample](Papers/arxiv_2611_05981/ObstructionSample.lean) gives the lower tail for sampling without replacement. [ObstructionPrefix](Papers/arxiv_2611_05981/ObstructionPrefix.lean) extracts a subset of variables and indexed clauses. [ObstructionSeries](Papers/arxiv_2611_05981/ObstructionSeries.lean) sums over such sets. [ObstructionLoss](Papers/arxiv_2611_05981/ObstructionLoss.lean) transfers the exceptional probability. |
 
 For sufficiently large $k$ and then sufficiently large $n$, the overlap
 estimate holds uniformly for $m/n\le 2^k(\ln 2-1/\ln k)+1$. In particular,
@@ -257,7 +258,7 @@ is strict. In fact [OverlapRate](Papers/arxiv_2611_05981/OverlapRate.lean) prove
 is at most $\epsilon/n$ for sufficiently large $k$ and then sufficiently
 large $n$, uniformly in the clause count up to the endpoint. This follows by
 applying the overlap bound to an integer multiple of the clause count.
-The general local limit of Lemma 2.4 and Lemma 3.5 remain open.
+The general local limit of Lemma 2.4 remains open.
 
 ### Sections 4–6
 
