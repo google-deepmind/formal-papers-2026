@@ -55,14 +55,14 @@ variable {E : A → Finset B} {f : A → B} {U : Finset B}
   {I : Finset A} {x a : A} {p : List (B ×ₗ A)}
 
 omit [LinearOrder B] in
-private theorem Path.weaken {J : Finset A} (h : Path E f U I x p)
+theorem Path.weaken {J : Finset A} (h : Path E f U I x p)
     (hij : I ⊆ J) : Path E f U J x p := by
   induction h generalizing J with
   | last he hv => exact .last he hv
   | step ha he _ ih => exact .step (hij ha) he (ih (erase_subset_erase _ hij))
 
 omit [LinearOrder B] in
-private theorem Path.erase (hp : Path E f U I x p) (b : A) :
+theorem Path.erase (hp : Path E f U I x p) (b : A) :
     Path E f U (I.erase b) x p ∨
       ∃ q, Path E f U (I.erase b) b q ∧ q.length < p.length := by
   induction hp with
@@ -185,7 +185,7 @@ theorem Path.length_le (hp : Path E f U I x p) : p.length ≤ I.card + 1 := by
     rw [List.length_cons]
     omega
 
-private theorem pathKey_cons {q : List (B ×ₗ A)} (e : B ×ₗ A)
+theorem pathKey_cons {q : List (B ×ₗ A)} (e : B ×ₗ A)
     (h : pathKey p ≤ pathKey q) : pathKey (e :: p) ≤ pathKey (e :: q) := by
   simp only [pathKey, Prod.Lex.toLex_le_toLex, List.length_cons, Nat.add_lt_add_iff_right,
     Nat.add_right_cancel_iff] at *

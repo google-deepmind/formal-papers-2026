@@ -74,7 +74,7 @@ private theorem point_mem (M : PairMatching F J) (d : Fin n) {a : Copy m}
   unfold point
   cases (ofLex a).2 <;> simp
 
-private theorem point_valid (M : PairMatching F J) (d : Fin n) :
+theorem point_valid (M : PairMatching F J) (d : Fin n) :
     Valid (neighbors F) (copies J) (M.point d) := by
   refine ⟨?_, fun a ha ↦ M.within _ (mem_copies.mp ha) (M.point_mem d ha)⟩
   intro a ha b hb he
@@ -142,7 +142,7 @@ private theorem copies_hall (M : PairMatching F J) (d : Fin n) :
   exact card_le_card_of_injOn (M.point d)
     (fun a ha ↦ mem_biUnion.mpr ⟨a, ha, h.2 a (hr ha)⟩) (h.1.mono hr)
 
-private theorem augmented {I : Finset (Copy m)} {f g : Copy m → Fin n}
+theorem augmented {I : Finset (Copy m)} {f g : Copy m → Fin n}
     {x : Copy m} (hx : x ∉ I) (hf : Valid (neighbors F) I f)
     (he : RepairAugment.augment (neighbors F) I f x = some g) :
     Valid (neighbors F) (insert x I) g ∧ I.image f ⊆ (insert x I).image g := by
