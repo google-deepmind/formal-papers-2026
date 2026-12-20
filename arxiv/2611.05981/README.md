@@ -608,7 +608,25 @@ The general local limit of Lemma 2.4 remains open.
   [SquarePlant](Papers/arxiv_2611_05981/SquarePlant.lean) and
   [SquareAction](Papers/arxiv_2611_05981/SquareAction.lean) identify the
   resulting operators with the planted and soft-field updates respectively.
-- **Lemmas 6.6 and 6.7 for finite approximations.**
+- **Lemma 6.2 and Definition 6.3.**
+  [WeakStationary](Papers/arxiv_2611_05981/WeakStationary.lean) proves
+  `Weak.local_weak_convergence` for every density in the range, including
+  zero. The depth-zero law samples a prior and reveals a Bernoulli bit.
+  The unique sequence satisfying `OrdinaryTreeLaw` uses independent child
+  pairs, fair signs and the full Poisson sum. Its first marginal is the
+  same at every depth. [WeakConcentration](Papers/arxiv_2611_05981/WeakConcentration.lean)
+  proves convergence in probability in every weak neighborhood by using
+  the two-site comparison to control second moments and compactness to
+  reduce each neighborhood to finitely many tests.
+  [WeakEnvelope](Papers/arxiv_2611_05981/WeakEnvelope.lean) rules out endpoint
+  mass and gives the stronger inverse-moment bound $7/2$.
+  [WeakProduct](Papers/arxiv_2611_05981/WeakProduct.lean) proves convergence
+  of independent replicas. [WeakBalance](Papers/arxiv_2611_05981/WeakBalance.lean)
+  proves that the exact ratio of normalizers integrates to one, using
+  continuous approximations to the reciprocal and the conditional mean
+  identity. [WeakPoisson](Papers/arxiv_2611_05981/WeakPoisson.lean)
+  passes the update through the joint limit and removes the degree cutoff.
+- **Lemmas 6.6 and 6.7.**
   [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) proves
   `Square.tree_seed`. The posterior variance is at least
   $(\log k)^{10}/(8k)$ at a common depth of order $(\log\log k)^{1/16}$
@@ -622,8 +640,10 @@ The general local limit of Lemma 2.4 remains open.
   proves `Square.tree_prediction`, with prediction error at most
   $1/(k\log k)$ at every radius. Both results hold uniformly over all
   free depths and sufficiently large degree cutoffs.
-  The extensions to unrestricted input laws and the stationary-law
-  formulation of Lemma 6.2 remain open.
+  [WeakThreshold](Papers/arxiv_2611_05981/WeakThreshold.lean) transfers
+  the bounds to the limiting tree law. `Weak.depth_variance` uses the
+  same depth uniformly over the density. `Weak.prediction_error`
+  retains the sharper $1/(2d\lambda)$ bound from Lemma 6.7.
 - **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
   proves `Pinning.factorization` with the stated constant for every nonempty
   coordinate set, positive pin bound and tuple length, including repeated
