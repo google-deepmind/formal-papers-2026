@@ -41,7 +41,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
-| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. The unforced-variable proof above gives the two nested probability guarantees with a fixed repair algorithm. | Prove the clause-pruning and planted-flow estimates below, and complete the runtime bound. |
+| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. The unforced-variable proof above gives the two nested probability guarantees with a fixed repair algorithm. | Prove the planted mean estimate below and complete the runtime bound. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
 | Theorem 1.3, looseness and rigidity | [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) gives legal flips in complete trees. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`, including a component size bound. | Obtain enough small forcing trees and prove the core-size and flippable-set estimates for a typical formula and solution. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
@@ -91,20 +91,18 @@ needs only `Escape.FlowInput` for positive clause counts.
 [ConnectivityIsolated](Papers/arxiv_2611_05981/ConnectivityIsolated.lean) and [ConnectivityExample](Papers/arxiv_2611_05981/ConnectivityExample.lean) retain the earlier radius-one
 argument and the three-variable example for `Connectivity.FlowAndRepair`.
 
-The sharper reduction `Connectivity.eventual_endpoint_of_reveal` in
-[ConnectivityReveal](Papers/arxiv_2611_05981/ConnectivityReveal.lean) specifies the transition matrix and score of Algorithm 1.
-It requires the following estimates only above the density of
-`eventual_entropy_run`. In Lean the update has depth $L+1$.
+[ConnectivityPlanted](Papers/arxiv_2611_05981/ConnectivityPlanted.lean) proves
+`Connectivity.eventual_endpoint_of_mean`. The reduction uses the transition
+matrix and score of Algorithm 1 from [ConnectivityReveal](Papers/arxiv_2611_05981/ConnectivityReveal.lean).
+[PruneResult](Papers/arxiv_2611_05981/PruneResult.lean) discharges the clause-pruning hypothesis.
 
-1. **Clause pruning.** For the chosen depth and retention probability, prove
-   `Reveal.Pruning`. On an acyclic ball, the transition law from a solution
-   must be unchanged by restricting to the accepted ball of clauses with
-   one or two true literals. This is the part of Theorem 4.8(ii) used here.
-2. **Planted mean.** For every starting assignment, show that the expected
-   sum of the scores in the retained Poisson draw is at least
-   $32768\,n(\ln k)^8/k$. The paper obtains a stronger mean from Theorem
-   4.8(iii), the local limit and a bound on the degree cutoff error.
-   The finite concentration step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
+Only `Connectivity.PlantedMean` remains for the probability bounds, and only
+above the density of `eventual_entropy_run`. For a single choice of depth
+$L+1$ and retention probability, the expected sum of the scores in the retained
+Poisson draw must be at least $32768\,n(\ln k)^8/k$ for every starting
+assignment. The paper obtains a stronger mean from Theorem 4.8(iii), the
+local limit and a bound on the degree cutoff error. The finite concentration
+step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
@@ -171,19 +169,25 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   path supported on the disagreements in an acyclic ball. [RevealUpdate](Papers/arxiv_2611_05981/RevealUpdate.lean)
   combines these facts in `Reveal.local_update`, with the boundary and
   exterior fixed. This is a mathematical transition law.
-- **Clause pruning.** [RevealFreeze](Papers/arxiv_2611_05981/RevealFreeze.lean) proves that a clause with at least three
-  true literals freezes all its child subtrees. The final uniform law is
-  unchanged by removing clauses satisfied by pinned bits if the final
-  revealed set is preserved. Proving that the pruned run has the required
-  reveal decisions and coupling its coins to the original run remain open.
-- **Theorem 4.8(ii)–(iii) and Lemmas 4.9–4.11.** [RevealMask](Papers/arxiv_2611_05981/RevealMask.lean) transfers
+- **Theorem 4.8(ii).** [PruneMask](Papers/arxiv_2611_05981/PruneMask.lean) proves `Reveal.update_prune_ball`
+  for every acyclic rooted ball. It identifies the probability of each
+  output assignment, keeping all exterior bits fixed. [PruneBridge](Papers/arxiv_2611_05981/PruneBridge.lean)
+  and [PruneLive](Papers/arxiv_2611_05981/PruneLive.lean) show that each deleted branch
+  meets at most one retained variable. [PruneSwap](Papers/arxiv_2611_05981/PruneSwap.lean) and
+  [PruneSupport](Papers/arxiv_2611_05981/PruneSupport.lean) give equality of the child marginals
+  by swapping free coordinates. [PruneHistory](Papers/arxiv_2611_05981/PruneHistory.lean) compares
+  successive layers, [PruneEnd](Papers/arxiv_2611_05981/PruneEnd.lean) proves equality of the final
+  resampling classes, and [PruneCoins](Papers/arxiv_2611_05981/PruneCoins.lean) integrates out the
+  discarded retention bits. This includes both endpoints of the coin parameter.
+- **Theorem 4.8(iii) and Lemmas 4.9–4.11.** [RevealMask](Papers/arxiv_2611_05981/RevealMask.lean) transfers
   neighborhoods, solutions and tree tests across the retained indexing.
   [RevealKernel](Papers/arxiv_2611_05981/RevealKernel.lean) proves `Reveal.kernel_updates` on the retained formula.
   [RevealBall](Papers/arxiv_2611_05981/RevealBall.lean) checks that the active ball, including multiplicities, is a
   function of the marked neighborhood. [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean) proves that the score
-  has the required locality, derives the comparison given pruning, and
-  proves a concentration bound given its mean. Clause pruning, the
-  planted-flow bound and the distributional estimates remain open.
+  has the required locality and proves a concentration bound given its mean.
+  [PruneResult](Papers/arxiv_2611_05981/PruneResult.lean) proves the score comparison in Lemma 4.11(i)
+  for the retained formula. The planted-flow bound and distributional
+  estimates remain open.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential
@@ -246,8 +250,8 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
 | Algorithm 2 | [Connect](Papers/arxiv_2611_05981/Connect.lean) establishes path assembly. [ConnectAlgorithm](Papers/arxiv_2611_05981/ConnectAlgorithm.lean) implements `connect` with a repair parameter and proves `connect_correct`. [ConnectTransferWalks](Papers/arxiv_2611_05981/ConnectTransferWalks.lean) proves `ConnectEvents.connect_of_good`, including the sharper bound $2t+b\rho n$ on good runs. [ConnectProbability](Papers/arxiv_2611_05981/ConnectProbability.lean) relates verified returns to good runs. [ConnectAlgorithmWitness](Papers/arxiv_2611_05981/ConnectAlgorithmWitness.lean) exhibits a good run between distinct solutions with one clause. |
 | Proof of Theorem 1.1 | [ConnectTransferEvents](Papers/arxiv_2611_05981/ConnectTransferEvents.lean) and [ConnectTransferMean](Papers/arxiv_2611_05981/ConnectTransferMean.lean) separate original-draw failures from the Poisson terms. [ConnectTransferBound](Papers/arxiv_2611_05981/ConnectTransferBound.lean) and [ConnectTransfer](Papers/arxiv_2611_05981/ConnectTransfer.lean) bound the mean error. [ConnectAsymptoticRate](Papers/arxiv_2611_05981/ConnectAsymptoticRate.lean) and [ConnectAsymptotic](Papers/arxiv_2611_05981/ConnectAsymptotic.lean) prove `eventual_connectBound`. [ConnectivityDensity](Papers/arxiv_2611_05981/ConnectivityDensity.lean) proves `eventual_density` for each $\gamma\le1$. |
 
-The full ranges of Lemmas 7.7(ii) and 7.9 still need the clause-pruning
-law and the planted mean estimate. The proof follows a different
+The full ranges of Lemmas 7.7(ii) and 7.9 still need the planted mean
+estimate. The proof follows a different
 probability argument for Lemma 7.11. It bounds simultaneous failures directly
 at the retagged endpoint of the walk.
 
