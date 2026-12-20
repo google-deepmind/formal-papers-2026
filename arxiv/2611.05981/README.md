@@ -44,7 +44,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
-| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness` and [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves `RepairRAM.local_connectivity` on the same event. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the random core and flippable-set estimates. |
+| Theorem 1.3, looseness and rigidity | [LocalReversal](Papers/arxiv_2611_05981/LocalReversal.lean) proves `LocalTime.looseness` and [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) proves `RepairRAM.local_connectivity` on the same event. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`. | Prove the size estimate for the random core and transfer the rigidity bounds. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
 
 ### Theorem 1.1 in Lean
@@ -497,7 +497,34 @@ The general local limit of Lemma 2.4 remains open.
   It makes no claim about the cost of Lean's native finite set operations.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
-  variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
+  variables.
+- **Lemmas 5.6 and 5.7.** [CoreConditional](Papers/arxiv_2611_05981/CoreConditional.lean)
+  proves `CoreLaw.fixed_labels`. Given the two bounds of Lemma 5.5, for any
+  fixed surviving row lengths the probability of a reachability violation
+  is at most $e^{-n/k^{30}}$, and the probability of a flippable set of size
+  in $[n/k^{13},2n/k^{13}]$ is at most $2e^{-n/k^{30}}$.
+  [CoreFixed](Papers/arxiv_2611_05981/CoreFixed.lean) samples independent
+  uniform partner sets, one per surviving occurrence.
+  [CoreBasin](Papers/arxiv_2611_05981/CoreBasin.lean) takes the largest set
+  whose members outside the starting set are singly supported and have
+  a partner in the set. This contains both backward paths and directed
+  cycles. For a proposed set of size $s$, outside single rows must miss
+  all $s$ vertices, while inside single rows must meet the other $s-1$.
+  [CorePattern](Papers/arxiv_2611_05981/CorePattern.lean) and
+  [CoreSizeMoment](Papers/arxiv_2611_05981/CoreSizeMoment.lean) bound their
+  joint probability using a binomial generating function.
+  [CoreHeavy](Papers/arxiv_2611_05981/CoreHeavy.lean) adds two mandatory
+  meetings per vertex with multiple clauses.
+- **The random core.** [CoreCells](Papers/arxiv_2611_05981/CoreCells.lean)
+  proves that equality of the capped count laws on each fixed subset
+  gives equality in law of the core and its set of single rows. The proof
+  pins an arbitrary subset and partitions by its largest supported extension.
+  [CoreSample](Papers/arxiv_2611_05981/CoreSample.lean) and
+  [CoreRates](Papers/arxiv_2611_05981/CoreRates.lean) apply this comparison to
+  the original Poisson sample. [CoreGap](Papers/arxiv_2611_05981/CoreGap.lean)
+  also bounds the joint probability of the two core size conditions and a
+  flippable set in the forbidden interval. Lemma 5.5 and the transfer to
+  Theorem 5.1 remain open.
 - **Definitions 6.1 and 6.3.** [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) treats a finite formula with realized
   boundary weights. It proves `Gibbs.mass_sum`, `Gibbs.mass_of_unsat`,
   `Gibbs.boundary_separation`, `Gibbs.Coupling.variance_identity` and
