@@ -39,7 +39,7 @@ theorem poisson_damp_le (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ
       (applyShifts (weight p) (shift (-y)) (damp t)) 0 ≤ 3 + exp (-4 * dispersion p y t) := by
   let R := 2 * ∑' i, p i
   let D := R - 4 * dispersion p y t
-  have h₁ := (joint_series hp hs hp hs (damp_test ht hu) y (-y) 0).mul_left 4
+  have h₁ := (joint_series hp hs hp hs (damp_test ht hu).probe y (-y) 0).mul_left 4
   have h₂ := ((exp_power R).mul_left 3).add (exp_power D)
   have h (n : ℕ) : 4 * joint p y p (-y) (damp t) n 0 ≤
       3 * (R ^ n / n.factorial) + D ^ n / n.factorial := by

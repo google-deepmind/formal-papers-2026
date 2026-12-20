@@ -27,20 +27,20 @@ open Real
 
 open Finset
 
-variable {A B : Type} {p y : A → ℝ} {q z : B → ℝ} {f : ℝ → ℝ}
+variable {A B M : Type} [AddCommMonoid M] {p : A → ℝ} {q : B → ℝ} {f : M → ℝ}
 
-theorem shifts_scale (p y : A → ℝ) (f : ℝ → ℝ) (a t : ℝ) :
+theorem shifts_scale (p : A → ℝ) (y : A → M) (f : M → ℝ) (a : ℝ) (t : M) :
     applyShifts p y (fun x ↦ a * f x) t = a * applyShifts p y f t := by
   simp only [applyShifts, ← tsum_mul_left, mul_left_comm]
 
-theorem shifts_sum (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ)
-    {g : B → ℝ → ℝ} (hg : ∀ j, Test (g j)) (s : Finset B) (t : ℝ) :
+theorem shifts_sum (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → M)
+    {g : B → M → ℝ} (hg : ∀ j, Probe (g j)) (s : Finset B) (t : M) :
     applyShifts p y (fun x ↦ ∑ j ∈ s, g j x) t = ∑ j ∈ s, applyShifts p y (g j) t := by
   simp only [applyShifts, mul_sum]
   exact Summable.tsum_finsetSum fun j _ ↦ (hg j).weighted_sum hp hs _
 
 theorem shifts_comm (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Test f) (y : A → ℝ) (z : B → ℝ) (t : ℝ) :
+    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Probe f) (y : A → M) (z : B → M) (t : M) :
     applyShifts p y (applyShifts q z f) t = applyShifts q z (applyShifts p y f) t := by
   let F (i : A) (j : B) := p i * (q j * f (t + y i + z j))
   have h : Summable (Function.uncurry F) := by
@@ -56,14 +56,14 @@ theorem shifts_comm (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
     rw [add_right_comm t, mul_left_comm]
 
 theorem coeff_comm (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Test f) (y : A → ℝ) (z : B → ℝ)
+    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Probe f) (y : A → M) (z : B → M)
     (m n : ℕ) : coeff p y (coeff q z f n) m = coeff q z (coeff p y f m) n :=
   funext fun _ ↦ shifts_comm (tupleWeight_nonneg hp m) (tupleWeight_sum hp hs m)
     (tupleWeight_nonneg hq n) (tupleWeight_sum hq hr n) hf _ _ _
 
 theorem shifts_coeff (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Test f) (y : A → ℝ) (z : B → ℝ)
-    (n : ℕ) (t : ℝ) :
+    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Probe f) (y : A → M) (z : B → M)
+    (n : ℕ) (t : M) :
     applyShifts p y (coeff q z f n) t = coeff q z (applyShifts p y f) n t :=
   shifts_comm hp hs (tupleWeight_nonneg hq n) (tupleWeight_sum hq hr n) hf _ _ _
 

@@ -62,7 +62,7 @@ theorem boosted_series (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
       (exp c * (exp (∑' i, p i) * applyShifts (weight p) (shift y) f t)) := by
   have ha := NormedSpace.expSeries_div_hasSum_exp c
   rw [← Real.exp_eq_exp_ℝ] at ha
-  have hb := coeff_series hf hp hs y t
+  have hb := coeff_series hf.probe hp hs y t
   rw [← ha.tsum_eq, ← hb.tsum_eq, tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
     ha.summable.norm hb.summable.norm]
   exact (summable_sum_mul_antidiagonal_of_summable_norm' ha.summable.norm ha.summable
@@ -78,7 +78,7 @@ theorem boosted_succ (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y 
     ((n : ℝ) + 1) * boosted p y c f (n + 1) t =
       c * boosted p y c f n t + applyShifts p y (boosted p y c f n) t := by
   rw [boosted, convolution_succ (fun i ↦ c ^ i / i.factorial) (fun j ↦ coeff p y f j t)]
-  simp only [factorial_step, coeff_succ hf hp hs]
+  simp only [factorial_step, coeff_succ hf.probe hp hs]
   refine congrArg₂ (· + ·) ?_ ?_
   · simp only [boosted, mul_sum, mul_assoc]
   · have h (ij : ℕ × ℕ) : Summable fun i ↦

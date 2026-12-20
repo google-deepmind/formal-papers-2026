@@ -27,23 +27,25 @@ open Real
 
 open Finset
 
-variable {A B : Type} {p : A → ℝ} {q : B → ℝ} {f : ℝ → ℝ}
+variable {A B M : Type} [AddCommMonoid M] {p : A → ℝ} {q : B → ℝ} {f : M → ℝ}
 
 /-- Sum of all contributions with combined size n, before normalization. -/
-@[expose] def joint (p y : A → ℝ) (q z : B → ℝ) (f : ℝ → ℝ) (n : ℕ) (t : ℝ) :=
+@[expose] def joint (p : A → ℝ) (y : A → M) (q : B → ℝ) (z : B → M)
+    (f : M → ℝ) (n : ℕ) (t : M) :=
   ∑ ij ∈ antidiagonal n, coeff p y (coeff q z f ij.2) ij.1 t
 
-theorem joint_zero (p y : A → ℝ) (q z : B → ℝ) (f : ℝ → ℝ) (t : ℝ) :
+theorem joint_zero (p : A → ℝ) (y : A → M) (q : B → ℝ) (z : B → M)
+    (f : M → ℝ) (t : M) :
     joint p y q z f 0 t = f t := by
   simp [joint, coeff_zero]
 
 theorem joint_succ (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Test f) (y : A → ℝ) (z : B → ℝ)
-    (n : ℕ) (t : ℝ) :
+    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Probe f) (y : A → M) (z : B → M)
+    (n : ℕ) (t : M) :
     ((n : ℝ) + 1) * joint p y q z f (n + 1) t =
       applyShifts p y (joint p y q z f n) t + applyShifts q z (joint p y q z f n) t := by
   let g (ij : ℕ × ℕ) := coeff p y (coeff q z f ij.2) ij.1
-  have hg (ij : ℕ × ℕ) : Test (g ij) :=
+  have hg (ij : ℕ × ℕ) : Probe (g ij) :=
     (hf.coeff_test hq hr z ij.2).coeff_test hp hs y ij.1
   let a (ij : ℕ × ℕ) := (ij.1 : ℝ) * g ij t
   let b (ij : ℕ × ℕ) := (ij.2 : ℝ) * g ij t
@@ -73,7 +75,7 @@ theorem hasSum_diagonal {u : ℕ × ℕ → ℝ} {s : ℝ} (h : HasSum u s) :
     exact hasSum_fintype _
 
 theorem joint_series (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Test f) (y : A → ℝ) (z : B → ℝ) (t : ℝ) :
+    (hq : ∀ i, 0 ≤ q i) (hr : Summable q) (hf : Probe f) (y : A → M) (z : B → M) (t : M) :
     HasSum (fun n ↦ joint p y q z f n t)
       (exp (∑' i, q i) * (exp (∑' i, p i) *
         applyShifts (weight p) (shift y) (applyShifts (weight q) (shift z) f) t)) := by

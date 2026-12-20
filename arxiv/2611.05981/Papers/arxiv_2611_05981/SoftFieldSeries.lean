@@ -26,7 +26,7 @@ open Real
 
 open Finset
 
-variable {A : Type} {p y : A → ℝ} {f : ℝ → ℝ}
+variable {A M : Type} [AddCommMonoid M] {p : A → ℝ} {f : M → ℝ}
 
 /-- Poisson weights before the common exponential normalization. -/
 @[expose] def tupleWeight (p : A → ℝ) (n : ℕ) (x : Fin n → A) :=
@@ -46,17 +46,21 @@ theorem tupleWeight_sum (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (n : ℕ) :
   ((weight_total hp hs).summable.sigma_factor n).mul_left _
 
 /-- The n-th coefficient in the exponential series of the shift operator. -/
-@[expose] def coeff (p y : A → ℝ) (f : ℝ → ℝ) (n : ℕ) :=
+@[expose] def coeff (p : A → ℝ) (y : A → M) (f : M → ℝ) (n : ℕ) :=
   applyShifts (tupleWeight p n) (fun x ↦ shift y ⟨n, x⟩) f
 
-theorem Test.coeff_test (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
-    (y : A → ℝ) (n : ℕ) : Test (coeff p y f n) :=
+theorem Test.coeff_test {g : ℝ → ℝ} (hf : Test g) (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
+    (y : A → ℝ) (n : ℕ) : Test (coeff p y g n) :=
   hf.shifts (tupleWeight_nonneg hp n) (tupleWeight_sum hp hs n) _
 
-theorem coeff_zero (p y : A → ℝ) (f : ℝ → ℝ) (t : ℝ) : coeff p y f 0 t = f t := by
+theorem Probe.coeff_test (hf : Probe f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
+    (y : A → M) (n : ℕ) : Probe (coeff p y f n) :=
+  hf.shifts (tupleWeight_nonneg hp n) (tupleWeight_sum hp hs n) _
+
+theorem coeff_zero (p : A → ℝ) (y : A → M) (f : M → ℝ) (t : M) : coeff p y f 0 t = f t := by
   simp [coeff, applyShifts, tupleWeight_eq, shift]
 
-theorem coeff_series (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ) (t : ℝ) :
+theorem coeff_series (hf : Probe f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → M) (t : M) :
     HasSum (fun n ↦ coeff p y f n t)
       (exp (∑' i, p i) * applyShifts (weight p) (shift y) f t) := by
   have h := (hf.weighted_sum (weight_nonneg hp) (weight_total hp hs).summable
@@ -64,8 +68,8 @@ theorem coeff_series (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y 
   rw [applyShifts, ← tsum_mul_left, h.tsum_sigma]
   simpa only [coeff, applyShifts, tupleWeight, mul_assoc] using h.sigma.hasSum
 
-theorem coeff_succ (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ)
-    (n : ℕ) (t : ℝ) : ((n : ℝ) + 1) * coeff p y f (n + 1) t =
+theorem coeff_succ (hf : Probe f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → M)
+    (n : ℕ) (t : M) : ((n : ℝ) + 1) * coeff p y f (n + 1) t =
       applyShifts p y (coeff p y f n) t := by
   let E := Fin.consEquiv (fun _ : Fin (n + 1) ↦ A)
   have h := (hf.weighted_sum (tupleWeight_nonneg hp (n + 1)) (tupleWeight_sum hp hs (n + 1))

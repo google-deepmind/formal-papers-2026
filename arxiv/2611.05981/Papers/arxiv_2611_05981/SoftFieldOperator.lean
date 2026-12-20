@@ -53,15 +53,37 @@ theorem test_tsum {u : A → ℝ → ℝ} (hu : ∀ i, Test (u i))
     rw [← tsum_mul_right, ← tsum_mul_right, ← (hcs.mul_right _).tsum_add (hds.mul_right _)]
     exact (hs z).tsum_le_tsum (fun i ↦ hl i z) ((hcs.mul_right _).add (hds.mul_right _))
 
-/-- Apply an unnormalized shift distribution to a function of the field. -/
-@[expose] def applyShifts (p y : A → ℝ) (f : ℝ → ℝ) (t : ℝ) : ℝ :=
-  ∑' i, p i * f (t + y i)
+/-- Apply an unnormalized shift distribution, allowing additive size marks. -/
+@[expose] def applyShifts {M : Type} [Add M] (p : A → ℝ) (y : A → M)
+    (f : M → ℝ) (t : M) : ℝ := ∑' i, p i * f (t + y i)
 
-theorem Test.weighted_sum (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ) :
-    Summable (fun i ↦ p i * f (y i)) := by
+/-- Tests used to identify measures. The shift series only require a
+uniform bound and nonnegativity, without a concavity hypothesis. -/
+structure Probe {M : Type} (f : M → ℝ) : Prop where
+  nonneg : ∀ z, 0 ≤ f z
+  bound : ∃ C, ∀ z, f z ≤ C
+
+theorem Test.probe (hf : Test f) : Probe f := ⟨hf.nonneg, hf.bound⟩
+
+theorem Probe.weighted_sum {M : Type} {u : M → ℝ} (hf : Probe u)
+    (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → M) :
+    Summable (fun i ↦ p i * u (y i)) := by
   obtain ⟨C, hC⟩ := hf.bound
   exact Summable.of_nonneg_of_le (fun i ↦ mul_nonneg (hp i) (hf.nonneg _))
     (fun i ↦ mul_le_mul_of_nonneg_left (hC _) (hp i)) (hs.mul_right C)
+
+theorem Probe.shifts {M : Type} [Add M] {u : M → ℝ} (hf : Probe u)
+    (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → M) :
+    Probe (applyShifts p y u) := by
+  obtain ⟨C, hC⟩ := hf.bound
+  refine ⟨fun _ ↦ tsum_nonneg fun i ↦ mul_nonneg (hp i) (hf.nonneg _),
+    ⟨∑' i, p i * C, fun t ↦ ?_⟩⟩
+  exact (hf.weighted_sum hp hs (fun i ↦ t + y i)).tsum_le_tsum
+    (fun i ↦ mul_le_mul_of_nonneg_left (hC _) (hp i)) (hs.mul_right C)
+
+theorem Test.weighted_sum (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ) :
+    Summable (fun i ↦ p i * f (y i)) :=
+  hf.probe.weighted_sum hp hs y
 
 theorem Test.shifts (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ) :
     Test (applyShifts p y f) := by

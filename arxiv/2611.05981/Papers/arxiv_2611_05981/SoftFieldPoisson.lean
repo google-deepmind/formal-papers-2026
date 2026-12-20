@@ -43,7 +43,8 @@ variable {A : Type} {p a : A → ℝ}
   Real.exp (-(∑' i, p i)) / x.1.factorial * ∏ i, p (x.2 i)
 
 /-- Add the marks of all points, counting repetitions. -/
-@[expose] def shift (a : A → ℝ) (x : Cloud A) : ℝ := ∑ i, a (x.2 i)
+@[expose] def shift {M : Type} [AddCommMonoid M] (a : A → M) (x : Cloud A) : M :=
+  ∑ i, a (x.2 i)
 
 theorem weight_nonneg (hp : ∀ i, 0 ≤ p i) (x : Cloud A) : 0 ≤ weight p x :=
   mul_nonneg (by positivity) (prod_nonneg fun _ _ ↦ hp _)

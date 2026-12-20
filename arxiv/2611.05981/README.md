@@ -106,8 +106,10 @@ step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
 [SoftFieldEndpoint](Papers/arxiv_2611_05981/SoftFieldEndpoint.lean) proves
 `SoftField.eventual_prediction` for the corresponding marked recursion.
 It gives twice the required mean per root throughout the remaining interval.
-Identifying this functional with the planted tree payoff and controlling the
-loss in the finite formula are separate obligations.
+[TreeFlowSample](Papers/arxiv_2611_05981/TreeFlowSample.lean) identifies the
+functional with the free-size payoff of recursive messages on the finite
+ordered planted tree. The reveal transcript, the finite-neighborhood
+comparison and the degree cutoff still need to be accounted for.
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
@@ -209,8 +211,23 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   the expected flip divided by size for these histories.
   [SoftFieldPrediction](Papers/arxiv_2611_05981/SoftFieldPrediction.lean) proves a lower
   bound $(\log k)^{10}/k$ at depth $O((\log\log k)^{1/16})$ for rates from
-  $\tfrac12\log k$ to the upper limit of Theorem 4.8(iii). The probabilistic
-  interpretation of the recursion remains open.
+  $\tfrac12\log k$ to the upper limit of Theorem 4.8(iii).
+- **Planted messages for Lemma 4.9 and Theorem 4.8(iii).**
+  [TreeFlowSign](Papers/arxiv_2611_05981/TreeFlowSign.lean) and
+  [TreeFlowPatterns](Papers/arxiv_2611_05981/TreeFlowPatterns.lean) classify the surviving
+  clauses. [TreeFlowSole](Papers/arxiv_2611_05981/TreeFlowSole.lean) supplies the probability
+  of the pinned siblings. [TreeFlowTilt](Papers/arxiv_2611_05981/TreeFlowTilt.lean) and
+  [TreeFlowIntensity](Papers/arxiv_2611_05981/TreeFlowIntensity.lean) derive the two equal
+  jump intensities by orienting the field toward the planted bit and
+  weighting a free message by $e^{-z}$. [SoftFieldSplit](Papers/arxiv_2611_05981/SoftFieldSplit.lean)
+  proves Poisson superposition with size marks.
+  [TreeFlowStep](Papers/arxiv_2611_05981/TreeFlowStep.lean) and
+  [TreeFlowSample](Papers/arxiv_2611_05981/TreeFlowSample.lean) prove the joint law
+  including the retention bits. [TreeFlowGain](Papers/arxiv_2611_05981/TreeFlowGain.lean)
+  gives the claimed lower bound on the message payoff for the full rate
+  interval, with one depth and coin working for the full and active trees.
+  Relating these messages to the assignment counts in Algorithm 1 is
+  a separate step.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential

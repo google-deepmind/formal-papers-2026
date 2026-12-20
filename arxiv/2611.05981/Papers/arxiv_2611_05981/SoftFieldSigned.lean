@@ -38,7 +38,7 @@ theorem Test.joint_test (hf : Test f) (hp : ∀ i, 0 ≤ p i) (hs : Summable p)
     have he : joint p y p z f (n + 1) = fun x ↦ ((n : ℝ) + 1)⁻¹ *
         (applyShifts p y (joint p y p z f n) x + applyShifts p z (joint p y p z f n) x) := by
       funext x
-      rw [← joint_succ hp hs hp hs hf, inv_mul_cancel_left₀ (by positivity)]
+      rw [← joint_succ hp hs hp hs hf.probe, inv_mul_cancel_left₀ (by positivity)]
     rw [he]
     exact ((ih.shifts hp hs y).add (ih.shifts hp hs z)).scale (by positivity)
 
@@ -99,7 +99,7 @@ theorem joint_damp_le (hp : ∀ i, 0 ≤ p i) (hs : Summable p) (y : A → ℝ)
         change ∀ z, 4 * n.factorial * joint p y p (-y) (damp t) n z - 3 * R ^ n ≤
           D ^ n * (4 * damp t z - 3) at ih
         linarith only [ih (x + y i), ih (x - y i), hstep])
-    rw [← joint_succ hp hs hp hs hf] at h
+    rw [← joint_succ hp hs hp hs hf.probe] at h
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, pow_succ, pow_succ]
     unfold D R at h
     linarith only [h]
