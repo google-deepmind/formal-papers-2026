@@ -46,7 +46,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
 | Theorem 1.1, connectivity | [ConnectivityTime](Papers/arxiv_2611_05981/ConnectivityTime.lean) gives both probabilities, a verified output or failure, the linear flip bound, the intrinsic giant diameter and polynomial time. [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) gives explicit sparse bounds. | The main statement is proved. The machine proof gives an absolute exponent without the sharper scan-model estimate in the paper's proof. |
-| Theorem 1.2, reconstruction | [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) and [SquareMargin](Papers/arxiv_2611_05981/SquareMargin.lean) give the two regimes for finite tree approximations. [GraphRegime](Papers/arxiv_2611_05981/GraphRegime.lean) gives geometric contraction of the pinned discrepancy with a degree cutoff sent to infinity. | Identify the graph posterior law and prove the ordered limits and the onset statement. |
+| Theorem 1.2, reconstruction | [SquareSeed](Papers/arxiv_2611_05981/SquareSeed.lean) and [SquareMargin](Papers/arxiv_2611_05981/SquareMargin.lean) give the two regimes for finite tree approximations. [LocalApprox](Papers/arxiv_2611_05981/LocalApprox.lean) transfers scalar tests of the joint prior and posterior to the formula at every fixed radius. | Prove the ordered limits and the onset statement. |
 | Theorem 1.3, looseness and rigidity | [CoreTransition](Papers/arxiv_2611_05981/CoreTransition.lean) proves `CoreLaw.transition`. [RAMLocal](Papers/arxiv_2611_05981/RAMLocal.lean) gives both time bounds on the same event below the window. [CoreTheorem](Papers/arxiv_2611_05981/CoreTheorem.lean) gives `CoreLaw.rigidity` above the window. | Complete. |
 | Theorem 1.4, shattering | [ShatterTheorem](Papers/arxiv_2611_05981/ShatterTheorem.lean) proves `Shatter.shattering` with linear step and energy cutoffs and an exponentially small mass bound. [Geometry](Papers/arxiv_2611_05981/Geometry.lean) defines `Shattered` and proves the deterministic partition and barrier implications. | Complete. |
 
@@ -607,8 +607,8 @@ The general local limit of Lemma 2.4 remains open.
   proves `Square.tree_prediction`, with prediction error at most
   $1/(k\log k)$ at every radius. Both results hold uniformly over all
   free depths and sufficiently large degree cutoffs.
-  The unrestricted input laws, the graph limits in Lemmas 6.2 and 6.9,
-  and the main reconstruction theorem remain open.
+  The extensions to unrestricted input laws and the stationary-law
+  formulation of Lemma 6.2 remain open.
 - **Lemma 6.8.** [PinAverage](Papers/arxiv_2611_05981/PinAverage.lean)
   proves `Pinning.factorization` with the stated constant for every nonempty
   coordinate set, positive pin bound and tuple length, including repeated
@@ -674,6 +674,28 @@ The general local limit of Lemma 2.4 remains open.
   maximal radius by its children. [GraphSeparated](Papers/arxiv_2611_05981/GraphSeparated.lean)
   proves that two independent uniform variables have vanishing probability
   of lying within any fixed distance of each other.
+- **Lemma 6.9.** [GraphBranch](Papers/arxiv_2611_05981/GraphBranch.lean)
+  defines the untruncated tree prior recursively on disjoint branches,
+  with value $1/2$ on failure. [GraphBranchLimit](Papers/arxiv_2611_05981/GraphBranchLimit.lean)
+  bounds failures by a vanishing degree tail after the graph limit.
+  [GraphLemma](Papers/arxiv_2611_05981/GraphLemma.lean) proves both
+  contraction bounds for the resulting iterated limsup.
+- **Fixed-radius comparison for Theorem 1.2.**
+  [GraphTuple](Papers/arxiv_2611_05981/GraphTuple.lean) compares the actual
+  joint prior on a tuple of uniform sites with a product of reference bits.
+  [LocalInsertion](Papers/arxiv_2611_05981/LocalInsertion.lean) transfers
+  tests of the joint prior and posterior across the exact cavity identity.
+  [LocalCutoff](Papers/arxiv_2611_05981/LocalCutoff.lean) makes the pullback
+  Lipschitz by damping small normalizers, with the cost on independent trees
+  bounded in [LocalOmitted](Papers/arxiv_2611_05981/LocalOmitted.lean).
+  [LocalStart](Papers/arxiv_2611_05981/LocalStart.lean) proves the comparison
+  by induction on radius and the number of sites of maximal radius, starting
+  from complete disclosure. The order of approximation is graph size,
+  degree cutoff, then depth of the free tree.
+  [LocalExterior](Papers/arxiv_2611_05981/LocalExterior.lean) identifies the
+  single-site observable with the uniform-solution average conditional on
+  the exterior. [LocalInformation](Papers/arxiv_2611_05981/LocalInformation.lean)
+  proves that its expected absolute change decreases weakly with radius.
 
 ### Section 7
 
