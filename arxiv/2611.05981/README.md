@@ -3,23 +3,18 @@
 > This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
 **Partial formalization of [arXiv:2611.05981v1](https://arxiv.org/abs/2611.05981v1).**
-The strongest unconditional result for Theorem 1.1 is
-`Connectivity.eventual_entropy_run` in [ConnectivityThreshold](Papers/arxiv_2611_05981/ConnectivityThreshold.lean). For sufficiently
-large $k$ and then sufficiently large $n$, it proves both probability bounds,
-satisfiability and the giant-component conclusion when
-$$m/n\le (2^k/k)(\ln k-8\ln\ln k-\ln 32768).$$
-[EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean) shows that this strictly improves on the earlier density
-$(2^k/k)(\ln k-10\ln\ln k)$ in [ConnectivityUnforced](Papers/arxiv_2611_05981/ConnectivityUnforced.lean) for sufficiently large $k$.
-The overlap estimate and the repair guarantee hold up to the full endpoint.
-
-[ConnectivityEndpoint](Papers/arxiv_2611_05981/ConnectivityEndpoint.lean) proves `Connectivity.eventual_below_endpoint` for
-the paper's $\gamma_*$. This covers a fraction $1-12\ln\ln k/\ln k$ of the
-stated endpoint. [ConnectivityAlgorithm](Papers/arxiv_2611_05981/ConnectivityAlgorithm.lean) proves that the relative loss tends
-to zero and gives a polynomial bound on the specified scans on **every**
-tape. [ConnectivityFraction](Papers/arxiv_2611_05981/ConnectivityFraction.lean) also gives the fixed-fraction statement
-with $m=\lfloor\alpha n\rfloor$ for each $0<\epsilon\le1$.
-The full endpoint and an end-to-end running time proof remain open. All four
-main theorems are incomplete in their full form.
+[ConnectivityRange](Papers/arxiv_2611_05981/ConnectivityRange.lean) proves
+`Connectivity.eventual_endpoint`, the probability and path conclusions
+of Theorem 1.1 at the full stated density
+$$0\le m/n\le (2^k/k)\bigl(\ln k+\ln\ln k+\gamma_*-(\ln\ln k)^{-1/16}\bigr).$$
+For sufficiently large $k$ and then sufficiently large $n$, the probability
+over formulas is at least $1-1/n$. On this event the formula is satisfiable,
+the algorithm succeeds with probability at least $1-1/n$ over the uniform
+endpoints and the random tape, and the giant component has the stated
+connected subset. The proof includes the linear flip bound and a polynomial
+bound on the operations charged in `Connectivity.RunBounds`.
+An end-to-end running time proof is still needed. All four main
+theorems are incomplete in their full form.
 
 There is also an explicit finite-size result. For $32\le k\le n$ and $4m\le n$,
 with probability at least $1-1/(2n^4)$ the formula is satisfiable and every
@@ -41,7 +36,7 @@ The Lean code is distributed under the [Apache License 2.0](LICENSE).
 
 | Paper | What the package establishes | What is still needed |
 | --- | --- | --- |
-| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. The unforced-variable proof above gives the two nested probability guarantees with a fixed repair algorithm. | Prove the planted mean estimate below and complete the runtime bound. |
+| Theorem 1.1, connectivity | [SparseConnectivity](Papers/arxiv_2611_05981/SparseConnectivity.lean) proves `sparse_connectivity` and `sparse_connectivity_witness`. [ConnectivityRange](Papers/arxiv_2611_05981/ConnectivityRange.lean) gives both nested probability guarantees with the fixed repair algorithm at the stated endpoint. | Complete the runtime bound. |
 | Theorem 1.2, reconstruction | [Gibbs](Papers/arxiv_2611_05981/Gibbs.lean) proves finite posterior identities and comparison under conditioning. [TreeUpdate](Papers/arxiv_2611_05981/TreeUpdate.lean) computes the acceptance and degree laws. | Complete the soft-field threshold analysis, local convergence, contraction and prediction bounds, and the ordered limits. |
 | Theorem 1.3, looseness and rigidity | [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) gives legal flips in complete trees. [Rigidity](Papers/arxiv_2611_05981/Rigidity.lean) proves `rigid_of_gap`, including a component size bound. | Obtain enough small forcing trees and prove the core-size and flippable-set estimates for a typical formula and solution. |
 | Theorem 1.4, shattering | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) proves `shattered_of_region_bound`. [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `shattered_of_expansion` given a good prefix and explicit bounds on exceptional mass and ball volume. | Rule out witnesses with high probability, prove planted expansion, and compare the exceptional mass and volume with the full solution count. |
@@ -73,7 +68,7 @@ $n$ for the empty formula. [GiantComponent](Papers/arxiv_2611_05981/GiantCompone
 connected ball of relative size at least $1-1/n$ and intrinsic diameter at most
 twice the length budget.
 
-### What remains at the full endpoint
+### Proof of the full density range
 
 [SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) defines $\gamma_*$ as the infimum of the parameters
 with bounded mass iterates from the frozen boundary. Its bound
@@ -96,28 +91,24 @@ argument and the three-variable example for `Connectivity.FlowAndRepair`.
 matrix and score of Algorithm 1 from [ConnectivityReveal](Papers/arxiv_2611_05981/ConnectivityReveal.lean).
 [PruneResult](Papers/arxiv_2611_05981/PruneResult.lean) discharges the clause-pruning hypothesis.
 
-Only `Connectivity.PlantedMean` remains for the probability bounds, and only
-above the density of `eventual_entropy_run`. For a single choice of depth
-$L+1$ and retention probability, the expected sum of the scores in the retained
-Poisson draw must be at least $32768\,n(\ln k)^8/k$ for every starting
-assignment. The paper obtains a stronger mean from Theorem 4.8(iii), the
-local limit and a bound on the degree cutoff error. The finite concentration
-step is proved in [RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
-[SoftFieldEndpoint](Papers/arxiv_2611_05981/SoftFieldEndpoint.lean) proves
-`SoftField.eventual_prediction` for the corresponding marked recursion.
-It gives twice the required mean per root throughout the remaining interval.
-[TreeFlowSample](Papers/arxiv_2611_05981/TreeFlowSample.lean) identifies the
-functional with the free-size payoff of recursive messages on the finite
-ordered planted tree. [TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean)
-proves the comparison with the actual update on each matching tree.
+[NeighborhoodPlanted](Papers/arxiv_2611_05981/NeighborhoodPlanted.lean)
+proves `Neighborhood.eventual_planted_mean` for the entire range.
+For one depth $L+1$ and retention probability, the expected sum of the
+scores in the retained Poisson draw is at least $32768\,n(\ln k)^8/k$ for
+every starting assignment. The concentration step is in
+[RevealFlow](Papers/arxiv_2611_05981/RevealFlow.lean).
+[SoftFieldEndpoint](Papers/arxiv_2611_05981/SoftFieldEndpoint.lean) and
+[TreeFlowGain](Papers/arxiv_2611_05981/TreeFlowGain.lean) give at least twice the
+required mean per root for the ordered active tree.
+[TreeCountBits](Papers/arxiv_2611_05981/TreeCountBits.lean) proves the comparison
+with the actual update on each matching tree.
 [NeighborhoodSimulation](Papers/arxiv_2611_05981/NeighborhoodSimulation.lean)
-reduces the mean comparison to a bound on completed explorations.
-The comparison of a completed exploration with the ball read by the
-algorithm and the cutoff at its outer boundary remain.
+explores the finite formula. Its error combined with the outer degree
+cutoff is at most $1/k$ per root for sufficiently large $n$.
 
 [EscapeTolerance](Papers/arxiv_2611_05981/EscapeTolerance.lean) and [ConnectivityTolerance](Papers/arxiv_2611_05981/ConnectivityTolerance.lean) allow the tree tolerance
 to vary with the width. The Hamming ball estimate in [EscapeThreshold](Papers/arxiv_2611_05981/EscapeThreshold.lean)
-permits $\eta=8192(\ln k)^8/k$. At the improved unconditional density,
+permits $\eta=8192(\ln k)^8/k$. At the lower density $m/n\le(2^k/k)(\ln k-8\ln\ln k-\ln 32768)$,
 a legal single-variable move already supplies the required expected flow
 $4\eta n$. The bound on the ball and the repair proof use the same
 $\rho=k^{-100\lceil(\ln k)^6\rceil}$.
@@ -268,6 +259,21 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
   [NeighborhoodDistance](Papers/arxiv_2611_05981/NeighborhoodDistance.lean) shows
   that their levels and occurrences are exactly those of the corresponding
   untruncated factor balls.
+- **Comparison with the retained Poisson formula.**
+  [NeighborhoodForest](Papers/arxiv_2611_05981/NeighborhoodForest.lean)
+  excludes cycles by the exact relation between the number of variables
+  and occurrences. [NeighborhoodRead](Papers/arxiv_2611_05981/NeighborhoodRead.lean)
+  checks the degree cutoff and the extracted multiset.
+  [NeighborhoodBranches](Papers/arxiv_2611_05981/NeighborhoodBranches.lean),
+  [NeighborhoodRealizes](Papers/arxiv_2611_05981/NeighborhoodRealizes.lean) and
+  [NeighborhoodScore](Papers/arxiv_2611_05981/NeighborhoodScore.lean) transfer the
+  tree comparison to the actual local score.
+  [NeighborhoodBoundary](Papers/arxiv_2611_05981/NeighborhoodBoundary.lean) bounds
+  the probability of excess boundary degree.
+  [NeighborhoodTransfer](Papers/arxiv_2611_05981/NeighborhoodTransfer.lean) proves
+  the resulting finite expectation inequality for the sum over all roots.
+  [NeighborhoodBudget](Papers/arxiv_2611_05981/NeighborhoodBudget.lean) bounds
+  the combined error uniformly in $H\le 2k+4$.
 - **Definition 4.2.** [SoftFieldScalar](Papers/arxiv_2611_05981/SoftFieldScalar.lean) proves the scalar identities for
   $q,w,a$ and $g/f$. [SoftFieldLaw](Papers/arxiv_2611_05981/SoftFieldLaw.lean) represents each finite-depth iterate
   by a countable measure, with an explicit symmetry and finite exponential
@@ -349,8 +355,9 @@ of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
 | Algorithm 2 | [Connect](Papers/arxiv_2611_05981/Connect.lean) establishes path assembly. [ConnectAlgorithm](Papers/arxiv_2611_05981/ConnectAlgorithm.lean) implements `connect` with a repair parameter and proves `connect_correct`. [ConnectTransferWalks](Papers/arxiv_2611_05981/ConnectTransferWalks.lean) proves `ConnectEvents.connect_of_good`, including the sharper bound $2t+b\rho n$ on good runs. [ConnectProbability](Papers/arxiv_2611_05981/ConnectProbability.lean) relates verified returns to good runs. [ConnectAlgorithmWitness](Papers/arxiv_2611_05981/ConnectAlgorithmWitness.lean) exhibits a good run between distinct solutions with one clause. |
 | Proof of Theorem 1.1 | [ConnectTransferEvents](Papers/arxiv_2611_05981/ConnectTransferEvents.lean) and [ConnectTransferMean](Papers/arxiv_2611_05981/ConnectTransferMean.lean) separate original-draw failures from the Poisson terms. [ConnectTransferBound](Papers/arxiv_2611_05981/ConnectTransferBound.lean) and [ConnectTransfer](Papers/arxiv_2611_05981/ConnectTransfer.lean) bound the mean error. [ConnectAsymptoticRate](Papers/arxiv_2611_05981/ConnectAsymptoticRate.lean) and [ConnectAsymptotic](Papers/arxiv_2611_05981/ConnectAsymptotic.lean) prove `eventual_connectBound`. [ConnectivityDensity](Papers/arxiv_2611_05981/ConnectivityDensity.lean) proves `eventual_density` for each $\gamma\le1$. |
 
-The full ranges of Lemmas 7.7(ii) and 7.9 still need the planted mean
-estimate. The proof follows a different
+The finite planted mean needed for the endpoint is proved in
+[NeighborhoodPlanted](Papers/arxiv_2611_05981/NeighborhoodPlanted.lean).
+The proof follows a different
 probability argument for Lemma 7.11. It bounds simultaneous failures directly
 at the retagged endpoint of the walk.
 
