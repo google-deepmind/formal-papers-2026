@@ -32,7 +32,7 @@ variable {n m l k D h : ℕ} {F : Formula n m} {G : Formula n l} {x y : Assignme
 
 /-- An indexed subformula, allowing repeated occurrences. The prefix of length
 `l` uses the canonical embedding `Fin l ↪ Fin m`. -/
-def Included (G : Formula n l) (F : Formula n m) : Prop :=
+@[expose] def Included (G : Formula n l) (F : Formula n m) : Prop :=
   ∃ e : Fin l ↪ Fin m, ∀ j, G j = F (e j)
 
 theorem Included.energy_le (hgf : Included G F) (y : Assignment n) : energy G y ≤ energy F y := by
@@ -51,7 +51,7 @@ theorem Included.walk (hgf : Included G F) (p : ReflTransGen (SublevelEdge F D h
 
 /-- Expansion property in Lemma 8.14. A variable is counted once even when
 many occurrences witness its forcing. The threshold `r` is an absolute size. -/
-def ForcingExpansion (G : Formula n l) (x : Assignment n) (r N : ℝ) : Prop :=
+@[expose] def ForcingExpansion (G : Formula n l) (x : Assignment n) (r N : ℝ) : Prop :=
   ∀ A : Finset (Fin n), r ≤ A.card →
     N ≤ ((A.filter fun v => ∃ j, Forces (G j) x v ∧ 3 ≤ ((G j).vars ∩ A).card).card : ℝ)
 
