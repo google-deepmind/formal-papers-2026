@@ -426,6 +426,21 @@ The general local limit of Lemma 2.4 remains open.
   The expected solution fraction with such a witness is at most $n^{-5}$.
   This uses the forcing count for parents inside the set, which suffices for
   the exploration, without testing connectivity through other parents.
+- **Deterministic looseness in Section 5.** [LooseRun](Papers/arxiv_2611_05981/LooseRun.lean)
+  defines `Looseness.run`. Starting from a solution, every successful return
+  reverses the requested variable along a satisfying path. `Good.reversal`
+  gives success and the bound $32(\ln k)^5\ln n$ under the degree, size,
+  excess and obstruction hypotheses. [LooseIndex](Papers/arxiv_2611_05981/LooseIndex.lean)
+  builds incidence lists by occurrence. [LoosePlan](Papers/arxiv_2611_05981/LoosePlan.lean)
+  computes the full incidence sum using just the rows meeting the trial set.
+  [LooseWitness](Papers/arxiv_2611_05981/LooseWitness.lean) proves completeness
+  of the bounded search. It checks all eligible trees in a fixed order for
+  each child. [LooseCharge](Papers/arxiv_2611_05981/LooseCharge.lean) and
+  [LooseAvailable](Papers/arxiv_2611_05981/LooseAvailable.lean) charge rejected
+  candidates to increments in the incidence sum. [LooseBorder](Papers/arxiv_2611_05981/LooseBorder.lean)
+  extracts the obstructed subtree if an occurrence remains after the last
+  attachment. [LoosePath](Papers/arxiv_2611_05981/LoosePath.lean) checks every
+  prefix of the flip order.
 - **Definitions 5.2 and 5.4 and Observation 5.3.** [StarCore](Papers/arxiv_2611_05981/StarCore.lean) proves
   `core_difference_flippable` and `deletion_correct` for every ranking of the
   variables. The probabilistic content of Theorem 5.1 and Lemmas 5.5–5.7 remains open.
