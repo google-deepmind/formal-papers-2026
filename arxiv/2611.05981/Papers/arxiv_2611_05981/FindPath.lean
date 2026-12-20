@@ -169,6 +169,12 @@ theorem mem_forcedVariables {i : Fin n} :
     change sat (F j) z = {i} at hi
     simp [hi]
 
+/-- The candidates can be computed by scanning all forcing clauses, even on
+a call whose input has yet to pass a satisfaction check. -/
+theorem mem_candidates_raw {i : Fin n} :
+    i ∈ candidates F I z t ↔ z i ≠ t i ∧ ¬∃ j ∈ I, Forces (F j) z i := by
+  rw [candidates, Finset.mem_sdiff, mem_delta, mem_forcedVariables]
+
 /-- The clause scan is equivalent to testing legality of each proposed flip. -/
 theorem mem_candidates (hz : Satisfies F I z) {i : Fin n} :
     i ∈ candidates F I z t ↔ z i ≠ t i ∧ Satisfies F I (flipCoord i z) := by

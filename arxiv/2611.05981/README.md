@@ -116,6 +116,19 @@ operations on multisets and finite sets, including removal of duplicates
 when forming a set. These bounds concern evaluation in this language.
 They make no claim about the speed of the Lean compiler or interpreter.
 
+[TimeRepair](Papers/arxiv_2611_05981/TimeRepair.lean) proves
+`Time.Fast.rule` for the entire repair call. The bound allows the scale
+to include $(k+1)^{\mathrm{limit}}$, a constant for each fixed width.
+[TimeFrontier](Papers/arxiv_2611_05981/TimeFrontier.lean) replaces the
+recursive search with a provably equivalent breadth-first computation,
+with at most $(k+1)^r$ distinct candidates at depth $r$ from a single root.
+[TimeAccept](Papers/arxiv_2611_05981/TimeAccept.lean) checks every condition
+on a completed tree. [TimeExchange](Papers/arxiv_2611_05981/TimeExchange.lean)
+and [TimeMatching](Papers/arxiv_2611_05981/TimeMatching.lean) implement
+the dynamic program, path comparisons, exchanges and both augmentations.
+[TimeFuel](Papers/arxiv_2611_05981/TimeFuel.lean) bounds forest size by
+the number of inspections on every trace, including failure.
+
 ### Proof of the full density range
 
 [SoftFieldCritical](Papers/arxiv_2611_05981/SoftFieldCritical.lean) defines $\gamma_*$ as the infimum of the parameters

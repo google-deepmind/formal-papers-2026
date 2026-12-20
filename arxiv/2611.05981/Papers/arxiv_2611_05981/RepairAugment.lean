@@ -256,6 +256,38 @@ theorem extend (M : PairMatching F J) (j : Fin m) (hj : j ∉ J)
   obtain ⟨N, hN⟩ := M.augment_success j hj he
   exact ⟨N, M.augment_subset j hN⟩
 
+/-- Data read by a single matched-copy query. -/
+theorem point_eq (M : PairMatching F J) (d : Fin n) (a : Copy m) :
+    M.point d a =
+      let s := M.pairs (ofLex a).1
+      if h : s.Nonempty then if (ofLex a).2 then s.max' h else s.min' h else d := by
+  unfold point select
+  rfl
+
+/-- After erasing the proofs in the matching, the output table is obtained by
+two successive path searches followed by one scan over the copy bits. -/
+theorem augment_pairs (M : PairMatching F J) (j : Fin m) :
+    (M.augment j).map PairMatching.pairs =
+      if j ∉ J then
+        (if h : 0 < n then
+            (RepairAugment.augment (neighbors F) (copies J) (M.point ⟨0, h⟩)
+              (toLex (j, false))).bind fun g ↦
+              RepairAugment.augment (neighbors F) (insert (toLex (j, false)) (copies J)) g
+                (toLex (j, true))
+          else none).map fun g i ↦ univ.image fun b ↦ g (toLex (i, b))
+      else none := by
+  change (M.augment j).map PairMatching.pairs =
+    if j ∉ J then (M.twice j).map (fun g i ↦ univ.image fun b ↦ g (toLex (i, b))) else none
+  unfold augment
+  split
+  · split
+    · next he => rw [he]; rfl
+    · next g he =>
+      rw [snapshot_eq]
+      conv_rhs => rw [he]
+      rfl
+  · rfl
+
 end
 
 end Papers.arxiv_2611_05981.PairMatching
