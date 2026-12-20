@@ -26,28 +26,35 @@ noncomputable section
 open Real Finset SoftField TreeFlow Augmentation LocalRepair
 
 open ProbabilityTheory
+open scoped NNReal
 
 variable {C : Type} {w p : C → ℝ} {f : Multiset C → ℝ}
 
 /-- Convert the Poisson experiment with iid draws to ordered cloud mass.
 The payoff may be a sum of many root observables. -/
-theorem poisson_cloud [Fintype C] (hw : ∀ i, 0 ≤ w i) (ht : ∑ i, w i = 1)
-    (hf : Probe f) (m : ℕ) :
-    poissonMass w f m = avg (weight (fun c ↦ m * w c)) (fun x ↦ f (bag x.2)) := by
-  let p (c : C) := m * w c
-  have hp (c) : 0 ≤ p c := mul_nonneg (Nat.cast_nonneg _) (hw c)
+theorem poisson_cloud_real [Fintype C] (hw : ∀ i, 0 ≤ w i) (ht : ∑ i, w i = 1)
+    (hf : Probe f) (m : ℝ≥0) :
+    (∑' j, (poissonMeasure m).real {j} * fixedMass w f j) =
+      avg (weight (fun c ↦ (m : ℝ) * w c)) (fun x ↦ f (bag x.2)) := by
+  let p (c : C) := (m : ℝ) * w c
+  have hp (c) : 0 ≤ p c := mul_nonneg (NNReal.coe_nonneg _) (hw c)
   have hs := cloud_prob hp (hasSum_fintype p).summable
   have h := hf.weighted_sum hs.pos hs.total.summable (fun x ↦ bag x.2)
-  have he : ∑' i, p i = m := by simp [p, ← mul_sum, ht]
-  unfold avg poissonMass
+  have he : ∑' i, p i = (m : ℝ) := by simp [p, ← mul_sum, ht]
+  unfold avg
   rw [h.tsum_sigma]
   refine tsum_congr fun j ↦ ?_
-  rw [tsum_fintype, fixedMass, mul_sum, poissonMeasure_real_singleton, NNReal.coe_natCast]
+  rw [tsum_fintype, fixedMass, mul_sum, poissonMeasure_real_singleton]
   refine sum_congr rfl fun d _ ↦ ?_
   change _ = weight p ⟨j, d⟩ * f (bag d)
   rw [weight, he]
   simp only [p, prod_mul_distrib, prod_const, card_fin]
   ring
+
+theorem poisson_cloud [Fintype C] (hw : ∀ i, 0 ≤ w i) (ht : ∑ i, w i = 1)
+    (hf : Probe f) (m : ℕ) :
+    poissonMass w f m = avg (weight (fun c ↦ m * w c)) (fun x ↦ f (bag x.2)) := by
+  simpa only [poissonMass, NNReal.coe_natCast] using poisson_cloud_real hw ht hf (m : ℝ≥0)
 
 /-- Filtering out a set of marks leaves an independent Poisson cloud
 on the surviving marks, at unchanged intensities. -/

@@ -246,6 +246,7 @@ Declaration names below are relative to `Papers.arxiv_2611_05981`.
 | Lemma 3.3, constructing the witness | [RowAttachBase](Papers/arxiv_2611_05981/RowAttachBase.lean), [RowAttach](Papers/arxiv_2611_05981/RowAttach.lean) and [RowWitness](Papers/arxiv_2611_05981/RowWitness.lean) assemble a complete forcing tree from disjoint subtrees, with bounds on depth and size. [RowChildren](Papers/arxiv_2611_05981/RowChildren.lean) handles first-success selection and reserves variables for unexplored branches. |
 | Lemma 3.3, finite comparison | [ExploreTrial](Papers/arxiv_2611_05981/ExploreTrial.lean) and [ExploreEvent](Papers/arxiv_2611_05981/ExploreEvent.lean) compose the comparisons for bounded tests. [ExplorePartition](Papers/arxiv_2611_05981/ExplorePartition.lean), [ExploreReveal](Papers/arxiv_2611_05981/ExploreReveal.lean), [ExploreCut](Papers/arxiv_2611_05981/ExploreCut.lean) and [ExploreBranch](Papers/arxiv_2611_05981/ExploreBranch.lean) combine row exposure, truncation and collision errors. [ExploreStep](Papers/arxiv_2611_05981/ExploreStep.lean) inducts on depth with a uniform exploration budget. [ExploreComparison](Papers/arxiv_2611_05981/ExploreComparison.lean) applies the size cutoff and proves `LocalRepair.eventual_forward_comparison`. |
 | Lemma 3.3 applied in Section 7 | [RepairPacking](Papers/arxiv_2611_05981/RepairPacking.lean) compares the exponential scales. [RepairMean](Papers/arxiv_2611_05981/RepairMean.lean) verifies the forcing mean and depth range. [RepairFull](Papers/arxiv_2611_05981/RepairFull.lean) proves `LocalRepair.eventual_packing` and `eventual_avoidance` for the signed Poisson formula used by the walk. For each fixed assignment the guarantee is simultaneous over all subformulas and allowed forbidden sets. |
+| Lemma 3.3, arbitrary intensities | [SupportAvoidance](Papers/arxiv_2611_05981/SupportAvoidance.lean) proves `PoissonSupport.small_complete_forcing_trees` for `PoissonSupport.law`. [SupportRows](Papers/arxiv_2611_05981/SupportRows.lean) and [SupportCombine](Papers/arxiv_2611_05981/SupportCombine.lean) derive the law of the observed lists from infinite streams. [SupportIntensity](Papers/arxiv_2611_05981/SupportIntensity.lean) identifies the one-true restriction. [SupportTilt](Papers/arxiv_2611_05981/SupportTilt.lean) and [SupportPacking](Papers/arxiv_2611_05981/SupportPacking.lean) change the Poisson mean and recover the claimed exponent. [SupportIndexed](Papers/arxiv_2611_05981/SupportIndexed.lean) transfers tree witnesses to the original numbering of occurrences. |
 | Lemma 3.4 | [AveragingSigns](Papers/arxiv_2611_05981/AveragingSigns.lean) proves `averagingLiteralSigns_pinned` and `averagingLiteralSigns`. |
 
 For sufficiently large $k$ and then sufficiently large $n$, the overlap
@@ -256,8 +257,7 @@ is strict. In fact [OverlapRate](Papers/arxiv_2611_05981/OverlapRate.lean) prove
 is at most $\epsilon/n$ for sufficiently large $k$ and then sufficiently
 large $n$, uniformly in the clause count up to the endpoint. This follows by
 applying the overlap bound to an integer multiple of the clause count.
-The general local limit of Lemma 2.4, the arbitrary real intensity version
-of Lemma 3.3 for `PoissonSupport.law` and Lemma 3.5 remain open.
+The general local limit of Lemma 2.4 and Lemma 3.5 remain open.
 
 ### Sections 4–6
 

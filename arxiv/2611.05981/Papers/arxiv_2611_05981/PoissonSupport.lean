@@ -50,7 +50,8 @@ theorem partners_nonempty (h : d + 1 ≤ n) (v : Fin n) : Nonempty (Partners d v
 abbrev Sample (n d : ℕ) := (v : Fin n) → ℕ × (ℕ → Partners d v)
 
 /-- The random count and independent potential marks at a single variable. -/
-def atVariable (_h : d + 1 ≤ n) (a : ℝ≥0) (v : Fin n) : Measure (ℕ × (ℕ → Partners d v)) :=
+@[expose] def atVariable (_h : d + 1 ≤ n) (a : ℝ≥0) (v : Fin n) :
+    Measure (ℕ × (ℕ → Partners d v)) :=
   (poissonMeasure a).prod
     (Measure.infinitePi fun _ : ℕ ↦ uniformOn (Set.univ : Set (Partners d v)))
 
@@ -61,7 +62,7 @@ instance prob_atVariable (h : d + 1 ≤ n) (a : ℝ≥0) (v : Fin n) :
   infer_instance
 
 /-- Definition 2.2. Different variables have independent clause lists. -/
-def law (h : d + 1 ≤ n) (a : ℝ≥0) : Measure (Sample n d) := Measure.pi (atVariable h a)
+@[expose] def law (h : d + 1 ≤ n) (a : ℝ≥0) : Measure (Sample n d) := Measure.pi (atVariable h a)
 
 instance prob_law (h : d + 1 ≤ n) (a : ℝ≥0) : IsProbabilityMeasure (law h a) := by
   unfold law
@@ -81,7 +82,7 @@ theorem partner_law (h : d + 1 ≤ n) (a : ℝ≥0) (v : Fin n) (j : ℕ) :
     (measurePreserving_snd.comp (measurePreserving_eval (atVariable h a) v))
 
 /-- Give the parent its matching sign and every other variable the opposite sign. -/
-def clause (x : Assignment n) (v : Fin n) (s : Partners d v) : Clause n :=
+@[expose] def clause (x : Assignment n) (v : Fin n) (s : Partners d v) : Clause n :=
   ⟨insert v s.val, fun u ↦ if u = v then x u else !x u⟩
 
 theorem clause_width (x : Assignment n) (v : Fin n) (s : Partners d v) :
@@ -99,11 +100,11 @@ theorem clause_forces (x : Assignment n) (v : Fin n) (s : Partners d v) :
 abbrev Occurrences (ω : Sample n d) := (v : Fin n) × Fin (ω v).1
 
 /-- Number each occurrence, keeping all repetitions. -/
-def index (ω : Sample n d) : Fin (∑ v, (ω v).1) ≃ Occurrences ω :=
+@[expose] def index (ω : Sample n d) : Fin (∑ v, (ω v).1) ≃ Occurrences ω :=
   (Fintype.equivFinOfCardEq (α := Occurrences ω) (by simp [Fintype.card_sigma])).symm
 
 /-- The formula sampled by the law at a given assignment. -/
-def formula (x : Assignment n) (ω : Sample n d) : Formula n (∑ v, (ω v).1) :=
+@[expose] def formula (x : Assignment n) (ω : Sample n d) : Formula n (∑ v, (ω v).1) :=
   fun j ↦ clause x (index ω j).1 ((ω (index ω j).1).2 (index ω j).2.val)
 
 theorem formula_spec (x : Assignment n) (ω : Sample n d) (j : Fin (∑ v, (ω v).1)) :
