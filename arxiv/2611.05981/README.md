@@ -611,10 +611,15 @@ at the retagged endpoint of the walk.
 | Definitions 8.1 and 8.3 | [Geometry](Papers/arxiv_2611_05981/Geometry.lean) defines `energy`, `SublevelEdge` and `region`. [AuxiliaryCore](Papers/arxiv_2611_05981/AuxiliaryCore.lean) defines `AuxiliaryCore.core` and its directed graph. |
 | Lemmas 8.4–8.7 | [Localization](Papers/arxiv_2611_05981/Localization.lean) proves `AuxiliaryCore.component_localization` using `AuxiliaryCore.closed_trimming` and `AuxiliaryCore.core_jump` from [AuxiliaryCore](Papers/arxiv_2611_05981/AuxiliaryCore.lean) and `DAG.trimming` from [DAGTrimming](Papers/arxiv_2611_05981/DAGTrimming.lean). |
 | Lemma 8.8 | [ClauseIncidence](Papers/arxiv_2611_05981/ClauseIncidence.lean) proves `AuxiliaryCore.clause_incidence` with $c=\epsilon\kappa/256$ for all sufficiently large $k$ and every $n\ge k$. [Incidence](Papers/arxiv_2611_05981/Incidence.lean) and [IncidenceEstimate](Papers/arxiv_2611_05981/IncidenceEstimate.lean) derive the simultaneous tail bound. [IncidenceParameters](Papers/arxiv_2611_05981/IncidenceParameters.lean) and [IncidenceScale](Papers/arxiv_2611_05981/IncidenceScale.lean) control the prefix length, unforced-variable scale and error terms. |
+| Lemma 8.10 | [WitnessMatrix](Papers/arxiv_2611_05981/WitnessMatrix.lean) proves `Witness.weighted_matrix` for arbitrary finite alphabets. [WitnessTables](Papers/arxiv_2611_05981/WitnessTables.lean) identifies the ordered expansion with the full sum over multiplicities. [WitnessColumns](Papers/arxiv_2611_05981/WitnessColumns.lean) bounds the column series by tracking the number of missing symbols and using the finite negative binomial sum in [WitnessBinomial](Papers/arxiv_2611_05981/WitnessBinomial.lean). |
+| Lemma 8.11 | [WitnessPressure](Papers/arxiv_2611_05981/WitnessPressure.lean) proves `Witness.pressure_bound` on the closed unit interval. The proof uses tangent inequalities and a quadratic with rational coefficients. [WitnessNumerics](Papers/arxiv_2611_05981/WitnessNumerics.lean) certifies the logarithms, and [WitnessMargin](Papers/arxiv_2611_05981/WitnessMargin.lean) proves uniform negativity for nearby parameters. |
 | Lemma 8.12 | [WitnessConstraints](Papers/arxiv_2611_05981/WitnessConstraints.lean) proves both inequalities of `AuxiliaryCore.witness_constraints`, bounding the clause pools and the total number of zero rows and columns. |
 | Theorems 8.2 and 1.4 | [Shattering](Papers/arxiv_2611_05981/Shattering.lean) proves `component_in_ball`, `region_bound_of_exceptions` and `volume_bound`. The partition, strict separation and barrier implications are in [Geometry](Papers/arxiv_2611_05981/Geometry.lean). |
 
-Lemmas 8.9–8.11 and 8.13–8.14 remain open. Theorem 8.2 still needs the
+[WitnessProduct](Papers/arxiv_2611_05981/WitnessProduct.lean) gives a finite
+logarithmic bound for the column product. [WitnessTilt](Papers/arxiv_2611_05981/WitnessTilt.lean)
+bounds the cost of the penalty on empty rows and columns by $\exp(25\xi N)$.
+Lemmas 8.9 and 8.13–8.14 remain open. Theorem 8.2 still needs the
 probabilistic arguments for witnesses, expansion and solution mass.
 
 ## Formalization Notes
