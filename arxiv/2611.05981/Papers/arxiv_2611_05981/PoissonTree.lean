@@ -44,7 +44,7 @@ abbrev Sample (d : ℕ) (M : Type) := Node d → ℕ × (ℕ → M)
 variable {d : ℕ} {M : Type}
 
 /-- One generation of the factor tree. -/
-def generation (ω : Sample d M) : ℕ → Finset (Node d)
+@[expose] def generation (ω : Sample d M) : ℕ → Finset (Node d)
   | 0 => {[]}
   | r + 1 => (generation ω r).biUnion fun v ↦
       ((range (ω v).1) ×ˢ univ).image fun p ↦ p :: v
@@ -65,7 +65,7 @@ theorem generation_depth {ω : Sample d M} {v : Node d} {r : ℕ}
       exact congrArg Nat.succ (ih (mem_generation.mp h).1)
 
 /-- Variable vertices of the depth-`r` truncation. -/
-def ball (ω : Sample d M) (r : ℕ) := (range (r + 1)).biUnion (generation ω)
+@[expose] def ball (ω : Sample d M) (r : ℕ) := (range (r + 1)).biUnion (generation ω)
 
 theorem mem_ball {ω : Sample d M} {v : Node d} {r : ℕ} :
     v ∈ ball ω r ↔ v ∈ generation ω v.length ∧ v.length ≤ r := by
@@ -76,7 +76,7 @@ theorem mem_ball {ω : Sample d M} {v : Node d} {r : ℕ} :
   · exact fun h ↦ ⟨_, h.2, h.1⟩
 
 /-- Variable occupying each literal position. Position zero is the parent. -/
-def scope (v : Node d) (j : ℕ) : Fin (d + 1) → Node d :=
+@[expose] def scope (v : Node d) (j : ℕ) : Fin (d + 1) → Node d :=
   Fin.cons v fun i ↦ (j, i) :: v
 
 theorem scope_injective (v : Node d) (j : ℕ) : Function.Injective (scope v j) := by
@@ -140,7 +140,7 @@ theorem mark_law (D : ℝ≥0) (v : Node d) (j : ℕ) :
 end Law
 
 /-- One independent fair sign per literal. -/
-def ordinary (d : ℕ) (D : ℝ≥0) := law d (Fin (d + 1) → Bool) D
+@[expose] def ordinary (d : ℕ) (D : ℝ≥0) := law d (Fin (d + 1) → Bool) D
 
 /-- A subset of the literal positions, excluding the all-false truth pattern. -/
 abbrev PlantedMark (d : ℕ) :=

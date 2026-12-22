@@ -253,7 +253,7 @@ Declaration names below are relative to `Papers.arxiv_2611_05981`.
 | Model and Definition 2.1 | [Basic](Papers/arxiv_2611_05981/Basic.lean) defines `Clause`, `Formula`, `Satisfies`, `solutions` and `delta`. [RandomFormula](Papers/arxiv_2611_05981/RandomFormula.lean) gives the uniform indexed draw `FormulaDraw`, `sum_drawMass` and `firstMoment`. [ForcingTree](Papers/arxiv_2611_05981/ForcingTree.lean) defines `restrictedFactorGraph`. |
 | Definition 2.2 | [PoissonSupport](Papers/arxiv_2611_05981/PoissonSupport.lean) defines `PoissonSupport.law` and `PoissonSupport.formula`. The count and partner marginals, clause widths, unique true literals and exact counts are proved. |
 | Definition 2.3 | [PoissonTree](Papers/arxiv_2611_05981/PoissonTree.lean) constructs `PoissonTree.ordinary`, `PoissonTree.planted` and `PoissonTree.one`, their finite truncations, and the sign correspondence `PoissonTree.plantedSigns`. [BallLimitForward](Papers/arxiv_2611_05981/BallLimitForward.lean) proves independent Poisson thinning at every finite set of addresses for both planted and one-true trees. |
-| Lemma 2.4 | [BallLimitTheorem](Papers/arxiv_2611_05981/BallLimitTheorem.lean) proves `BallLimit.poisson_local_limit` for ordinary, planted and one-true marks. [BallLimitEncode](Papers/arxiv_2611_05981/BallLimitEncode.lean) identifies the fixed-assignment and joint planted draws. [BallLimitSupport](Papers/arxiv_2611_05981/BallLimitSupport.lean) transfers the one-true law to the support model. |
+| Lemma 2.4 | [BallConvergence](Papers/arxiv_2611_05981/BallConvergence.lean) proves `BallLimit.marked_ball_limit` for bounded functions of rooted isomorphism classes. [BallTests](Papers/arxiv_2611_05981/BallTests.lean) states the joint total variation and empirical bounds in `BallConvergence`. [BallLimitEncode](Papers/arxiv_2611_05981/BallLimitEncode.lean) identifies the fixed-assignment and joint planted draws. [BallLimitSupport](Papers/arxiv_2611_05981/BallLimitSupport.lean) transfers the one-true law to the support model. |
 | Lemma 2.5 | [Sampling](Papers/arxiv_2611_05981/Sampling.lean) proves `samplingWithoutReplacement` and specializes it to agreement sets. |
 | Lemma 2.6 | [Concentration](Papers/arxiv_2611_05981/Concentration.lean) proves `ClauseCount.fixed`, `ClauseCount.poisson` and the discrete version `ClauseCount.poisson_discrete`. |
 | Lemma 2.7 | [BallSensitivity](Papers/arxiv_2611_05981/BallSensitivity.lean) relates radius-$2r$ walks to ball membership and proves `truncatedBall_card`, `coveringRoots_card`, `ballSensitivity` and `ballSensitivity_sum`. |
@@ -284,15 +284,43 @@ is at most $\epsilon/n$ for sufficiently large $k$ and then sufficiently
 large $n$, uniformly in the clause count up to the endpoint. This follows by
 applying the overlap bound to an integer multiple of the clause count.
 
-In Lemma 2.4, [BallLimitExplore](Papers/arxiv_2611_05981/BallLimitExplore.lean)
-specifies agreement of tests on disjoint tree neighborhoods. On collisions
-the finite test can take any value within the prescribed bound.
-[BallLimitForest](Papers/arxiv_2611_05981/BallLimitForest.lean) proves a
-total variation bound uniform in such tests and the distinct root labels,
-for every fixed finite list of radii. The comparison law is the product
-of independent Poisson trees. [BallLimitEmpirical](Papers/arxiv_2611_05981/BallLimitEmpirical.lean)
-uses the one- and two-root estimates for convergence in probability of the
-empirical average. The conclusions cover fixed and Poisson clause counts.
+For Lemma 2.4, [BallShape](Papers/arxiv_2611_05981/BallShape.lean) defines
+`Kind` as the quotient of rooted marked factor graphs by isomorphism.
+An isomorphism matches clause occurrences as well as variables. It
+preserves the root, variable spins, incidences and marks on incidences.
+[BallRead](Papers/arxiv_2611_05981/BallRead.lean) proves that reordering the
+formula leaves the observed ball unchanged, even with repeated clauses.
+
+[BallLimitExplore](Papers/arxiv_2611_05981/BallLimitExplore.lean) records
+a successful exploration of disjoint trees.
+[BallRealization](Papers/arxiv_2611_05981/BallRealization.lean) proves
+`Realizes.balls` for every list of requested radii. The proof keeps
+the original clause indices through each deletion, joins the disjoint
+child trees at their parent and checks that the resulting vertices and
+clauses form exactly the factor ball. Thus every bounded function of the
+observed balls satisfies the agreement condition in
+[BallLimitTheorem](Papers/arxiv_2611_05981/BallLimitTheorem.lean).
+The bound allows arbitrary values within the prescribed range on collisions.
+
+[BallDraw](Papers/arxiv_2611_05981/BallDraw.lean) proves `tree_integral`,
+which identifies the recursive expectation with integration over the
+depth-$r$ truncation of the sampled Poisson tree.
+[BallTruth](Papers/arxiv_2611_05981/BallTruth.lean) converts the incidence
+marks into ordinary signs, planted signs together with the plant, or truth
+values for any fixed assignment. In the last case the auxiliary spins
+are erased. The two-root bounds are uniform over distinct roots and tests
+with a common bound. Taking event indicators gives total variation.
+[BallLimitEmpirical](Papers/arxiv_2611_05981/BallLimitEmpirical.lean)
+uses the one- and two-root bounds to obtain convergence in probability
+of the empirical average. Both conclusions cover fixed and Poisson clause counts.
+
+[BallFinite](Papers/arxiv_2611_05981/BallFinite.lean) translates the
+observations at all roots to the finite models. In the ordinary and
+planted cases, `ordinary_observations`, `planted_observations` and
+`joint_observations` give the exact expectations under the original draw,
+conditioning on any fixed assignment, and a uniform plant, respectively.
+For the one-true model, `support_joint` and `support_average` state both
+limits directly under `PoissonSupport.law`, uniformly in the assignment.
 
 ### Sections 4–6
 
@@ -685,6 +713,24 @@ empirical average. The conclusions cover fixed and Poisson clause counts.
   [SquarePlant](Papers/arxiv_2611_05981/SquarePlant.lean) and
   [SquareAction](Papers/arxiv_2611_05981/SquareAction.lean) identify the
   resulting operators with the planted and soft-field updates respectively.
+- **The Gibbs pair in Definition 6.1 and Lemma 6.2(ii).**
+  [TreeGibbs](Papers/arxiv_2611_05981/TreeGibbs.lean) defines the probability
+  of an assignment on the depth-$r$ ordinary tree by normalizing the product
+  of its satisfaction indicator and its boundary weights. For independent
+  weights of law $P$, [TreeGibbsLaw](Papers/arxiv_2611_05981/TreeGibbsLaw.lean)
+  defines `TreeGibbs.gibbsPair` as the joint law of the root marginal
+  $p_{r,P}$ and the root probability $Q_{r,P}$ conditional on the boundary
+  of an assignment drawn from this measure.
+  [TreeGibbsUnique](Papers/arxiv_2611_05981/TreeGibbsUnique.lean) proves
+  `gibbs_tree` and `recursion_gibbs` for every $P$ supported on $(0,1)$
+  and $k\ge 2$. Splitting the assignment and the product measure at the
+  root gives the recursion of Definition 6.3. Uniqueness identifies the
+  recursive law with the Gibbs pair.
+  [TreeGibbsLimit](Papers/arxiv_2611_05981/TreeGibbsLimit.lean) proves
+  `gibbs_convergence`, including $\operatorname{Law}(p_{r,P})=P$ at every
+  depth and $(p_v,q_{v,r})\Rightarrow(p_{r,P},Q_{r,P})$ for each fixed
+  $r$. The same file states Lemmas 6.6 and 6.7 for this pair in
+  `gibbs_variance` and `gibbs_prediction`.
 - **Lemma 6.2 and Definition 6.3.**
   [WeakStationary](Papers/arxiv_2611_05981/WeakStationary.lean) proves
   `Weak.local_weak_convergence` for every density in the range, including
@@ -929,7 +975,10 @@ and $h=\lfloor n/k^{60}\rfloor$.
   and $m/n\le 2^k/512$. Poisson deconditioning uses integer $m\ge1$.
 - The posterior in the one-step update is set to $1/2$ at zero total weight.
   This branch has zero probability after reweighting. The finite Gibbs model
-  handles an unsatisfiable formula by assigning zero mass.
+  handles an unsatisfiable formula by assigning zero mass. The tree measure
+  uses a point mass at the all-false assignment if its partition function
+  vanishes. `TreeGibbs.partition_pos` excludes this case for $k\ge 2$ and
+  interior weights, which hold almost surely in `gibbs_convergence`.
 - The `FindPath` cost counts literal scans, coordinate work and output writes.
   It bounds the paper's operations in that model. No compiled execution time
   is asserted.
