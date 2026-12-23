@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.real_clifford_fierz_crossing"
+  description: "Standalone Lean 4 formalization of split real Clifford-Fierz Cl_{m+1,m}(R) triangular crossing identities, exact entropy rate bounds, Krawtchouk involution and blade-square signature laws, asymmetric (2, 2m-1) factorization dominance, and Z_q clock-shift commutator obstructions."
+  authors:
+    - "Haris Mekic"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Split Real Clifford-Fierz Crossing Identities, Krawtchouk Dualities, and Z_q Clock-Shift Obstructions"
+    authors:
+      - "Haris Mekic"
+    id: "real-clifford-fierz-crossing"
+    type: "other"
+    relationship: "independently-proves"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    language: "en"
+    note: "Original standalone Lean 4 formalization of split real Clifford algebras Cl_{m+1,m}(R), exact Krawtchouk-Fierz crossing and involution identities, Frobenius-Schur blade-square signature laws, asymmetric (2, 2m-1) rank-product dominance, N=2 minor obstruction, and universal Z_q Weyl-Heisenberg commutator counting."
+
+classification:
+  arxiv:
+    - "math.RA"
+    - "math.CO"
+  msc2020:
+    - "15A66"
+    - "05A19"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "manual"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "self-assessed"
