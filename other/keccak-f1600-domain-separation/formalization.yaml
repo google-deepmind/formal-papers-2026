@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.keccak_f1600_domain_separation"
+  description: "Standalone Lean 4 formalization of Keccak-f[1600] algebraic round invertibility (including chi^4 = id) and Ethereum Keccak-256 (0x01) vs. NIST SHA3-256 (0x06) domain-padding separation."
+  authors:
+    - "Haris Mekic"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Keccak-f[1600] Algebraic Invertibility and Ethereum vs. NIST SHA3-256 Domain-Padding Separation"
+    authors:
+      - "Haris Mekic"
+    id: "keccak-f1600-domain-separation"
+    type: "other"
+    relationship: "independently-proves"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    language: "en"
+    note: "Original standalone Lean 4 formalization of the FIPS-202 Keccak-f[1600] sponge permutation, chi^4 = id row invertibility, theta parity laws, and Ethereum (0x01) vs. NIST SHA3-256 (0x06) pad10*1 separation and injectivity."
+
+classification:
+  arxiv:
+    - "cs.CR"
+    - "cs.LO"
+  msc2020:
+    - "94A60"
+    - "68V15"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "manual"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "self-assessed"
