@@ -19,7 +19,7 @@ Lean 4 formalization of the preprint *Cost-Benefit Analysis for PMU Placement in
 ## Conditional Hypotheses
 
 - **Explicit conjecture/preprint hypotheses (not kernel axioms):**
-  - `SimpleGraph.LargeMinFortMarginalObsConjecture` (`PaperLib.Combinatorics.PowerDomination.Forts`) — Section 4 open conjecture (`2025.12.08.BB.JK.SE.no.comments.tex:1447–1456`). Passed explicitly as a `Prop` hypothesis to `Papers.arxiv_2601_19775.largeMinFortMarginalObsConjecture_four_le_marginalObs` and `Papers.arxiv_2601_19775.section_4_conditional_isBetaBest`.
+  - `SimpleGraph.LargeMinFortMarginalObsConjecture` (`PaperLib.Combinatorics.PowerDomination.Forts`) — Section 4 open conjecture (`2025.12.08.BB.JK.SE.no.comments.tex:1447–1456`). Passed explicitly as a `Prop` hypothesis to `Papers.arxiv_2601_19775.largeMinFortMarginalObsConjecture_four_le_marginalObs` and `Papers.arxiv_2601_19775.section_4_conditional_isBetaBest`. **Resolved negatively**: `Papers.arxiv_2601_19775.not_largeMinFortMarginalObsConjecture` (`Section4Refutation.lean`) proves `¬ SimpleGraph.LargeMinFortMarginalObsConjecture` via the 24-vertex connected graph `g24Graph`, and `Papers.arxiv_2601_19775.not_section_4_beta_threshold_unconditional` refutes the unconditional Section 4 $\beta$-best threshold directly; see [Formalization Notes §6](#6-counterexample-to-the-section-4-conjecture-and-unconditional-beta-best-threshold-section-4).
 
 ## Scope & Notes
 
@@ -39,10 +39,16 @@ Key notes on scope:
   by explicit counterexample theorems under standard Lean axioms, and the structural statements are
   repaired cleanly so all downstream results (including Theorem 2.7 and Theorem 3.10) hold in full
   generality; see [Formalization Notes](#formalization-notes).
-- **Open Section 4 conjecture**: The Section 4 conjecture for $\underline{f}(G) \ge 4$ is defined
-  in `PaperLib` as `SimpleGraph.LargeMinFortMarginalObsConjecture` and passed as an explicit
-  `Prop` hypothesis (`hconj : SimpleGraph.LargeMinFortMarginalObsConjecture`) in
+- **Section 4 conjecture (refuted)**: The Section 4 conjecture for $\underline{f}(G) \ge 4$ is
+  defined in `PaperLib` as `SimpleGraph.LargeMinFortMarginalObsConjecture` and passed as an
+  explicit `Prop` hypothesis (`hconj : SimpleGraph.LargeMinFortMarginalObsConjecture`) in
   `largeMinFortMarginalObsConjecture_four_le_marginalObs` and `section_4_conditional_isBetaBest`.
+  In `G24Graph.lean` and `Section4Refutation.lean`, the 24-vertex connected graph `g24Graph`
+  ($\delta = 4$, $\underline{f} = 6$, $\gamma_P = 3$, $\mathrm{maxObs} = (0, 15, 18, 24)$)
+  refutes both `SimpleGraph.LargeMinFortMarginalObsConjecture` (`not_largeMinFortMarginalObsConjecture`)
+  and the unconditional Section 4 $\beta$-best threshold (`not_section_4_beta_threshold_unconditional`),
+  establishing that the conditional Section 4 implications have an unsatisfiable hypothesis
+  (`section_4_conditional_hypothesis_vacuous`); see [Formalization Notes §6](#6-counterexample-to-the-section-4-conjecture-and-unconditional-beta-best-threshold-section-4).
 - **Open Section 4 complexity question**: The tree complexity question at the end of Section 4
   (`Is it NP-complete to determine maxObs(T; k) for k < γ_P(T)?`) is an open question in the
   preprint rather than a claimed theorem and is not formalized.
@@ -78,6 +84,16 @@ Key notes on scope:
 - [SquareGridBounds.lean](Papers/arxiv_2601_19775/SquareGridBounds.lean) — Conditional Section 4 corollary plus
   `grid_minFortNumber` and `grid_powerDomMaxObs_one` on $P_n \square P_n$ refuting
   $\mathrm{MObs}(G; i) \ge \underline{f}(G)$ (`7 ≤ n`).
+- [G24Graph.lean](Papers/arxiv_2601_19775/G24Graph.lean) — Explicit 24-vertex connected graph
+  `g24Graph` ($\delta = 4$, `Hub + AG(2, 3) + 2 parallel-class guards`) with kernel-verified
+  observability invariants (`powerDomMaxObs` values `15, 18, 24`, `powerDomNumber = 3`, and
+  `marginalObs g24Graph 2 = 3`).
+- [Section4Refutation.lean](Papers/arxiv_2601_19775/Section4Refutation.lean) — Proof that
+  `g24Graph.minFortNumber = 6`, formal disproof `not_largeMinFortMarginalObsConjecture` of
+  `SimpleGraph.LargeMinFortMarginalObsConjecture`, vacuity corollary
+  `section_4_conditional_hypothesis_vacuous`, and direct disproof
+  `not_section_4_beta_threshold_unconditional` of the unconditional Section 4 $\beta$-best
+  threshold.
 - [ErrataWitnesses.lean](Papers/arxiv_2601_19775/ErrataWitnesses.lean) — Explicit counterexample witnesses for minor
   discrepancies in the preprint.
 - [RealizabilityParams.lean](Papers/arxiv_2601_19775/RealizabilityParams.lean) — Isomorphism invariance of useful sizes,
@@ -122,6 +138,7 @@ Key notes on scope:
 | Theorem 3.10 (`L486–498`, `L1268–1280`, repaired) & Figure 4 (`L1305–1397`) | `theorem_3_10_gamma_threshold`, `theorem_3_10_sharp_case_{1,2,3}`, `figure_4_case3Graph_three`, `erratum_prop_3_9_case3Graph_one` | `GammaThreshold.lean`, `ErrataWitnesses.lean` |
 | Theorem 3.11 (`L1408–1410`) | `theorem_3_11_pds_in_minimal_fort_entrances`, `theorem_3_11_pds_in_minimal_fort_entrances_list` | `MinimumFort.lean` |
 | Section 4 Conjecture & $P_n \square P_n$ (`L1447–1456`) | `largeMinFortMarginalObsConjecture_four_le_marginalObs`, `section_4_conditional_isBetaBest`, `grid_powerDomMaxObs_one`, `grid_minFortNumber`, `section_4_grid_counterexample`, `section_4_not_forall_minFortNumber_le_marginalObs` | `SquareGridBounds.lean` |
+| Section 4 Conjecture & $\beta$-threshold refutation (`L1447–1456`) | `g24Graph`, `g24Graph_connected`, `g24Graph_four_le_degree`, `g24Graph_powerDomNumber`, `g24Graph_marginalObs_two`, `g24Graph_minFortNumber`, `not_largeMinFortMarginalObsConjecture`, `section_4_conditional_hypothesis_vacuous`, `g24Graph_not_isBetaBest_at_section_4_threshold`, `not_section_4_beta_threshold_unconditional` | `G24Graph.lean`, `Section4Refutation.lean` |
 
 ## Formalization Notes
 
@@ -180,3 +197,16 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   - When $\gamma_P(G) = 1$, the exact $\beta$-best threshold for minimum power dominating sets is simply $1 / |V(G)| \le \beta$ (`isBetaBest_of_powerDomNumber_eq_one` in `GammaThreshold.lean`).
   - `prop_3_9_isBetaBest_of_minFortNumber_ge_three` adds the explicit assumption `2 ≤ G.powerDomNumber` (ensuring $\underline{f}(G) + 3\gamma_P(G) - 6 \ge 3 > 0$).
   - `gammaThreshold` and `theorem_3_10_gamma_threshold` branch cleanly on `G.powerDomNumber ≤ 1`, and `theorem_3_10_sharp_case_3` takes `2 ≤ k` ($n = 6k \ge 12$).
+
+### 6. Counterexample to the Section 4 Conjecture and Unconditional $\beta$-Best Threshold (Section 4)
+
+- **Compiled source**: `2025.12.08.BB.JK.SE.no.comments.tex:1447–1456` (`arXiv:2601.19775v1`, Section 4).
+- **Finding**: Section 4 conjectures that whenever $\underline{f}(G) \ge 4$, every marginal observance step $1 \le i \le \gamma_P(G)$ satisfies $\mathrm{MObs}(G; i) \ge 4$ (`SimpleGraph.LargeMinFortMarginalObsConjecture`), and notes that this would yield the minimum-PDS $\beta$-best threshold
+  $$\max\left(\frac{1}{4} - \frac{\underline{f}(G) - 4}{4(\underline{f}(G) + 4\gamma_P(G) - 8)},\; \frac{\gamma_P(G)}{|V(G)|}\right) \le \beta.$$
+  Both the conjecture and the unconditional $\beta$-best threshold are **false**, even for connected simple graphs of minimum degree at least $4$:
+  - **Counterexample (`g24Graph` in `G24Graph.lean`, `Section4Refutation.lean`)**: Let `g24Graph` be the 24-vertex, 56-edge connected graph (`g24Graph_connected`) formed by taking the 21-vertex point-line incidence graph of the affine plane $\mathrm{AG}(2, 3)$ (12 lines `1..12` and 9 points `13..21`), adding a hub `0` adjacent to all 12 lines, and adding 2 parallel-class guard vertices `22` (adjacent to `0, 1, 2, 3`) and `23` (adjacent to `0, 4, 5, 6`). Every vertex has degree at least $4$ (`g24Graph_four_le_degree`, with $\delta = 4$).
+  - **Verified invariants**:
+    - Minimum fort number $\underline{f}(\mathrm{g24Graph}) = 6 \ge 4$ (`g24Graph_minFortNumber`, with upper bound witnessed by the 6-vertex fort `{0, 13, 14, 15, 22, 23}` and lower bound proved by structural decomposition and depth-$\le 12$ kernel verification).
+    - Power domination number $\gamma_P(\mathrm{g24Graph}) = 3$ (`g24Graph_powerDomNumber`) and exact maximum observances $\mathrm{maxObs}(\mathrm{g24Graph}; k) = (0, 15, 18, 24)$ for $k = 0, 1, 2, 3$ (`g24Graph_powerDomMaxObs_one`, `g24Graph_powerDomMaxObs_two`, `g24Graph_powerDomMaxObs_three`).
+    - Second marginal observance $\mathrm{MObs}(\mathrm{g24Graph}; 2) = 18 - 15 = 3 < 4$ (`g24Graph_marginalObs_two`), refuting `SimpleGraph.LargeMinFortMarginalObsConjecture` (`not_largeMinFortMarginalObsConjecture`) and making the conditional Section 4 theorems vacuously true (`section_4_conditional_hypothesis_vacuous`).
+    - At the Section 4 threshold $\beta = \max(1/4 - (6-4)/(4(6+12-8)),\; 3/24) = 1/5$ (`g24Graph_section_4_beta_threshold_eq`), and indeed for all $\beta < 2/9$, the single-PMU placement `{0}` achieves $\mathrm{C}(\mathrm{g24Graph}; \{0\}, \beta) = 1 + 9\beta < 3 = \mathrm{C}(\mathrm{g24Graph}; S, \beta)$ for every minimum power dominating set $S$ (`g24Graph_pmuCost_zero_lt_minPDS`, `g24Graph_not_isBetaBest_at_section_4_threshold`), refuting the unconditional Section 4 $\beta$-best threshold (`not_section_4_beta_threshold_unconditional`).
