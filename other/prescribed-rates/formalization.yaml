@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "prescribed-rates"
+  description: "Sharp derivative orders for the three labelled distance histories of a Newtonian triple at prescribed distance rates."
+  authors:
+    - "Ryan Duff (research direction)"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Three distances at prescribed rates"
+    authors:
+      - "Ryan Duff (research direction)"
+    id: "PrescribedRates"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "other"
+    note: "Research paper, version 1. Ryan Duff directed the research. OpenAI Codex agents developed the arguments, proofs and text. No human peer review, endorsement or priority claimed."
+    year: 2026
+    url: "https://github.com/flyryan/three-body-lean/blob/1c65639f008828c8a077965c2f5f243549a3af19/papers/PrescribedRates/v1/PrescribedRates-v1.pdf"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/flyryan/three-body-lean/blob/8f22ebf4c446c2d4e28ebf8ebe8129b9c0656002/papers/prescribed/Separated.lean"
+    relationship: "adapts"
+    note: "Distance proofs from the same project's Lean 4.36 companion. The port includes new statements in length derivatives, the signed coefficient, and explicit examples."
+  - id: "https://github.com/flyryan/three-body-lean/blob/33fb2df79e2735b10bd5cc2e5a9127f01dfde441/ThreeBody/SpatialSideFive.lean"
+    relationship: "builds-on"
+    note: "Earlier uniform order-five comparison in the ThreeBody project, with a fixed example in SpatialSideSharp.lean. No project dependency at build time."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      models:
+        - "OpenAI GPT (Codex agents, multiple sessions)"
+        - "GPT-6 (Codex, package port)"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.PrescribedRates.comparison"
+      file: "Papers/PrescribedRates/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.PrescribedRates.feasible"
+      file: "Papers/PrescribedRates/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.PrescribedRates.sharpness"
+      file: "Papers/PrescribedRates/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.PrescribedRates.least"
+      file: "Papers/PrescribedRates/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.PrescribedRates.Example.complete"
+      file: "Papers/PrescribedRates/Example.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
