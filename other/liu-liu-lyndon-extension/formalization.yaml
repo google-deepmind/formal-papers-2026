@@ -1,0 +1,50 @@
+version: "v0.4"
+project:
+  name: "liu-liu-lyndon-extension"
+  description: "An eventually periodic extension theorem for generalized Lyndon words."
+  authors:
+    - "Chunqing Liu"
+    - "Chuyu Liu"
+  license: "Apache-2.0"
+sources:
+  - title: "An Eventually Periodic Extension Theorem for Generalized Lyndon Words"
+    authors:
+      - "Chunqing Liu"
+      - "Chuyu Liu"
+    id: "hexagon:2612.05310v1"
+    type: "other"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://hexagonmath.org/2612.05310v1"
+    source_category: "other"
+related_formalizations:
+  - id: "https://github.com/smilexiaoyu/LiuLiuMath-Research/tree/10a22bb62c673ce3c5a1f54615156c952d777ad2/works/burcroff-winsor-lyndon-extension/verification"
+    relationship: "adapts"
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+automation:
+  methods:
+    - method: "agent"
+  notes: "ChatGPT Pro assisted with the proof, drafting and original Lean work. This package was prepared with AI assistance; the AI is not an author."
+status:
+  scope: "Theorem 1, Corollary 2 and the uniform-order and first-discrepancy consequences. Verified on pinned Lean 4.37.0 with official package checks and six independent kernel checkers on a fresh seven-endpoint export."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.liu_liu_lyndon_extension.extension_at_every_maxCut"
+      file: "Papers/liu_liu_lyndon_extension/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.liu_liu_lyndon_extension.extension"
+      file: "Papers/liu_liu_lyndon_extension/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.liu_liu_lyndon_extension.order_uniform_extension"
+      file: "Papers/liu_liu_lyndon_extension/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.liu_liu_lyndon_extension.every_shift_wins_by_length_sub_two"
+      file: "Papers/liu_liu_lyndon_extension/Main.lean"
+      sorry_count: 0
+review:
+  status: "unchecked"
