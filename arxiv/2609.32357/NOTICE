@@ -1,0 +1,18 @@
+arxiv-2609.32357 third-party notices
+
+Good locally testable codes
+
+Copyright 2026 The leaneval-deepseek contributors
+
+The proof in Papers/arxiv_2609_32357/GoodLocallyTestableCode adapts the
+Apache-2.0 proof in leaneval-deepseek at revision
+896822d055dbaee35de1ca04cf46c2bf203000c9, under
+annals_good_lt_codes/Submission/Work/LT/.
+
+Source https://github.com/SkidanovAlex/leaneval-deepseek/tree/896822d055dbaee35de1ca04cf46c2bf203000c9/annals_good_lt_codes/Submission/Work/LT
+Original notice https://github.com/SkidanovAlex/leaneval-deepseek/blob/896822d055dbaee35de1ca04cf46c2bf203000c9/NOTICE
+
+The adaptation ports the proof to Lean 4.36 and the Lean module system, and
+renames its modules and namespace into Papers.arxiv_2609_32357.
+It adds a bounded-degree uniform tester for the left-right Cayley construction.
+The Apache License, Version 2.0, is reproduced in LICENSE.
