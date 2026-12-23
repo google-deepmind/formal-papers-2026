@@ -1,0 +1,64 @@
+Papers.manoharan_collatz_synchronized_seed_quotas.shortcut_clock : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit),
+  Papers.manoharan_collatz_synchronized_seed_quotas.iterate Papers.manoharan_collatz_synchronized_seed_quotas.shortcut
+        (Papers.manoharan_collatz_synchronized_seed_quotas.seed w) (6 * w.length) =
+      5 ∧
+    Papers.manoharan_collatz_synchronized_seed_quotas.oddCount
+        (Papers.manoharan_collatz_synchronized_seed_quotas.seed w) (6 * w.length) =
+      Papers.manoharan_collatz_synchronized_seed_quotas.weight w
+'Papers.manoharan_collatz_synchronized_seed_quotas.shortcut_clock' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.six_step_quota : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit) (k : Nat),
+  Papers.manoharan_collatz_synchronized_seed_quotas.oddCount (Papers.manoharan_collatz_synchronized_seed_quotas.seed w)
+      (6 * k) ≤
+    3 * k
+'Papers.manoharan_collatz_synchronized_seed_quotas.six_step_quota' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.odd_step_quota : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit) (k : Nat),
+  Papers.manoharan_collatz_synchronized_seed_quotas.oddCount (Papers.manoharan_collatz_synchronized_seed_quotas.seed w)
+      (1200 * k) ≤
+    600 * k
+'Papers.manoharan_collatz_synchronized_seed_quotas.odd_step_quota' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.exact_stopping_time : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit),
+  Papers.manoharan_collatz_synchronized_seed_quotas.iterate Papers.manoharan_collatz_synchronized_seed_quotas.ordinary
+        (Papers.manoharan_collatz_synchronized_seed_quotas.seed w)
+        (6 * w.length + Papers.manoharan_collatz_synchronized_seed_quotas.weight w + 5) =
+      1 ∧
+    ∀ (t : Nat),
+      t < 6 * w.length + Papers.manoharan_collatz_synchronized_seed_quotas.weight w + 5 →
+        Papers.manoharan_collatz_synchronized_seed_quotas.iterate
+            Papers.manoharan_collatz_synchronized_seed_quotas.ordinary
+            (Papers.manoharan_collatz_synchronized_seed_quotas.seed w) t ≠
+          1
+'Papers.manoharan_collatz_synchronized_seed_quotas.exact_stopping_time' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.stopping_time_bound : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit),
+  ∃ t,
+    t ≤ 7 * w.length + 5 ∧
+      Papers.manoharan_collatz_synchronized_seed_quotas.iterate
+          Papers.manoharan_collatz_synchronized_seed_quotas.ordinary
+          (Papers.manoharan_collatz_synchronized_seed_quotas.seed w) t =
+        1
+'Papers.manoharan_collatz_synchronized_seed_quotas.stopping_time_bound' depends on axioms: [propext, Quot.sound]
+@Papers.manoharan_collatz_synchronized_seed_quotas.seeds_distinct : ∀
+  {u v : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit},
+  u.length = v.length →
+    Papers.manoharan_collatz_synchronized_seed_quotas.seed u =
+        Papers.manoharan_collatz_synchronized_seed_quotas.seed v →
+      u = v
+'Papers.manoharan_collatz_synchronized_seed_quotas.seeds_distinct' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.weighted_size : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit),
+  3 ^ Papers.manoharan_collatz_synchronized_seed_quotas.weight w *
+      Papers.manoharan_collatz_synchronized_seed_quotas.seed w ≤
+    5 * 64 ^ w.length
+'Papers.manoharan_collatz_synchronized_seed_quotas.weighted_size' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_synchronized_seed_quotas.lower_size : ∀
+  (w : List Papers.manoharan_collatz_synchronized_seed_quotas.Digit),
+  5 * 16 ^ w.length ≤ Papers.manoharan_collatz_synchronized_seed_quotas.seed w
+'Papers.manoharan_collatz_synchronized_seed_quotas.lower_size' depends on axioms: [propext, Quot.sound]
+
+Package audit
+duplicate-declarations: checked 1 local modules and 668 dependency modules; no duplicate declarations.
+axioms: audited 158 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
