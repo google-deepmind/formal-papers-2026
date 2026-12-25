@@ -19,10 +19,6 @@ Caius Folkerts, [*The lower bound theorem for cubical polytopes*][a1], [arXiv:26
 
 In `ConvexPolytope n`, `n` is the ambient dimension. The paper’s $d$ is `P.dim` and its $n$ is `P.vertices.card`.
 
-## Source & Attribution
-
-This package builds on Caius Folkerts’s [companion Lean project](https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/cubical_lower_bound) and [v9 snapshot](https://github.com/caiusfolkerts/cubical_lower_bound/tree/99eebcc7ea45b1bc2638160db1100941a4ff77a9). [Palomar v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000027&version=1) checked 25 declarations in that snapshot, including the lower bounds and sharpness for stacked examples. The converse, the full manifold bounds and Corollaries 5.3 and 5.4 are proved here. See [third-party credits](THIRD_PARTY.md).
-
 ## Building
 
 The package pins Lean 4.37.0 and [PaperLib v4.37.0](https://github.com/google-deepmind/formal-papers/tree/7f25530861ff70bbdf0eaaf1e2710275dd63c378). Run the following from `arxiv/2612.40165/`.
@@ -34,6 +30,8 @@ lake exe axioms --root Papers
 ```
 
 The proofs use only the standard axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+This formalisation builds on my [original Lean project](https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/cubical_lower_bound).
 
 [a1]: https://arxiv.org/pdf/2612.40165v1#page=1
 [a6]: https://arxiv.org/pdf/2612.40165v1#page=6
