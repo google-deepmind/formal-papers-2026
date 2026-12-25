@@ -2,7 +2,7 @@
 
 **Paper:** Caius Folkerts, [*The lower bound theorem for cubical polytopes*][a1], [arXiv:2612.40165v1, 24 December 2026](https://arxiv.org/abs/2612.40165v1).
 
-**Main result:** Every cubical $d$-polytope with $n$ vertices has at least $(d+1)n/2-2^{d-1}$ edges for $d\ge3$, and for $d\ge4$ equality in the bounds characterises the stacked cubical polytopes.
+**Abstract:** In 1993 Jockusch conjectured that the face numbers of stacked cubical polytopes give lower bounds for the number of $i$-faces of a cubical $d$-polytope $P$ with $n$ vertices. This is known as the Cubical Lower Bound Conjecture. We prove this conjecture and show that if $d\geq4$ and equality holds for some $1\leq i\leq d-1$, then $P$ is stacked cubical. The lower bounds hold more generally for closed connected cubical homology $(d-1)$-manifolds, $d\geq4$.
 
 **Start here:** [Theorem 1.1, p. 1][a1] → [`Papers.arxiv_2612_40165.edge_lower_bound`](Papers/arxiv_2612_40165/Main.lean#L48) and [`Papers.arxiv_2612_40165.edge_equality_iff_stacked`](Papers/arxiv_2612_40165/Main.lean#L53) in [Main.lean](Papers/arxiv_2612_40165/Main.lean). [Build instructions](#building) · [Package metadata](formalization.yaml)
 
