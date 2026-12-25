@@ -86,4 +86,4 @@ status:
 
 review:
   status: "agent-reviewed"
-  notes: "The statements and hypotheses were compared with arXiv:2612.40165v1 using Codex. Palomar v1 covers only the earlier declarations listed in the README."
+  notes: "The statements and hypotheses were compared with arXiv:2612.40165v1 using Codex. Palomar v1 covers only the 25 declarations checked in the v9 snapshot."
