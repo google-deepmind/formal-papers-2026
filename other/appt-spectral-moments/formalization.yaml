@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "appt-spectral-moments"
+  description: "Lean 4 formalization of \"Sharp Spectral Moments for Absolutely PPT Qutrit-Qudit States\" (Hexagon 2612.05292v1)."
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Sharp Spectral Moments for Absolutely PPT Qutrit-Qudit States"
+    authors:
+      - "Samuil Petkov"
+    id: "hexagon:2612.05292v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://hexagonmath.org/2612.05292v1"
+    source_category: "other"
+    language: "en"
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/appt-spectral-moments"
+    name: "appt-spectral-moments"
+    relationship: "adapts"
+    url: "https://github.com/SamPetkov/appt-spectral-moments/tree/dbaa12c30323a2c845c8b9e7432143196b185ff9"
+    note: "Author's companion Lean 4 formalization ported to Lean 4 v4.37.0 and PaperLib module layout under Apache-2.0."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "AI coding assistance was used in the companion formalization and this Lean 4 v4.37.0 port."
+
+status:
+  scope: "Complete all-p (p >= 2) spectral moment upper bound and Renyi entropy lower bound over spectra satisfying Hildebrand's first PSD condition, 6-stage Motzkin-Burger cone generation (85 and 131 rays), exact attainability by both candidate families, continuous and discrete switching thresholds and asymptotics (including exact thresholds for integer p = 2..10 and adjacent-tie exclusion), and sharpness obstructions."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.six_cut_cone_generated"
+      file: "Papers/appt_spectral_moments/ConeGen.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.all_C6_rays_dominated_all_p"
+      file: "Papers/appt_spectral_moments/AllRays.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.L1_psd_spectrum_moment_bound_all_p"
+      file: "Papers/appt_spectral_moments/AllRays.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.L1_psd_renyi_entropy_lower_bound_all_p"
+      file: "Papers/appt_spectral_moments/AllRays.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.discrete_switching_asymptotic"
+      file: "Papers/appt_spectral_moments/Switching.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.zStar_beats_APPT_above_p2"
+      file: "Papers/appt_spectral_moments/Sharpness.lean"
+      sorry_count: 0
+    - declaration: "Papers.appt_spectral_moments.APPTAllP.rankDef9_beats_two_families_near_1"
+      file: "Papers/appt_spectral_moments/Sharpness.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Ported from the author's published companion repository and verified with Lean 4 v4.37.0 and PaperLib CI gates."
