@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright (c) 2026 Brian Mingus.
+# Released under Apache 2.0 license as described in the file LICENSE.
+
+version: "v0.4"
+
+project:
+  name: "enormous-finite-numbers-lean"
+  description: >-
+    Self-contained Lean 4 formalization of Records 104 through 107 from
+    "Enormous Finite Numbers in Lean" together with the full Record 107
+    Return-Law theorem suite on exact finite probability decks, worst-case
+    and mean fair-coin decision-tree optimality, and typed signal-network
+    sizing (Init-only, zero Mathlib dependencies).
+  authors:
+    - "Brian Mingus"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Enormous Finite Numbers in Lean"
+    authors:
+      - "Brian Mingus"
+    id: "doi:10.83249/s0ay-7c70"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://zenodo.org/records/25637764"
+    doi: "10.83249/s0ay-7c70"
+    source_category: "other"
+    location: "Records 104-107, Dovetail Watcher, and Return-Law Proofs (Sections on 104-107)"
+    note: >-
+      Canonical Zenodo record https://zenodo.org/records/25637764 (DOI 10.83249/s0ay-7c70, CC BY 4.0).
+      Also posted at https://brianmingus.com/papers/enormous-finite-numbers.pdf,
+      alphaXiv 2612.enormous-finite-numbers-lean, Hexagon 2612.07388v1, and
+      Prove2Me https://prove2.me/missions/Enormous_Finite_Numbers_in_Lean.
+
+related_formalizations:
+  - id: "https://github.com/mingusb/enormous-numbers"
+    relationship: "adapts"
+    note: "Full upstream repository including all 107 records and pairwise comparison proofs."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "Packaged and verified for formal-papers-2026 with AI coding-agent assistance."
+
+status:
+  scope: >-
+    Self-contained Init-only package covering the isolated standalone definitions
+    of Records 104, 105, 106, and 107 (Number104-Number107), worked examples and
+    single-job dovetail watcher (Examples104, Watch106, Examples107), and the
+    complete Record 107 Return-Law deck minimality, typed network wire-count,
+    and fair-coin decision-tree optimality proofs (WalkProof107 and CoinTrees107).
+    Earlier records 1-103 and inter-record separation proofs from the full
+    upstream repository remain outside this standalone package.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.enormous_finite_numbers_lean.Record104.TreeColors.hundredFourthEntry"
+      file: "Papers/enormous_finite_numbers_lean/Number104.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record104.Canopy.Examples.orderMatters"
+      file: "Papers/enormous_finite_numbers_lean/Examples104.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record105.TreeColors.hundredFifthEntry"
+      file: "Papers/enormous_finite_numbers_lean/Number105.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record106.TreeColors.hundredSixthEntry"
+      file: "Papers/enormous_finite_numbers_lean/Number106.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record106.Dovetail.Watch.firstSpec"
+      file: "Papers/enormous_finite_numbers_lean/Watch106.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.TreeColors.hundredSeventhEntry"
+      file: "Papers/enormous_finite_numbers_lean/Number107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.optimum"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.complete"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.oneQuestion"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.exactSupport"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.Clock.oneLayer"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.TreeColors.hundredSeventhMinimum"
+      file: "Papers/enormous_finite_numbers_lean/WalkProof107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.Fair.meanMinimum"
+      file: "Papers/enormous_finite_numbers_lean/CoinTrees107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.Fair.identifies107"
+      file: "Papers/enormous_finite_numbers_lean/CoinTrees107.lean"
+      sorry_count: 0
+    - declaration: "Papers.enormous_finite_numbers_lean.Record107.ReturnLaw.Fair.bestDepth"
+      file: "Papers/enormous_finite_numbers_lean/CoinTrees107.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
