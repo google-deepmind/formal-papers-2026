@@ -37,7 +37,7 @@ related_formalizations:
   - id: "PALOMAR-2026-12-06-000027 v1"
     url: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000027&version=1"
     relationship: "other"
-    note: "Earlier comparison of 25 declarations at 99eebcc7ea45b1bc2638160db1100941a4ff77a9. See the README for its exact scope."
+    note: "Earlier comparison of 25 declarations at 99eebcc7ea45b1bc2638160db1100941a4ff77a9. The record lists the exact declarations checked at that revision."
   - id: "https://github.com/google-deepmind/formal-papers/tree/7f25530861ff70bbdf0eaaf1e2710275dd63c378"
     relationship: "builds-on"
   - id: "https://github.com/leanprover-community/mathlib4"
