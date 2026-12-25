@@ -43,8 +43,7 @@ related_formalizations:
 automation:
   methods:
     - method: "agent"
-      models:
-        - "Antigravity"
+      framework: "Antigravity"
 
 status:
   sorry_count: 0

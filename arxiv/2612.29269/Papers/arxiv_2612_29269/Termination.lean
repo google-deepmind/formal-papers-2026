@@ -354,7 +354,7 @@ private theorem no_pos_chop_on_leaf {a : Label} {t' : Tree} (h : BuchholzPosChop
     False := by
   generalize heq : Tree.node a [] = t at h
   cases h with
-  | here _ _ cl _ _ _ _ _ _ _ =>
+  | here _ _ cl _ _ _ _ =>
     injection heq with _ hcs
     have := congrArg List.length hcs; simp at this
   | step _ cl _ _ _ _ =>
@@ -525,9 +525,13 @@ theorem lem_add_root {H : Hydra} (hH : Terminating H) :
             right; right; left
             exact ⟨cl ++ c' :: cr, ⟨0, BuchholzStep.omega cl cr c c' hinner⟩, rfl⟩
         · cases hp with
-          | here b _ cl cr c cStar cDouble hlt h1 h2 =>
+          | here b _ cl cr ctx hlt hctx =>
             right; right; right
-            exact ⟨b, cl, cr, c, cStar, cDouble, rfl, hlt, h1, h2, rfl⟩
+            exact ⟨b, cl, cr, ctx (.node (.fin (b + 1)) []), ctx (.node (.fin 0) []),
+              ctx (.node (.fin b) (cl ++ ctx (.node (.fin 0) []) :: cr)), rfl, hlt,
+              improperHeadCtx_replace hctx (.node (.fin 0) []),
+              improperHeadCtx_replace hctx (.node (.fin b) (cl ++ ctx (.node (.fin 0) []) :: cr)),
+              rfl⟩
           | step _ cl cr c c' hinner =>
             right; right; left
             exact ⟨cl ++ c' :: cr, ⟨0, BuchholzStep.pos cl cr c c' hinner⟩, rfl⟩
@@ -583,7 +587,8 @@ theorem all_hydras_terminating : ∀ H : Hydra, Terminating H := by
   exact (lem_termin_components H).mpr (fun t _ => tree_termin t)
 
 /-- Theorem `thm_main` (arXiv:2612.29269v1): There exists no infinite battle
-    in the Buchholz hydra game. -/
+    in the Buchholz hydra game. `_hH` is preserved to match Theorem 3's `ℋ_0`
+    domain; `all_hydras_terminating` holds unconditionally for all `H : Hydra`. -/
 theorem thm_main (H : Hydra) (_hH : ProperHydra (Label.fin 0) H) :
     NoInfiniteBattle BuchholzStep H := by
   refine fun ⟨f, hf0, hstep⟩ =>

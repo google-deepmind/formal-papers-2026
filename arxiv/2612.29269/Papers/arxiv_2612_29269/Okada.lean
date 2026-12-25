@@ -33,10 +33,10 @@ Proves:
   then there exists an Okada battle transforming `H` into `R`.
 - `lem_lower_to_0`: any head in a terminating Okada hydra can be lowered to `0`
   without affecting the rest of the hydra.
-- `obs_sim_nonzero`: a single Okada step on `hatHydra m H` simulates a
-  nonzero-label Buchholz step on `H`.
-- `lem_sim_zero`: a nonempty finite sequence of Okada steps on `hatHydra m H`
-  simulates a zero-label Buchholz step on `H`.
+- `obs_sim_nonzero_pos`, `obs_sim_nonzero_omega`: a single Okada step on `hatHydra m H`
+  simulates a nonzero-label Buchholz step on `H`.
+- `lem_sim_zero_kp`, `lem_sim_zero_root`: a nonempty finite sequence of Okada steps
+  on `hatHydra m H` simulates a zero-label Buchholz step on `H`.
 - `lem_o_to_b`: termination under Okada's rule implies termination under
   Buchholz's rule (for all proper hydras `H ∈ ℋ_0`).
 -/
@@ -178,16 +178,23 @@ theorem omegaChop_allLabelsLe {m : Label} {t t' : Tree}
 theorem buchholzPosChop_allLabelsLe {m : Label} {t t' : Tree}
     (ht : t.allLabelsLe m) (h : BuchholzPosChop t t') : t'.allLabelsLe m := by
   induction h with
-  | here b a cl cr c cStar cDouble hlt h1 h2 =>
+  | here b a cl cr ctx hlt hctx =>
     simp only [Tree.allLabelsLe] at ht ⊢
     rcases ht with ⟨ha, hch⟩
+    let c := ctx (.node (.fin (b + 1)) [])
+    let cStar := ctx (.node (.fin 0) [])
+    let cDouble := ctx (.node (.fin b) (cl ++ cStar :: cr))
+    have h1 : ReplaceImproperHead b (.node (.fin 0) []) c cStar :=
+      improperHeadCtx_replace hctx (.node (.fin 0) [])
+    have h2 : ReplaceImproperHead b (.node (.fin b) (cl ++ cStar :: cr)) c cDouble :=
+      improperHeadCtx_replace hctx (.node (.fin b) (cl ++ cStar :: cr))
     have h0le : Label.fin 0 ≤ m :=
       Label.le_trans (by cases a <;> simp : Label.fin 0 ≤ a) ha
     have h0tree : (Tree.node (.fin 0) []).allLabelsLe m := by
       simp only [Tree.allLabelsLe]
       exact ⟨h0le, fun _ hx => by cases hx⟩
     have hStar : cStar.allLabelsLe m :=
-      replaceImproperHead_allLabelsLe h0tree (hch c (by simp)) h1
+      replaceImproperHead_allLabelsLe h0tree (hch c (by simp [c])) h1
     have hble : Label.fin b ≤ m :=
       Label.le_trans (Label.fin_le_fin.mpr (Nat.le_succ b)) (by
         have hfind : ∀ (u u' : Tree), ReplaceImproperHead b (.node (.fin 0) []) u u' →
@@ -198,7 +205,7 @@ theorem buchholzPosChop_allLabelsLe {m : Label} {t t' : Tree}
           | step ra _ _ _ _ hle _ _ =>
             simp only [Tree.allLabelsLe] at hu
             exact Label.le_trans hle hu.1
-        exact hfind c cStar h1 (hch c (by simp)))
+        exact hfind c cStar h1 (hch c (by simp [c])))
     have hT' : (Tree.node (.fin b) (cl ++ cStar :: cr)).allLabelsLe m := by
       simp only [Tree.allLabelsLe]
       refine ⟨hble, ?_⟩
@@ -209,7 +216,7 @@ theorem buchholzPosChop_allLabelsLe {m : Label} {t t' : Tree}
       · exact hStar
       · exact hch x (by simp [hx])
     have hDouble : cDouble.allLabelsLe m :=
-      replaceImproperHead_allLabelsLe hT' (hch c (by simp)) h2
+      replaceImproperHead_allLabelsLe hT' (hch c (by simp [c])) h2
     refine ⟨ha, ?_⟩
     intro x hx
     simp only [List.mem_append, List.mem_cons] at hx
@@ -395,10 +402,10 @@ theorem okadaStep_of_chopInTree {t : Tree} {ts' : List Tree}
 theorem classify_leaf_move : ∀ t : Tree,
     t = .node (.fin 0) [] ∨
     (∃ ts' : List Tree, ChopInTree t ts') ∨
-    (∃ (b : ℕ) (tStar : Tree),
+    (∃ (b : ℕ) (ctx : Tree → Tree),
+      t = ctx (.node (.fin (b + 1)) []) ∧
       Label.fin (b + 1) ≤ t.label ∧
-      ReplaceImproperHead b (.node (.fin 0) []) t tStar ∧
-      ∀ s, ∃ t', ReplaceImproperHead b s t t') := by
+      ImproperHeadCtx b ctx) := by
   intro t
   induction t using Tree.induction with
   | hnode a cs ih =>
@@ -409,38 +416,37 @@ theorem classify_leaf_move : ∀ t : Tree,
         cases k with
         | zero => exact Or.inl rfl
         | succ b =>
-          exact Or.inr (Or.inr ⟨b, .node (.fin 0) [], Label.le_refl _, ReplaceImproperHead.here,
-            fun s => ⟨s, ReplaceImproperHead.here⟩⟩)
+          exact Or.inr (Or.inr ⟨b, id, rfl, Label.le_refl _, ImproperHeadCtx.hole⟩)
       | omega =>
         exact Or.inr (Or.inl ⟨[.node (.fin 0) []], ChopInTree.omega (OmegaChop.here 0)⟩)
     | c :: cr =>
-      rcases ih c (by simp) with rfl | ⟨cs', hc⟩ | ⟨b, cStar, _, hcStar, hrep⟩
+      rcases ih c (by simp) with rfl | ⟨cs', hc⟩ | ⟨b, ctx, hceq, _, hctx⟩
       · exact Or.inr (Or.inl ⟨List.replicate 1 (.node a ([] ++ cr)),
           ChopInTree.kp (KPChop.here a [] cr 0)⟩)
       · exact Or.inr (Or.inl ⟨[.node a ([] ++ cs' ++ cr)], chopInTree_lift a [] cr hc⟩)
       · rcases Label.lt_or_le a (Label.fin (b + 1)) with hlt | hle
-        · rcases hrep (.node (.fin b) [cStar]) with ⟨cDouble, hcDouble⟩
-          exact Or.inr (Or.inl ⟨[.node a ([] ++ cDouble :: cr)],
-            ChopInTree.pos (OkadaPosChop.here b a [] cr c cStar cDouble hlt hcStar hcDouble)⟩)
-        · exact Or.inr (Or.inr ⟨b, .node a ([] ++ cStar :: cr), hle,
-            ReplaceImproperHead.step a [] cr c cStar hle hcStar,
-            fun s => let ⟨c', hc'⟩ := hrep s
-              ⟨.node a ([] ++ c' :: cr), ReplaceImproperHead.step a [] cr c c' hle hc'⟩⟩)
+        · subst hceq
+          exact Or.inr (Or.inl ⟨
+            [.node a ([] ++ ctx (.node (.fin b) [ctx (.node (.fin 0) [])]) :: cr)],
+            ChopInTree.pos (OkadaPosChop.here b a [] cr ctx hlt hctx)⟩)
+        · exact Or.inr (Or.inr ⟨b, fun s => .node a ([] ++ ctx s :: cr),
+            by simp [hceq], hle, ImproperHeadCtx.step a [] cr ctx hle hctx⟩)
 
 /- Clean mutual recursion for finding a trunk-preserving Okada step outside `r`/`rs`. -/
 mutual
 theorem find_step_tree {r t : Tree} (ht : TreeTrunk r t) (hne : r ≠ t) :
     (∃ ts' : List Tree, ChopInTree t ts' ∧ ForestTrunk [r] ts') ∨
-    (∃ (b : ℕ) (tStar : Tree),
+    (∃ (b : ℕ) (ctx : Tree → Tree),
+      t = ctx (.node (.fin (b + 1)) []) ∧
       Label.fin (b + 1) ≤ t.label ∧
-      ReplaceImproperHead b (.node (.fin 0) []) t tStar ∧
-      ∀ s, ∃ t', ReplaceImproperHead b s t t' ∧ TreeTrunk r t') := by
+      ImproperHeadCtx b ctx ∧
+      ∀ s, TreeTrunk r (ctx s)) := by
   cases ht with
   | @node a rs ts hfs =>
     have hfsne : rs ≠ ts := fun heq => hne (by rw [heq])
     rcases find_step_forest hfs hfsne with
       ⟨l, r', u, us', hts, hu, htr⟩ |
-      ⟨l, r', u, uStar, b, hts, hule, huStar, hrep⟩
+      ⟨l, r', u, b, ctx, hts, hueq, hule, hctx, htr⟩
     · subst hts
       rcases hu with ⟨rfl, rfl⟩ | hchop
       · refine Or.inl ⟨List.replicate 1 (.node a (l ++ r')),
@@ -450,59 +456,56 @@ theorem find_step_tree {r t : Tree} (ht : TreeTrunk r t) (hne : r ≠ t) :
         exact ForestTrunk.cons (TreeTrunk.node a htr) ForestTrunk.nil
     · subst hts
       rcases Label.lt_or_le a (Label.fin (b + 1)) with hlt | hle
-      · rcases hrep (.node (.fin b) [uStar]) with ⟨uDouble, huDouble, htrDouble⟩
-        refine Or.inl ⟨[.node a (l ++ uDouble :: r')],
-          ChopInTree.pos (OkadaPosChop.here b a l r' u uStar uDouble hlt huStar huDouble), ?_⟩
-        exact ForestTrunk.cons (TreeTrunk.node a htrDouble) ForestTrunk.nil
-      · refine Or.inr ⟨b, .node a (l ++ uStar :: r'), hle,
-          ReplaceImproperHead.step a l r' u uStar hle huStar, ?_⟩
-        intro s
-        rcases hrep s with ⟨u', hu', htr'⟩
-        exact ⟨.node a (l ++ u' :: r'),
-          ReplaceImproperHead.step a l r' u u' hle hu',
-          TreeTrunk.node a htr'⟩
+      · subst hueq
+        refine Or.inl ⟨
+          [.node a (l ++ ctx (.node (.fin b) [ctx (.node (.fin 0) [])]) :: r')],
+          ChopInTree.pos (OkadaPosChop.here b a l r' ctx hlt hctx), ?_⟩
+        exact ForestTrunk.cons
+          (TreeTrunk.node a (htr (.node (.fin b) [ctx (.node (.fin 0) [])])))
+          ForestTrunk.nil
+      · exact Or.inr ⟨b, fun s => .node a (l ++ ctx s :: r'),
+          by simp [hueq], hle, ImproperHeadCtx.step a l r' ctx hle hctx,
+          fun s => TreeTrunk.node a (htr s)⟩
 
 theorem find_step_forest {rs ts : Hydra} (hfs : ForestTrunk rs ts) (hne : rs ≠ ts) :
     (∃ (l r : Hydra) (u : Tree) (us' : List Tree),
       ts = l ++ u :: r ∧
       (u = .node (.fin 0) [] ∧ us' = [] ∨ ChopInTree u us') ∧
       ForestTrunk rs (l ++ us' ++ r)) ∨
-    (∃ (l r : Hydra) (u uStar : Tree) (b : ℕ),
+    (∃ (l r : Hydra) (u : Tree) (b : ℕ) (ctx : Tree → Tree),
       ts = l ++ u :: r ∧
+      u = ctx (.node (.fin (b + 1)) []) ∧
       Label.fin (b + 1) ≤ u.label ∧
-      ReplaceImproperHead b (.node (.fin 0) []) u uStar ∧
-      ∀ s, ∃ u', ReplaceImproperHead b s u u' ∧ ForestTrunk rs (l ++ u' :: r)) := by
+      ImproperHeadCtx b ctx ∧
+      ∀ s, ForestTrunk rs (l ++ ctx s :: r)) := by
   cases hfs with
   | nil => exact absurd rfl hne
   | @skip rs' ts' u hrest =>
-    rcases classify_leaf_move u with rfl | ⟨us', hchop⟩ | ⟨b, uStar, hule, huStar, hrep⟩
+    rcases classify_leaf_move u with rfl | ⟨us', hchop⟩ | ⟨b, ctx, hueq, hule, hctx⟩
     · exact Or.inl ⟨[], ts', .node (.fin 0) [], [], rfl, Or.inl ⟨rfl, rfl⟩, by simpa using hrest⟩
     · exact Or.inl ⟨[], ts', u, us', rfl, Or.inr hchop, by
         simpa using forestTrunk_skip_list us' hrest⟩
-    · exact Or.inr ⟨[], ts', u, uStar, b, rfl, hule, huStar, fun s =>
-        let ⟨u', hu'⟩ := hrep s
-        ⟨u', hu', by simpa using ForestTrunk.skip u' hrest⟩⟩
+    · exact Or.inr ⟨[], ts', u, b, ctx, rfl, hueq, hule, hctx, fun s =>
+        by simpa using ForestTrunk.skip (ctx s) hrest⟩
   | @cons r0 t0 rs' ts' ht0 hrest =>
     by_cases heq0 : r0 = t0
     · subst heq0
       have hrestne : rs' ≠ ts' := fun h => hne (by rw [h])
       rcases find_step_forest hrest hrestne with
         ⟨l, r', u, us', hts, hu, htr⟩ |
-        ⟨l, r', u, uStar, b, hts, hule, huStar, hrep⟩
+        ⟨l, r', u, b, ctx, hts, hueq, hule, hctx, htr⟩
       · subst hts
         exact Or.inl ⟨r0 :: l, r', u, us', rfl, hu, ForestTrunk.cons (treeTrunk_refl r0) htr⟩
       · subst hts
-        exact Or.inr ⟨r0 :: l, r', u, uStar, b, rfl, hule, huStar, fun s =>
-          let ⟨u', hu', htr'⟩ := hrep s
-          ⟨u', hu', ForestTrunk.cons (treeTrunk_refl r0) htr'⟩⟩
+        exact Or.inr ⟨r0 :: l, r', u, b, ctx, rfl, hueq, hule, hctx, fun s =>
+          ForestTrunk.cons (treeTrunk_refl r0) (htr s)⟩
     · rcases find_step_tree ht0 heq0 with
         ⟨t0s', hchop, htr'⟩ |
-        ⟨b, t0Star, hle, h0Star, hrep⟩
+        ⟨b, ctx, ht0eq, hle, hctx, htr'⟩
       · exact Or.inl ⟨[], ts', t0, t0s', rfl, Or.inr hchop,
           by simpa using forestTrunk_append htr' hrest⟩
-      · exact Or.inr ⟨[], ts', t0, t0Star, b, rfl, hle, h0Star, fun s =>
-          let ⟨t0', ht0', htr'⟩ := hrep s
-          ⟨t0', ht0', by simpa using ForestTrunk.cons htr' hrest⟩⟩
+      · exact Or.inr ⟨[], ts', t0, b, ctx, rfl, ht0eq, hle, hctx, fun s =>
+          by simpa using ForestTrunk.cons (htr' s) hrest⟩
 end
 
 /-- Lemma `lem_trunk` (arXiv:2612.29269v1):
@@ -517,7 +520,7 @@ theorem lem_trunk {R H : Hydra} (hH : ProperHydra (Label.fin 0) H)
     · subst heq; exact Relation.ReflTransGen.refl
     · rcases find_step_forest htr heq with
         ⟨l, r, u, us', hsplit, hu, htr'⟩ |
-        ⟨l, r, u, _, b, hsplit, hule, _, _⟩
+        ⟨l, r, u, b, _, hsplit, _, hule, _, _⟩
       · subst hsplit
         have hstep : OkadaStep (l ++ u :: r) (l ++ us' ++ r) := by
           rcases hu with ⟨rfl, rfl⟩ | hchop
@@ -587,22 +590,16 @@ theorem okadaForestCtx_omega {ctx : Tree → Hydra} (h : OkadaForestCtx ctx) {t 
 theorem okadaTreeCtx_pos_step (b : ℕ) {ctx : Tree → Tree} (h : OkadaTreeCtx ctx) :
     (∃ sub : Tree, OkadaPosChop (ctx (.node (.fin (b + 1)) []))
                                 (ctx (.node (.fin b) [sub]))) ∨
-    (∀ s : Tree, ReplaceImproperHead b s (ctx (.node (.fin (b + 1)) [])) (ctx s)) := by
+    ImproperHeadCtx b ctx := by
   induction h with
   | hole =>
-    exact Or.inr (fun s => ReplaceImproperHead.here)
+    exact Or.inr ImproperHeadCtx.hole
   | node a cl cr ctx' _ ih =>
     rcases ih with ⟨sub, hpos⟩ | himp
     · exact Or.inl ⟨sub, OkadaPosChop.step a cl cr _ _ hpos⟩
     · rcases Label.lt_or_le a (Label.fin (b + 1)) with hlt | hle
-      · refine Or.inl ⟨ctx' (.node (.fin 0) []), ?_⟩
-        exact OkadaPosChop.here b a cl cr
-          (ctx' (.node (.fin (b + 1)) []))
-          (ctx' (.node (.fin 0) []))
-          (ctx' (.node (.fin b) [ctx' (.node (.fin 0) [])]))
-          hlt (himp (.node (.fin 0) []))
-          (himp (.node (.fin b) [ctx' (.node (.fin 0) [])]))
-      · exact Or.inr (fun s => ReplaceImproperHead.step a cl cr _ _ hle (himp s))
+      · exact Or.inl ⟨ctx' (.node (.fin 0) []), OkadaPosChop.here b a cl cr ctx' hlt himp⟩
+      · exact Or.inr (ImproperHeadCtx.step a cl cr ctx' hle himp)
 
 /-- Lemma `lem_lower_to_0` (arXiv:2612.29269v1):
     In a terminating Okada hydra, any head in `ctx` can be lowered to label `0`
@@ -625,13 +622,8 @@ theorem lem_lower_to_0 (ctx : Tree → Hydra) (hctx : OkadaForestCtx ctx)
         | root l r cl cr ctx' hctx' =>
           rcases okadaTreeCtx_pos_step b hctx' with ⟨sub, hpos⟩ | himp
           · exact ⟨sub, OkadaStep.pos l r _ _ (OkadaPosChop.step (.fin 0) cl cr _ _ hpos)⟩
-          · refine ⟨ctx' (.node (.fin 0) []), OkadaStep.pos l r _ _ ?_⟩
-            exact OkadaPosChop.here b (.fin 0) cl cr
-              (ctx' (.node (.fin (b + 1)) []))
-              (ctx' (.node (.fin 0) []))
-              (ctx' (.node (.fin b) [ctx' (.node (.fin 0) [])]))
-              (by simp) (himp (.node (.fin 0) []))
-              (himp (.node (.fin b) [ctx' (.node (.fin 0) [])]))
+          · exact ⟨ctx' (.node (.fin 0) []),
+              OkadaStep.pos l r _ _ (OkadaPosChop.here b (.fin 0) cl cr ctx' (by simp) himp)⟩
       rcases hstep_ex with ⟨sub, hstep1⟩
       have hacc1 := Acc.inv hacc hstep1
       have hP1 := okadaStep_proper hP hstep1
@@ -710,13 +702,32 @@ theorem replaceImproperHead_hat {m : Label} {b : ℕ} {s t t' : Tree}
       (ReplaceImproperHead.step m (cl.map (hatTree m)) (cr.map (hatTree m))
         (hatTree m c) (hatTree m c') hbm ih)
 
+theorem improperHeadCtx_hat {m : Label} {b : ℕ} {ctx : Tree → Tree}
+    (hbm : Label.fin (b + 1) ≤ m) (hctx : ImproperHeadCtx b ctx) :
+    ∃ ctxHat : Tree → Tree,
+      ImproperHeadCtx b ctxHat ∧
+      ∀ s : Tree, hatTree m (ctx s) = ctxHat (hatTree m s) := by
+  induction hctx with
+  | hole =>
+    exact ⟨id, ImproperHeadCtx.hole, fun _ => rfl⟩
+  | step a cl cr ctx' ha _ ih =>
+    rcases ih with ⟨ctxHat, hHat, hEq⟩
+    refine ⟨fun s => .node a [.node m (cl.map (hatTree m) ++ ctxHat s :: cr.map (hatTree m))],
+      ImproperHeadCtx.step a [] [] _ ha
+        (ImproperHeadCtx.step m (cl.map (hatTree m)) (cr.map (hatTree m)) ctxHat hbm hHat), ?_⟩
+    intro s
+    rw [hatTree_append_cons, hEq s]
+
 theorem buchholzPosChop_hat {m : Label} {t t' : Tree}
     (ht : t.allLabelsLe m) (h : BuchholzPosChop t t') :
     OkadaPosChop (hatTree m t) (hatTree m t') := by
   induction h with
-  | here b a cl cr c cStar cDouble hlt h1 h2 =>
+  | here b a cl cr ctx hlt hctx =>
     simp only [Tree.allLabelsLe] at ht
     rcases ht with ⟨_, hch⟩
+    let c := ctx (.node (.fin (b + 1)) [])
+    have h1 : ReplaceImproperHead b (.node (.fin 0) []) c (ctx (.node (.fin 0) [])) :=
+      improperHeadCtx_replace hctx (.node (.fin 0) [])
     have hbm : Label.fin (b + 1) ≤ m := by
       have aux : ∀ (u u' : Tree), ReplaceImproperHead b (.node (.fin 0) []) u u' →
           u.allLabelsLe m → Label.fin (b + 1) ≤ m := by
@@ -726,23 +737,26 @@ theorem buchholzPosChop_hat {m : Label} {t t' : Tree}
         | step ra _ _ _ _ hle _ _ =>
           simp only [Tree.allLabelsLe] at hu
           exact Label.le_trans hle hu.1
-      exact aux c cStar h1 (hch c (by simp))
-    rw [hatTree_append_cons, hatTree_append_cons]
-    have h1' : ReplaceImproperHead b (.node (.fin 0) [])
-        (.node m (cl.map (hatTree m) ++ hatTree m c :: cr.map (hatTree m)))
-        (.node m (cl.map (hatTree m) ++ hatTree m cStar :: cr.map (hatTree m))) :=
-      ReplaceImproperHead.step m (cl.map (hatTree m)) (cr.map (hatTree m))
-        (hatTree m c) (hatTree m cStar) hbm (replaceImproperHead_hat hbm h1)
-    have h2' : ReplaceImproperHead b
-        (.node (.fin b) [.node m (cl.map (hatTree m) ++ hatTree m cStar :: cr.map (hatTree m))])
-        (.node m (cl.map (hatTree m) ++ hatTree m c :: cr.map (hatTree m)))
-        (.node m (cl.map (hatTree m) ++ hatTree m cDouble :: cr.map (hatTree m))) :=
-      ReplaceImproperHead.step m (cl.map (hatTree m)) (cr.map (hatTree m))
-        (hatTree m c) (hatTree m cDouble) hbm
-        (by
-          have := replaceImproperHead_hat (s := .node (.fin b) (cl ++ cStar :: cr)) hbm h2
-          rwa [hatTree_append_cons] at this)
-    exact OkadaPosChop.here b a [] [] _ _ _ hlt h1' h2'
+      exact aux c (ctx (.node (.fin 0) [])) h1 (hch c (by simp [c]))
+    rcases improperHeadCtx_hat hbm hctx with ⟨ctxHat, hHat, hEq⟩
+    let outerCtx : Tree → Tree :=
+      fun s => .node m (cl.map (hatTree m) ++ ctxHat s :: cr.map (hatTree m))
+    have hOuter : ImproperHeadCtx b outerCtx :=
+      ImproperHeadCtx.step m (cl.map (hatTree m)) (cr.map (hatTree m)) ctxHat hbm hHat
+    have hStep := OkadaPosChop.here b a [] [] outerCtx hlt hOuter
+    have hLhs :
+        hatTree m (.node a (cl ++ ctx (.node (.fin (b + 1)) []) :: cr)) =
+        .node a ([] ++ outerCtx (.node (.fin (b + 1)) []) :: []) := by
+      rw [hatTree_append_cons, hEq (.node (.fin (b + 1)) []), hatTree_nil]
+      rfl
+    have hRhs :
+        hatTree m (.node a
+          (cl ++ ctx (.node (.fin b) (cl ++ ctx (.node (.fin 0) []) :: cr)) :: cr)) =
+        .node a ([] ++ outerCtx (.node (.fin b) [outerCtx (.node (.fin 0) [])]) :: []) := by
+      rw [hatTree_append_cons, hEq]
+      simp only [outerCtx, hatTree_append_cons, hEq (.node (.fin 0) []), hatTree_nil,
+        List.nil_append]
+    rwa [hLhs, hRhs]
   | step a cl cr c c' _ ih =>
     simp only [Tree.allLabelsLe] at ht
     rcases ht with ⟨_, hch⟩

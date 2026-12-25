@@ -183,29 +183,51 @@ inductive ReplaceImproperHead (b : ℕ) (s : Tree) : Tree → Tree → Prop
       ReplaceImproperHead b s c c' →
       ReplaceImproperHead b s (.node a (cl ++ c :: cr)) (.node a (cl ++ c' :: cr))
 
+/-- A one-hole tree context whose every node along the path to the hole has
+    label `≥ fin (b + 1)`. Plugging `.node (.fin (b + 1)) []` into the hole
+    identifies a unique improper head occurrence `u` of label `fin (b + 1)`. -/
+inductive ImproperHeadCtx (b : ℕ) : (Tree → Tree) → Prop
+  | hole : ImproperHeadCtx b id
+  | step (a : Label) (cl cr : List Tree) (ctx : Tree → Tree) :
+      Label.fin (b + 1) ≤ a →
+      ImproperHeadCtx b ctx →
+      ImproperHeadCtx b (fun s => .node a (cl ++ ctx s :: cr))
+
+/-- Any `ImproperHeadCtx` yields a `ReplaceImproperHead` derivation for every replacement `s`. -/
+theorem improperHeadCtx_replace {b : ℕ} {ctx : Tree → Tree}
+    (hctx : ImproperHeadCtx b ctx) (s : Tree) :
+    ReplaceImproperHead b s (ctx (.node (.fin (b + 1)) [])) (ctx s) := by
+  induction hctx with
+  | hole => exact ReplaceImproperHead.here
+  | step a cl cr ctx' ha _ ih =>
+    exact ReplaceImproperHead.step a cl cr _ _ ha ih
+
 /-- Buchholz's rule for chopping a proper head labeled `fin (b + 1)` inside a tree:
     at the closest ancestor `v` with label `< fin (b + 1)`, build `T'` from the
     entire subtree at `v` with `u` relabeled to `0` and `v` relabeled to `fin b`,
-    and replace `u` by `T'`. -/
+    and replace the same occurrence `u` by `T'`. -/
 inductive BuchholzPosChop : Tree → Tree → Prop
-  | here (b : ℕ) (a : Label) (cl cr : List Tree) (c cStar cDouble : Tree) :
+  | here (b : ℕ) (a : Label) (cl cr : List Tree) (ctx : Tree → Tree) :
       a < Label.fin (b + 1) →
-      ReplaceImproperHead b (.node (.fin 0) []) c cStar →
-      ReplaceImproperHead b (.node (.fin b) (cl ++ cStar :: cr)) c cDouble →
-      BuchholzPosChop (.node a (cl ++ c :: cr)) (.node a (cl ++ cDouble :: cr))
+      ImproperHeadCtx b ctx →
+      BuchholzPosChop
+        (.node a (cl ++ ctx (.node (.fin (b + 1)) []) :: cr))
+        (.node a (cl ++ ctx (.node (.fin b) (cl ++ ctx (.node (.fin 0) []) :: cr)) :: cr))
   | step (a : Label) (cl cr : List Tree) (c c' : Tree) :
       BuchholzPosChop c c' →
       BuchholzPosChop (.node a (cl ++ c :: cr)) (.node a (cl ++ c' :: cr))
 
 /-- Okada's restricted rule for chopping a proper head labeled `fin (b + 1)`:
     unlike Buchholz's rule, sibling subtrees `cl` and `cr` of the child `c`
-    containing `u` are NOT replicated inside `T'`. -/
+    containing `u` are NOT replicated inside `T'`, and both substitutions target
+    the same occurrence `u`. -/
 inductive OkadaPosChop : Tree → Tree → Prop
-  | here (b : ℕ) (a : Label) (cl cr : List Tree) (c cStar cDouble : Tree) :
+  | here (b : ℕ) (a : Label) (cl cr : List Tree) (ctx : Tree → Tree) :
       a < Label.fin (b + 1) →
-      ReplaceImproperHead b (.node (.fin 0) []) c cStar →
-      ReplaceImproperHead b (.node (.fin b) [cStar]) c cDouble →
-      OkadaPosChop (.node a (cl ++ c :: cr)) (.node a (cl ++ cDouble :: cr))
+      ImproperHeadCtx b ctx →
+      OkadaPosChop
+        (.node a (cl ++ ctx (.node (.fin (b + 1)) []) :: cr))
+        (.node a (cl ++ ctx (.node (.fin b) [ctx (.node (.fin 0) [])]) :: cr))
   | step (a : Label) (cl cr : List Tree) (c c' : Tree) :
       OkadaPosChop c c' →
       OkadaPosChop (.node a (cl ++ c :: cr)) (.node a (cl ++ c' :: cr))
@@ -400,25 +422,328 @@ theorem specialStep_proper {a : Label} {H H' : Hydra}
 
 /-! ### Non-vacuity witnesses -/
 
+/-- Witness for chopping a `0`-labeled root component. -/
+example : BuchholzStep [.node (.fin 0) []] [] :=
+  BuchholzStep.zeroRoot [] []
+
 /-- Witness for the `l(u) = 0` Kirby–Paris rule on a 2-node hydra. -/
 example : BuchholzStep [.node (.fin 0) [.node (.fin 0) []]]
                        [.node (.fin 0) [], .node (.fin 0) []] :=
   BuchholzStep.kp [] [] (.node (.fin 0) [.node (.fin 0) []])
     [.node (.fin 0) [], .node (.fin 0) []] (KPChop.here (.fin 0) [] [] 1)
 
+/-- Witness for `KPChop.step` (depth ≥ 2): `(0, (1, (0)))` → `(0, (1), (1))` (`n = 1`). -/
+example : BuchholzStep [.node (.fin 0) [.node (.fin 1) [.node (.fin 0) []]]]
+                       [.node (.fin 0) [.node (.fin 1) [], .node (.fin 1) []]] :=
+  BuchholzStep.kp [] [] _ _
+    (KPChop.step (.fin 0) [] [] (.node (.fin 1) [.node (.fin 0) []])
+      [.node (.fin 1) [], .node (.fin 1) []] (KPChop.here (.fin 1) [] [] 1))
+
 /-- Witness for the `0 < l(u) < ω` Buchholz rule on `(0, (1))` → `(0, (0, (0)))`. -/
 example : BuchholzStep [.node (.fin 0) [.node (.fin 1) []]]
-                       [.node (.fin 0) [.node (.fin 0) [.node (.fin 0) []]]] := by
-  exact BuchholzStep.pos [] [] _ _
-    (BuchholzPosChop.here 0 (.fin 0) [] [] (.node (.fin 1) [])
-      (.node (.fin 0) []) (.node (.fin 0) [.node (.fin 0) []])
-      (by simp) ReplaceImproperHead.here ReplaceImproperHead.here)
+                       [.node (.fin 0) [.node (.fin 0) [.node (.fin 0) []]]] :=
+  BuchholzStep.pos [] [] _ _
+    (BuchholzPosChop.here 0 (.fin 0) [] [] id (by simp) ImproperHeadCtx.hole)
+
+/-- Witness for `BuchholzPosChop.here` skipping a `≥ b + 1` ancestor:
+    `(0, (2, (2)))` → `(0, (2, (1, (2, (0)))))`. -/
+example : BuchholzStep [.node (.fin 0) [.node (.fin 2) [.node (.fin 2) []]]]
+    [.node (.fin 0) [.node (.fin 2) [.node (.fin 1) [.node (.fin 2) [.node (.fin 0) []]]]]] :=
+  BuchholzStep.pos [] [] _ _
+    (BuchholzPosChop.here 1 (.fin 0) [] [] (fun s => .node (.fin 2) [s])
+      (by simp) (ImproperHeadCtx.step (.fin 2) [] [] id (by simp) ImproperHeadCtx.hole))
+
+/-- Multi-child contrast: on `(0, (0), (1))`, `BuchholzStep` replicates sibling `(0)`... -/
+example : BuchholzStep [.node (.fin 0) [.node (.fin 0) [], .node (.fin 1) []]]
+    [.node (.fin 0) [.node (.fin 0) [], .node (.fin 0) [.node (.fin 0) [], .node (.fin 0) []]]] :=
+  BuchholzStep.pos [] [] _ _
+    (BuchholzPosChop.here 0 (.fin 0) [.node (.fin 0) []] [] id (by simp) ImproperHeadCtx.hole)
+
+/-- ...while `OkadaStep` on `(0, (0), (1))` does NOT replicate sibling `(0)`. -/
+example : OkadaStep [.node (.fin 0) [.node (.fin 0) [], .node (.fin 1) []]]
+    [.node (.fin 0) [.node (.fin 0) [], .node (.fin 0) [.node (.fin 0) []]]] :=
+  OkadaStep.pos [] [] _ _
+    (OkadaPosChop.here 0 (.fin 0) [.node (.fin 0) []] [] id (by simp) ImproperHeadCtx.hole)
 
 /-- Witness for the `l(u) = ω` rule on `(0, (ω))` → `(0, (3))`. -/
 example : BuchholzStep [.node (.fin 0) [.node .omega []]]
-                       [.node (.fin 0) [.node (.fin 3) []]] := by
-  exact BuchholzStep.omega [] [] _ _
+                       [.node (.fin 0) [.node (.fin 3) []]] :=
+  BuchholzStep.omega [] [] _ _
     (OmegaChop.step (.fin 0) [] [] (.node .omega []) (.node (.fin 3) []) (OmegaChop.here 3))
+
+/-- Witness for `LevelStep 1` (`SpecialReplace`): `[1]` → `[0]`. -/
+example : LevelStep 1 [.node (.fin 1) []] [.node (.fin 0) []] := by
+  right
+  refine ⟨[], [], .node (.fin 1) [], .node (.fin 0) [], .node (.fin 0) [],
+    rfl, rfl, Label.le_refl (.fin 0), ?_, ReplaceImproperHead.here⟩
+  refine Acc.intro [Tree.node (.fin 0) []] (fun y hy => ?_)
+  generalize hs : [Tree.node (.fin 0) []] = a at hy
+  have hnil : ∀ {l r : Hydra} {x : Tree}, l ++ x :: r = [Tree.node (.fin 0) []] →
+      l = [] ∧ x = Tree.node (.fin 0) [] ∧ r = [] := by
+    intro l r x h
+    cases l with
+    | nil => simpa using h
+    | cons _ ls =>
+      simp only [List.cons_append, List.cons.injEq] at h
+      have hlen := congrArg List.length h.2
+      simp at hlen
+  cases hy with
+  | zeroRoot l r =>
+    rcases hnil hs.symm with ⟨rfl, _, rfl⟩
+    refine Acc.intro [] (fun z hz => ?_)
+    generalize h0 : ([] : Hydra) = b at hz
+    cases hz <;> (have := congrArg List.length h0; simp at this)
+  | kp l r _ _ hkp =>
+    rcases hnil hs.symm with ⟨rfl, rfl, rfl⟩
+    generalize heq : Tree.node (.fin 0) [] = t at hkp
+    cases hkp <;> (injection heq with _ hcs; have := congrArg List.length hcs; simp at this)
+  | omega l r _ _ hom =>
+    rcases hnil hs.symm with ⟨rfl, rfl, rfl⟩
+    generalize heq : Tree.node (.fin 0) [] = t at hom
+    cases hom with
+    | here _ => cases heq
+    | step _ _ _ _ _ _ =>
+      injection heq with _ hcs; have := congrArg List.length hcs; simp at this
+  | pos l r _ _ hp =>
+    rcases hnil hs.symm with ⟨rfl, rfl, rfl⟩
+    generalize heq : Tree.node (.fin 0) [] = t at hp
+    cases hp <;> (injection heq with _ hcs; have := congrArg List.length hcs; simp at this)
+
+private theorem improperHeadCtx_leaf_inv {b : ℕ} {a : Label} {ctx : Tree → Tree}
+    (hctx : ImproperHeadCtx b ctx) (heq : ctx (.node (.fin (b + 1)) []) = .node a []) :
+    a = .fin (b + 1) ∧ ∀ s, ctx s = s := by
+  cases hctx with
+  | hole =>
+    injection heq with ha _
+    exact ⟨ha.symm, fun _ => rfl⟩
+  | step _ cl cr _ _ _ =>
+    injection heq with _ hcs
+    have := congrArg List.length hcs; simp at this
+
+private theorem improperHeadCtx_two_heads_inv {b : ℕ} {ctx : Tree → Tree}
+    (hctx : ImproperHeadCtx b ctx)
+    (heq : ctx (.node (.fin (b + 1)) []) =
+      .node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]) :
+    b = 1 ∧
+      ((∀ s, ctx s = .node (.fin 2) [s, .node (.fin 2) []]) ∨
+       (∀ s, ctx s = .node (.fin 2) [.node (.fin 2) [], s])) := by
+  cases hctx with
+  | hole =>
+    injection heq with _ hcs; simp at hcs
+  | step ra cl cr ctx' _ hctx' =>
+    injection heq with hra hcs
+    subst hra
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil => simp at hcs
+      | cons r1 rs =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        rcases hcs with ⟨h1, hr1, hrs⟩
+        have hr1' : r1 = .node (.fin 2) [] := hr1
+        subst hr1'
+        have hrs' : rs = [] := hrs
+        subst hrs'
+        rcases improperHeadCtx_leaf_inv hctx' h1 with ⟨hb, hfn⟩
+        have hb1 : b = 1 := by injection hb with hn; omega
+        exact ⟨hb1, Or.inl (fun s => by simp [hfn s])⟩
+    | cons l1 ls =>
+      cases ls with
+      | nil =>
+        cases cr with
+        | nil =>
+          simp only [List.cons_append, List.nil_append, List.cons.injEq] at hcs
+          rcases hcs with ⟨hl1, h1, _⟩
+          have hl1' : l1 = .node (.fin 2) [] := hl1
+          subst hl1'
+          rcases improperHeadCtx_leaf_inv hctx' h1 with ⟨hb, hfn⟩
+          have hb1 : b = 1 := by injection hb with hn; omega
+          exact ⟨hb1, Or.inr (fun s => by simp [hfn s])⟩
+        | cons _ _ =>
+          have := congrArg List.length hcs; simp at this
+      | cons _ _ =>
+        have := congrArg List.length hcs; simp at this
+
+private theorem no_buchholzPosChop_leaf {a : Label} {t' : Tree}
+    (h : BuchholzPosChop (.node a []) t') : False := by
+  generalize heq : Tree.node a [] = t at h
+  cases h <;> (injection heq with _ hcs; have := congrArg List.length hcs; simp at this)
+
+private theorem no_okadaPosChop_leaf {a : Label} {t' : Tree}
+    (h : OkadaPosChop (.node a []) t') : False := by
+  generalize heq : Tree.node a [] = t at h
+  cases h <;> (injection heq with _ hcs; have := congrArg List.length hcs; simp at this)
+
+private theorem no_inner_pos_two_heads_buchholz {t' : Tree}
+    (h : BuchholzPosChop (.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]) t') : False := by
+  generalize heq : Tree.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []] = t at h
+  cases h with
+  | here b a cl cr ctx hlt hctx =>
+    injection heq with ha hcs
+    subst ha
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil => simp at hcs
+      | cons _ _ =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        rcases improperHeadCtx_leaf_inv hctx hcs.1.symm with ⟨hb, _⟩
+        have : b = 1 := by injection hb with hn; omega
+        subst this; simp at hlt
+    | cons _ ls =>
+      cases ls with
+      | nil =>
+        cases cr with
+        | nil =>
+          simp only [List.cons_append, List.nil_append, List.cons.injEq] at hcs
+          rcases improperHeadCtx_leaf_inv hctx hcs.2.1.symm with ⟨hb, _⟩
+          have : b = 1 := by injection hb with hn; omega
+          subst this; simp at hlt
+        | cons _ _ => have := congrArg List.length hcs; simp at this
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+  | step _ cl cr _ _ hinner =>
+    injection heq with _ hcs
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil => simp at hcs
+      | cons _ _ =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        exact no_buchholzPosChop_leaf (hcs.1 ▸ hinner)
+    | cons _ ls =>
+      cases ls with
+      | nil =>
+        cases cr with
+        | nil =>
+          simp only [List.cons_append, List.nil_append, List.cons.injEq] at hcs
+          exact no_buchholzPosChop_leaf (hcs.2.1 ▸ hinner)
+        | cons _ _ => have := congrArg List.length hcs; simp at this
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+
+private theorem no_inner_pos_two_heads_okada {t' : Tree}
+    (h : OkadaPosChop (.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]) t') : False := by
+  generalize heq : Tree.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []] = t at h
+  cases h with
+  | here b a cl cr ctx hlt hctx =>
+    injection heq with ha hcs
+    subst ha
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil => simp at hcs
+      | cons _ _ =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        rcases improperHeadCtx_leaf_inv hctx hcs.1.symm with ⟨hb, _⟩
+        have : b = 1 := by injection hb with hn; omega
+        subst this; simp at hlt
+    | cons _ ls =>
+      cases ls with
+      | nil =>
+        cases cr with
+        | nil =>
+          simp only [List.cons_append, List.nil_append, List.cons.injEq] at hcs
+          rcases improperHeadCtx_leaf_inv hctx hcs.2.1.symm with ⟨hb, _⟩
+          have : b = 1 := by injection hb with hn; omega
+          subst this; simp at hlt
+        | cons _ _ => have := congrArg List.length hcs; simp at this
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+  | step _ cl cr _ _ hinner =>
+    injection heq with _ hcs
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil => simp at hcs
+      | cons _ _ =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        exact no_okadaPosChop_leaf (hcs.1 ▸ hinner)
+    | cons _ ls =>
+      cases ls with
+      | nil =>
+        cases cr with
+        | nil =>
+          simp only [List.cons_append, List.nil_append, List.cons.injEq] at hcs
+          exact no_okadaPosChop_leaf (hcs.2.1 ▸ hinner)
+        | cons _ _ => have := congrArg List.length hcs; simp at this
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+
+/-- Negative witness: cross-head substitution (zeroing the left `2`-leaf while splicing
+    into the right `2`-leaf) is rejected by `BuchholzPosChop`. -/
+example : ¬ BuchholzPosChop
+    (.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]])
+    (.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [],
+      .node (.fin 1) [.node (.fin 2) [.node (.fin 0) [], .node (.fin 2) []]]]]) := by
+  intro h
+  generalize hs :
+    Tree.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]] = s at h
+  generalize hr :
+    Tree.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [],
+      .node (.fin 1) [.node (.fin 2) [.node (.fin 0) [], .node (.fin 2) []]]]] = r at h
+  cases h with
+  | here b a cl cr ctx _ hctx =>
+    injection hs with ha hcs
+    injection hr with _ hcr
+    subst ha
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hcs hcr
+        rcases improperHeadCtx_two_heads_inv hctx hcs.1.symm with ⟨rfl, hleft | hright⟩
+        · simp only [hleft] at hcr
+          simp at hcr
+        · simp only [hright] at hcr
+          simp at hcr
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+    | cons _ _ => have := congrArg List.length hcs; simp at this
+  | step _ cl cr _ _ hinner =>
+    injection hs with _ hcs
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        exact no_inner_pos_two_heads_buchholz (hcs.1 ▸ hinner)
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+    | cons _ _ => have := congrArg List.length hcs; simp at this
+
+/-- Negative witness: cross-head substitution is also rejected by `OkadaPosChop`. -/
+example : ¬ OkadaPosChop
+    (.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]])
+    (.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [],
+      .node (.fin 1) [.node (.fin 2) [.node (.fin 0) [], .node (.fin 2) []]]]]) := by
+  intro h
+  generalize hs :
+    Tree.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [], .node (.fin 2) []]] = s at h
+  generalize hr :
+    Tree.node (.fin 0) [.node (.fin 2) [.node (.fin 2) [],
+      .node (.fin 1) [.node (.fin 2) [.node (.fin 0) [], .node (.fin 2) []]]]] = r at h
+  cases h with
+  | here b a cl cr ctx _ hctx =>
+    injection hs with ha hcs
+    injection hr with _ hcr
+    subst ha
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hcs hcr
+        rcases improperHeadCtx_two_heads_inv hctx hcs.1.symm with ⟨rfl, hleft | hright⟩
+        · simp only [hleft] at hcr
+          simp at hcr
+        · simp only [hright] at hcr
+          simp at hcr
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+    | cons _ _ => have := congrArg List.length hcs; simp at this
+  | step _ cl cr _ _ hinner =>
+    injection hs with _ hcs
+    cases cl with
+    | nil =>
+      cases cr with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hcs
+        exact no_inner_pos_two_heads_okada (hcs.1 ▸ hinner)
+      | cons _ _ => have := congrArg List.length hcs; simp at this
+    | cons _ _ => have := congrArg List.length hcs; simp at this
 
 end
 
