@@ -1,12 +1,12 @@
 # The lower bound theorem for cubical polytopes
 
-**Source** — Caius Folkerts, [*The lower bound theorem for cubical polytopes*][a1], [arXiv:2612.40165v1, 24 December 2026](https://arxiv.org/abs/2612.40165v1). All statements and page references follow [this version](formalization.yaml).
+**Source:** Caius Folkerts, [*The lower bound theorem for cubical polytopes*][a1], [arXiv:2612.40165v1, 24 December 2026](https://arxiv.org/abs/2612.40165v1). All statements and page references follow [this version](formalization.yaml).
 
-**Main result** — Every cubical $d$-polytope with $n$ vertices has at least $(d+1)n/2-2^{d-1}$ edges for $d\ge3$, and for $d\ge4$ equality holds exactly for stacked cubical polytopes.
+**Main result:** Every cubical $d$-polytope with $n$ vertices has at least $(d+1)n/2-2^{d-1}$ edges for $d\ge3$, and for $d\ge4$ equality holds exactly for stacked cubical polytopes.
 
-**Start here** — [Theorem 1.1, p. 1][a1] → [`Papers.arxiv_2612_40165.edge_lower_bound`](Papers/arxiv_2612_40165/Main.lean#L48) and [`Papers.arxiv_2612_40165.edge_equality_iff_stacked`](Papers/arxiv_2612_40165/Main.lean#L53) in [Main.lean](Papers/arxiv_2612_40165/Main.lean). [Build and audit commands](#build-and-audit).
+**Start here:** [Theorem 1.1, p. 1][a1] → [`Papers.arxiv_2612_40165.edge_lower_bound`](Papers/arxiv_2612_40165/Main.lean#L48) and [`Papers.arxiv_2612_40165.edge_equality_iff_stacked`](Papers/arxiv_2612_40165/Main.lean#L53) in [Main.lean](Papers/arxiv_2612_40165/Main.lean). [Build and audit commands](#build-and-audit).
 
-**Coverage** — [Palomar 12-06-000027 v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000027&version=1) checked [25 declarations](#prior-palomar-comparison) at [the v9 revision](https://github.com/caiusfolkerts/cubical_lower_bound/tree/99eebcc7ea45b1bc2638160db1100941a4ff77a9), including lower bounds and sharpness for stacked examples. This package proves the converse, equality in any single face bound including facets, the two homology manifold cases, sharp facet augmentation and both inclusions for the closed cone in dimension seven. It also proves the [closing assertions on p. 16][a16], including the example $(96,32,0)$ and the [classification of facets containing a cubical $g$-vector in their relative interior](Papers/arxiv_2612_40165/ConeSeven/Corollary.lean#L69).
+**Coverage:** [Palomar 12-06-000027 v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000027&version=1) checked [25 declarations](#prior-palomar-comparison) at [the v9 revision](https://github.com/caiusfolkerts/cubical_lower_bound/tree/99eebcc7ea45b1bc2638160db1100941a4ff77a9), including lower bounds and sharpness for stacked examples. This package proves the converse, equality in any single face bound including facets, the two homology manifold cases, sharp facet augmentation and both inclusions for the closed cone in dimension seven. It also proves the [closing assertions on p. 16][a16], including the example $(96,32,0)$ and the [classification of facets containing a cubical $g$-vector in their relative interior](Papers/arxiv_2612_40165/ConeSeven/Corollary.lean#L69).
 
 ## Argument
 
