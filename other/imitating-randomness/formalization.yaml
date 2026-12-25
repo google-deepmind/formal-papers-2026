@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright (c) 2026 Brian Mingus.
+# Released under Apache 2.0 license as described in the file LICENSE.
+
+version: "v0.4"
+
+project:
+  name: "imitating-randomness"
+  description: >-
+    Lean 4 formalization of "Imitating Randomness with Pseudorandomness: A
+    Restricted Analogue of P versus NP", resolving the Bogdanov-Papakonstantinou-Wan
+    (2012) binary-alphabet linear-stretch pseudorandom generator question against
+    adaptive branching programs and proving equivalence with PaperLib's
+    DecisionBranchingProgram formulation.
+  authors:
+    - "Brian Mingus"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Imitating Randomness with Pseudorandomness: A Restricted Analogue of P versus NP"
+    authors:
+      - "Brian Mingus"
+    id: "doi:10.83249/r092-9a92"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://zenodo.org/records/25637765"
+    doi: "10.83249/r092-9a92"
+    source_category: "other"
+    location: "Sections 1-5 (Theorem 1 / BinaryStretch)"
+    note: >-
+      Canonical Zenodo record https://zenodo.org/records/25637765 (DOI 10.83249/r092-9a92, CC BY 4.0).
+      Also posted at https://brianmingus.com/papers/imitating-randomness.pdf,
+      alphaXiv 2612.pseudorandomness-adaptive-branching-programs, and
+      Hexagon 2612.07634v1.
+
+related_formalizations:
+  - id: "https://github.com/mingusb/imitating-randomness"
+    relationship: "adapts"
+    note: "Upstream author repository containing proof/BinaryStretch.lean and verification artifacts."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/cslib-community/cslib-frontier"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover/cslib"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "Packaged and verified for formal-papers-2026 with AI coding-agent assistance."
+
+status:
+  scope: >-
+    Complete Lean 4 formalization of Theorem 1 (Sections 1-5: the finite block-length
+    distinguishing bound `Standard.at_length`, the asymptotic PaperLib theorem
+    `Standard.paper_stretch`, the elementary prelude formulation `Extension.binary_stretch`,
+    and the equivalence `Standard.equivalence`). Written deductions in Sections 7-13
+    (including Proposition 1 / prop:affine in Section 8.2) are outside this package scope.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.imitating_randomness.Standard.at_length"
+      file: "Papers/imitating_randomness/BinaryStretch.lean"
+      sorry_count: 0
+    - declaration: "Papers.imitating_randomness.Standard.paper_stretch"
+      file: "Papers/imitating_randomness/BinaryStretch.lean"
+      sorry_count: 0
+    - declaration: "Papers.imitating_randomness.Standard.equivalence"
+      file: "Papers/imitating_randomness/BinaryStretch.lean"
+      sorry_count: 0
+    - declaration: "Papers.imitating_randomness.Extension.binary_stretch"
+      file: "Papers/imitating_randomness/BinaryStretch.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
