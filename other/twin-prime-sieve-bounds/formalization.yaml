@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright (c) 2026 Brian Mingus.
+# Released under Apache 2.0 license as described in the file LICENSE.
+
+version: "v0.4"
+
+project:
+  name: "twin-prime-sieve-bounds"
+  description: >-
+    Lean 4 formalization of core structural theorems from "A Calculator for
+    Twin-Prime Bounds": exact ordered-field sieve-summary minimization
+    (Calculator.Chain), finite two-summary twin-count bounds on (4096, 8192]
+    (Calculator.Nested / Calculator.Measured), logarithmic three-factor packing
+    (Calculator.Switching), and noisy moment-extrapolation and recovery
+    thresholds (GapTwo.Lift).
+  authors:
+    - "Brian Mingus"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Calculator for Twin-Prime Bounds"
+    authors:
+      - "Brian Mingus"
+    id: "doi:10.83249/0a6k-8r10"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://zenodo.org/records/25637759"
+    doi: "10.83249/0a6k-8r10"
+    source_category: "other"
+    location: "Calculator.Chain, Calculator.Measured, Calculator.Switching, and GapTwo.Lift sections"
+    note: >-
+      Canonical Zenodo record https://zenodo.org/records/25637759 (DOI 10.83249/0a6k-8r10, CC BY 4.0).
+      Also posted at https://brianmingus.com/papers/prime-windows.pdf,
+      alphaXiv 2612.twin-prime-sieve-bounds, Hexagon 2612.06377v3, and
+      Prove2Me https://prove2.me/missions/A_Calculator_for_Twin-Prime_Bounds.
+
+related_formalizations:
+  - id: "https://github.com/mingusb/twin-primes-palomar"
+    relationship: "adapts"
+    note: "Clean standalone theorem-and-proof modules Solution, MeasuredSolution, PackingSolution, and MomentSolution."
+  - id: "https://github.com/mingusb/twin-primes"
+    relationship: "adapts"
+    note: "Full upstream development by Brian Mingus."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "Packaged and verified for formal-papers-2026 with AI coding-agent assistance."
+
+status:
+  scope: >-
+    Formalizes the four standalone calculator and moment-recovery modules from
+    the paper: ordered-field sieve-summary elimination (Solution), finite twin
+    bounds on (4096, 8192] (MeasuredSolution), Wei-style logarithmic packing
+    (PackingSolution), and noisy dyadic moment-extrapolation bounds and
+    Vandermonde indistinguishability thresholds (MomentBounds and
+    MomentRecovery). Neither these modules nor the underlying paper settle the
+    twin prime conjecture unconditionally. Other recurrence calculations in the
+    upstream repository remain outside this self-contained package.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Chain.iff_tests"
+      file: "Papers/twin_prime_sieve_bounds/Solution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Chain.exact_minimum"
+      file: "Papers/twin_prime_sieve_bounds/Solution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Chain.attained"
+      file: "Papers/twin_prime_sieve_bounds/Solution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Chain.monotone"
+      file: "Papers/twin_prime_sieve_bounds/Solution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Chain.no_separator"
+      file: "Papers/twin_prime_sieve_bounds/Solution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Measured.recovered"
+      file: "Papers/twin_prime_sieve_bounds/MeasuredSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Measured.direct"
+      file: "Papers/twin_prime_sieve_bounds/MeasuredSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Measured.sharp"
+      file: "Papers/twin_prime_sieve_bounds/MeasuredSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Switching.fixed_branch"
+      file: "Papers/twin_prime_sieve_bounds/PackingSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Switching.delayed_branch"
+      file: "Papers/twin_prime_sieve_bounds/PackingSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.Calculator.Switching.attach"
+      file: "Papers/twin_prime_sieve_bounds/PackingSolution.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.GapTwo.Lift.unbounded"
+      file: "Papers/twin_prime_sieve_bounds/MomentBounds.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.GapTwo.Lift.recover"
+      file: "Papers/twin_prime_sieve_bounds/MomentBounds.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.GapTwo.Lift.plan"
+      file: "Papers/twin_prime_sieve_bounds/MomentRecovery.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.GapTwo.Lift.seven_minimal"
+      file: "Papers/twin_prime_sieve_bounds/MomentRecovery.lean"
+      sorry_count: 0
+    - declaration: "Papers.twin_prime_sieve_bounds.GapTwo.Lift.auto_goal"
+      file: "Papers/twin_prime_sieve_bounds/MomentRecovery.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
