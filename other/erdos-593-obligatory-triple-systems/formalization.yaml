@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "erdos-593-obligatory-triple-systems"
+  description: "Lean 4 formalization of \"Obligatory Triple Systems: An Alternative Proof and Lean Verification\" (Hexagon 2611.00563v1)."
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Obligatory Triple Systems: An Alternative Proof and Lean Verification"
+    authors:
+      - "Samuil Petkov"
+    id: "hexagon:2611.00563v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://hexagonmath.org/2611.00563v1"
+    source_category: "other"
+    language: "en"
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/Erdos593-formalization"
+    name: "Erdos593-formalization"
+    relationship: "adapts"
+    url: "https://github.com/SamPetkov/Erdos593-formalization/tree/f4b4f91128d1ba8d65daf3f92fc3a03e5355cad5"
+    note: "Author's companion Lean 4 formalization ported from v4.35.0 to Lean 4 v4.37.0 and PaperLib module layout under Apache-2.0. Credits Eric Li (arXiv:2606.24882) for the first public complete proof and shared architecture."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "AI coding assistance was used in the companion formalization and this Lean 4 v4.37.0 port."
+
+status:
+  scope: "Complete finite classification of obligatory 3-uniform hypergraphs (Erdos Problem 593): both the intrinsic characterization (linearity, Levi-bridge at every hyperedge, and even Berge cycles on the isolated-point reduction) and the equivalent constructive characterization (edgeless systems, private-vertex expansions of bipartite graphs, finite disjoint unions, and one-point amalgamations), with an explicit shift-graph realization of the high-odd-girth host."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.erdos_593_obligatory_triple_systems.Erdos593.TripleSystem.isObligatory_iff_isolatedReduction_intrinsic"
+      file: "Papers/erdos_593_obligatory_triple_systems/TripleSystem/ObligatoryClassification.lean"
+      sorry_count: 0
+    - declaration: "Papers.erdos_593_obligatory_triple_systems.Erdos593.TripleSystem.isObligatory_iff_constructible_isolatedReduction"
+      file: "Papers/erdos_593_obligatory_triple_systems/TripleSystem/ObligatoryClassification.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Ported from the author's published companion repository and verified with Lean 4 v4.37.0 and PaperLib CI gates."
