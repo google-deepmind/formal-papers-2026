@@ -67,11 +67,11 @@ Section 1 on proximal operators that it rests on.
 * Lemma 5's interval is stated in `EReal`, so `sup_{s<0} d_q(s) = +∞` and
   `inf_{s>0} d_q(s) = -∞` are allowed and make the interval empty. The equivalence holds for every
   real fee `f`; the paper's `f ≥ 0` is not needed.
-* The example after Lemma 5 is stated at fee `0`, where the untruncated interval is `{100}`. At
-  fee `f` the no-trade beliefs of `C(q) = 100 q` are `[100 - f, 100 + f]`
-  (`noTradeBeliefs_linearCost`); within the hull `[-1, 1]` they are empty exactly when `f < 99`
-  (`noTradeBeliefs_linearCost_inter_hull_eq_empty_iff`), so no admissible belief declines to
-  trade at any fee below `99`, and from `f = 99` on the belief `1` does
+* The example after Lemma 5 (lines 451-455): at fee `f ≥ 0` the no-trade beliefs of
+  `C(q) = 100 q` are `[100 - f, 100 + f]`, non-empty for every `f ≥ 0` and `{100}` at `f = 0`
+  (`noTradeBeliefs_linearCost`). Within the hull `[-1, 1]` they are empty exactly when `f < 99`
+  (`noTradeBeliefs_linearCost_inter_hull_eq_empty_iff`): for every fee below `99`, `f = 0`
+  included, no admissible belief declines to trade, while from `f = 99` on the belief `1` does
   (`not_forall_linearCost_noTrade_inter_hull_empty`). The maker is arbitraged from every state
   exactly when `f < 99` (`noArbitrage_linearCost_iff`).
 * The step "if `C` is chord-coherent, both bounds lie in the hull" of Lemma 5 (lines 433-435 and
@@ -1039,10 +1039,10 @@ theorem noTradeBeliefs_linearCost_inter_hull_eq_empty_iff (q f : ℝ) :
     obtain ⟨⟨h1, -⟩, -, h3⟩ := hμ
     linarith
 
-/-- Example after Lemma 5 (lines 451-455), at a large fee: the example is stated at fee `0`, and
-the admissible no-trade set of `C(q) = 100 q` is not empty at every fee, since at `f = 99` the
-belief `1` admits no profitable trade (compare
-`noTradeBeliefs_linearCost_inter_hull_eq_empty_iff`). -/
+/-- Example after Lemma 5 (lines 451-455), at a large fee: the admissible no-trade set of
+`C(q) = 100 q` is not empty at every fee `f ≥ 0`, since at `f = 99` the belief `1` admits no
+profitable trade. It is empty exactly when `f < 99`
+(`noTradeBeliefs_linearCost_inter_hull_eq_empty_iff`). -/
 theorem not_forall_linearCost_noTrade_inter_hull_empty :
     ¬ ∀ q f : ℝ, 0 ≤ f →
       noTradeBeliefs (fun x => 100 * x) q f ∩ convexHull ℝ (range pmOnePayoff) = ∅ := by

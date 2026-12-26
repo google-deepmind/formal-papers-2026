@@ -73,7 +73,7 @@ Makers*), its proof, and the remarks that follow it (lines 572-634). The Moreau 
 ## Formalization notes
 
 * `λ > 0` throughout (the co-quoter's liquidity); for `λ ≤ 0` the objective is not a Moreau
-  envelope (`(x - y)^2 / 0 = 0` in Lean, and `λ < 0` gives `-∞`).
+  envelope (`(x - y)^2 / 0 = 0` in Lean, and `λ < 0` can give `-∞`).
 * Proposition 9 (ii) is stated by the paper without hypotheses. It is formalized for a continuous
   cost with at most linear decay, `k - L |y| ≤ C y`, which makes minimizers exist at every `x` and
   the extreme minimizers `max M(x₀)`, `min M(x₀)` exist (they are certified by `IsGreatest` and

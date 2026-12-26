@@ -64,14 +64,21 @@ Market Makers: Coherence without Convexity, Friction, and Parallel Composition*
   `psdBundle_isSeparatingPortfolio` (**Proposition 11**: Proposition 10 is the instance
   `K = {P ⪰ 0}`).
 * `localSeparation_sureProfit_rate`, `localSeparation_sureProfit` (**Proposition 11**, the local
-  statement for nonlinear makers).
+  statement for nonlinear makers: a separating margin above `f ‖y‖` gives a sure profit for small
+  trades) and `localSeparation_not_sureProfit`, `localSeparation_not_sureProfit_of_worst`,
+  `localTrade_loss_of_margin_lt_fee` (a margin below `f ‖y‖` is suppressed: small trades are not
+  sure profits).
 * `accessibleArbitrage_principle` (**Principle**, `K ⊆ K_f ⊆ K_{𝒜,f}`),
   `zero_le_iSup_expectedValue_of_isNull` and `mem_accessibleCoherentSet_iff_of_isNull` (the null
-  procedure makes the supremum at least zero), `mem_frictionalCoherentSet_iff` (with finitely
-  many outcomes, `K_f` is the set of venue states with no sure profit net of the fee `f`).
+  procedure makes the supremum at least zero), `guaranteedProfit_nonpos_of_mem` and
+  `mem_frictionalCoherentSet_iff` (on `K_f` every guaranteed profit `V_f(π; x)` is nonpositive,
+  and with finitely many outcomes this characterizes `K_f`).
 
 ## Implementation notes
 
+* `K` and `K_f` are defined by the absence of a sure profit in the convention of Section 2, a
+  profit strictly positive in every outcome. With infinitely many outcomes this is stronger than
+  `∀ π, V_f(π; x) ≤ 0` (see the example after `positiveOutcomeMarket`).
 * Infima over `K` and over outcomes are taken in `EReal`, so an empty or unbounded family never
   produces a junk real value.
 * The expectation of an extended-real random variable (`erealExpectation`) is the lower Lebesgue
@@ -499,6 +506,27 @@ theorem separatingPortfolio_image_counterexample :
   rw [hpay, Real.inner_apply, Real.inner_apply, mul_zero, one_mul]
   exact t.property
 
+/-- First-order expansion of the maker's charge along the ray `δ ↦ q + δ • y`: if `C` has
+gradient `x` at `q`, then for every `ε > 0`, `|C (q + δ • y) - C q - δ ⟪y, x⟫| ≤ ε δ` for all
+sufficiently small `δ > 0`. -/
+private theorem exists_abs_charge_sub_le [CompleteSpace E] {C : E → ℝ} {q x : E}
+    (hC : HasGradientAt C x q) (y : E) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ → |C (q + δ • y) - C q - δ * ⟪y, x⟫| ≤ ε * δ := by
+  have hline : HasDerivAt (fun t : ℝ ↦ C (q + t • y)) ⟪x, y⟫ 0 := by
+    have h1 : HasDerivAt (fun t : ℝ ↦ q + t • y) y 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add q
+    have h2 : HasFDerivAt C (InnerProductSpace.toDual ℝ E x) (q + (0 : ℝ) • y) := by
+      simpa using hC.hasFDerivAt
+    have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
+    rw [InnerProductSpace.toDual_apply_apply] at h3
+    exact h3
+  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.mp
+    ((hasDerivAt_iff_isLittleO_nhds_zero.mp hline).def hε)
+  refine ⟨δ₀, hδ₀, fun δ hδ hδδ₀ ↦ ?_⟩
+  have hδ' := hball (y := δ) (by rwa [Real.dist_eq, sub_zero, abs_of_pos hδ])
+  simp only [zero_add, zero_smul, add_zero, smul_eq_mul, Real.norm_eq_abs, abs_of_pos hδ] at hδ'
+  rwa [real_inner_comm] at hδ'
+
 /-- **Proposition 11** (the local statement for nonlinear makers, the rate): let the maker's cost
 `C` have gradient `x` at the state `q` and let every attainable payoff `φ ω` lie in `K`. If the
 separating margin `inf_{z ∈ K} ⟪y, z⟫ - ⟪y, x⟫` of the portfolio `y` exceeds `f ‖y‖ + m`, then for
@@ -512,24 +540,12 @@ theorem localSeparation_sureProfit_rate [CompleteSpace E] {φ : Ω → E} {K : S
   obtain ⟨c, hc, hcK⟩ := EReal.lt_iff_exists_real_btwn.mp hmargin
   have hcφ : ∀ ω, c ≤ ⟪y, φ ω⟫ := fun ω ↦
     EReal.coe_le_coe_iff.mp (hcK.le.trans (infPairingOn_le (hK ω) y))
-  have hline : HasDerivAt (fun t : ℝ ↦ C (q + t • y)) ⟪x, y⟫ 0 := by
-    have h1 : HasDerivAt (fun t : ℝ ↦ q + t • y) y 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add q
-    have h2 : HasFDerivAt C (InnerProductSpace.toDual ℝ E x) (q + (0 : ℝ) • y) := by
-      simpa using hC.hasFDerivAt
-    have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
-    rw [InnerProductSpace.toDual_apply_apply] at h3
-    exact h3
   have hε : 0 < c - (⟪y, x⟫ + f * ‖y‖ + m) := by
     linarith [EReal.coe_lt_coe_iff.mp hc]
-  obtain ⟨δ₀, hδ₀, hball⟩ := Metric.eventually_nhds_iff.mp
-    ((hasDerivAt_iff_isLittleO_nhds_zero.mp hline).def hε)
+  obtain ⟨δ₀, hδ₀, hexp⟩ := exists_abs_charge_sub_le hC y hε
   refine ⟨δ₀, hδ₀, fun δ hδ hδδ₀ ω ↦ ?_⟩
-  have hδ' := hball (y := δ) (by rwa [Real.dist_eq, sub_zero, abs_of_pos hδ])
-  simp only [zero_add, zero_smul, add_zero, smul_eq_mul, Real.norm_eq_abs, abs_of_pos hδ] at hδ'
-  have habs := (abs_le.mp hδ').2
+  have habs := (abs_le.mp (hexp δ hδ hδδ₀)).2
   have h1 : δ * c ≤ δ * ⟪y, φ ω⟫ := mul_le_mul_of_nonneg_left (hcφ ω) hδ.le
-  rw [real_inner_comm] at habs
   nlinarith
 
 /-- **Proposition 11** (the local statement for nonlinear makers): let the maker's cost `C` have
@@ -550,6 +566,67 @@ theorem localSeparation_sureProfit [CompleteSpace E] {φ : Ω → E} {K : Set E}
     (EReal.coe_lt_coe_iff.mpr (by linarith)).trans hcK
   obtain ⟨δ₀, hδ₀, h⟩ := localSeparation_sureProfit_rate hK hC hmargin'
   exact ⟨δ₀, hδ₀, fun δ hδ hδδ₀ ω ↦ (mul_pos hmpos hδ).trans_le (h δ hδ hδδ₀ ω)⟩
+
+/-- A small trade `δ y` loses money, net of the fee `f δ ‖y‖`, in any outcome `ω₀` whose payoff
+margin `⟪y, φ ω₀⟫ - ⟪y, x⟫` over the marginal price `⟪y, x⟫` is below the fee `f ‖y‖`. -/
+theorem localTrade_loss_of_margin_lt_fee [CompleteSpace E] {φ : Ω → E} {C : E → ℝ} {q x y : E}
+    (hC : HasGradientAt C x q) {f : ℝ} {ω₀ : Ω} (hω₀ : ⟪y, φ ω₀⟫ - ⟪y, x⟫ < f * ‖y‖) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ →
+      δ * ⟪y, φ ω₀⟫ - (C (q + δ • y) - C q) - f * δ * ‖y‖ < 0 := by
+  have hε : 0 < (f * ‖y‖ - (⟪y, φ ω₀⟫ - ⟪y, x⟫)) / 2 := by linarith
+  obtain ⟨δ₀, hδ₀, hexp⟩ := exists_abs_charge_sub_le hC y hε
+  refine ⟨δ₀, hδ₀, fun δ hδ hδδ₀ ↦ ?_⟩
+  have habs := (abs_le.mp (hexp δ hδ hδδ₀)).1
+  have h2 : 0 < δ * ((f * ‖y‖ - (⟪y, φ ω₀⟫ - ⟪y, x⟫)) / 2) := mul_pos hδ hε
+  nlinarith
+
+/-- **Proposition 11** (the local statement for nonlinear makers, the converse: "a margin below
+that is suppressed by Proposition 3"). Let the maker's cost `C` have gradient `x` at the state
+`q`, and let the worst payoff of the portfolio `y` be attained at the outcome `ω₀`, in the sense
+that `inf_{z ∈ K} ⟪y, z⟫ = ⟪y, φ ω₀⟫`; when every payoff lies in `K` this is
+`min_ω ⟪y, φ ω⟫ = inf_{z ∈ K} ⟪y, z⟫`. If the separating margin `inf_{z ∈ K} ⟪y, z⟫ - ⟪y, x⟫`
+is below `f ‖y‖`, then for all sufficiently small `δ > 0` the trade `δ y`, net of the fee
+`f δ ‖y‖`, is not a sure profit: it loses money in the outcome `ω₀`. -/
+theorem localSeparation_not_sureProfit [CompleteSpace E] {φ : Ω → E} {K : Set E} {C : E → ℝ}
+    {q x y : E} (hC : HasGradientAt C x q) {f : ℝ} {ω₀ : Ω}
+    (hmin : infPairingOn K y = ((⟪y, φ ω₀⟫ : ℝ) : EReal))
+    (hmargin : infPairingOn K y < ((⟪y, x⟫ + f * ‖y‖ : ℝ) : EReal)) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ →
+      (¬ ∀ ω, 0 < δ * ⟪y, φ ω⟫ - (C (q + δ • y) - C q) - f * δ * ‖y‖) ∧
+        δ * ⟪y, φ ω₀⟫ - (C (q + δ • y) - C q) - f * δ * ‖y‖ < 0 := by
+  rw [hmin, EReal.coe_lt_coe_iff] at hmargin
+  obtain ⟨δ₀, hδ₀, h⟩ := localTrade_loss_of_margin_lt_fee (φ := φ) (y := y) (f := f)
+    (ω₀ := ω₀) hC (by linarith)
+  exact ⟨δ₀, hδ₀, fun δ hδ hδδ₀ ↦
+    ⟨fun hall ↦ lt_asymm (hall ω₀) (h δ hδ hδδ₀), h δ hδ hδδ₀⟩⟩
+
+/-- When the outcome `ω₀` attains the worst payoff `min_ω ⟪y, φ ω⟫` of the portfolio `y`, the
+infimum of `⟪y, ·⟫` over the closed convex hull of the payoffs is that worst payoff. -/
+theorem infPairingOn_closedConvexHull_eq {φ : Ω → E} {y : E} {ω₀ : Ω}
+    (hω₀ : ∀ ω, ⟪y, φ ω₀⟫ ≤ ⟪y, φ ω⟫) :
+    infPairingOn (closedConvexHull ℝ (range φ)) y = ((⟪y, φ ω₀⟫ : ℝ) : EReal) := by
+  have hsub : closedConvexHull ℝ (range φ) ⊆ {z | ⟪y, φ ω₀⟫ ≤ ⟪y, z⟫} := by
+    refine closedConvexHull_min ?_ ?_ (isClosed_le continuous_const (by fun_prop))
+    · rintro _ ⟨ω, rfl⟩
+      exact hω₀ ω
+    · intro z₁ h₁ z₂ h₂ a b ha hb hab
+      simp only [mem_ofPred_eq, inner_add_right, real_inner_smul_right] at h₁ h₂ ⊢
+      obtain rfl : b = 1 - a := by linarith
+      nlinarith [mul_nonneg ha (sub_nonneg.mpr h₁), mul_nonneg hb (sub_nonneg.mpr h₂)]
+  exact le_antisymm (infPairingOn_le (subset_closedConvexHull (mem_range_self ω₀)) y)
+    (le_iInf₂ fun z hz ↦ EReal.coe_le_coe_iff.mpr (hsub hz))
+
+/-- **Proposition 11** (the local converse, with `K` the closed convex hull of the payoffs): if
+the outcome `ω₀` attains the worst payoff `min_ω ⟪y, φ ω⟫` and the separating margin is below
+`f ‖y‖`, then for all sufficiently small `δ > 0` the trade `δ y` is not a sure profit. -/
+theorem localSeparation_not_sureProfit_of_worst [CompleteSpace E] {φ : Ω → E} {C : E → ℝ}
+    {q x y : E} (hC : HasGradientAt C x q) {f : ℝ} {ω₀ : Ω} (hω₀ : ∀ ω, ⟪y, φ ω₀⟫ ≤ ⟪y, φ ω⟫)
+    (hmargin :
+      infPairingOn (closedConvexHull ℝ (range φ)) y < ((⟪y, x⟫ + f * ‖y‖ : ℝ) : EReal)) :
+    ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ →
+      (¬ ∀ ω, 0 < δ * ⟪y, φ ω⟫ - (C (q + δ • y) - C q) - f * δ * ‖y‖) ∧
+        δ * ⟪y, φ ω₀⟫ - (C (q + δ • y) - C q) - f * δ * ‖y‖ < 0 :=
+  localSeparation_not_sureProfit hC (infPairingOn_closedConvexHull_eq hω₀) hmargin
 
 /-! #### Proposition 10 as the instance `K = {P ⪰ 0}` of Proposition 11 -/
 
@@ -743,19 +820,31 @@ unbounded below. -/
 def guaranteedProfit (f : ℝ≥0) (π : P) (x : X) : EReal :=
   ⨅ ω, ((M.payoff ω π - M.executionCost x π - M.fees f π : ℝ) : EReal)
 
-/-- **Principle** (exact coherence, Proposition 1): the venue states
-`K = {x | ∀ π, V_0(π; x) ≤ 0}` where no portfolio has a positive guaranteed profit. -/
+/-- **Principle** (exact coherence, Proposition 1): the venue states `K` that admit no sure
+profit in the convention of Section 2, that is, no portfolio `π` whose frictionless profit
+`payoff_ω(π) - executionCost_x(π)` is strictly positive in every outcome `ω`. -/
 def coherentSet : Set X :=
-  {x | ∀ π, M.guaranteedProfit 0 π x ≤ 0}
+  {x | ¬ ∃ π, ∀ ω, 0 < M.payoff ω π - M.executionCost x π}
 
-/-- **Principle** (frictional coherence, Proposition 3): the venue states
-`K_f = {x | ∀ π, V_f(π; x) ≤ 0}` where no portfolio has a positive guaranteed profit net of
-the fee `f`. -/
+/-- **Principle** (frictional coherence, Proposition 3): the venue states `K_f` that admit no
+sure profit net of the fee `f`, that is, no portfolio `π` whose profit
+`payoff_ω(π) - executionCost_x(π) - fees_f(π)` is strictly positive in every outcome `ω`. -/
 def frictionalCoherentSet (f : ℝ≥0) : Set X :=
-  {x | ∀ π, M.guaranteedProfit f π x ≤ 0}
+  {x | ¬ ∃ π, ∀ ω, 0 < M.payoff ω π - M.executionCost x π - M.fees f π}
 
-/-- With finitely many outcomes, a positive guaranteed profit is a sure profit in the strong
-convention of Section 2: strictly positive in every outcome. -/
+/-- Frictional coherence at fee level zero is exact coherence: `K_0 = K`. -/
+theorem frictionalCoherentSet_zero : M.frictionalCoherentSet 0 = M.coherentSet := by
+  simp only [frictionalCoherentSet, coherentSet, M.fees_zero, sub_zero]
+
+/-- On `K_f` no portfolio has a positive guaranteed profit: `V_f(π; x) ≤ 0` for every `π`. The
+converse needs finitely many outcomes (`mem_frictionalCoherentSet_iff`): with infinitely many, a
+sure profit can have guaranteed profit `0`. -/
+theorem guaranteedProfit_nonpos_of_mem {f : ℝ≥0} {x : X} (hx : x ∈ M.frictionalCoherentSet f)
+    (π : P) : M.guaranteedProfit f π x ≤ 0 :=
+  not_lt.mp fun h ↦ hx ⟨π, fun ω ↦ EReal.coe_pos.mp (h.trans_le (iInf_le _ ω))⟩
+
+/-- With finitely many outcomes, a positive guaranteed profit is the same as a sure profit in the
+convention of Section 2: a profit strictly positive in every outcome. -/
 theorem guaranteedProfit_pos_iff [Finite Ω] [Nonempty Ω] (f : ℝ≥0) (π : P) (x : X) :
     0 < M.guaranteedProfit f π x ↔
       ∀ ω, 0 < M.payoff ω π - M.executionCost x π - M.fees f π := by
@@ -763,27 +852,31 @@ theorem guaranteedProfit_pos_iff [Finite Ω] [Nonempty Ω] (f : ℝ≥0) (π : P
   obtain ⟨ω₀, hω₀⟩ := Finite.exists_min fun ω ↦ M.payoff ω π - M.executionCost x π - M.fees f π
   exact (EReal.coe_pos.mpr (h ω₀)).trans_le (le_iInf fun ω ↦ EReal.coe_le_coe_iff.mpr (hω₀ ω))
 
-/-- With finitely many outcomes, `K_f` is the set of venue states admitting no sure profit net of
-the fee `f` (Proposition 3). -/
+/-- With finitely many outcomes, `K_f` is the set of venue states at which no portfolio has a
+positive guaranteed profit, `K_f = {x | ∀ π, V_f(π; x) ≤ 0}`. -/
 theorem mem_frictionalCoherentSet_iff [Finite Ω] [Nonempty Ω] (f : ℝ≥0) (x : X) :
-    x ∈ M.frictionalCoherentSet f ↔
-      ∀ π, ¬ ∀ ω, 0 < M.payoff ω π - M.executionCost x π - M.fees f π := by
-  simp only [frictionalCoherentSet, mem_ofPred_eq, ← guaranteedProfit_pos_iff, not_lt]
+    x ∈ M.frictionalCoherentSet f ↔ ∀ π, M.guaranteedProfit f π x ≤ 0 := by
+  simp only [frictionalCoherentSet, mem_ofPred_eq, not_exists, ← guaranteedProfit_pos_iff,
+    not_lt]
 
 /-- The guaranteed profit decreases as the fee level increases. -/
 theorem guaranteedProfit_antitone {f g : ℝ≥0} (hfg : f ≤ g) (π : P) (x : X) :
     M.guaranteedProfit g π x ≤ M.guaranteedProfit f π x :=
   iInf_mono fun _ ↦ EReal.coe_le_coe_iff.mpr (by linarith [M.fees_mono π hfg])
 
-/-- Frictional coherence grows with the fee level: `K_f ⊆ K_g` for `f ≤ g`. -/
+/-- Frictional coherence grows with the fee level: `K_f ⊆ K_g` for `f ≤ g`, since a sure profit
+net of the larger fee `g` is a sure profit net of `f`. -/
 theorem frictionalCoherentSet_mono {f g : ℝ≥0} (hfg : f ≤ g) :
-    M.frictionalCoherentSet f ⊆ M.frictionalCoherentSet g :=
-  fun _ hx π ↦ (M.guaranteedProfit_antitone hfg π _).trans (hx π)
+    M.frictionalCoherentSet f ⊆ M.frictionalCoherentSet g := by
+  intro x hx hg
+  obtain ⟨π, hπ⟩ := hg
+  exact hx ⟨π, fun ω ↦ (hπ ω).trans_le (by linarith [M.fees_mono π hfg])⟩
 
 /-- **Principle**, first inclusion: `K ⊆ K_f`. -/
 theorem coherentSet_subset_frictionalCoherentSet (f : ℝ≥0) :
-    M.coherentSet ⊆ M.frictionalCoherentSet f :=
-  M.frictionalCoherentSet_mono (zero_le : (0 : ℝ≥0) ≤ f)
+    M.coherentSet ⊆ M.frictionalCoherentSet f := by
+  rw [← M.frictionalCoherentSet_zero]
+  exact M.frictionalCoherentSet_mono (zero_le : (0 : ℝ≥0) ≤ f)
 
 end ArbitrageMarket
 
@@ -854,7 +947,8 @@ def ArbitrageMarket.accessibleCoherentSet (M : ArbitrageMarket X P Ω)
   {x | ⨆ A ∈ 𝒜, A.expectedValue M f x ≤ 0}
 
 /-- **Principle**, second inclusion: with nonnegative search costs, `K_f ⊆ K_{𝒜,f}`. On `K_f`
-every procedure's net value `V_f(A(x); x) - C_A(x)` is nonpositive in every draw. -/
+every guaranteed profit `V_f(π; x)` is nonpositive (`guaranteedProfit_nonpos_of_mem`), so every
+procedure's net value `V_f(A(x); x) - C_A(x)` is nonpositive in every draw. -/
 theorem ArbitrageMarket.frictionalCoherentSet_subset_accessibleCoherentSet
     (M : ArbitrageMarket X P Ω) {𝒜 : Set (SearchProcedure X P)}
     (hcost : ∀ A ∈ 𝒜, ∀ x, 0 ≤ A.cost x) (f : ℝ≥0) :
@@ -862,7 +956,7 @@ theorem ArbitrageMarket.frictionalCoherentSet_subset_accessibleCoherentSet
   intro x hx
   refine iSup₂_le fun A hA ↦ erealExpectation_nonpos fun r ↦ ?_
   rw [EReal.sub_nonpos]
-  exact (hx _).trans (EReal.coe_nonneg.mpr (hcost A hA x))
+  exact (M.guaranteedProfit_nonpos_of_mem hx _).trans (EReal.coe_nonneg.mpr (hcost A hA x))
 
 /-- **Principle** (accessible arbitrage): with nonnegative search costs,
 `K ⊆ K_f ⊆ K_{𝒜,f}`. The inclusions do not need the null procedure in `𝒜`; what the null
@@ -1004,6 +1098,29 @@ example : (∀ _ : Unit, (1 : ℝ) ∈ ({1} : Set ℝ)) ∧ HasGradientAt (fun _
   refine ⟨fun _ ↦ rfl, hasGradientAt_const 0 0, ?_⟩
   simp [infPairingOn]
 
+/-- Non-vacuity of `localSeparation_not_sureProfit`, `localSeparation_not_sureProfit_of_worst`
+and `localTrade_loss_of_margin_lt_fee`: the zero cost on `ℝ` has gradient `0`; the single outcome
+pays `1`, the worst payoff of the portfolio `1`, which is also its infimum over `K = {1}` and over
+the closed convex hull of the payoffs; and the unit margin is below the fee `2 ‖1‖ = 2`. -/
+example : HasGradientAt (fun _ : ℝ ↦ (0 : ℝ)) 0 0 ∧
+    infPairingOn ({1} : Set ℝ) 1 = ((⟪(1 : ℝ), 1⟫ : ℝ) : EReal) ∧
+    infPairingOn ({1} : Set ℝ) 1 < ((⟪(1 : ℝ), 0⟫ + 2 * ‖(1 : ℝ)‖ : ℝ) : EReal) ∧
+    infPairingOn (closedConvexHull ℝ (range fun _ : Unit ↦ (1 : ℝ))) 1 <
+      ((⟪(1 : ℝ), 0⟫ + 2 * ‖(1 : ℝ)‖ : ℝ) : EReal) ∧
+    ⟪(1 : ℝ), 1⟫ - ⟪(1 : ℝ), 0⟫ < 2 * ‖(1 : ℝ)‖ := by
+  have h1 : infPairingOn ({1} : Set ℝ) 1 = ((⟪(1 : ℝ), 1⟫ : ℝ) : EReal) := by
+    simp [infPairingOn]
+  have h2 : infPairingOn (closedConvexHull ℝ (range fun _ : Unit ↦ (1 : ℝ))) 1 =
+      ((⟪(1 : ℝ), 1⟫ : ℝ) : EReal) :=
+    infPairingOn_closedConvexHull_eq (ω₀ := ()) fun _ ↦ le_rfl
+  have h3 : ⟪(1 : ℝ), 1⟫ < ⟪(1 : ℝ), 0⟫ + 2 * ‖(1 : ℝ)‖ := by
+    norm_num [Real.inner_apply]
+  refine ⟨hasGradientAt_const 0 0, h1, ?_, ?_, by linarith⟩
+  · rw [h1]
+    exact EReal.coe_lt_coe_iff.mpr h3
+  · rw [h2]
+    exact EReal.coe_lt_coe_iff.mpr h3
+
 /-- A market for the non-vacuity witnesses of the Principle: one venue state, a scalar position
 `π`, two outcomes paying `π` and `-π`, no execution cost, and proportional fees `f |π|`. -/
 def coinFlipMarket : ArbitrageMarket Unit ℝ Bool where
@@ -1041,6 +1158,34 @@ example : (∀ A ∈ ({coinFlipNullProcedure, coinFlipCostlyProcedure} : Set (Se
   rintro A (rfl | rfl) x
   · exact le_rfl
   · exact zero_le_one
+
+/-- A market with the outcomes `t > 0`, a scalar position `π` paying `t π` at no execution cost,
+and proportional fees `f |π|`. -/
+def positiveOutcomeMarket : ArbitrageMarket Unit ℝ {t : ℝ // 0 < t} where
+  payoff t π := t * π
+  executionCost _ _ := 0
+  fees f π := f * |π|
+  fees_zero π := by simp
+  fees_mono π := fun _ _ hfg ↦ mul_le_mul_of_nonneg_right (by exact_mod_cast hfg) (abs_nonneg π)
+
+/-- With infinitely many outcomes, exact coherence (no sure profit) is strictly stronger than
+`∀ π, V_0(π; x) ≤ 0`: in `positiveOutcomeMarket` no portfolio has a positive guaranteed profit,
+yet the position `1` pays `t > 0` in every outcome `t`, so the venue state is not in `K`. -/
+example : (∀ π, positiveOutcomeMarket.guaranteedProfit 0 π () ≤ 0) ∧
+    () ∉ positiveOutcomeMarket.coherentSet := by
+  refine ⟨fun π ↦ ?_, fun h ↦ h ⟨1, fun t ↦ ?_⟩⟩
+  · by_contra hpos
+    obtain ⟨r, hr0, hrV⟩ := EReal.lt_iff_exists_real_btwn.mp (not_le.mp hpos)
+    have hr : 0 < r := EReal.coe_pos.mp hr0
+    have hd : 0 < 2 * (|π| + 1) := by positivity
+    set t : ℝ := r / (2 * (|π| + 1))
+    have ht : 0 < t := div_pos hr hd
+    have hle := EReal.coe_lt_coe_iff.mp (hrV.trans_le (iInf_le _ (⟨t, ht⟩ : {t : ℝ // 0 < t})))
+    simp only [positiveOutcomeMarket, NNReal.coe_zero, zero_mul, sub_zero] at hle
+    have hcancel : t * (2 * (|π| + 1)) = r := div_mul_cancel₀ r hd.ne'
+    have hπ : t * π ≤ t * |π| := mul_le_mul_of_nonneg_left (le_abs_self π) ht.le
+    nlinarith
+  · simpa [positiveOutcomeMarket] using t.property
 
 end NonVacuity
 
