@@ -147,6 +147,7 @@ not imply condition (ii) at $|X| = 4$.
 | `Papers/arxiv_2610_11596/Bicentral.lean` | 488 | Section 3 (`Theorem 3.8`, `Corollary 3.9`) |
 | `Papers/arxiv_2610_11596/Extremal.lean` | 1,372 | Section 3 (`Theorem 3.10`, `Corollary 3.11`, `Theorem 3.12` + odd-branch counterexamples & adjusted formulation, `Theorem 3.13`, and concrete $n = 4, 5$ witnesses) |
 | `Papers/arxiv_2610_11596/Conjectures.lean` | 1,419 | Section 1 (`Problem 1.3`) and Section 4 (`Conjecture 4.1`, `Conjecture 4.2`, `Problem 4.3`, proved partial results, and four-point analysis) |
+| `Papers/arxiv_2610_11596/CompleteSelfCentralRefutation.lean` | 273 | Section 4 (`Conjecture 4.1`): explicit 64-point XOR metric counterexample (`xor64MetricSpace`) disproving `CompleteSelfCentralConjecture` |
 
 ## Source Correspondence
 
@@ -179,7 +180,7 @@ not imply condition (ii) at $|X| = 4$.
 | Corollary 3.11 | `ceil_half_card_le_ncard_edgeSet_of_isBicentral`, `exists_isBicentral_card_and_ncard_edgeSet_eq_ceil_half` |
 | Theorem 3.12 | `ncard_edgeSet_centralGraph_eq_iff_iso_copiesGraph_pathGraph_two` (even), `not_iso_pathGraph_three_sum_copiesGraph_one_threePointReal` (odd printed counterexample), `ncard_edgeSet_centralGraph_eq_iff_iso_pathGraph_three_sum_copiesGraph` (odd adjusted formulation) |
 | Theorem 3.13 | `card_sub_one_le_ncard_edgeSet_centralGraph_ultrametric`, `ncard_edgeSet_centralGraph_eq_card_sub_one_iff_isStar`, `ultrametric_centralGraph_size_ge_and_eq_iff_isStar` |
-| Conjecture 4.1 | `CompleteSelfCentralConjectureFor`, `CompleteSelfCentralConjecture`, `even_card_of_isKCentral_card`, `completeSelfCentralConjectureFor_of_card_le_five` |
+| Conjecture 4.1 | `CompleteSelfCentralConjectureFor`, `CompleteSelfCentralConjecture`, `even_card_of_isKCentral_card`, `completeSelfCentralConjectureFor_of_card_le_five`, `admitsCompleteKCentralOfOrder_sixtyFour`, `not_completeSelfCentralConjectureFor_fin_sixtyFour`, `not_completeSelfCentralConjecture` |
 | Conjecture 4.2 | `IsBipartiteDiametricalStarUnion`, `UltrametricThreeCentralMinConjectureFor`, `UltrametricThreeCentralMinConjecture`, `not_ultrametricThreeCentralMinConjecture`, `UltrametricThreeCentralMinAmongUltrametricConjecture` |
 | Problem 4.3 | `minCardKCentral`, `le_minCardKCentral`, `minCardKCentral_le_two_pow`, `minCardKCentral_one`–`minCardKCentral_four`, `two_pow_sub_one_le_card_of_isKCentral_ultrametric`, `BinaryCubeUltrametric` |
 
