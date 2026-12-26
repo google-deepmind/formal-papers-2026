@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2611.00502"
+  description: "Lean 4 formalization of arXiv:2611.00502v1, Non-Convex Market Makers: Coherence without Convexity, Friction, and Parallel Composition (P. Cotton)."
+  authors:
+    - "Bortlesboat"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Non-Convex Market Makers: Coherence without Convexity, Friction, and Parallel Composition"
+    authors:
+      - "Peter Cotton"
+    id: "arxiv:2611.00502"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.00502v1"
+    source_category: "arxiv"
+    arxiv: "2611.00502"
+    arxiv_version: "v1"
+    submitted_date: "2026-10-31"
+    updated_date: "2026-10-31"
+
+classification:
+  arxiv:
+    - "q-fin.MF"
+    - "q-fin.TR"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Claude Opus 5.5"
+      framework: "Claude Code"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
