@@ -38,8 +38,9 @@ Gaussian matrix*, arXiv:2609.07802v1 (2026).
 
 - **Normalization.** `G_d` is distributed as PaperLib's
   `ProbabilityTheory.stdComplexGaussianMatrix d d` (entries with `|z|² ~ Exp(1)`, i.e. density
-  `π⁻¹ e^{-|z|²}`), as in the paper. Singular values are the square roots of the eigenvalues of
-  `Aᴴ A`.
+  `π⁻¹ e^{-|z|²}`), as in the paper. The sum of singular values in (1.1) is PaperLib's nuclear
+  norm `Matrix.matrixNuclearNorm` (built on Mathlib's `LinearMap.singularValues`), and (1.2) is
+  PaperLib's Ky Fan principle `Matrix.isGreatest_re_trace_isUnitaryCols`.
 - **LUE density (2.2).** Proved from PaperLib's complex Wishart eigenvalue law, Laguerre
   orthogonality and Andréief's identity, so no external result is assumed.
 - **Proofs that differ from the paper.**

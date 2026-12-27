@@ -8,6 +8,7 @@ public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import PaperLib.Probability.RandomMatrix.ComplexGaussianMatrix
 public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
+public import PaperLib.Analysis.Matrix.LowRankTangent
 
 /-!
 # Definitions for arXiv:2609.07802
@@ -15,7 +16,9 @@ public import PaperLib.Analysis.OrthogonalPolynomials.GenLaguerre
 Core objects of L. D. Abreu and P. Patil, *Non-asymptotic bounds for the average singular value
 of a complex Gaussian matrix* (arXiv:2609.07802v1):
 
-* `singularValues A`: singular values of a square complex matrix, `√(eigenvalues of Aᴴ A)`.
+* `Matrix.matrixNuclearNorm A` (PaperLib): the nuclear norm `Σ_j σ_j(A)` of a square complex
+  matrix, i.e. the sum of its singular values (`LinearMap.singularValues` of
+  `Matrix.toEuclideanLin A`).
 * `alphaC d`: equation (1.1), `𝔼[(1/d) Σ_j σ_j(G_d / √d)]` for a `d × d` matrix `G_d` with
   i.i.d. standard complex Gaussian entries (density `π⁻¹ e^{-|z|²}`), i.e. under
   `ProbabilityTheory.stdComplexGaussianMatrix d d`.
@@ -34,16 +37,10 @@ namespace Papers.arxiv_2609_07802
 
 open MeasureTheory ProbabilityTheory Real
 
-/-- Singular values of a square complex matrix `A`: the square roots of the (real, nonnegative)
-eigenvalues of the Hermitian matrix `Aᴴ * A`, listed in the order of
-`Matrix.IsHermitian.eigenvalues`. -/
-def singularValues {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) : Fin d → ℝ :=
-  fun j ↦ Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues j)
-
 /-- Equation (1.1): the expected average singular value of `G_d / √d`, where `G_d` has i.i.d.
 standard complex Gaussian entries (`𝔼|z|² = 1`). Meaningful for `d ≥ 1`. -/
 def alphaC (d : ℕ) : ℝ :=
-  ∫ G, (1 / (d : ℝ)) * ∑ j, singularValues (((Real.sqrt d)⁻¹ : ℂ) • G) j
+  ∫ G, (1 / (d : ℝ)) * (((Real.sqrt d)⁻¹ : ℂ) • G).matrixNuclearNorm
     ∂(stdComplexGaussianMatrix d d)
 
 /-- The decrement `Δ_d := α_ℂ(d) − α_ℂ(d+1)`. -/
@@ -91,12 +88,8 @@ def F (z : ℂ) : ℂ := ordinaryHypergeometric (-1 / 2 : ℂ) (-1 / 2) 1 z
 
 /-! ### Definitional unfoldings -/
 
-theorem singularValues_def {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) (j : Fin d) :
-    singularValues A j = Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues j) :=
-  (rfl)
-
 theorem alphaC_def (d : ℕ) : alphaC d =
-    ∫ G, (1 / (d : ℝ)) * ∑ j, singularValues (((Real.sqrt d)⁻¹ : ℂ) • G) j
+    ∫ G, (1 / (d : ℝ)) * (((Real.sqrt d)⁻¹ : ℂ) • G).matrixNuclearNorm
       ∂(stdComplexGaussianMatrix d d) := (rfl)
 
 theorem Delta_def (d : ℕ) : Delta d = alphaC d - alphaC (d + 1) := (rfl)

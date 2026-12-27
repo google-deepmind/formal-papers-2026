@@ -14,6 +14,7 @@ import PaperLib.Analysis.Matrix.SpectralOperators
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import Papers.arxiv_2609_07802.Common
+import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The LUE one-point density (2.2) and the series (2.3)
@@ -455,8 +456,28 @@ theorem lintegral_sum_eigenvalues_eq (d : ℕ) {f : ℝ → ENNReal} (hf : Measu
 
 /-! ### Equation (2.3) -/
 
-private lemma lue_sum_singularValues_smul {d : ℕ} (hd : 0 < d) (G : Matrix (Fin d) (Fin d) ℂ) :
-    ∑ j, singularValues (((Real.sqrt d)⁻¹ : ℂ) • G) j =
+private lemma lue_eigenvalues_congr_map {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] [FiniteDimensional ℂ E] {n : ℕ} (hn : Module.finrank ℂ E = n)
+    {S T : E →ₗ[ℂ] E} (h : S = T) (hS : S.IsSymmetric) (hT : T.IsSymmetric) :
+    hS.eigenvalues hn = hT.eigenvalues hn := by
+  subst h; rfl
+
+/-- The nuclear norm is the sum of the square roots of the eigenvalues of `Aᴴ A`. -/
+private lemma matrixNuclearNorm_eq_sum_sqrt_eigenvalues {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) :
+    A.matrixNuclearNorm = ∑ j, √((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues j) := by
+  have hmap : (Matrix.toEuclideanLin A).adjoint ∘ₗ Matrix.toEuclideanLin A =
+      Matrix.toEuclideanLin (Aᴴ * A) := by
+    rw [← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, Matrix.toLpLin_mul 2 2 2]
+  have key : ∀ i : Fin (Fintype.card (Fin d)), (Matrix.toEuclideanLin A).singularValues i =
+      √((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues₀ i) := fun i ↦
+    ((Matrix.toEuclideanLin A).singularValues_fin finrank_euclideanSpace i).trans
+      (congrArg Real.sqrt (congrFun (lue_eigenvalues_congr_map _ hmap _ _) i))
+  rw [Matrix.matrixNuclearNorm_def, Finset.sum_congr rfl fun i _ ↦ key i]
+  exact (Equiv.sum_comp (Fintype.equivOfCardEq (Fintype.card_fin _)).symm
+    (fun i ↦ √((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues₀ i))).symm
+
+private lemma lue_nuclearNorm_smul {d : ℕ} (hd : 0 < d) (G : Matrix (Fin d) (Fin d) ℂ) :
+    (((Real.sqrt d)⁻¹ : ℂ) • G).matrixNuclearNorm =
       (Real.sqrt d)⁻¹ *
         ∑ k, Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues₀ k) := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
@@ -471,7 +492,7 @@ private lemma lue_sum_singularValues_smul {d : ℕ} (hd : 0 < d) (G : Matrix (Fi
   have heig : (Matrix.isHermitian_conjTranspose_mul_self G).eigenvalues =
       (Matrix.isHermitian_mul_conjTranspose_self G).eigenvalues :=
     (Matrix.IsHermitian.eigenvalues_eq_eigenvalues_iff _ _).mpr (Matrix.charpoly_mul_comm _ _)
-  rw [Finset.sum_congr rfl fun j _ ↦ singularValues_def _ j, lue_eigenvalues_congr _
+  rw [matrixNuclearNorm_eq_sum_sqrt_eigenvalues, lue_eigenvalues_congr _
     ((Matrix.isHermitian_conjTranspose_mul_self G).smul (IsSelfAdjoint.all (d : ℝ)⁻¹)) hmat,
     ← lue_sum_eigenvalues _ Real.sqrt, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -493,7 +514,7 @@ private lemma lue_Y_eq_integral {d : ℕ} (hd : 0 < d) :
       ∂(stdComplexGaussianMatrix d d) := by
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
   rw [Y_def, alphaC_def]
-  simp_rw [lue_sum_singularValues_smul hd]
+  simp_rw [lue_nuclearNorm_smul hd]
   rw [integral_const_mul, integral_const_mul, ← mul_assoc, ← mul_assoc]
   rw [rpow_three_halves hd'.le]
   have hs : Real.sqrt d ≠ 0 := (Real.sqrt_pos.mpr hd').ne'
