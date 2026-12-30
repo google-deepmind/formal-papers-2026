@@ -51,8 +51,8 @@ abbrev ZKTrans (r msgLen chalLen : ℕ) :=
 /-- Mask a transcript to retain only rounds `< k` (i.e., `(a_0, c_0, ..., a_{k-1}, c_{k-1})`). -/
 @[expose] def zkMaskPrefix {r msgLen chalLen : ℕ} (k : ℕ)
     (t : ZKTrans r msgLen chalLen) : ZKTrans r msgLen chalLen :=
-  (fun i ↦ if i.1 < k then t.1 i else fun _ ↦ false,
-   fun i ↦ if i.1 < k then t.2 i else fun _ ↦ false)
+  (fun i ↦ if i.val < k then t.1 i else fun _ ↦ false,
+   fun i ↦ if i.val < k then t.2 i else fun _ ↦ false)
 
 /-- Run a sequential `r`-round public-coin interaction starting from round `k` with prover
 `nextMsg`. -/
@@ -134,14 +134,14 @@ structure PublicCoinZKProtocol (M : CompModel) (L : Lang) (εc εs εzk : ℕ �
   sim_prefix_det : M.IsUniformDet
     (fun n (p : BitString n × BitString (Nat.clog 2 (r n) + simRandLen n)) ↦
       fun idx : Fin (Nat.clog 2 (r n) + (r n * msgLen n + r n * chalLen n)) ↦
-        if h : idx.1 < Nat.clog 2 (r n) then p.2 ⟨idx.1, by omega⟩
+        if h : idx.val < Nat.clog 2 (r n) then p.2 ⟨idx.val, by omega⟩
         else
           let jNat : ℕ := ∑ i : Fin (Nat.clog 2 (r n)),
-            if p.2 ⟨i.1, by omega⟩ then 2 ^ i.1 else 0
+            if p.2 ⟨i.val, by omega⟩ then 2 ^ i.val else 0
           if _hj : jNat < r n then
-            let rS : BitString (simRandLen n) := fun i ↦ p.2 ⟨Nat.clog 2 (r n) + i.1, by omega⟩
+            let rS : BitString (simRandLen n) := fun i ↦ p.2 ⟨Nat.clog 2 (r n) + i.val, by omega⟩
             let t := zkMaskPrefix jNat (sim n p.1 rS)
-            let k := idx.1 - Nat.clog 2 (r n)
+            let k := idx.val - Nat.clog 2 (r n)
             if hk : k < r n * msgLen n then
               if hm : 0 < msgLen n then
                 t.1 ⟨k / msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk)⟩
@@ -151,7 +151,7 @@ structure PublicCoinZKProtocol (M : CompModel) (L : Lang) (εc εs εzk : ℕ �
               if hc : 0 < chalLen n then
                 let k' := k - r n * msgLen n
                 have hk' : k' < r n * chalLen n := by
-                  have := idx.2; omega
+                  have := idx.isLt; omega
                 t.2 ⟨k' / chalLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk')⟩
                   ⟨k' % chalLen n, Nat.mod_lt _ hc⟩
               else false
@@ -160,11 +160,11 @@ structure PublicCoinZKProtocol (M : CompModel) (L : Lang) (εc εs εzk : ℕ �
   trans_pack_det : M.IsUniformDet
     (fun n (p : Fin (r n) × ZKTrans (r n) (msgLen n) (chalLen n)) ↦
       fun idx : Fin (Nat.clog 2 (r n) + (r n * msgLen n + r n * chalLen n)) ↦
-        if h : idx.1 < Nat.clog 2 (r n) then
-          decide ((p.1.1 / 2 ^ idx.1) % 2 = 1)
+        if h : idx.val < Nat.clog 2 (r n) then
+          decide ((p.1.val / 2 ^ idx.val) % 2 = 1)
         else
-          let t := zkMaskPrefix p.1.1 p.2
-          let k := idx.1 - Nat.clog 2 (r n)
+          let t := zkMaskPrefix p.1.val p.2
+          let k := idx.val - Nat.clog 2 (r n)
           if hk : k < r n * msgLen n then
             if hm : 0 < msgLen n then
               t.1 ⟨k / msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk)⟩
@@ -174,14 +174,14 @@ structure PublicCoinZKProtocol (M : CompModel) (L : Lang) (εc εs εzk : ℕ �
             if hc : 0 < chalLen n then
               let k' := k - r n * msgLen n
               have hk' : k' < r n * chalLen n := by
-                have := idx.2; omega
+                have := idx.isLt; omega
               t.2 ⟨k' / chalLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk')⟩
                 ⟨k' % chalLen n, Nat.mod_lt _ hc⟩
             else false)
   /-- Deterministic polynomial-time projection of `r_S` from `(jBits, r_S)`. -/
   rS_proj_det : M.IsUniformDet
     (fun n (v : BitString (Nat.clog 2 (r n) + simRandLen n)) ↦
-      fun i : Fin (simRandLen n) ↦ v ⟨Nat.clog 2 (r n) + i.1, by omega⟩)
+      fun i : Fin (simRandLen n) ↦ v ⟨Nat.clog 2 (r n) + i.val, by omega⟩)
 
 /-! ### Bit Packing & Round-Indexed Extrapolator Sampler -/
 
@@ -192,11 +192,11 @@ structure PublicCoinZKProtocol (M : CompModel) (L : Lang) (εc εs εzk : ℕ �
 
 /-- Encode a round index `k < 2^b` as a `b`-bit string (LSB first). -/
 @[expose] def natToBits (b k : ℕ) : BitString b :=
-  fun i ↦ decide ((k / 2 ^ i.1) % 2 = 1)
+  fun i ↦ decide ((k / 2 ^ i.val) % 2 = 1)
 
 /-- Decode a `b`-bit string (LSB first) to a natural number `< 2^b`. -/
 @[expose] def bitsToNat {b : ℕ} (v : BitString b) : ℕ :=
-  ∑ i : Fin b, if v i then 2 ^ i.1 else 0
+  ∑ i : Fin b, if v i then 2 ^ i.val else 0
 
 private lemma bitsToNat_lt {b : ℕ} (v : BitString b) : bitsToNat v < 2 ^ b := by
   induction b with
@@ -205,8 +205,8 @@ private lemma bitsToNat_lt {b : ℕ} (v : BitString b) : bitsToNat v < 2 ^ b := 
     have hsplit : bitsToNat v = (if v 0 then 1 else 0) +
         2 * bitsToNat (fun i : Fin b ↦ v i.succ) := by
       simp only [bitsToNat, Fin.sum_univ_succ, Fin.val_zero, pow_zero, Fin.val_succ]
-      have hpow : ∀ i : Fin b, (if v i.succ then 2 ^ (i.1 + 1) else 0) =
-          2 * (if v i.succ then 2 ^ i.1 else 0) := fun i ↦ by
+      have hpow : ∀ i : Fin b, (if v i.succ then 2 ^ (i.val + 1) else 0) =
+          2 * (if v i.succ then 2 ^ i.val else 0) := fun i ↦ by
         cases v i.succ <;> simp [pow_succ, mul_comm]
       simp_rw [hpow, ← Finset.mul_sum]
     rw [hsplit, pow_succ']
@@ -221,8 +221,8 @@ lemma natToBits_bitsToNat {b : ℕ} (v : BitString b) :
     have hsplit : bitsToNat v = (if v 0 then 1 else 0) +
         2 * bitsToNat (fun i : Fin b ↦ v i.succ) := by
       simp only [bitsToNat, Fin.sum_univ_succ, Fin.val_zero, pow_zero, Fin.val_succ]
-      have hpow : ∀ i : Fin b, (if v i.succ then 2 ^ (i.1 + 1) else 0) =
-          2 * (if v i.succ then 2 ^ i.1 else 0) := fun i ↦ by
+      have hpow : ∀ i : Fin b, (if v i.succ then 2 ^ (i.val + 1) else 0) =
+          2 * (if v i.succ then 2 ^ i.val else 0) := fun i ↦ by
         cases v i.succ <;> simp [pow_succ, mul_comm]
       simp_rw [hpow, ← Finset.mul_sum]
     funext i
@@ -233,7 +233,7 @@ lemma natToBits_bitsToNat {b : ℕ} (v : BitString b) :
       have hj := congrFun (ih (fun k : Fin b ↦ v k.succ)) j
       simp only [natToBits, Fin.val_succ, hsplit, pow_succ'] at hj ⊢
       have hdiv : ((if v 0 then 1 else 0) + 2 * bitsToNat (fun k : Fin b ↦ v k.succ)) /
-          (2 * 2 ^ j.1) = bitsToNat (fun k : Fin b ↦ v k.succ) / 2 ^ j.1 := by
+          (2 * 2 ^ j.val) = bitsToNat (fun k : Fin b ↦ v k.succ) / 2 ^ j.val := by
         rw [← Nat.div_div_eq_div_mul]
         cases v 0
         · simp [Nat.mul_div_right _ (by norm_num : 0 < 2)]
@@ -266,16 +266,16 @@ lemma bitsToNat_natToBits {b k : ℕ} (hk : k < 2 ^ b) :
     (t : ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) :
     BitString (zkTransBitLen P n) :=
   fun idx ↦
-    if h : idx.1 < P.r n * P.msgLen n then
+    if h : idx.val < P.r n * P.msgLen n then
       if hm : 0 < P.msgLen n then
-        t.1 ⟨idx.1 / P.msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ h)⟩
-          ⟨idx.1 % P.msgLen n, Nat.mod_lt _ hm⟩
+        t.1 ⟨idx.val / P.msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ h)⟩
+          ⟨idx.val % P.msgLen n, Nat.mod_lt _ hm⟩
       else false
     else
       if hc : 0 < P.chalLen n then
-        let k := idx.1 - P.r n * P.msgLen n
+        let k := idx.val - P.r n * P.msgLen n
         have hk : k < P.r n * P.chalLen n := by
-          have := idx.2; dsimp only [zkTransBitLen] at this; omega
+          have := idx.isLt; dsimp only [zkTransBitLen] at this; omega
         t.2 ⟨k / P.chalLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk)⟩
           ⟨k % P.chalLen n, Nat.mod_lt _ hc⟩
       else false
@@ -285,18 +285,18 @@ lemma bitsToNat_natToBits {b k : ℕ} (hk : k < 2 ^ b) :
     (P : PublicCoinZKProtocol M L εc εs εzk) (n : ℕ)
     (v : BitString (zkTransBitLen P n)) :
     ZKTrans (P.r n) (P.msgLen n) (P.chalLen n) :=
-  (fun i j ↦ v ⟨i.1 * P.msgLen n + j.1, by
-      have hi := i.2; have hj := j.2; dsimp only [zkTransBitLen]
-      have : i.1 * P.msgLen n + j.1 < (i.1 + 1) * P.msgLen n := by
+  (fun i j ↦ v ⟨i.val * P.msgLen n + j.val, by
+      have hi := i.isLt; have hj := j.isLt; dsimp only [zkTransBitLen]
+      have : i.val * P.msgLen n + j.val < (i.val + 1) * P.msgLen n := by
         rw [Nat.add_mul, one_mul]; omega
-      have : (i.1 + 1) * P.msgLen n ≤ P.r n * P.msgLen n :=
+      have : (i.val + 1) * P.msgLen n ≤ P.r n * P.msgLen n :=
         Nat.mul_le_mul_right _ hi
       omega⟩,
-   fun i j ↦ v ⟨P.r n * P.msgLen n + (i.1 * P.chalLen n + j.1), by
-      have hi := i.2; have hj := j.2; dsimp only [zkTransBitLen]
-      have : i.1 * P.chalLen n + j.1 < (i.1 + 1) * P.chalLen n := by
+   fun i j ↦ v ⟨P.r n * P.msgLen n + (i.val * P.chalLen n + j.val), by
+      have hi := i.isLt; have hj := j.isLt; dsimp only [zkTransBitLen]
+      have : i.val * P.chalLen n + j.val < (i.val + 1) * P.chalLen n := by
         rw [Nat.add_mul, one_mul]; omega
-      have : (i.1 + 1) * P.chalLen n ≤ P.r n * P.chalLen n :=
+      have : (i.val + 1) * P.chalLen n ≤ P.r n * P.chalLen n :=
         Nat.mul_le_mul_right _ hi
       omega⟩)
 
@@ -346,14 +346,14 @@ noncomputable def zkSampler {M : CompModel} {L : Lang} {εc εs εzk : ℕ → �
       exact_mod_cast (clog_two_le_self (P.r n))
     exact le_trans hlog (h n)
   eval := fun n x rIn idx ↦
-    if h : idx.1 < zkRoundBits P n then rIn ⟨idx.1, by omega⟩
+    if h : idx.val < zkRoundBits P n then rIn ⟨idx.val, by omega⟩
     else
       let jNat : ℕ := ∑ i : Fin (zkRoundBits P n),
-        if rIn ⟨i.1, by omega⟩ then 2 ^ i.1 else 0
+        if rIn ⟨i.val, by omega⟩ then 2 ^ i.val else 0
       if hj : jNat < P.r n then
-        let rS : BitString (P.simRandLen n) := fun i ↦ rIn ⟨zkRoundBits P n + i.1, by omega⟩
+        let rS : BitString (P.simRandLen n) := fun i ↦ rIn ⟨zkRoundBits P n + i.val, by omega⟩
         let t := zkMaskPrefix jNat (P.sim n x rS)
-        let k := idx.1 - zkRoundBits P n
+        let k := idx.val - zkRoundBits P n
         if hk : k < P.r n * P.msgLen n then
           if hm : 0 < P.msgLen n then
             t.1 ⟨k / P.msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk)⟩
@@ -363,7 +363,7 @@ noncomputable def zkSampler {M : CompModel} {L : Lang} {εc εs εzk : ℕ → �
           if hc : 0 < P.chalLen n then
             let k' := k - P.r n * P.msgLen n
             have hk' : k' < P.r n * P.chalLen n := by
-              have := idx.2; dsimp only [zkTransBitLen] at this; omega
+              have := idx.isLt; dsimp only [zkTransBitLen] at this; omega
             t.2 ⟨k' / P.chalLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk')⟩
               ⟨k' % P.chalLen n, Nat.mod_lt _ hc⟩
           else false
@@ -382,11 +382,11 @@ noncomputable def zkSampler {M : CompModel} {L : Lang} {εc εs εzk : ℕ → �
   let jBits := natToBits (zkRoundBits P n) k
   let zBits := packZKTrans P n (zkMaskPrefix k z)
   let outBits : BitString ((zkSampler P).mOut n) := fun idx ↦
-    if h : idx.1 < zkRoundBits P n then jBits ⟨idx.1, h⟩
-    else zBits ⟨idx.1 - zkRoundBits P n, by
-      have := idx.2; dsimp only [zkSampler] at this; omega⟩
+    if h : idx.val < zkRoundBits P n then jBits ⟨idx.val, h⟩
+    else zBits ⟨idx.val - zkRoundBits P n, by
+      have := idx.isLt; dsimp only [zkSampler] at this; omega⟩
   (N n x outBits).bind fun rIn ↦
-    FinDist.pure (fun i : Fin (P.simRandLen n) ↦ rIn ⟨zkRoundBits P n + i.1, by
+    FinDist.pure (fun i : Fin (P.simRandLen n) ↦ rIn ⟨zkRoundBits P n + i.val, by
       dsimp only [zkSampler]; omega⟩)
 
 /-- Honest-looking prover `P̃(x, j, z)` (Algorithm 3): samples `r' ← zkNRound P N n x j.1 z`
@@ -398,7 +398,7 @@ and outputs the `j`-th prover message `(Sim(x; r')).1 j`. -/
     (n : ℕ) (x : BitString n) (j : Fin (P.r n))
     (z : ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) :
     FinDist (BitString (P.msgLen n)) :=
-  (zkNRound P N n x j.1 z).bind fun r' ↦ FinDist.pure ((P.sim n x r').1 j)
+  (zkNRound P N n x j.val z).bind fun r' ↦ FinDist.pure ((P.sim n x r').1 j)
 
 /-- Single consistency trial of `N` at round `k` on prefix `z`: samples `r' ← zkNRound`
 and checks `zkMaskPrefix k (P.sim n x r') = zkMaskPrefix k z`. -/
@@ -472,22 +472,22 @@ lemma zkNRound_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
       N n q.1 q.2)) :
     M.IsNonUniformPPT (fun n (q : BitString n × Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkNRound P N n q.1 q.2.1.1 q.2.2) := by
+      zkNRound P N n q.1 q.2.1.val q.2.2) := by
   have hpack : M.IsUniformDet
       (fun n (q : BitString n × Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
         (q.1, fun idx : Fin ((zkSampler P).mOut n) ↦
-          if h : idx.1 < zkRoundBits P n then natToBits (zkRoundBits P n) q.2.1.1 ⟨idx.1, h⟩
-          else (packZKTrans P n (zkMaskPrefix q.2.1.1 q.2.2))
-            ⟨idx.1 - zkRoundBits P n, by
-              have := idx.2; dsimp only [zkSampler] at this; omega⟩)) := by
+          if h : idx.val < zkRoundBits P n then natToBits (zkRoundBits P n) q.2.1.val ⟨idx.val, h⟩
+          else (packZKTrans P n (zkMaskPrefix q.2.1.val q.2.2))
+            ⟨idx.val - zkRoundBits P n, by
+              have := idx.isLt; dsimp only [zkSampler] at this; omega⟩)) := by
     have hpack2 : M.IsUniformDet
         (fun n (q : BitString n × Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
           fun idx : Fin (Nat.clog 2 (P.r n) + (P.r n * P.msgLen n + P.r n * P.chalLen n)) ↦
-            if h : idx.1 < Nat.clog 2 (P.r n) then
-              decide ((q.2.1.1 / 2 ^ idx.1) % 2 = 1)
+            if h : idx.val < Nat.clog 2 (P.r n) then
+              decide ((q.2.1.val / 2 ^ idx.val) % 2 = 1)
             else
-              let t := zkMaskPrefix q.2.1.1 q.2.2
-              let k := idx.1 - Nat.clog 2 (P.r n)
+              let t := zkMaskPrefix q.2.1.val q.2.2
+              let k := idx.val - Nat.clog 2 (P.r n)
               if hk : k < P.r n * P.msgLen n then
                 if hm : 0 < P.msgLen n then
                   t.1 ⟨k / P.msgLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk)⟩
@@ -497,7 +497,7 @@ lemma zkNRound_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
                 if hc : 0 < P.chalLen n then
                   let k' := k - P.r n * P.msgLen n
                   have hk' : k' < P.r n * P.chalLen n := by
-                    have := idx.2; omega
+                    have := idx.isLt; omega
                   t.2 ⟨k' / P.chalLen n, Nat.div_lt_of_lt_mul (Nat.mul_comm _ _ ▸ hk')⟩
                     ⟨k' % P.chalLen n, Nat.mod_lt _ hc⟩
                 else false) :=
@@ -510,7 +510,7 @@ lemma zkNRound_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
       (fun n (p : (BitString n × Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ×
           BitString ((zkSampler P).mIn n)) ↦
         FinDist.pure (fun i : Fin (P.simRandLen n) ↦
-          p.2 ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩)) :=
+          p.2 ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩)) :=
     M.det_to_uniform (M.det_comp M.det_snd P.rS_proj_det)
   exact M.nonuniform_bind hN' (M.uniform_to_nonuniform hproj)
 
@@ -559,10 +559,10 @@ private lemma zkRunFrom_bind_foldl {r msgLen chalLen : ℕ}
     (m : ℕ) (hm : m ≤ r) (t : ZKTrans r msgLen chalLen) :
     (Fin.foldl m
       (fun acc (j : Fin m) ↦
-        acc.bind fun tr ↦ (nextMsg ⟨j.1, by omega⟩ tr).bind fun a ↦
+        acc.bind fun tr ↦ (nextMsg ⟨j.val, by omega⟩ tr).bind fun a ↦
           (FinDist.uniform (BitString chalLen)).bind fun c ↦
-            FinDist.pure (Function.update tr.1 ⟨j.1, by omega⟩ a,
-              Function.update tr.2 ⟨j.1, by omega⟩ c))
+            FinDist.pure (Function.update tr.1 ⟨j.val, by omega⟩ a,
+              Function.update tr.2 ⟨j.val, by omega⟩ c))
       (FinDist.pure t)).bind (zkRunFrom nextMsg m) =
       zkRunFrom nextMsg 0 t := by
   induction m with
@@ -728,60 +728,61 @@ private lemma unpackZKTrans_packZKTrans {M : CompModel} {L : Lang} {εc εs εzk
     unpackZKTrans P n (packZKTrans P n t) = t := by
   ext i j
   · simp only [unpackZKTrans, packZKTrans]
-    have hj : 0 < P.msgLen n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
-    have hlt : i.1 * P.msgLen n + j.1 < P.r n * P.msgLen n := by
-      have hi : i.1 + 1 ≤ P.r n := i.2
-      calc i.1 * P.msgLen n + j.1 < i.1 * P.msgLen n + P.msgLen n := Nat.add_lt_add_left j.2 _
-        _ = (i.1 + 1) * P.msgLen n := by ring
+    have hj : 0 < P.msgLen n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
+    have hlt : i.val * P.msgLen n + j.val < P.r n * P.msgLen n := by
+      have hi : i.val + 1 ≤ P.r n := i.isLt
+      calc i.val * P.msgLen n + j.val < i.val * P.msgLen n + P.msgLen n :=
+            Nat.add_lt_add_left j.isLt _
+        _ = (i.val + 1) * P.msgLen n := by ring
         _ ≤ P.r n * P.msgLen n := Nat.mul_le_mul_right _ hi
     simp only [hlt, hj, ↓reduceDIte]
-    have hdiv : (i.1 * P.msgLen n + j.1) / P.msgLen n = i.1 := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hj, Nat.div_eq_of_lt j.2, zero_add]
-    have hmod : (i.1 * P.msgLen n + j.1) % P.msgLen n = j.1 := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2]
+    have hdiv : (i.val * P.msgLen n + j.val) / P.msgLen n = i.val := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hj, Nat.div_eq_of_lt j.isLt, zero_add]
+    have hmod : (i.val * P.msgLen n + j.val) % P.msgLen n = j.val := by
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.isLt]
     exact congrArg₂ t.1 (Fin.ext hdiv) (Fin.ext hmod)
   · simp only [unpackZKTrans, packZKTrans]
-    have hj : 0 < P.chalLen n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
-    have hnot : ¬ (P.r n * P.msgLen n + (i.1 * P.chalLen n + j.1) < P.r n * P.msgLen n) := by
+    have hj : 0 < P.chalLen n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
+    have hnot : ¬ (P.r n * P.msgLen n + (i.val * P.chalLen n + j.val) < P.r n * P.msgLen n) := by
       omega
     simp only [hnot, hj, ↓reduceDIte]
-    have hsub : P.r n * P.msgLen n + (i.1 * P.chalLen n + j.1) - P.r n * P.msgLen n =
-        i.1 * P.chalLen n + j.1 := by omega
-    have hdiv : (i.1 * P.chalLen n + j.1) / P.chalLen n = i.1 := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hj, Nat.div_eq_of_lt j.2, zero_add]
-    have hmod : (i.1 * P.chalLen n + j.1) % P.chalLen n = j.1 := by
-      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.2]
+    have hsub : P.r n * P.msgLen n + (i.val * P.chalLen n + j.val) - P.r n * P.msgLen n =
+        i.val * P.chalLen n + j.val := by omega
+    have hdiv : (i.val * P.chalLen n + j.val) / P.chalLen n = i.val := by
+      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hj, Nat.div_eq_of_lt j.isLt, zero_add]
+    have hmod : (i.val * P.chalLen n + j.val) % P.chalLen n = j.val := by
+      rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt j.isLt]
     simp_rw [hsub]
     exact congrArg₂ t.2 (Fin.ext hdiv) (Fin.ext hmod)
 
 private def bitStringAddEquiv (a b : ℕ) :
     BitString (a + b) ≃ BitString a × BitString b where
-  toFun v := (fun i ↦ v ⟨i.1, by omega⟩, fun j ↦ v ⟨a + j.1, by omega⟩)
-  invFun p i := if h : i.1 < a then p.1 ⟨i.1, h⟩ else p.2 ⟨i.1 - a, by omega⟩
+  toFun v := (fun i ↦ v ⟨i.val, by omega⟩, fun j ↦ v ⟨a + j.val, by omega⟩)
+  invFun p i := if h : i.val < a then p.1 ⟨i.val, h⟩ else p.2 ⟨i.val - a, by omega⟩
   left_inv v := by
     funext i
-    by_cases h : i.1 < a
+    by_cases h : i.val < a
     · simp [h]
     · simp only [h, ↓reduceDIte]
-      have hidx : (⟨a + (i.1 - a), by omega⟩ : Fin (a + b)) = i := Fin.ext (by dsimp only; omega)
+      have hidx : (⟨a + (i.val - a), by omega⟩ : Fin (a + b)) = i := Fin.ext (by dsimp only; omega)
       rw [hidx]
   right_inv p := by
     ext i
-    · simp [i.2]
-    · have hnot : ¬ (a + i.1 < a) := by omega
+    · simp [i.isLt]
+    · have hnot : ¬ (a + i.val < a) := by omega
       simp only [hnot, ↓reduceDIte]
-      have hidx : (⟨a + i.1 - a, by omega⟩ : Fin b) = i := Fin.ext (by dsimp only; omega)
+      have hidx : (⟨a + i.val - a, by omega⟩ : Fin b) = i := Fin.ext (by dsimp only; omega)
       rw [hidx]
 
 @[simp] private lemma bitStringAddEquiv_symm_lt {a b : ℕ} (p : BitString a × BitString b)
-    (i : Fin (a + b)) (h : i.1 < a) :
-    (bitStringAddEquiv a b).symm p i = p.1 ⟨i.1, h⟩ := by
+    (i : Fin (a + b)) (h : i.val < a) :
+    (bitStringAddEquiv a b).symm p i = p.1 ⟨i.val, h⟩ := by
   simp [bitStringAddEquiv, h]
 
 @[simp] private lemma bitStringAddEquiv_symm_add {a b : ℕ} (p : BitString a × BitString b)
     (j : Fin b) :
-    (bitStringAddEquiv a b).symm p ⟨a + j.1, by omega⟩ = p.2 j := by
-  have hnot : ¬ (a + j.1 < a) := by omega
+    (bitStringAddEquiv a b).symm p ⟨a + j.val, by omega⟩ = p.2 j := by
+  have hnot : ¬ (a + j.val < a) := by omega
   simp only [bitStringAddEquiv, Equiv.coe_fn_symm_mk, hnot, ↓reduceDIte]
   exact congrArg p.2 (Fin.ext (by dsimp only; omega))
 
@@ -791,10 +792,10 @@ private lemma zkSampler_eval_lt {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
     (fun i : Fin (zkRoundBits P n) ↦
       (zkSampler P).eval n x
         ((bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm (jBits, rS))
-        ⟨i.1, by dsimp only [zkSampler]; omega⟩) = jBits := by
+        ⟨i.val, by dsimp only [zkSampler]; omega⟩) = jBits := by
   funext i
-  simp only [zkSampler, i.2, ↓reduceDIte]
-  exact bitStringAddEquiv_symm_lt (jBits, rS) ⟨i.1, by omega⟩ i.2
+  simp only [zkSampler, i.isLt, ↓reduceDIte]
+  exact bitStringAddEquiv_symm_lt (jBits, rS) ⟨i.val, by omega⟩ i.isLt
 
 private lemma zkSampler_eval_add {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
     (P : PublicCoinZKProtocol M L εc εs εzk) {n : ℕ} (x : BitString n)
@@ -804,31 +805,31 @@ private lemma zkSampler_eval_add {M : CompModel} {L : Lang} {εc εs εzk : ℕ 
       (zkSampler P).eval n x
         ((bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
           (natToBits (zkRoundBits P n) k, rS))
-        ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩) =
+        ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩) =
       packZKTrans P n (zkMaskPrefix k (P.sim n x rS)) := by
   funext i
   dsimp only [zkSampler]
-  have hnot : ¬ (zkRoundBits P n + i.1 < zkRoundBits P n) := by omega
+  have hnot : ¬ (zkRoundBits P n + i.val < zkRoundBits P n) := by omega
   have hjNat : bitsToNat (fun j : Fin (zkRoundBits P n) ↦
       (bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
-        (natToBits (zkRoundBits P n) k, rS) ⟨j.1, by omega⟩) = k := by
+        (natToBits (zkRoundBits P n) k, rS) ⟨j.val, by omega⟩) = k := by
     have hfun : (fun j : Fin (zkRoundBits P n) ↦
         (bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
-          (natToBits (zkRoundBits P n) k, rS) ⟨j.1, by omega⟩) =
+          (natToBits (zkRoundBits P n) k, rS) ⟨j.val, by omega⟩) =
         natToBits (zkRoundBits P n) k := by
       funext j
       exact bitStringAddEquiv_symm_lt (natToBits (zkRoundBits P n) k, rS)
-        ⟨j.1, by omega⟩ j.2
+        ⟨j.val, by omega⟩ j.isLt
     rw [hfun, bitsToNat_natToBits hkb]
   have hbits : (∑ j : Fin (zkRoundBits P n),
       if (bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
-        (natToBits (zkRoundBits P n) k, rS) ⟨j.1, by omega⟩ = true
-      then 2 ^ j.1 else 0) = k := hjNat
+        (natToBits (zkRoundBits P n) k, rS) ⟨j.val, by omega⟩ = true
+      then 2 ^ j.val else 0) = k := hjNat
   simp only [hnot, ↓reduceDIte, hbits, hk]
-  have hsub : zkRoundBits P n + i.1 - zkRoundBits P n = i.1 := by omega
+  have hsub : zkRoundBits P n + i.val - zkRoundBits P n = i.val := by omega
   have hrS_eq : (fun j : Fin (P.simRandLen n) ↦
       (bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
-        (natToBits (zkRoundBits P n) k, rS) ⟨zkRoundBits P n + j.1, by omega⟩) = rS := by
+        (natToBits (zkRoundBits P n) k, rS) ⟨zkRoundBits P n + j.val, by omega⟩) = rS := by
     funext j; exact bitStringAddEquiv_symm_add _ j
   simp only [hsub, hrS_eq, packZKTrans, zkTransBitLen]
 
@@ -857,12 +858,12 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n))) :=
     fun p ↦
       let jBits : BitString (zkRoundBits P n) := fun i ↦
-        p.2 ⟨i.1, by dsimp only [zkSampler]; omega⟩
+        p.2 ⟨i.val, by dsimp only [zkSampler]; omega⟩
       if jBits = natToBits (zkRoundBits P n) k then
         let rS : BitString (P.simRandLen n) := fun i ↦
-          p.1 ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩
+          p.1 ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩
         let zBits : BitString (zkTransBitLen P n) := fun i ↦
-          p.2 ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩
+          p.2 ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩
         FinDist.pure (some (rS, unpackZKTrans P n zBits))
       else FinDist.pure none
   have hsd := le_trans (statDist_bind_le _ _ post) hδ
@@ -917,7 +918,7 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         have hz_eval := zkSampler_eval_add P x hk hk_lt_pow rS
         have hrS_proj : (fun i : Fin (P.simRandLen n) ↦
             ((zkSamplerEquiv P n).symm (natToBits (zkRoundBits P n) k, rS))
-              ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩) = rS := by
+              ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩) = rS := by
           funext i
           exact bitStringAddEquiv_symm_add (natToBits (zkRoundBits P n) k, rS) i
         dsimp only [post]
@@ -925,14 +926,14 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
             ((zkSamplerEquiv P n).symm (natToBits (zkRoundBits P n) k, rS)) *
           (if (fun i ↦ (zkSampler P).eval n x ((bitStringAddEquiv (zkRoundBits P n)
               (P.simRandLen n)).symm (natToBits (zkRoundBits P n) k, rS))
-              ⟨i.1, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
+              ⟨i.val, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
           then FinDist.pure (some (fun i ↦ ((zkSamplerEquiv P n).symm
-              (natToBits (zkRoundBits P n) k, rS)) ⟨zkRoundBits P n + i.1, by
+              (natToBits (zkRoundBits P n) k, rS)) ⟨zkRoundBits P n + i.val, by
                 dsimp only [zkSampler]; omega⟩,
             unpackZKTrans P n (fun i ↦ (zkSampler P).eval n x
               ((bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm
                 (natToBits (zkRoundBits P n) k, rS))
-              ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩)))
+              ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩)))
           else FinDist.pure none).prob (some p) = _
         rw [hj_eval, hz_eval, unpackZKTrans_packZKTrans, hrS_proj, h_unif, mul_assoc]
         simp only [↓reduceIte, FinDist.pure, Option.some.injEq, eq_comm]
@@ -942,7 +943,7 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         dsimp only [post]
         change _ * (if (fun i ↦ (zkSampler P).eval n x
             ((bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm (jBits, rS))
-            ⟨i.1, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
+            ⟨i.val, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
           then _ else FinDist.pure none).prob (some p) = 0
         rw [hj_eval]
         simp [hj, FinDist.pure]
@@ -1008,25 +1009,25 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         have heval_eq : (zkSampler P).eval n x
             ((zkSamplerEquiv P n).symm (natToBits (zkRoundBits P n) k, rS)) =
             (fun idx : Fin ((zkSampler P).mOut n) ↦
-              if h : idx.1 < zkRoundBits P n then natToBits (zkRoundBits P n) k ⟨idx.1, h⟩
+              if h : idx.val < zkRoundBits P n then natToBits (zkRoundBits P n) k ⟨idx.val, h⟩
               else packZKTrans P n (zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)))
-                ⟨idx.1 - zkRoundBits P n, by
-                  have hidx2 := idx.2
-                  change idx.1 < zkRoundBits P n + zkTransBitLen P n at hidx2
+                ⟨idx.val - zkRoundBits P n, by
+                  have hidx2 := idx.isLt
+                  change idx.val < zkRoundBits P n + zkTransBitLen P n at hidx2
                   omega⟩) := by
           funext idx
-          by_cases hidx : idx.1 < zkRoundBits P n
-          · have := congrFun hj_eval ⟨idx.1, hidx⟩
+          by_cases hidx : idx.val < zkRoundBits P n
+          · have := congrFun hj_eval ⟨idx.val, hidx⟩
             simp only [zkSamplerEquiv, hidx, ↓reduceDIte]
             exact (congrArg ((zkSampler P).eval n x _) (Fin.ext rfl)).trans this
-          · have hlt : idx.1 - zkRoundBits P n < zkTransBitLen P n := by
-              have hidx2 := idx.2
-              change idx.1 < zkRoundBits P n + zkTransBitLen P n at hidx2
+          · have hlt : idx.val - zkRoundBits P n < zkTransBitLen P n := by
+              have hidx2 := idx.isLt
+              change idx.val < zkRoundBits P n + zkTransBitLen P n at hidx2
               omega
-            have := congrFun hz_eval ⟨idx.1 - zkRoundBits P n, hlt⟩
+            have := congrFun hz_eval ⟨idx.val - zkRoundBits P n, hlt⟩
             have hmask : zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)) =
                 zkMaskPrefix k (P.sim n x rS) := by
-              ext u v <;> by_cases hu : u.1 < k <;> simp [zkMaskPrefix, hu]
+              ext u v <;> by_cases hu : u.val < k <;> simp [zkMaskPrefix, hu]
             rw [hmask]
             simp only [zkSamplerEquiv, hidx, ↓reduceDIte]
             exact (congrArg ((zkSampler P).eval n x _)
@@ -1038,26 +1039,26 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         rw [Finset.sum_comm]
         refine Finset.sum_congr rfl fun rIn _ ↦ ?_
         have hz_in : (fun i : Fin (zkTransBitLen P n) ↦
-            if h : zkRoundBits P n + i.1 < zkRoundBits P n then
-              natToBits (zkRoundBits P n) k ⟨zkRoundBits P n + i.1, h⟩
+            if h : zkRoundBits P n + i.val < zkRoundBits P n then
+              natToBits (zkRoundBits P n) k ⟨zkRoundBits P n + i.val, h⟩
             else packZKTrans P n (zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)))
-              ⟨zkRoundBits P n + i.1 - zkRoundBits P n, by omega⟩) =
+              ⟨zkRoundBits P n + i.val - zkRoundBits P n, by omega⟩) =
             packZKTrans P n (zkMaskPrefix k (P.sim n x rS)) := by
           funext i
-          have hnot : ¬ (zkRoundBits P n + i.1 < zkRoundBits P n) := by omega
-          have hsub : zkRoundBits P n + i.1 - zkRoundBits P n = i.1 := by omega
+          have hnot : ¬ (zkRoundBits P n + i.val < zkRoundBits P n) := by omega
+          have hsub : zkRoundBits P n + i.val - zkRoundBits P n = i.val := by omega
           have hmask : zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)) =
               zkMaskPrefix k (P.sim n x rS) := by
-            ext u v <;> by_cases hu : u.1 < k <;> simp [zkMaskPrefix, hu]
+            ext u v <;> by_cases hu : u.val < k <;> simp [zkMaskPrefix, hu]
           simp [hnot, hsub, hmask]
         simp only [hz_in, unpackZKTrans_packZKTrans]
         rw [Finset.sum_eq_single (fun i : Fin (P.simRandLen n) ↦
-            rIn ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩)]
+            rIn ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩)]
         · by_cases heq : ((fun i : Fin (P.simRandLen n) ↦
-              rIn ⟨zkRoundBits P n + i.1, by dsimp only [zkSampler]; omega⟩),
+              rIn ⟨zkRoundBits P n + i.val, by dsimp only [zkSampler]; omega⟩),
               zkMaskPrefix k (P.sim n x rS)) = p <;> simp [heq]
         · intro r' _ hne
-          have hne' : r' ≠ fun i ↦ rIn ⟨zkRoundBits P n + i.1, by
+          have hne' : r' ≠ fun i ↦ rIn ⟨zkRoundBits P n + i.val, by
               dsimp only [zkSampler]; omega⟩ := hne
           simp [hne']
         · intro h; exact False.elim (h (Finset.mem_univ _))
@@ -1073,7 +1074,7 @@ lemma statDist_round_le {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
           dsimp only [post]
           change _ * (if (fun i ↦ (zkSampler P).eval n x
               ((bitStringAddEquiv (zkRoundBits P n) (P.simRandLen n)).symm (jBits, rS))
-              ⟨i.1, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
+              ⟨i.val, by dsimp only [zkSampler]; omega⟩) = natToBits (zkRoundBits P n) k
             then _ else FinDist.pure none).prob (some p) = 0
           rw [hj_eval]
           simp [hj, FinDist.pure]
@@ -1234,7 +1235,7 @@ lemma lem_zk_dist_sim_prob {M : CompModel} {L : Lang} {εc εs εzk : ℕ → �
         intro rS
         have hmask : zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)) =
             zkMaskPrefix k (P.sim n x rS) := by
-          ext u v <;> by_cases hu : u.1 < k <;> simp [zkMaskPrefix, hu]
+          ext u v <;> by_cases hu : u.val < k <;> simp [zkMaskPrefix, hu]
         simp [hmask]
       simp_rw [hterm, mul_one, (FinDist.uniform (BitString (P.simRandLen n))).sum_eq_one]
     have h2 : eventProb (zkRoundExtrapPair P N n x k) E =
@@ -1245,7 +1246,7 @@ lemma lem_zk_dist_sim_prob {M : CompModel} {L : Lang} {εc εs εzk : ℕ → �
       refine Finset.sum_congr rfl fun rS _ ↦ congrArg _ ?_
       have hmask : zkMaskPrefix k (zkMaskPrefix k (P.sim n x rS)) =
           zkMaskPrefix k (P.sim n x rS) := by
-        ext u v <;> by_cases hu : u.1 < k <;> simp [zkMaskPrefix, hu]
+        ext u v <;> by_cases hu : u.val < k <;> simp [zkMaskPrefix, hu]
       have hnround : zkNRound P N n x k (zkMaskPrefix k (P.sim n x rS)) =
           zkNRound P N n x k (P.sim n x rS) := by
         simp [zkNRound, hmask]

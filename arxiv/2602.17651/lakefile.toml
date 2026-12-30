@@ -18,11 +18,12 @@ weak.linter.structurePropField = true
 weak.linter.style.header = false
 weak.linter.style.longFile = 1500
 weak.linter.style.longFileDefValue = 1500
+weak.linter.longDeclaration = false
 
 [[require]]
 name = "PaperLib"
 git = "https://github.com/google-deepmind/formal-papers"
-rev = "5c4510645621802dd1af431b19c2fe9ab4b21275"
+rev = "v4.37.0"
 
 [[lean_lib]]
 name = "Papers_arxiv_2602_17651"

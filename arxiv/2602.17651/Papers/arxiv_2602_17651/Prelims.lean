@@ -445,7 +445,7 @@ lemma one_sub_inv_pow_le_exp_neg {n m : ℕ} (hm : 1 ≤ m) :
   calc
     (1 - 1 / (m : ℝ)) ^ (n * m) ≤ (Real.exp (-(1 / (m : ℝ)))) ^ (n * m) :=
       pow_le_pow_left₀ h1 h2 _
-    _ = Real.exp (((n * m : ℕ) : ℝ) * -(1 / (m : ℝ))) := (Real.exp_nat_mul _ _).symm
+    _ = Real.exp (((n * m : ℕ) : ℝ) * -(1 / (m : ℝ))) := (Real.exp_natCast_mul _ _).symm
     _ = Real.exp (-n) := by
       congr 1
       push_cast
@@ -551,7 +551,7 @@ lemma chernoff_mult_above_half (m : ℕ) {q qMax : ℝ} (hq0 : 0 ≤ q) (hq1 : q
   have hpow : ((1 - q) + q * Real.exp t) ^ m ≤ Real.exp ((m : ℝ) * (qMax / 2)) := by
     calc ((1 - q) + q * Real.exp t) ^ m ≤ (Real.exp (qMax / 2)) ^ m :=
           pow_le_pow_left₀ (by positivity) hbase m
-      _ = Real.exp ((m : ℝ) * (qMax / 2)) := (Real.exp_nat_mul (qMax / 2) m).symm
+      _ = Real.exp ((m : ℝ) * (qMax / 2)) := (Real.exp_natCast_mul m (qMax / 2)).symm
   have hlog : (13 : ℝ) / 36 ≤ t := by
     have h1 : Real.exp (1 / 4 : ℝ) ≤ 4 / 3 := by
       have ha : (3 / 4 : ℝ) ≤ Real.exp (-(1 / 4 : ℝ)) := by
@@ -611,7 +611,7 @@ lemma chernoff_mult_below_quarter (m : ℕ) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q �
   have hpow : ((1 - q) + q * Real.exp (-t)) ^ m ≤ Real.exp ((m : ℝ) * -(q / 4)) := by
     calc ((1 - q) + q * Real.exp (-t)) ^ m ≤ (Real.exp (-(q / 4))) ^ m :=
           pow_le_pow_left₀ (by positivity) hbase m
-      _ = Real.exp ((m : ℝ) * -(q / 4)) := (Real.exp_nat_mul (-(q / 4)) m).symm
+      _ = Real.exp ((m : ℝ) * -(q / 4)) := (Real.exp_natCast_mul m (-(q / 4))).symm
   have hlog : t ≤ 7 / 24 := by
     have hsum : (1 : ℝ) + (7 / 24 : ℝ) + (7 / 24 : ℝ) ^ 2 / 2 ≤ Real.exp (7 / 24) := by
       have h := Real.sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 7 / 24 by norm_num) 3
@@ -725,7 +725,7 @@ lemma chernoff_add (m : ℕ) (hm : 1 ≤ m) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q �
           ((1 - q) + q * Real.exp t) ^ m ≤ Real.exp ((m : ℝ) * (q * (t + 2 * t ^ 2))) := by
         calc ((1 - q) + q * Real.exp t) ^ m ≤ (Real.exp (q * (t + 2 * t ^ 2))) ^ m :=
               pow_le_pow_left₀ (by positivity) hbase m
-          _ = Real.exp ((m : ℝ) * (q * (t + 2 * t ^ 2))) := (Real.exp_nat_mul _ m).symm
+          _ = Real.exp ((m : ℝ) * (q * (t + 2 * t ^ 2))) := (Real.exp_natCast_mul m _).symm
       have hexp_le :
           Real.exp (-(t * ((m : ℝ) * q + Δ))) * Real.exp ((m : ℝ) * (q * (t + 2 * t ^ 2))) ≤
           Real.exp (-(Δ ^ 2 / (8 * (m : ℝ)))) := by
@@ -773,7 +773,7 @@ lemma chernoff_add (m : ℕ) (hm : 1 ≤ m) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q �
           ((1 - q) + q * Real.exp (-t)) ^ m ≤ Real.exp ((m : ℝ) * (q * (-t + 2 * t ^ 2))) := by
         calc ((1 - q) + q * Real.exp (-t)) ^ m ≤ (Real.exp (q * (-t + 2 * t ^ 2))) ^ m :=
               pow_le_pow_left₀ (by positivity) hbase m
-          _ = Real.exp ((m : ℝ) * (q * (-t + 2 * t ^ 2))) := (Real.exp_nat_mul _ m).symm
+          _ = Real.exp ((m : ℝ) * (q * (-t + 2 * t ^ 2))) := (Real.exp_natCast_mul m _).symm
       have hexp_le :
           Real.exp (t * ((m : ℝ) * q - Δ)) * Real.exp ((m : ℝ) * (q * (-t + 2 * t ^ 2))) ≤
           Real.exp (-(Δ ^ 2 / (8 * (m : ℝ)))) := by
@@ -938,7 +938,7 @@ inductive CompModel where
     -- Comparing two `Fin (k n)` indices is deterministic polynomial-time.
     (det_fin_lt :
       ∀ {k : ℕ → ℕ}, PolyBounded (fun n ↦ (k n : ℝ)) →
-        IsUniformDet (fun n (p : Fin (k n) × Fin (k n)) ↦ decide (p.1.1 < p.2.1)))
+        IsUniformDet (fun n (p : Fin (k n) × Fin (k n)) ↦ decide (p.1.val < p.2.val)))
     -- Tabulating a deterministic polynomial-time function over `Fin (k n)` is `IsUniformDet`.
     (det_fin_tabulate :
       ∀ {k : ℕ → ℕ} {α β : ℕ → Type} [∀ n, Fintype (α n)] [∀ n, Fintype (β n)],
@@ -950,14 +950,14 @@ inductive CompModel where
     (det_bitsToFin_lt :
       ∀ (k : ℕ → ℕ), PolyBounded (fun n ↦ (k n : ℝ)) →
         IsUniformDet (fun n (v : BitString (Nat.clog 2 (k n))) ↦
-          decide ((∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0) < k n)))
+          decide ((∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0) < k n)))
     -- Decoding a `Nat.clog 2 (k n)`-bit string to `Fin (k n)` (defaulting to `0`) is
     -- deterministic polynomial-time.
     (det_bitsToFin :
       ∀ (k : ℕ → ℕ) (hk : ∀ n, 1 ≤ k n), PolyBounded (fun n ↦ (k n : ℝ)) →
         IsUniformDet (fun n (v : BitString (Nat.clog 2 (k n))) ↦
-          if h : (∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0) < k n
-          then (⟨∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0, h⟩ : Fin (k n))
+          if h : (∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0) < k n
+          then (⟨∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0, h⟩ : Fin (k n))
           else ⟨0, hk n⟩))
     -- Constant `false` is deterministic polynomial-time.
     (det_const_false :
@@ -1160,7 +1160,7 @@ theorem nonuniform_if (M : CompModel) :
 /-- Comparing two `Fin (k n)` indices is deterministic polynomial-time. -/
 theorem det_fin_lt (M : CompModel) :
     ∀ {k : ℕ → ℕ}, PolyBounded (fun n ↦ (k n : ℝ)) →
-      M.IsUniformDet (fun n (p : Fin (k n) × Fin (k n)) ↦ decide (p.1.1 < p.2.1)) :=
+      M.IsUniformDet (fun n (p : Fin (k n) × Fin (k n)) ↦ decide (p.1.val < p.2.val)) :=
   match M with | .mk _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ => h
 
 /-- Tabulating a deterministic polynomial-time function over `Fin (k n)` is `IsUniformDet`. -/
@@ -1176,7 +1176,7 @@ theorem det_fin_tabulate (M : CompModel) :
 theorem det_bitsToFin_lt (M : CompModel) :
     ∀ (k : ℕ → ℕ), PolyBounded (fun n ↦ (k n : ℝ)) →
       M.IsUniformDet (fun n (v : BitString (Nat.clog 2 (k n))) ↦
-        decide ((∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0) < k n)) :=
+        decide ((∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0) < k n)) :=
   match M with | .mk _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ => h
 
 /-- Decoding a `Nat.clog 2 (k n)`-bit string to `Fin (k n)` (defaulting to `0`) is
@@ -1184,8 +1184,8 @@ deterministic polynomial-time. -/
 theorem det_bitsToFin (M : CompModel) :
     ∀ (k : ℕ → ℕ) (hk : ∀ n, 1 ≤ k n), PolyBounded (fun n ↦ (k n : ℝ)) →
       M.IsUniformDet (fun n (v : BitString (Nat.clog 2 (k n))) ↦
-        if h : (∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0) < k n
-        then (⟨∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.1 else 0, h⟩ : Fin (k n))
+        if h : (∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0) < k n
+        then (⟨∑ j : Fin (Nat.clog 2 (k n)), if v j = true then 2 ^ j.val else 0, h⟩ : Fin (k n))
         else ⟨0, hk n⟩) :=
   match M with | .mk _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ => h
 

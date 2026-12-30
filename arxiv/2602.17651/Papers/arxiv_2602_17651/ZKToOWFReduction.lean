@@ -168,7 +168,7 @@ private lemma zkRunFrom_eq_foldl_from {r msgLen chalLen : ℕ}
     zkRunFrom nextMsg k t =
       Fin.foldl r
         (fun acc (j : Fin r) ↦
-          if k ≤ j.1 then
+          if k ≤ j.val then
             acc.bind fun tr ↦ (nextMsg j tr).bind fun a ↦
               (FinDist.uniform (BitString chalLen)).bind fun c ↦
                 FinDist.pure (Function.update tr.1 j a, Function.update tr.2 j c)
@@ -177,11 +177,11 @@ private lemma zkRunFrom_eq_foldl_from {r msgLen chalLen : ℕ}
   have hmain : ∀ (m : ℕ) (hm : m ≤ r),
       (Fin.foldl m
         (fun acc (j : Fin m) ↦
-          if k ≤ j.1 then
-            acc.bind fun tr ↦ (nextMsg ⟨j.1, by omega⟩ tr).bind fun a ↦
+          if k ≤ j.val then
+            acc.bind fun tr ↦ (nextMsg ⟨j.val, by omega⟩ tr).bind fun a ↦
               (FinDist.uniform (BitString chalLen)).bind fun c ↦
-                FinDist.pure (Function.update tr.1 ⟨j.1, by omega⟩ a,
-                  Function.update tr.2 ⟨j.1, by omega⟩ c)
+                FinDist.pure (Function.update tr.1 ⟨j.val, by omega⟩ a,
+                  Function.update tr.2 ⟨j.val, by omega⟩ c)
           else acc)
         (FinDist.pure t)).bind (zkRunFrom nextMsg (max k m)) =
       zkRunFrom nextMsg k t := by
@@ -211,11 +211,11 @@ private lemma zkRunFrom_eq_foldl_from {r msgLen chalLen : ℕ}
           rw [FinDist.pure_bind]
         trans ((Fin.foldl m
             (fun acc (j : Fin m) ↦
-              if k ≤ j.1 then
-                acc.bind fun tr ↦ (nextMsg ⟨j.1, by omega⟩ tr).bind fun a ↦
+              if k ≤ j.val then
+                acc.bind fun tr ↦ (nextMsg ⟨j.val, by omega⟩ tr).bind fun a ↦
                   (FinDist.uniform (BitString chalLen)).bind fun c ↦
-                    FinDist.pure (Function.update tr.1 ⟨j.1, by omega⟩ a,
-                      Function.update tr.2 ⟨j.1, by omega⟩ c)
+                    FinDist.pure (Function.update tr.1 ⟨j.val, by omega⟩ a,
+                      Function.update tr.2 ⟨j.val, by omega⟩ c)
               else acc)
             (FinDist.pure t)).bind (zkRunFrom nextMsg m))
         · congr 1
@@ -246,11 +246,11 @@ private lemma zkRunFrom_eq_foldl_from {r msgLen chalLen : ℕ}
   · have hfold_pure : ∀ (m : ℕ) (hm : m ≤ r),
         Fin.foldl m
           (fun acc (j : Fin m) ↦
-            if k ≤ j.1 then
-              acc.bind fun tr ↦ (nextMsg ⟨j.1, by omega⟩ tr).bind fun a ↦
+            if k ≤ j.val then
+              acc.bind fun tr ↦ (nextMsg ⟨j.val, by omega⟩ tr).bind fun a ↦
                 (FinDist.uniform (BitString chalLen)).bind fun c ↦
-                  FinDist.pure (Function.update tr.1 ⟨j.1, by omega⟩ a,
-                    Function.update tr.2 ⟨j.1, by omega⟩ c)
+                  FinDist.pure (Function.update tr.1 ⟨j.val, by omega⟩ a,
+                    Function.update tr.2 ⟨j.val, by omega⟩ c)
             else acc)
           (FinDist.pure t) = FinDist.pure t := by
       intro m hm
@@ -296,12 +296,12 @@ private lemma zkRunFrom_maskPrefix_le {r msgLen chalLen : ℕ}
           rw [hsub]
           congr 1
           ext i j
-          · by_cases hi : i.1 < m
+          · by_cases hi : i.val < m
             · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by
                 have := congrArg Fin.val h; dsimp at this; omega
               simp [zkMaskPrefix, hi, Function.update_of_ne hne]
             · simp [zkMaskPrefix, hi]
-          · by_cases hi : i.1 < m
+          · by_cases hi : i.val < m
             · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by
                 have := congrArg Fin.val h; dsimp at this; omega
               simp [zkMaskPrefix, hi, Function.update_of_ne hne]
@@ -316,10 +316,10 @@ private lemma zkRunFrom_bind_foldl {r msgLen chalLen : ℕ}
     (m : ℕ) (hm : m ≤ r) (t : ZKTrans r msgLen chalLen) :
     (Fin.foldl m
       (fun acc (j : Fin m) ↦
-        acc.bind fun tr ↦ (nextMsg ⟨j.1, by omega⟩ tr).bind fun a ↦
+        acc.bind fun tr ↦ (nextMsg ⟨j.val, by omega⟩ tr).bind fun a ↦
           (FinDist.uniform (BitString chalLen)).bind fun c ↦
-            FinDist.pure (Function.update tr.1 ⟨j.1, by omega⟩ a,
-              Function.update tr.2 ⟨j.1, by omega⟩ c))
+            FinDist.pure (Function.update tr.1 ⟨j.val, by omega⟩ a,
+              Function.update tr.2 ⟨j.val, by omega⟩ c))
       (FinDist.pure t)).bind (zkRunFrom nextMsg m) =
       zkRunFrom nextMsg 0 t := by
   induction m with
@@ -355,10 +355,10 @@ private lemma zkRunFrom_split_round {r msgLen chalLen : ℕ}
       zkRunFrom nextMsg 0 t₀ =
         (Fin.foldl m
           (fun acc (j : Fin m) ↦
-            acc.bind fun tr ↦ (nextMsg ⟨j.1, lt_of_lt_of_le j.2 hm⟩ tr).bind fun a ↦
+            acc.bind fun tr ↦ (nextMsg ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ tr).bind fun a ↦
               (FinDist.uniform (BitString chalLen)).bind fun c ↦
-                FinDist.pure (Function.update tr.1 ⟨j.1, lt_of_lt_of_le j.2 hm⟩ a,
-                  Function.update tr.2 ⟨j.1, lt_of_lt_of_le j.2 hm⟩ c))
+                FinDist.pure (Function.update tr.1 ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ a,
+                  Function.update tr.2 ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ c))
           (FinDist.pure t₀)).bind (zkRunFrom nextMsg m) := by
     intro m hm t₀
     exact (zkRunFrom_bind_foldl nextMsg m hm t₀).symm
@@ -383,25 +383,25 @@ private lemma zkRunFrom_split_round {r msgLen chalLen : ℕ}
     rw [zkRunFrom_maskPrefix_le nextMsg (k + 1) (k + 1) le_rfl]
     congr 1
     ext i j
-    · by_cases hi : i.1 < k + 1
+    · by_cases hi : i.val < k + 1
       · by_cases hik : i = ⟨k, hk⟩
         · subst hik; simp [zkMaskPrefix]
-        · have hik' : i.1 < k := by
+        · have hik' : i.val < k := by
             have hne := Fin.val_ne_of_ne hik; dsimp at hne; omega
           simp only [zkMaskPrefix, hi, ↓reduceIte, hik', Function.update_of_ne hik]
       · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by
           have := congrArg Fin.val h; dsimp at this; omega
-        have hk_not : ¬ (i.1 < k) := by omega
+        have hk_not : ¬ (i.val < k) := by omega
         simp only [zkMaskPrefix, hi, ↓reduceIte, hk_not, Function.update_of_ne hne]
-    · by_cases hi : i.1 < k + 1
+    · by_cases hi : i.val < k + 1
       · by_cases hik : i = ⟨k, hk⟩
         · subst hik; simp [zkMaskPrefix]
-        · have hik' : i.1 < k := by
+        · have hik' : i.val < k := by
             have hne := Fin.val_ne_of_ne hik; dsimp at hne; omega
           simp only [zkMaskPrefix, hi, ↓reduceIte, hik', Function.update_of_ne hik]
       · have hne : i ≠ ⟨k, hk⟩ := fun h ↦ by
           have := congrArg Fin.val h; dsimp at this; omega
-        have hk_not : ¬ (i.1 < k) := by omega
+        have hk_not : ¬ (i.val < k) := by omega
         simp only [zkMaskPrefix, hi, ↓reduceIte, hk_not, Function.update_of_ne hne]
   have hrhs : ∀ c : BitString chalLen,
       ((zkRunFrom nextMsg (k + 1)
@@ -460,9 +460,9 @@ private lemma zkRunFrom_split_round {r msgLen chalLen : ℕ}
     congr 1
     ext i j <;> by_cases hik : i = ⟨k, hk⟩
     · subst hik; simp
-    · by_cases hi : i.1 < k <;> simp [zkMaskPrefix, hi, Function.update_of_ne hik]
+    · by_cases hi : i.val < k <;> simp [zkMaskPrefix, hi, Function.update_of_ne hik]
     · subst hik; simp
-    · by_cases hi : i.1 < k <;> simp [zkMaskPrefix, hi, Function.update_of_ne hik]
+    · by_cases hi : i.val < k <;> simp [zkMaskPrefix, hi, Function.update_of_ne hik]
   simp_rw [hlhs, hrhs]
   symm
   simp only [FinDist.bind, FinDist.mk.injEq]
@@ -532,20 +532,20 @@ private lemma zkRunTail_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk
       N n q.1 q.2)) :
     M.IsNonUniformPPT (fun n (q : BitString n × Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      (zkRunFrom (zkProverTilde P N n q.1) (q.2.1.1 + 1) q.2.2).bind fun tr' ↦
+      (zkRunFrom (zkProverTilde P N n q.1) (q.2.1.val + 1) q.2.2).bind fun tr' ↦
         FinDist.pure (P.ver n q.1 tr')) := by
   have hPtilde := zkProverTilde_isNonUniformPPT P N hN
   let step : ∀ n, BitString n × Fin (P.r n) → Fin (P.r n) →
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n) →
       FinDist (ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) :=
     fun n p j tr ↦
-      if p.2.1 < j.1 then
+      if p.2.val < j.val then
         (zkProverTilde P N n p.1 j tr).bind fun a ↦
           (FinDist.uniform (BitString (P.chalLen n))).bind fun c ↦
             FinDist.pure (Function.update tr.1 j a, Function.update tr.2 j c)
       else FinDist.pure tr
   have hcond : M.IsUniformDet (fun n (q : (BitString n × Fin (P.r n)) × Fin (P.r n) ×
-      ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ decide (q.1.2.1 < q.2.1.1)) :=
+      ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ decide (q.1.2.val < q.2.1.val)) :=
     M.det_comp (M.det_pair (M.det_comp M.det_fst M.det_snd) (M.det_comp M.det_snd M.det_fst))
       (M.det_fin_lt P.r_poly)
   have hactive : M.IsNonUniformPPT (fun n (q : (BitString n × Fin (P.r n)) × Fin (P.r n) ×
@@ -594,11 +594,11 @@ private lemma zkRunTail_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ step n q.1 q.2.1 q.2.2) := by
     have hif := M.nonuniform_if
       (fun n (q : (BitString n × Fin (P.r n)) × Fin (P.r n) ×
-        ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ decide (q.1.2.1 < q.2.1.1))
+        ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ decide (q.1.2.val < q.2.1.val))
       hcond hactive hpass
     have heq : (fun n (q : (BitString n × Fin (P.r n)) × Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-        if decide (q.1.2.1 < q.2.1.1) = true then
+        if decide (q.1.2.val < q.2.1.val) = true then
           (zkProverTilde P N n q.1.1 q.2.1 q.2.2).bind fun a ↦
             (FinDist.uniform (BitString (P.chalLen n))).bind fun c ↦
               FinDist.pure (Function.update q.2.2.1 q.2.1 a, Function.update q.2.2.2 q.2.1 c)
@@ -613,7 +613,7 @@ private lemma zkRunTail_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦ q.2) := M.det_snd
   have hrun : M.IsNonUniformPPT (fun n (q : (BitString n × Fin (P.r n)) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkRunFrom (zkProverTilde P N n q.1.1) (q.1.2.1 + 1) q.2) := by
+      zkRunFrom (zkProverTilde P N n q.1.1) (q.1.2.val + 1) q.2) := by
     refine M.nonuniform_iter P.r P.r_poly (fun n q j tr ↦ step n q.1 j tr)
       (fun n q ↦ q.2) _ ?_ hinit ?_
     · exact M.nonuniform_precomp
@@ -621,14 +621,14 @@ private lemma zkRunTail_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk
     · intro n q
       rw [zkRunFrom_eq_foldl_from]
       congr 1; funext acc j
-      have hiff : (q.1.2.1 + 1 ≤ j.1) ↔ (q.1.2.1 < j.1) := by omega
+      have hiff : (q.1.2.val + 1 ≤ j.val) ↔ (q.1.2.val < j.val) := by omega
       simp only [step, hiff]
-      by_cases hlt : q.1.2.1 < j.1
+      by_cases hlt : q.1.2.val < j.val
       · simp [hlt]
       · simp [hlt, finDist_bind_pure]
   have hpre : M.IsNonUniformPPT (fun n (q : BitString n × Fin (P.r n) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkRunFrom (zkProverTilde P N n q.1) (q.2.1.1 + 1) q.2.2) :=
+      zkRunFrom (zkProverTilde P N n q.1) (q.2.1.val + 1) q.2.2) :=
     M.nonuniform_precomp (M.det_pair (M.det_pair M.det_fst (M.det_comp M.det_snd M.det_fst))
       (M.det_comp M.det_snd M.det_snd)) hrun
   have hver : M.IsNonUniformPPT (fun n (p : (BitString n × Fin (P.r n) ×
@@ -641,14 +641,14 @@ private lemma zkRunTail_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk
 private lemma det_zkMaskPrefix {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
     (P : PublicCoinZKProtocol M L εc εs εzk) :
     M.IsUniformDet (fun n (q : Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkMaskPrefix q.1.1 q.2) := by
+      zkMaskPrefix q.1.val q.2) := by
   have h1 : M.IsUniformDet (fun n (q : Fin (P.r n) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      fun i : Fin (P.r n) ↦ if i.1 < q.1.1 then q.2.1 i else fun _ ↦ false) := by
+      fun i : Fin (P.r n) ↦ if i.val < q.1.val then q.2.1 i else fun _ ↦ false) := by
     refine M.det_fin_tabulate P.r_poly ?_
     have hcond : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦
-        decide (p.2.1 < p.1.1.1)) :=
+        decide (p.2.val < p.1.1.val)) :=
       M.det_comp (M.det_pair M.det_snd (M.det_comp M.det_fst M.det_fst)) (M.det_fin_lt P.r_poly)
     have ht : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦ p.1.2.1 p.2) :=
@@ -662,11 +662,11 @@ private lemma det_zkMaskPrefix {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
     simpa using M.det_if _ hcond ht hf
   have h2 : M.IsUniformDet (fun n (q : Fin (P.r n) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      fun i : Fin (P.r n) ↦ if i.1 < q.1.1 then q.2.2 i else fun _ ↦ false) := by
+      fun i : Fin (P.r n) ↦ if i.val < q.1.val then q.2.2 i else fun _ ↦ false) := by
     refine M.det_fin_tabulate P.r_poly ?_
     have hcond : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦
-        decide (p.2.1 < p.1.1.1)) :=
+        decide (p.2.val < p.1.1.val)) :=
       M.det_comp (M.det_pair M.det_snd (M.det_comp M.det_fst M.det_fst)) (M.det_fin_lt P.r_poly)
     have ht : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦ p.1.2.2 p.2) :=
@@ -683,14 +683,14 @@ private lemma det_zkMaskPrefix {M : CompModel} {L : Lang} {εc εs εzk : ℕ �
 private lemma det_zkMaskPrefixSucc {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
     (P : PublicCoinZKProtocol M L εc εs εzk) :
     M.IsUniformDet (fun n (q : Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkMaskPrefix (q.1.1 + 1) q.2) := by
+      zkMaskPrefix (q.1.val + 1) q.2) := by
   have h1 : M.IsUniformDet (fun n (q : Fin (P.r n) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      fun i : Fin (P.r n) ↦ if ¬ (q.1.1 < i.1) then q.2.1 i else fun _ ↦ false) := by
+      fun i : Fin (P.r n) ↦ if ¬ (q.1.val < i.val) then q.2.1 i else fun _ ↦ false) := by
     refine M.det_fin_tabulate P.r_poly ?_
     have hcond : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦
-        decide (p.1.1.1 < p.2.1)) :=
+        decide (p.1.1.val < p.2.val)) :=
       M.det_comp (M.det_pair (M.det_comp M.det_fst M.det_fst) M.det_snd) (M.det_fin_lt P.r_poly)
     have ht : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦ p.1.2.1 p.2) :=
@@ -704,16 +704,16 @@ private lemma det_zkMaskPrefixSucc {M : CompModel} {L : Lang} {εc εs εzk : �
     have hif := M.det_if _ hcond hf ht
     convert hif using 2
     funext p
-    by_cases hlt : p.1.1.1 < p.2.1
+    by_cases hlt : p.1.1.val < p.2.val
     · simp [hlt]
     · simp [hlt]
   have h2 : M.IsUniformDet (fun n (q : Fin (P.r n) ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      fun i : Fin (P.r n) ↦ if ¬ (q.1.1 < i.1) then q.2.2 i else fun _ ↦ false) := by
+      fun i : Fin (P.r n) ↦ if ¬ (q.1.val < i.val) then q.2.2 i else fun _ ↦ false) := by
     refine M.det_fin_tabulate P.r_poly ?_
     have hcond : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦
-        decide (p.1.1.1 < p.2.1)) :=
+        decide (p.1.1.val < p.2.val)) :=
       M.det_comp (M.det_pair (M.det_comp M.det_fst M.det_fst) M.det_snd) (M.det_fin_lt P.r_poly)
     have ht : M.IsUniformDet (fun n (p : (Fin (P.r n) ×
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × Fin (P.r n)) ↦ p.1.2.2 p.2) :=
@@ -727,18 +727,18 @@ private lemma det_zkMaskPrefixSucc {M : CompModel} {L : Lang} {εc εs εzk : �
     have hif := M.det_if _ hcond hf ht
     convert hif using 2
     funext p
-    by_cases hlt : p.1.1.1 < p.2.1
+    by_cases hlt : p.1.1.val < p.2.val
     · simp [hlt]
     · simp [hlt]
   have heq : (fun n (q : Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-      zkMaskPrefix (q.1.1 + 1) q.2) =
+      zkMaskPrefix (q.1.val + 1) q.2) =
       (fun n (q : Fin (P.r n) × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ↦
-        (fun i : Fin (P.r n) ↦ if ¬ (q.1.1 < i.1) then q.2.1 i else fun _ ↦ false,
-         fun i : Fin (P.r n) ↦ if ¬ (q.1.1 < i.1) then q.2.2 i else fun _ ↦ false)) := by
+        (fun i : Fin (P.r n) ↦ if ¬ (q.1.val < i.val) then q.2.1 i else fun _ ↦ false,
+         fun i : Fin (P.r n) ↦ if ¬ (q.1.val < i.val) then q.2.2 i else fun _ ↦ false)) := by
     funext n q
-    have hle_iff : ∀ i : Fin (P.r n), (i ≤ q.1) ↔ (i.1 < q.1.1 + 1) := fun i ↦ by
+    have hle_iff : ∀ i : Fin (P.r n), (i ≤ q.1) ↔ (i.val < q.1.val + 1) := fun i ↦ by
       rw [Fin.le_iff_val_le_val]; omega
-    ext i j <;> by_cases h : i.1 < q.1.1 + 1
+    ext i j <;> by_cases h : i.val < q.1.val + 1
     · simp [zkMaskPrefix, (hle_iff i).mpr h]
     · simp [zkMaskPrefix, show ¬ (i ≤ q.1) by rw [hle_iff]; exact h]
     · simp [zkMaskPrefix, (hle_iff i).mpr h]
@@ -778,13 +778,13 @@ lemma zkHybDistMid_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
         (if h : bitsToNat p.1.2 < P.r n then (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n))
           else ⟨0, P.r_pos n⟩,
         (Function.update (zkMaskPrefix (if h : bitsToNat p.1.2 < P.r n then
-              (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.1.2).1
+              (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.1.2).1
             (if h : bitsToNat p.1.2 < P.r n then (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩)
             (p.1.1.2.1 (if h : bitsToNat p.1.2 < P.r n then (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩)),
           Function.update (zkMaskPrefix (if h : bitsToNat p.1.2 < P.r n then
-              (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.1.2).2
+              (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.1.2).2
             (if h : bitsToNat p.1.2 < P.r n then (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩) p.2)))) := by
     have hk : M.IsUniformDet (fun n (p : ((BitString n ×
@@ -808,7 +808,7 @@ lemma zkHybDistMid_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
         ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × BitString (zkRoundBits P n)) ×
         BitString (P.chalLen n)) ↦
         zkMaskPrefix (if h : bitsToNat p.1.2 < P.r n then (⟨bitsToNat p.1.2, h⟩ : Fin (P.r n))
-          else ⟨0, P.r_pos n⟩).1 p.1.1.2) :=
+          else ⟨0, P.r_pos n⟩).val p.1.1.2) :=
       M.det_comp (M.det_pair hk htr) (det_zkMaskPrefix P)
     exact M.det_pair (M.det_comp (M.det_comp M.det_fst M.det_fst) M.det_fst)
       (M.det_pair hk (M.det_pair
@@ -821,15 +821,15 @@ lemma zkHybDistMid_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
       (FinDist.uniform (BitString (P.chalLen n))).bind fun c ↦
         (zkRunFrom (zkProverTilde P N n p.1.1)
           ((if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
-            else ⟨0, P.r_pos n⟩).1 + 1)
+            else ⟨0, P.r_pos n⟩).val + 1)
           (Function.update (zkMaskPrefix (if h : bitsToNat p.2 < P.r n then
-              (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.2).1
+              (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.2).1
             (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩)
             (p.1.2.1 (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩)),
            Function.update (zkMaskPrefix (if h : bitsToNat p.2 < P.r n then
-              (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.2).2
+              (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.2).2
             (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
               else ⟨0, P.r_pos n⟩) c)).bind fun tr' ↦ FinDist.pure (P.ver n p.1.1 tr')) := by
     have hht := M.nonuniform_precomp hupd htail
@@ -845,15 +845,15 @@ lemma zkHybDistMid_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
         (FinDist.uniform (BitString (P.chalLen n))).bind fun c ↦
           (zkRunFrom (zkProverTilde P N n p.1.1)
             ((if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
-              else ⟨0, P.r_pos n⟩).1 + 1)
+              else ⟨0, P.r_pos n⟩).val + 1)
             (Function.update (zkMaskPrefix (if h : bitsToNat p.2 < P.r n then
-                (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.2).1
+                (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.2).1
               (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
                 else ⟨0, P.r_pos n⟩)
               (p.1.2.1 (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
                 else ⟨0, P.r_pos n⟩)),
              Function.update (zkMaskPrefix (if h : bitsToNat p.2 < P.r n then
-                (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).1 p.1.2).2
+                (⟨bitsToNat p.2, h⟩ : Fin (P.r n)) else ⟨0, P.r_pos n⟩).val p.1.2).2
               (if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
                 else ⟨0, P.r_pos n⟩) c)).bind fun tr' ↦ FinDist.pure (P.ver n p.1.1 tr')
       else FinDist.pure false) =
@@ -901,7 +901,7 @@ lemma zkHybDistNext_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
   have hz : M.IsUniformDet (fun n (p : (BitString n ×
       ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) × BitString (zkRoundBits P n)) ↦
       zkMaskPrefix ((if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
-        else ⟨0, P.r_pos n⟩).1 + 1) p.1.2) :=
+        else ⟨0, P.r_pos n⟩).val + 1) p.1.2) :=
     M.det_comp (M.det_pair hfin htr) (det_zkMaskPrefixSucc P)
   have hbranch_t := M.nonuniform_precomp
     (M.det_pair (M.det_comp M.det_fst M.det_fst) (M.det_pair hfin hz)) htail
@@ -915,9 +915,9 @@ lemma zkHybDistNext_isNonUniformPPT {M : CompModel} {L : Lang} {εc εs εzk : �
       if decide (bitsToNat p.2 < P.r n) = true then
         (zkRunFrom (zkProverTilde P N n p.1.1)
           ((if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
-            else ⟨0, P.r_pos n⟩).1 + 1)
+            else ⟨0, P.r_pos n⟩).val + 1)
           (zkMaskPrefix ((if h : bitsToNat p.2 < P.r n then (⟨bitsToNat p.2, h⟩ : Fin (P.r n))
-            else ⟨0, P.r_pos n⟩).1 + 1) p.1.2)).bind fun tr' ↦ FinDist.pure (P.ver n p.1.1 tr')
+            else ⟨0, P.r_pos n⟩).val + 1) p.1.2)).bind fun tr' ↦ FinDist.pure (P.ver n p.1.1 tr')
       else FinDist.pure false) =
       (fun n (p : (BitString n × ZKTrans (P.r n) (P.msgLen n) (P.chalLen n)) ×
         BitString (zkRoundBits P n)) ↦
@@ -943,8 +943,8 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
       N n q.1 q.2)) :
     ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ x : BitString n, L n x = true →
       |∑ k : Fin (P.r n),
-        (eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) -
-         eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x))| ≤
+        (eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) -
+         eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x))| ≤
         4 * (P.r n : ℝ) * εzk n := by
   obtain ⟨n₁, hn₁⟩ := P.zeroKnowledge (zkHybDistMid P N) (zkHybDistMid_isNonUniformPPT P N hN)
   obtain ⟨n₂, hn₂⟩ := P.zeroKnowledge (zkHybDistNext P N) (zkHybDistNext_isNonUniformPPT P N hN)
@@ -1004,7 +1004,7 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
       eventProb (((FinDist.uniform (BitString (P.simRandLen n))).bind fun rS ↦
           FinDist.pure (P.sim n x rS)).bind fun tr ↦ zkHybDistMid P N n (x, tr)) id =
         (1 / (2 ^ zkRoundBits P n : ℝ)) * ∑ k : Fin (P.r n),
-          eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) := by
+          eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) := by
     rw [FinDist.bind_assoc]
     simp_rw [FinDist.pure_bind, zkHybDistMid, eventProb_bind, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -1065,7 +1065,7 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
               eventProb (zkHybridMid P N n x (bitsToNat jBits) h) (P.ver n x)
           else 0) =
         (1 / (2 ^ zkRoundBits P n : ℝ)) * ∑ k : Fin (P.r n),
-          eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) := by
+          eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) := by
       have hfilt :
           (∑ jBits : BitString (zkRoundBits P n),
             if h : bitsToNat jBits < P.r n then
@@ -1083,26 +1083,26 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
         by_cases h : bitsToNat jBits < P.r n <;> simp [h]
       rw [hfilt, Finset.mul_sum]
       symm
-      refine Finset.sum_nbij' (fun k ↦ natToBits (zkRoundBits P n) k.1)
+      refine Finset.sum_nbij' (fun k ↦ natToBits (zkRoundBits P n) k.val)
         (fun jBits ↦ if h : bitsToNat jBits < P.r n then ⟨bitsToNat jBits, h⟩ else ⟨0, P.r_pos n⟩)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
           simp [bitsToNat_natToBits hk_pow])
         (fun _ _ ↦ Finset.mem_univ _)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
           ext; simp [bitsToNat_natToBits hk_pow])
         (fun jBits hj ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           simp only [hj, ↓reduceDIte]
           exact @natToBits_bitsToNat (zkRoundBits P n) jBits)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
-          have hlt : bitsToNat (natToBits (zkRoundBits P n) k.1) < P.r n := by
-            rw [bitsToNat_natToBits hk_pow]; exact k.2
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hlt : bitsToNat (natToBits (zkRoundBits P n) k.val) < P.r n := by
+            rw [bitsToNat_natToBits hk_pow]; exact k.isLt
           simp only [hlt, ↓reduceDIte]
           simp only [bitsToNat_natToBits hk_pow])
     exact hsum_fin
@@ -1110,7 +1110,7 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
       eventProb (((FinDist.uniform (BitString (P.simRandLen n))).bind fun rS ↦
           FinDist.pure (P.sim n x rS)).bind fun tr ↦ zkHybDistNext P N n (x, tr)) id =
         (1 / (2 ^ zkRoundBits P n : ℝ)) * ∑ k : Fin (P.r n),
-          eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x) := by
+          eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x) := by
     rw [FinDist.bind_assoc]
     simp_rw [FinDist.pure_bind, zkHybDistNext, eventProb_bind, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -1169,26 +1169,26 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
           (1 / (2 ^ zkRoundBits P n : ℝ)) *
             eventProb (zkHybrid P N n x (bitsToNat jBits + 1)) (P.ver n x)) =
         ∑ k : Fin (P.r n), (1 / (2 ^ zkRoundBits P n : ℝ)) *
-          eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x) := by
+          eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x) := by
       symm
-      refine Finset.sum_nbij' (fun k ↦ natToBits (zkRoundBits P n) k.1)
+      refine Finset.sum_nbij' (fun k ↦ natToBits (zkRoundBits P n) k.val)
         (fun jBits ↦ if h : bitsToNat jBits < P.r n then ⟨bitsToNat jBits, h⟩ else ⟨0, P.r_pos n⟩)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
           simp [bitsToNat_natToBits hk_pow])
         (fun _ _ ↦ Finset.mem_univ _)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
           ext; simp [bitsToNat_natToBits hk_pow])
         (fun jBits hj ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           simp only [hj, ↓reduceDIte]
           exact @natToBits_bitsToNat (zkRoundBits P n) jBits)
         (fun k _ ↦ by
-          have hk_pow : k.1 < 2 ^ zkRoundBits P n :=
-            lt_of_lt_of_le k.2 (Nat.le_pow_clog (by norm_num) (P.r n))
+          have hk_pow : k.val < 2 ^ zkRoundBits P n :=
+            lt_of_lt_of_le k.isLt (Nat.le_pow_clog (by norm_num) (P.r n))
           simp only [bitsToNat_natToBits hk_pow])
     rw [hfilt, hbij, ← Finset.mul_sum]
   have hdiff_sim :
@@ -1226,11 +1226,11 @@ lemma clm_zk_hyb_2 {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
   have h2r_lt : (2 ^ zkRoundBits P n : ℝ) < 2 * (P.r n : ℝ) := by
     exact_mod_cast pow_clog_two_lt_two_mul (P.r_pos n)
   have hε_nonneg : 0 ≤ εzk n := le_trans (abs_nonneg _) hzk1
-  calc |∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) -
-          eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x))|
+  calc |∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) -
+          eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x))|
       = (2 ^ zkRoundBits P n : ℝ) * ((1 / (2 ^ zkRoundBits P n : ℝ)) *
-          |∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) -
-            eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x))|) := by
+          |∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) -
+            eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x))|) := by
         field_simp [h2pow_pos.ne']
     _ ≤ (2 ^ zkRoundBits P n : ℝ) * (2 * εzk n) :=
         mul_le_mul_of_nonneg_left hdiff_sim h2pow_pos.le
@@ -1257,8 +1257,8 @@ lemma clm_zk_hyb_main {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
   have htele :
       eventProb (zkHybrid P N n x 0) (P.ver n x) -
         eventProb (zkHybrid P N n x (P.r n)) (P.ver n x) =
-      ∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-        eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x)) := by
+      ∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+        eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x)) := by
     have hrange : ∀ m : ℕ,
         eventProb (zkHybrid P N n x 0) (P.ver n x) -
           eventProb (zkHybrid P N n x m) (P.ver n x) =
@@ -1272,25 +1272,26 @@ lemma clm_zk_hyb_main {M : CompModel} {L : Lang} {εc εs εzk : ℕ → ℝ}
       (fun k ↦ eventProb (zkHybrid P N n x k) (P.ver n x) -
         eventProb (zkHybrid P N n x (k + 1)) (P.ver n x)) (P.r n)]
   have hsplit_sum :
-      ∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-        eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x)) =
-      (∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-        eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x))) +
-      (∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x) -
-        eventProb (zkHybrid P N n x (k.1 + 1)) (P.ver n x))) := by
+      ∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+        eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x)) =
+      (∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+        eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x))) +
+      (∑ k : Fin (P.r n), (eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x) -
+        eventProb (zkHybrid P N n x (k.val + 1)) (P.ver n x))) := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ by ring
-  have h1 : |∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-      eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x))| ≤
+  have h1 : |∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+      eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x))| ≤
       2 * (P.r n : ℝ) ^ 2 * δ := by
-    calc |∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-          eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x))|
-        ≤ ∑ k : Fin (P.r n), |eventProb (zkHybrid P N n x k.1) (P.ver n x) -
-            eventProb (zkHybridMid P N n x k.1 k.2) (P.ver n x)| :=
+    calc |∑ k : Fin (P.r n), (eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+          eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x))|
+        ≤ ∑ k : Fin (P.r n), |eventProb (zkHybrid P N n x k.val) (P.ver n x) -
+            eventProb (zkHybridMid P N n x k.val k.isLt) (P.ver n x)| :=
           Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _k : Fin (P.r n), (2 * (P.r n : ℝ) * δ) := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
-          exact le_trans (abs_eventProb_sub_le_statDist _ _ _) (clm_zk_hyb_1 P N n x hδ k.1 k.2)
+          exact le_trans (abs_eventProb_sub_le_statDist _ _ _)
+            (clm_zk_hyb_1 P N n x hδ k.val k.isLt)
       _ = 2 * (P.r n : ℝ) ^ 2 * δ := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
           ring
