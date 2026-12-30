@@ -1,0 +1,93 @@
+version: "v0.4"
+project:
+  name: "quantum-learning-and-measurement"
+  authors:
+    - "Brian Mingus"
+  license: "Apache-2.0"
+  description: "Resource bounds, explicit protocols and worked examples for quantum learning and measurement."
+sources:
+  - title: "Universal resource laws for quantum learning and measurement"
+    authors:
+      - "Brian Mingus"
+    id: "doi:10.83249/73jk-ax37"
+    doi: "10.83249/73jk-ax37"
+    url: "https://hexagonmath.org/2612.12543v1"
+    type: "article"
+    relationship: "formalizes"
+    source_category: "other"
+    year: 2026
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    note: "Hexagon 2612.12543v1, 30 December 2026. The article and Supplementary Information include results S1 through S55."
+related_formalizations:
+  - id: "https://github.com/mingusb/quantum-learning-and-measurement"
+    relationship: "adapts"
+    note: "The author's companion code, Apache-2.0, commit 854f90f3aef40c5a330aabe2d44e279a0ed0b43b, docs/lean.zip, SHA-256 aeb9321f96c21440ec57984094462b100c5e7bad669dc137c9123c17841489f8."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+automation:
+  methods:
+    - method: "agent"
+  notes: "AI coding assistance was used in developing, adapting and checking the Lean files."
+status:
+  scope: "The section map includes supporting lemmas, model calculations and worked examples. Some results depend on stated physical hypotheses."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.Reset.Precision.factor_nine"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditNineHomogeneous.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.Fifth.grid_design"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditFifthWinner.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.RepeatedReadout.fixed_ninth"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditNinePhysical.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.Several.Fisher.every_direction"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditSeveralAll.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.Several.Fisher.universal"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditSeveralUniversal.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.WordSelection.binary_physical"
+      file: "Papers/quantum_learning_and_measurement/WordSelectionBinaryNetwork.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.RepeatedReadout.scheduled_ninth"
+      file: "Papers/quantum_learning_and_measurement/PaperAuditNineSchedule.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.FifthSearch.scale_search"
+      file: "Papers/quantum_learning_and_measurement/ListPhysical.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.FifthSearch.examples"
+      file: "Papers/quantum_learning_and_measurement/ListExamples.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.GateTetra.separation"
+      file: "Papers/quantum_learning_and_measurement/GateTetraSeparation.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.GateTetra.Retry.sequential_interval"
+      file: "Papers/quantum_learning_and_measurement/BudgetInterval.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.GateTetra.Retry.Tests.million"
+      file: "Papers/quantum_learning_and_measurement/EventMillion.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.GateTetra.Retry.best_pass_comparison"
+      file: "Papers/quantum_learning_and_measurement/EventCompare.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.StopBridge.Prices.all_asymptotic"
+      file: "Papers/quantum_learning_and_measurement/StopBridgeAllPrice.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.StopBridge.Circle.Controls.global_price"
+      file: "Papers/quantum_learning_and_measurement/StopBridgeControlsGlobal.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.PaperWitness.Duration.positive_optimum"
+      file: "Papers/quantum_learning_and_measurement/PaperWitnessDuration.lean"
+      sorry_count: 0
+    - declaration: "Papers.quantum_learning_and_measurement.QuantumLearning.Receiver.Decision.Sky.measurable_saving"
+      file: "Papers/quantum_learning_and_measurement/ReceiverSkyErrorSaving.lean"
+      sorry_count: 0
+review:
+  status: "unchecked"
+  notes: "The correspondence between the compiled statements and the full paper still requires independent review."
