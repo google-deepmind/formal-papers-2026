@@ -1,15 +1,19 @@
-module
-
 /-
 Copyright (c) 2026 Brian Mingus. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brian Mingus
 -/
 
-/- Source paper attribution:
-Brian Mingus, "A Calculator for Twin-Prime Bounds",
-Zenodo 25637759 (2026), DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759, CC BY 4.0.
-Adapted from https://github.com/mingusb/twin-primes-palomar and mingusb/twin-primes
+module
+/- Source paper attribution (adapted work):
+Brian Mingus, "A Calculator for Twin-Prime Bounds". Copyright (c) 2026 Brian Mingus.
+DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The source is provided as is, without warranties, to the extent permitted by law.
+See CC BY 4.0 Section 5, https://creativecommons.org/licenses/by/4.0/legalcode.en#s5
+Modifications: Selected results were formalized in Lean 4 and reorganized into modules
+under Papers.twin_prime_sieve_bounds. The companion proofs were adapted from
+https://github.com/mingusb/twin-primes-palomar and https://github.com/mingusb/twin-primes.
 -/
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc

@@ -1,15 +1,19 @@
-module
-
 /-
 Copyright (c) 2026 Brian Mingus. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brian Mingus
 -/
 
-/- Source paper attribution:
-Brian Mingus, "A Calculator for Twin-Prime Bounds",
-Zenodo 25637759 (2026), DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759, CC BY 4.0.
-Adapted from https://github.com/mingusb/twin-primes-palomar and mingusb/twin-primes
+module
+/- Source paper attribution (adapted work):
+Brian Mingus, "A Calculator for Twin-Prime Bounds". Copyright (c) 2026 Brian Mingus.
+DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The source is provided as is, without warranties, to the extent permitted by law.
+See CC BY 4.0 Section 5, https://creativecommons.org/licenses/by/4.0/legalcode.en#s5
+Modifications: Selected results were formalized in Lean 4 and reorganized into modules
+under Papers.twin_prime_sieve_bounds. The companion proofs were adapted from
+https://github.com/mingusb/twin-primes-palomar and https://github.com/mingusb/twin-primes.
 -/
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -920,6 +924,27 @@ theorem auto_goal (m : ℕ → ℕ) (R P δ : ℕ → ℝ) (g : ℕ → ℝ → 
   intro a N
   obtain ⟨X,l,w⟩ := a (16 + N)
   exact ⟨X,by omega,(e X (by omega)).mpr w⟩
+
+theorem noisy_budget_possible (X : ℕ) : ∃ m, budget m X (1 / 2) (1 / 20) < 1 / 2 :=
+  budget_possible (Nat.cast_nonneg X) (by norm_num) le_rfl le_rfl
+
+/-- Least order meeting the error budget with at most X starts and ratio at most 1/2. -/
+def noisyOrder (X : ℕ) : ℕ := Nat.find (noisy_budget_possible X)
+
+/-- One set of choices meets all the hypotheses of `auto_goal` on every eligible window. -/
+theorem noisy_settings : ∀ X ≥ 16, ((primes X).card : ℝ) ≤ X ∧ ratioRate X ≤ 1 / 2 ∧
+    (1 : ℝ) / 2 ≤ 1 / 2 ∧ budget (noisyOrder X) X (1 / 2) (1 / 20) < 1 / 2 ∧
+    accurate X (noisyOrder X) (ratioRate X) (1 / 20) (noisyMass X) := by
+  intro X h
+  refine ⟨?_, (half_rate h).2, le_rfl, Nat.find_spec (noisy_budget_possible X),
+    noisyMass_accurate X _ _⟩
+  exact_mod_cast (prime_cap (by omega : 2 ≤ X)).trans (Nat.div_le_self X 2)
+
+/-- The noisy readings give a concrete instance of the equivalence, with no assumptions. -/
+theorem auto_goal_witness :
+    arbitrarily (fun X => 1 / 2 < centre (noisyOrder X) (1 / 2) X
+      (extrapolate (noisyMass X) (noisyOrder X) (ratioRate X))) ↔ Shared.Goal :=
+  auto_goal noisyOrder (fun _ => 1 / 2) (fun X => X) (fun _ => 1 / 20) noisyMass noisy_settings
 
 end Lift
 end GapTwo

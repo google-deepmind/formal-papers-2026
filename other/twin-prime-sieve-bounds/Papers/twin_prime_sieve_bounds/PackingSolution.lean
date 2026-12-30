@@ -1,20 +1,25 @@
-module
-
 /-
 Copyright (c) 2026 Brian Mingus. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brian Mingus
 -/
 
-/- Source paper attribution:
-Brian Mingus, "A Calculator for Twin-Prime Bounds",
-Zenodo 25637759 (2026), DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759, CC BY 4.0.
-Adapted from https://github.com/mingusb/twin-primes-palomar and mingusb/twin-primes
+module
+/- Source paper attribution (adapted work):
+Brian Mingus, "A Calculator for Twin-Prime Bounds". Copyright (c) 2026 Brian Mingus.
+DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The source is provided as is, without warranties, to the extent permitted by law.
+See CC BY 4.0 Section 5, https://creativecommons.org/licenses/by/4.0/legalcode.en#s5
+Modifications: Selected results were formalized in Lean 4 and reorganized into modules
+under Papers.twin_prime_sieve_bounds. The companion proofs were adapted from
+https://github.com/mingusb/twin-primes-palomar and https://github.com/mingusb/twin-primes.
 -/
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
 
 /-!
 # Packing a modulus into three factors
@@ -247,6 +252,23 @@ theorem delayed_branch (m : Medium u z) (d : 1 / 2 ≤ e) (ht : 0 ≤ t) (h : 8 
   exact main_case (e:=e) m (by unfold b; linarith) (by linarith)
     (by unfold c;linarith) (by unfold b;linarith) (by linarith) v
 
+
+/-- A fixed group of size 1/5 leaves two positive exponents to distribute. -/
+theorem fixed_branch_witness : Fits [1 / 5, 3 / 20, 1 / 10] (1 / 4) (1 / 100000) := by
+  refine fixed_branch (e := 4 / 7) (b := 1 / 5) (V := [1 / 5]) (W := [3 / 20, 1 / 10])
+    ?_ ?_ ?_ ?_ ?_ ?_ .rfl ?_ ?_ <;> norm_num [Medium, Squares]
+
+/-- The delayed branch uses a positive first slot, a nonempty prefix and a two-entry tail. -/
+theorem delayed_branch_witness :
+    Fits [1 / 10, 1 / 5, 1 / 10, 1 / 20] (1 / 4) (1 / 100000) := by
+  refine delayed_branch (e := 9 / 16) (t := 1 / 10) (s := 1 / 10)
+    (V := [1 / 5]) (W := [1 / 10, 1 / 20]) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    norm_num [Medium, Squares, or_imp, forall_and]
+
+/-- Attach a positive factor at the permitted endpoint `r = z / 2`. -/
+theorem attach_witness :
+    CanUse [1 / 200000, 1 / 10, 1 / 5, 1 / 10, 1 / 20] (1 / 4) (1 / 100000 / 40) :=
+  attach delayed_branch_witness (by norm_num) (by norm_num)
 
 end
 end Calculator.Switching

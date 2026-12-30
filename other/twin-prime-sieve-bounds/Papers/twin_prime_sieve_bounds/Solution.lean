@@ -1,20 +1,28 @@
-module
-
 /-
 Copyright (c) 2026 Brian Mingus. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brian Mingus
 -/
 
-/- Source paper attribution:
-Brian Mingus, "A Calculator for Twin-Prime Bounds",
-Zenodo 25637759 (2026), DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759, CC BY 4.0.
-Adapted from https://github.com/mingusb/twin-primes-palomar and mingusb/twin-primes
+module
+/- Source paper attribution (adapted work):
+Brian Mingus, "A Calculator for Twin-Prime Bounds". Copyright (c) 2026 Brian Mingus.
+DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The source is provided as is, without warranties, to the extent permitted by law.
+See CC BY 4.0 Section 5, https://creativecommons.org/licenses/by/4.0/legalcode.en#s5
+Modifications: Selected results were formalized in Lean 4 and reorganized into modules
+under Papers.twin_prime_sieve_bounds. The companion proofs were adapted from
+https://github.com/mingusb/twin-primes-palomar and https://github.com/mingusb/twin-primes.
 -/
 
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Algebra.Order.Field.Rat
+public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.GCongr
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.Ring
@@ -335,6 +343,60 @@ theorem no_separator (ha : ∀ i, domain (a i)) (hn : 0 ≤ n)
     linarith only [x]
   · simp [(h i).2.2]
 
+
+/-- Two distinct cutoffs, with pool bounds 7 and 5 and triple caps 2 and 1. -/
+def twoCutoffs (q : ℚ) (w : Option ℚ) (i : Fin 2) : Input ℚ :=
+  ⟨if i = 0 then 7 else 5, if i = 0 then 2 else 1, q, q, w⟩
+
+/-- With the optional score cap tightened from 4 to 1, the first row forces a twin.
+The two strictly decreasing count tables attain this bound simultaneously. -/
+theorem chain_witness :
+    let a := twoCutoffs (1 / 2) (some 1)
+    let b := twoCutoffs (1 / 2) (some 4)
+    (∀ i, domain (a i)) ∧ (∀ i, domain (b i)) ∧ (∀ i, tightens (a i) (b i)) ∧
+      0 < minimum a 2 ∧ minimum a 2 = 1 ∧ feasible a 2 (minimum a 2) ∧
+      (tests a 2 (minimum a 2) ∧ ∀ i, W0 (a i) (cap a i) ≤ minimum a 2) ∧
+      minimum b 2 ≤ minimum a 2 := by
+  intro a b
+  have ha : ∀ i, domain (a i) := by
+    intro i
+    fin_cases i <;> norm_num [a, twoCutoffs, domain]
+  have hb : ∀ i, domain (b i) := by
+    intro i
+    fin_cases i <;> norm_num [b, twoCutoffs, domain]
+  have hab : ∀ i, tightens (a i) (b i) := by
+    intro i
+    norm_num [a, b, twoCutoffs, tightens]
+  have hn : (0 : ℚ) ≤ 2 := by norm_num
+  have hm := attained ha hn
+  have lowerBound : 1 ≤ minimum a 2 := by
+    obtain ⟨_, P, D, _, _, _, _, rows⟩ := hm
+    obtain ⟨_, hd, hh, _, _, _, hw⟩ := rows 0
+    change D 0 ≤ 2 at hd
+    change 7 ≤ P 0 + D 0 at hh
+    linarith only [hd, hh, hw 1 rfl]
+  have one : feasible a 2 1 := by
+    refine ⟨2, (fun i => if i = 0 then 5 else 4), (fun i => if i = 0 then 2 else 1),
+      hn, le_rfl, ?_, ?_, ?_⟩
+    · intro i j
+      fin_cases i <;> fin_cases j <;> decide
+    · intro i j
+      fin_cases i <;> fin_cases j <;> decide
+    · intro i
+      fin_cases i <;> norm_num [a, twoCutoffs, row]
+  have pos := zero_lt_one.trans_le lowerBound
+  exact ⟨ha, hb, hab, pos, le_antisymm ((exact_minimum ha hn).mp ⟨zero_le_one, one⟩) lowerBound,
+    hm, (iff_tests ha hn pos.le).mp hm, monotone ha hb hab hn le_rfl⟩
+
+/-- Removing the separating scores leaves the same positive pool and triple bounds. -/
+theorem no_separator_witness :
+    let a := twoCutoffs 1 none
+    (∀ i, domain (a i) ∧ 0 < (a i).h ∧ 0 < (a i).d) ∧ minimum a 2 = 0 := by
+  intro a
+  have h : ∀ i, domain (a i) ∧ 0 < (a i).h ∧ 0 < (a i).d := by
+    intro i
+    fin_cases i <;> norm_num [a, twoCutoffs, domain]
+  exact ⟨h, no_separator (fun i => (h i).1) (by norm_num) (fun _ => ⟨rfl, rfl, rfl⟩)⟩
 
 end
 end Calculator.Chain

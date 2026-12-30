@@ -1,15 +1,19 @@
-module
-
 /-
 Copyright (c) 2026 Brian Mingus. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Brian Mingus
 -/
 
-/- Source paper attribution:
-Brian Mingus, "A Calculator for Twin-Prime Bounds",
-Zenodo 25637759 (2026), DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759, CC BY 4.0.
-Adapted from https://github.com/mingusb/twin-primes-palomar and mingusb/twin-primes
+module
+/- Source paper attribution (adapted work):
+Brian Mingus, "A Calculator for Twin-Prime Bounds". Copyright (c) 2026 Brian Mingus.
+DOI 10.83249/0a6k-8r10, https://zenodo.org/records/25637759
+Licensed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+The source is provided as is, without warranties, to the extent permitted by law.
+See CC BY 4.0 Section 5, https://creativecommons.org/licenses/by/4.0/legalcode.en#s5
+Modifications: Selected results were formalized in Lean 4 and reorganized into modules
+under Papers.twin_prime_sieve_bounds. The companion proofs were adapted from
+https://github.com/mingusb/twin-primes-palomar and https://github.com/mingusb/twin-primes.
 -/
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -719,6 +723,19 @@ theorem recover {X : ℕ} {f : ℝ → ℝ} (x : 16 ≤ X)
   rw [abs_lt]
   constructor <;> linarith only [g,v,w,h]
 
+/-- Readings with a positive error equal to the permitted tolerance at every node. -/
+def noisyMass (X : ℕ) (t : ℝ) := Soft.mass t X + 1 / 20
+
+theorem noisyMass_accurate (X m : ℕ) (r : ℝ) :
+    accurate X m r (1 / 20) (noisyMass X) := by
+  intro j _
+  rw [noisyMass, add_sub_cancel_left, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 20)]
+
+/-- Recovery still works when every reading overshoots by the full error allowance. -/
+theorem recover_witness : ∀ X ≥ 16,
+    |extrapolate (noisyMass X) (2 * choose X + 1) (ratioRate X) -
+      ((Soft.twins X).card : ℝ)| < 1 / 2 :=
+  fun X h => recover h (noisyMass_accurate X _ _)
 
 -- LiftEnvelope
 theorem signs (m : ℕ) : residual m 0 = (-1 : ℝ) ^ m * gain m := by
