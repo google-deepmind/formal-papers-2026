@@ -190,24 +190,24 @@ private lemma witnessF3_sqfree : Squarefree witnessF3 := by
       rfl | rfl | rfl | rfl | rfl | hi
     · simp
     · simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, AddMonoidAlgebra.coeff_add,
-        Finsupp.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
+        FunLike.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
         Polynomial.coeff_C_zero, Polynomial.coeff_X_pow, OfNat.one_ne_ofNat, ↓reduceIte,
         mul_zero, add_zero, Polynomial.coeff_X_one]
       decide
     · simp [Polynomial.coeff_X]
     · simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, AddMonoidAlgebra.coeff_add,
-        Finsupp.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
+        FunLike.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
         Polynomial.coeff_C_succ, mul_zero, Polynomial.coeff_X_pow, ↓reduceIte, mul_one,
         zero_add, Nat.reduceEqDiff, add_zero]
       rw [Polynomial.coeff_X_of_ne_one (by decide : (3 : ℕ) ≠ 1)]
       decide
     · simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, AddMonoidAlgebra.coeff_add,
-        Finsupp.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
+        FunLike.coe_add, Pi.add_apply, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X,
         Polynomial.coeff_C_succ, mul_zero, Polynomial.coeff_X_pow, Nat.succ_ne_self,
         ↓reduceIte, add_zero, mul_one, zero_add]
       rw [Polynomial.coeff_X_of_ne_one (by decide : (4 : ℕ) ≠ 1)]
       decide
-    · simp [Polynomial.coeff_X, Polynomial.coeff_X_pow, show (1 : ℕ) ≠ i by omega,
+    · simp [Polynomial.coeff_X, Polynomial.coeff_X_pow, show i ≠ 1 by omega,
         show i ≠ 3 by omega, show i ≠ 4 by omega]
   have hbez_list :
       polyOpsAdd (zmodFieldOps 3)
@@ -476,7 +476,7 @@ private lemma dPolys3_surj (D : ReducedMumford (ZMod 3) witnessF3) :
         simp [hlc]
       · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : D.u.natDegree < i)]
         simp [Polynomial.coeff_X, Polynomial.coeff_C, show i ≠ 0 by omega,
-          show (1 : ℕ) ≠ i by omega]
+          show i ≠ 1 by omega]
     have hv : D.v = Polynomial.C (D.v.coeff 0) := by
       have hvd : D.v.degree < 1 := by
         have := D.v_deg
@@ -547,7 +547,7 @@ private lemma dPolys3_surj (D : ReducedMumford (ZMod 3) witnessF3) :
       · simp
       · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : D.v.natDegree < i)]
         simp [Polynomial.coeff_C, Polynomial.coeff_X, show i ≠ 0 by omega,
-          show (1 : ℕ) ≠ i by omega]
+          show i ≠ 1 by omega]
     have hrem0 : (witnessF3 - D.v ^ 2) % D.u = 0 := by
       apply EuclideanDomain.mod_eq_zero.mpr
       obtain ⟨q, hq⟩ := D.dvd

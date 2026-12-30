@@ -370,7 +370,9 @@ lemma bbfCantorSMul_spec {p : ℕ} [Fact p.Prime] {Enc : Type*} [DecidableEq Enc
     · set k := m + 1
       have hhalf_lt : k / 2 < k := Nat.div_lt_self (Nat.succ_pos m) (by norm_num)
       have ih_half := ih (k / 2) hhalf_lt
-      rw [bbfCantorSMul, ih_half]
+      rw [bbfCantorSMul]
+      dsimp only
+      rw [ih_half]
       rw [bbfCantorAdd_spec bbf f hf_deg, ← hadd]
       split_ifs with heven
       · congr 2

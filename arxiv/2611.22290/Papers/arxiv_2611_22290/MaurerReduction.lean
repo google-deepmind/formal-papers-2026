@@ -253,6 +253,146 @@ private lemma basis_modEq_of_sum_eq_curve {p : ℕ} [Fact p.Prime] (σ : Genus2C
   intro i
   exact congrFun (h1.trans h2.symm) i
 
+private lemma natMod_gcdA_mul_mod {k M L m : ℕ} (hm : 0 < m)
+    (hcop : Nat.Coprime L m) (hM : M ∣ k) (hk : k < M * m) :
+    (((k / M : ℕ) * Nat.gcdA L m).natMod m * (M * L)) % (M * m) = k := by
+  set c := ((k / M : ℕ) * Nat.gcdA L m).natMod m
+  have hbez : (L : ℤ) * Nat.gcdA L m ≡ 1 [ZMOD (m : ℕ)] := by
+    have h := Nat.gcd_eq_gcd_ab L m
+    rw [hcop.gcd_eq_one, Nat.cast_one] at h
+    rw [Int.modEq_iff_dvd]
+    exact ⟨L.gcdB m, by rw [h, add_sub_cancel_left]⟩
+  have hnatMod : (c : ℤ) ≡ (k / M : ℕ) * Nat.gcdA L m [ZMOD (m : ℕ)] := by
+    have hz : (0 : ℤ) ≤ ((k / M : ℕ) * Nat.gcdA L m) % (m : ℤ) :=
+      Int.emod_nonneg _ (Int.natCast_ne_zero.mpr hm.ne')
+    dsimp only [c]
+    rw [Int.natMod, Int.toNat_of_nonneg hz]
+    exact Int.mod_modEq _ _
+  have hc_int : ((c : ℤ) * L) ≡ (k / M : ℕ) [ZMOD (m : ℕ)] :=
+    calc ((c : ℤ) * L)
+        ≡ ((k / M : ℕ) * Nat.gcdA L m) * L [ZMOD (m : ℕ)] := hnatMod.mul_right _
+      _ = (k / M : ℕ) * ((L : ℤ) * Nat.gcdA L m) := by ring
+      _ ≡ (k / M : ℕ) * 1 [ZMOD (m : ℕ)] := hbez.mul_left _
+      _ = (k / M : ℕ) := mul_one _
+  have hmod_m : c * L ≡ k / M [MOD m] :=
+    Int.natCast_modEq_iff.mp (by rwa [Nat.cast_mul])
+  have hmod_n : c * (M * L) ≡ M * (k / M) [MOD M * m] := by
+    rw [← mul_assoc, mul_comm c M, mul_assoc]
+    rw [Nat.ModEq, Nat.mul_mod_mul_left, Nat.mul_mod_mul_left]
+    exact congrArg (M * ·) hmod_m
+  rw [Nat.mul_div_cancel' hM] at hmod_n
+  rw [hmod_n, Nat.mod_eq_of_lt hk]
+
+private lemma qSylowBasis_div_compl {p : ℕ} [Fact p.Prime] (σ : Genus2CurveData p)
+    {q : ℕ} (hq : q.Prime) {R : σ.J} (hR : R ∈ qSylowSubgroup σ q)
+    {k : Fin 4 → ℕ} (hRk : R = ∑ i, k i • σ.basis i) (i : Fin 4) :
+    σ.orders i / q ^ ((σ.orders i).factorization q) ∣ k i := by
+  set N := σ.totalOrder
+  have h0 : ∑ j : Fin 4, (q ^ (N.factorization q) * k j) • σ.basis j = 0 := by
+    calc ∑ j : Fin 4, (q ^ (N.factorization q) * k j) • σ.basis j
+        = (q ^ (N.factorization q)) • ∑ j : Fin 4, k j • σ.basis j := by
+          rw [Finset.smul_sum]
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [mul_nsmul']
+      _ = (q ^ (N.factorization q)) • R := by rw [← hRk]
+      _ = 0 := hR
+  have hmod := basis_modEq_of_sum_eq_curve σ _ (fun _ ↦ 0) (by simpa using h0) i
+  rw [Nat.zero_mod] at hmod
+  have hdvd_prod : σ.orders i ∣ q ^ (N.factorization q) * k i :=
+    Nat.dvd_of_mod_eq_zero hmod
+  set v := (σ.orders i).factorization q
+  have hdvd_split : (σ.orders i / q ^ v) ∣ q ^ (N.factorization q) * k i :=
+    (Nat.div_dvd_of_dvd (Nat.ordProj_dvd (σ.orders i) q)).trans hdvd_prod
+  have hcop_i : Nat.Coprime (σ.orders i / q ^ v) (q ^ (N.factorization q)) :=
+    (Nat.coprime_ordCompl hq (σ.orders_pos i).ne').symm.pow_right _
+  exact hcop_i.dvd_of_dvd_mul_left hdvd_split
+
+private lemma qSylowBasis_unique_repr {p : ℕ} [Fact p.Prime] (σ : Genus2CurveData p)
+    {q : ℕ} (hq : q.Prime) (x : qSylowSubgroup σ q) :
+    ∃! κ : Fin 4 → ℕ, (∀ i, κ i < q ^ ((σ.orders i).factorization q)) ∧
+      x = ∑ i : Fin 4, κ i • (⟨sylowCofactor σ.totalOrder q • σ.basis i,
+        sylowCofactor_nsmul_mem σ q (σ.basis i)⟩ : qSylowSubgroup σ q) := by
+  rcases x with ⟨R, hR⟩
+  obtain ⟨k, ⟨hk_lt, hRk⟩, _⟩ := σ.unique_repr R
+  set N := σ.totalOrder
+  have hN_pos : 0 < N := σ.totalOrder_pos
+  have hcop : Nat.Coprime (sylowCofactor N q) q := sylowCofactor_coprime hN_pos hq
+  have hdiv_compl : ∀ i : Fin 4, σ.orders i / q ^ ((σ.orders i).factorization q) ∣ k i :=
+    qSylowBasis_div_compl σ hq hR hRk
+  let κ : Fin 4 → ℕ := fun i ↦
+    let v := (σ.orders i).factorization q
+    let M := σ.orders i / q ^ v
+    let L := sylowCofactor N q / M
+    ((k i / M : ℕ) * Nat.gcdA L (q ^ v)).natMod (q ^ v)
+  have hκ_lt : ∀ i, κ i < q ^ ((σ.orders i).factorization q) := fun i ↦
+    Int.natMod_lt (pow_pos hq.pos _).ne'
+  have hκ_mul : ∀ i, (κ i * sylowCofactor N q) % σ.orders i = k i := by
+    intro i
+    set n := σ.orders i
+    set v := n.factorization q
+    set M := n / q ^ v
+    set L := sylowCofactor N q / M
+    have hM_dvd_Nq : M ∣ sylowCofactor N q := ordCompl_dvd_sylowCofactor σ hq i
+    have hML : M * L = sylowCofactor N q := Nat.mul_div_cancel' hM_dvd_Nq
+    have hMn : M * q ^ v = n := Nat.div_mul_cancel (Nat.ordProj_dvd n q)
+    have hL_dvd : L ∣ sylowCofactor N q := ⟨M, by rw [← hML, mul_comm]⟩
+    have hcop_L : Nat.Coprime L (q ^ v) :=
+      (hcop.pow_right v).coprime_dvd_left hL_dvd
+    have hres := natMod_gcdA_mul_mod (pow_pos hq.pos v) hcop_L (hdiv_compl i)
+      (hMn.symm ▸ hk_lt i)
+    rwa [hML, hMn] at hres
+  have hcoe : ∀ f : Fin 4 → ℕ,
+      (∑ i : Fin 4, f i • (⟨sylowCofactor σ.totalOrder q • σ.basis i,
+        sylowCofactor_nsmul_mem σ q (σ.basis i)⟩ : qSylowSubgroup σ q)).val =
+      ∑ i : Fin 4, f i • (sylowCofactor N q • σ.basis i) := fun f ↦ by
+    have h := map_sum (qSylowSubgroup σ q).subtype
+      (fun i : Fin 4 ↦ f i • (⟨sylowCofactor σ.totalOrder q • σ.basis i,
+        sylowCofactor_nsmul_mem σ q (σ.basis i)⟩ : qSylowSubgroup σ q)) Finset.univ
+    simpa only [map_nsmul, AddSubgroup.coe_subtype] using h
+  have hsmul_κ : ∀ i : Fin 4,
+      (κ i * sylowCofactor N q) • σ.basis i = k i • σ.basis i := fun i ↦ by
+    have hord : σ.orders i • σ.basis i = 0 := by
+      rw [← σ.order_basis i, addOrderOf_nsmul_eq_zero]
+    conv_lhs =>
+      rw [← Nat.div_add_mod (κ i * sylowCofactor N q) (σ.orders i), add_nsmul, mul_nsmul',
+        smul_comm, hord, smul_zero, zero_add, hκ_mul i]
+  refine ⟨κ, ⟨hκ_lt, ?_⟩, ?_⟩
+  · apply Subtype.ext
+    dsimp only
+    rw [hcoe κ, hRk]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [← mul_nsmul', hsmul_κ i]
+  · intro κ' ⟨hκ'_lt, hRκ'⟩
+    have hval := congrArg Subtype.val hRκ'
+    dsimp only at hval
+    rw [hcoe κ', hRk] at hval
+    have hsum_eq : ∑ i : Fin 4, (κ' i * sylowCofactor N q) • σ.basis i =
+        ∑ i : Fin 4, (κ i * sylowCofactor N q) • σ.basis i := by
+      refine (Finset.sum_congr rfl fun i _ ↦ mul_nsmul' _ _ _).trans ?_
+      rw [← hval]
+      exact Finset.sum_congr rfl fun i _ ↦ (hsmul_κ i).symm
+    have hmod := basis_modEq_of_sum_eq_curve σ _ _ hsum_eq
+    ext i
+    set n := σ.orders i
+    set v := n.factorization q
+    set M := n / q ^ v
+    set L := sylowCofactor N q / M
+    have hM_dvd_Nq : M ∣ sylowCofactor N q := ordCompl_dvd_sylowCofactor σ hq i
+    have hML : M * L = sylowCofactor N q := Nat.mul_div_cancel' hM_dvd_Nq
+    have hMn : M * q ^ v = n := Nat.div_mul_cancel (Nat.ordProj_dvd n q)
+    have hM_pos : 0 < M := Nat.div_pos (Nat.le_of_dvd (σ.orders_pos i)
+      (Nat.ordProj_dvd n q)) (pow_pos hq.pos v)
+    have hmod_i : κ' i * (M * L) % (M * q ^ v) = κ i * (M * L) % (M * q ^ v) := by
+      rw [hML, hMn]; exact hmod i
+    rw [← mul_assoc, mul_comm (κ' i) M, mul_assoc,
+      ← mul_assoc (κ i) M L, mul_comm (κ i) M, mul_assoc,
+      Nat.mul_mod_mul_left, Nat.mul_mod_mul_left] at hmod_i
+    have hdiv_eq := Nat.eq_of_mul_eq_mul_left hM_pos hmod_i
+    have hcop_L : Nat.Coprime L (q ^ v) :=
+      (hcop.pow_right v).coprime_dvd_left ⟨M, by rw [← hML, mul_comm]⟩
+    have hmod_L : κ' i * L ≡ κ i * L [MOD q ^ v] := hdiv_eq
+    have hmod_res := hmod_L.cancel_right_of_coprime hcop_L.symm
+    rwa [Nat.ModEq, Nat.mod_eq_of_lt (hκ'_lt i), Nat.mod_eq_of_lt (hκ_lt i)] at hmod_res
+
 /-- The `q`-Sylow basis `C_{i,q} = N_q • B_i` forms an `AbelianQGroupBasis`
 for `qSylowSubgroup σ q` (`sec_reduction.tex:56–59`). -/
 noncomputable def qSylowBasis {p : ℕ} [Fact p.Prime] (σ : Genus2CurveData p)
@@ -262,128 +402,7 @@ noncomputable def qSylowBasis {p : ℕ} [Fact p.Prime] (σ : Genus2CurveData p)
   basis := fun i ↦ ⟨sylowCofactor σ.totalOrder q • σ.basis i,
     sylowCofactor_nsmul_mem σ q (σ.basis i)⟩
   order_basis := qSylow_basis_order σ hq
-  unique_repr := fun ⟨R, hR⟩ ↦ by
-    obtain ⟨k, ⟨hk_lt, hRk⟩, _⟩ := σ.unique_repr R
-    set N := σ.totalOrder
-    have hN_pos : 0 < N := σ.totalOrder_pos
-    have hcop : Nat.Coprime (sylowCofactor N q) q := sylowCofactor_coprime hN_pos hq
-    have hdiv_compl : ∀ i : Fin 4, σ.orders i / q ^ ((σ.orders i).factorization q) ∣ k i := by
-      intro i
-      have h0 : ∑ j : Fin 4, (q ^ (N.factorization q) * k j) • σ.basis j = 0 := by
-        calc ∑ j : Fin 4, (q ^ (N.factorization q) * k j) • σ.basis j
-            = (q ^ (N.factorization q)) • ∑ j : Fin 4, k j • σ.basis j := by
-              rw [Finset.smul_sum]
-              refine Finset.sum_congr rfl fun j _ ↦ ?_
-              rw [mul_nsmul']
-          _ = (q ^ (N.factorization q)) • R := by rw [← hRk]
-          _ = 0 := hR
-      have hmod := basis_modEq_of_sum_eq_curve σ _ (fun _ ↦ 0) (by simpa using h0) i
-      rw [Nat.zero_mod] at hmod
-      have hdvd_prod : σ.orders i ∣ q ^ (N.factorization q) * k i :=
-        Nat.dvd_of_mod_eq_zero hmod
-      set v := (σ.orders i).factorization q
-      have hdvd_split : (σ.orders i / q ^ v) ∣ q ^ (N.factorization q) * k i :=
-        (Nat.div_dvd_of_dvd (Nat.ordProj_dvd (σ.orders i) q)).trans hdvd_prod
-      have hcop_i : Nat.Coprime (σ.orders i / q ^ v) (q ^ (N.factorization q)) :=
-        (Nat.coprime_ordCompl hq (σ.orders_pos i).ne').symm.pow_right _
-      exact hcop_i.dvd_of_dvd_mul_left hdvd_split
-    let κ : Fin 4 → ℕ := fun i ↦
-      let v := (σ.orders i).factorization q
-      let M := σ.orders i / q ^ v
-      let L := sylowCofactor N q / M
-      ((k i / M : ℕ) * Nat.gcdA L (q ^ v)).natMod (q ^ v)
-    have hκ_lt : ∀ i, κ i < q ^ ((σ.orders i).factorization q) := fun i ↦
-      Int.natMod_lt (pow_pos hq.pos _).ne'
-    have hκ_mul : ∀ i, (κ i * sylowCofactor N q) % σ.orders i = k i := by
-      intro i
-      set n := σ.orders i
-      set v := n.factorization q
-      set M := n / q ^ v
-      set L := sylowCofactor N q / M
-      have hM_dvd_Nq : M ∣ sylowCofactor N q := ordCompl_dvd_sylowCofactor σ hq i
-      have hML : M * L = sylowCofactor N q := Nat.mul_div_cancel' hM_dvd_Nq
-      have hMn : M * q ^ v = n := Nat.div_mul_cancel (Nat.ordProj_dvd n q)
-      have hL_dvd : L ∣ sylowCofactor N q := ⟨M, by rw [← hML, mul_comm]⟩
-      have hcop_L : Nat.Coprime L (q ^ v) :=
-        (hcop.pow_right v).coprime_dvd_left hL_dvd
-      have hbez : (L : ℤ) * Nat.gcdA L (q ^ v) ≡ 1 [ZMOD (q ^ v : ℕ)] := by
-        have h := Nat.gcd_eq_gcd_ab L (q ^ v)
-        rw [hcop_L.gcd_eq_one] at h
-        rw [Int.modEq_iff_dvd]
-        refine ⟨L.gcdB (q ^ v), ?_⟩
-        push_cast at h ⊢
-        linarith
-      have hκ_int : ((κ i : ℤ) * L) ≡ (k i / M : ℕ) [ZMOD (q ^ v : ℕ)] := by
-        have hnatMod : (κ i : ℤ) ≡ (k i / M : ℕ) * Nat.gcdA L (q ^ v) [ZMOD (q ^ v : ℕ)] := by
-          have hz : (0 : ℤ) ≤ ((k i / M : ℕ) * Nat.gcdA L (q ^ v)) % (q ^ v : ℤ) :=
-            Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (pow_pos hq.pos v).ne')
-          dsimp only [κ]
-          rw [Int.natMod, Int.toNat_of_nonneg hz]
-          exact Int.mod_modEq _ _
-        calc ((κ i : ℤ) * L)
-            ≡ ((k i / M : ℕ) * Nat.gcdA L (q ^ v)) * L [ZMOD (q ^ v : ℕ)] :=
-              hnatMod.mul_right _
-          _ = (k i / M : ℕ) * ((L : ℤ) * Nat.gcdA L (q ^ v)) := by ring
-          _ ≡ (k i / M : ℕ) * 1 [ZMOD (q ^ v : ℕ)] := hbez.mul_left _
-          _ = (k i / M : ℕ) := mul_one _
-      have hmod_qv : κ i * L ≡ k i / M [MOD q ^ v] := Int.natCast_modEq_iff.mp hκ_int
-      have hmod_n : κ i * (M * L) ≡ M * (k i / M) [MOD M * q ^ v] := by
-        rw [← mul_assoc, mul_comm (κ i) M, mul_assoc]
-        rw [Nat.ModEq, Nat.mul_mod_mul_left, Nat.mul_mod_mul_left]
-        exact congrArg (M * ·) hmod_qv
-      rw [hML, Nat.mul_div_cancel' (hdiv_compl i), hMn] at hmod_n
-      rw [hmod_n, Nat.mod_eq_of_lt (hk_lt i)]
-    refine ⟨κ, ⟨hκ_lt, ?_⟩, ?_⟩
-    · apply Subtype.ext
-      change R = ∑ i : Fin 4, κ i • (sylowCofactor N q • σ.basis i)
-      rw [hRk]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← mul_nsmul']
-      have hord : σ.orders i • σ.basis i = 0 := by
-        rw [← σ.order_basis i, addOrderOf_nsmul_eq_zero]
-      conv_rhs =>
-        rw [← Nat.div_add_mod (κ i * sylowCofactor N q) (σ.orders i), add_nsmul, mul_nsmul',
-          smul_comm, hord, smul_zero, zero_add, hκ_mul i]
-    · intro κ' ⟨hκ'_lt, hRκ'⟩
-      have hval := congrArg Subtype.val hRκ'
-      change R = ∑ i : Fin 4, κ' i • (sylowCofactor N q • σ.basis i) at hval
-      rw [hRk] at hval
-      have hsum_eq : ∑ i : Fin 4, (κ' i * sylowCofactor N q) • σ.basis i =
-          ∑ i : Fin 4, (κ i * sylowCofactor N q) • σ.basis i := by
-        refine (Finset.sum_congr rfl fun i _ ↦ mul_nsmul' _ _ _).trans ?_
-        rw [← hval]
-        calc ∑ i : Fin 4, k i • σ.basis i
-            = ∑ i : Fin 4, ((κ i * sylowCofactor N q) % σ.orders i) • σ.basis i :=
-              Finset.sum_congr rfl fun i _ ↦ by rw [hκ_mul i]
-          _ = ∑ i : Fin 4, (κ i * sylowCofactor N q) • σ.basis i := by
-              refine Finset.sum_congr rfl fun i _ ↦ ?_
-              have hord : σ.orders i • σ.basis i = 0 := by
-                rw [← σ.order_basis i, addOrderOf_nsmul_eq_zero]
-              conv_rhs =>
-                rw [← Nat.div_add_mod (κ i * sylowCofactor N q) (σ.orders i), add_nsmul,
-                  mul_nsmul', smul_comm, hord, smul_zero, zero_add]
-      have hmod := basis_modEq_of_sum_eq_curve σ _ _ hsum_eq
-      ext i
-      set n := σ.orders i
-      set v := n.factorization q
-      set M := n / q ^ v
-      set L := sylowCofactor N q / M
-      have hM_dvd_Nq : M ∣ sylowCofactor N q := ordCompl_dvd_sylowCofactor σ hq i
-      have hML : M * L = sylowCofactor N q := Nat.mul_div_cancel' hM_dvd_Nq
-      have hMn : M * q ^ v = n := Nat.div_mul_cancel (Nat.ordProj_dvd n q)
-      have hM_pos : 0 < M := Nat.div_pos (Nat.le_of_dvd (σ.orders_pos i)
-        (Nat.ordProj_dvd n q)) (pow_pos hq.pos v)
-      have hmod_i : κ' i * (M * L) % (M * q ^ v) = κ i * (M * L) % (M * q ^ v) := by
-        rw [hML, hMn]; exact hmod i
-      rw [← mul_assoc, mul_comm (κ' i) M, mul_assoc,
-        ← mul_assoc (κ i) M L, mul_comm (κ i) M, mul_assoc,
-        Nat.mul_mod_mul_left, Nat.mul_mod_mul_left] at hmod_i
-      have hdiv_eq := Nat.eq_of_mul_eq_mul_left hM_pos hmod_i
-      have hcop_L : Nat.Coprime L (q ^ v) :=
-        (hcop.pow_right v).coprime_dvd_left ⟨M, by rw [← hML, mul_comm]⟩
-      have hmod_L : κ' i * L ≡ κ i * L [MOD q ^ v] := hdiv_eq
-      have hmod_res := hmod_L.cancel_right_of_coprime hcop_L.symm
-      rwa [Nat.ModEq, Nat.mod_eq_of_lt (hκ'_lt i), Nat.mod_eq_of_lt (hκ_lt i)] at hmod_res
+  unique_repr := qSylowBasis_unique_repr σ hq
 
 /-- Chinese Remainder Theorem over a list of pairwise coprime moduli (`sec_reduction.tex:62–63`). -/
 noncomputable def crtList (rem : ℕ → ℕ) : List (ℕ × ℕ) → ℕ

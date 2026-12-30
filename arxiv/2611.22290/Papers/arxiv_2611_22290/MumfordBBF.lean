@@ -522,6 +522,7 @@ lemma bbfEncodeNat_spec {p : ℕ} [Fact p.Prime] {Enc : Type*} (bbf : BlackBoxFi
       have hhalf_lt : k / 2 < k := Nat.div_lt_self (Nat.succ_pos m) (by norm_num)
       have ih_half := ih (k / 2) hhalf_lt
       rw [bbfEncodeNat]
+      dsimp only
       rw [ih_half, bbf.add_spec]
       split_ifs with heven
       · congr 1
@@ -783,7 +784,7 @@ lemma bbfSqrt_spec {p : ℕ} [Fact p.Prime] {Enc : Type*} [DecidableEq Enc]
       rcases sq_eq_one_iff.mp hsq with h1 | hneg1
       · exfalso
         have hnot : ¬IsSquare (Units.mk0 ξ hξ_ne) := fun ⟨u, hu⟩ ↦
-          hξ ⟨u.1, by simpa [Units.ext_iff] using hu⟩
+          hξ ⟨u.val, by simpa [Units.ext_iff] using hu⟩
         obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
         obtain ⟨k, hk⟩ := hg (Units.mk0 ξ hξ_ne)
         change g ^ k = Units.mk0 ξ hξ_ne at hk

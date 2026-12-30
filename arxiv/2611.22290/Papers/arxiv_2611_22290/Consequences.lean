@@ -295,7 +295,7 @@ theorem cor_imperfect {G : Type*} [Group G] [DecidableEq G]
     | nil => simp [maurerAmplifyLoop]
     | cons r tl ih =>
       intro a' h
-      rw [maurerAmplifyLoop] at h
+      simp only [maurerAmplifyLoop] at h
       split_ifs at h with hv
       · cases h
         exact (maurerVerify_iff g hg a _).mp hv
@@ -306,7 +306,7 @@ theorem cor_imperfect {G : Type*} [Group G] [DecidableEq G]
     | nil => rintro ⟨_, hmem, _⟩; simp at hmem
     | cons r tl ih =>
       rintro ⟨r', hr', hsq'⟩
-      rw [maurerAmplifyLoop]
+      simp only [maurerAmplifyLoop]
       rcases List.mem_cons.mp hr' with rfl | htl
       · have hm := (thm_main g p hg oracle σ (g ^ a.val) r' a rfl hsq').2.1
         have hv : maurerVerify g (g ^ a.val) a = true :=
