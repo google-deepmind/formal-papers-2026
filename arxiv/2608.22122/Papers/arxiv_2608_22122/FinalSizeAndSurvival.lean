@@ -356,14 +356,25 @@ end FinalSizeComparison
 
 section RemarkAndSurvival
 
-/-- Harmonic mean rate `λ* = (𝔼[1 / Λ])⁻¹` from Section 3.4 Remark. -/
+/-- The Section 3.4 Remark takes the inverse moment in the extended sense. -/
 @[expose] noncomputable def harmonicSusceptibilityRate (μ : Measure ℝ) : ℝ :=
-  (∫ x : ℝ, x⁻¹ ∂μ)⁻¹
+  ((∫⁻ x : ℝ, (ENNReal.ofReal x)⁻¹ ∂μ)⁻¹).toReal
 
-/-- Definitional unfolding of `harmonicSusceptibilityRate`. -/
+/-- Unfolding uses the extended inverse in both places. -/
 theorem harmonicSusceptibilityRate_def (μ : Measure ℝ) :
-    harmonicSusceptibilityRate μ = (∫ x : ℝ, x⁻¹ ∂μ)⁻¹ :=
+    harmonicSusceptibilityRate μ = ((∫⁻ x : ℝ, (ENNReal.ofReal x)⁻¹ ∂μ)⁻¹).toReal :=
   rfl
+
+/-- On strictly positive marks a.e. the ordinary real formula agrees. -/
+theorem harmonicSusceptibilityRate_eq_of_ae_pos {μ : Measure ℝ} (h : ∀ᵐ x ∂μ, 0 < x) :
+    harmonicSusceptibilityRate μ = (∫ x : ℝ, x⁻¹ ∂μ)⁻¹ := by
+  have he : (∫⁻ x : ℝ, (ENNReal.ofReal x)⁻¹ ∂μ) =
+      ∫⁻ x : ℝ, ENNReal.ofReal x⁻¹ ∂μ := by
+    refine lintegral_congr_ae ?_
+    filter_upwards [h] with x hx using (ENNReal.ofReal_inv_of_pos hx).symm
+  have hn : (0 : ℝ → ℝ) ≤ᵐ[μ] fun x ↦ x⁻¹ := h.mono fun _ hx ↦ (inv_pos.mpr hx).le
+  rw [harmonicSusceptibilityRate, he,
+    integral_eq_lintegral_of_nonneg_ae hn (by fun_prop), ENNReal.toReal_inv]
 
 /-- AM-HM inequality `λ* = (𝔼[1 / Λ])⁻¹ ≤ 𝔼[Λ]` for a.e. positive susceptibility marks. -/
 theorem harmonicSusceptibilityRate_le_mean {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -413,7 +424,7 @@ theorem harmonicSusceptibilityRate_le_mean {μ : Measure ℝ} [IsProbabilityMeas
       ring
     rw [hsimp] at heval
     linarith
-  rw [harmonicSusceptibilityRate]
+  rw [harmonicSusceptibilityRate_eq_of_ae_pos hpos]
   exact (inv_le_comm₀ hinv_pos hmean_pos).mpr hinv_le
 
 /-- Remark (`main.tex:738, 760-763`): when `ℙ(Λ = 0) > 0`, the extended-real expectation
@@ -429,6 +440,11 @@ theorem lintegral_inv_eq_top_of_singleton_zero_pos {μ : Measure ℝ} (h0 : 0 < 
           rw [mem_singleton_iff.mp hx, ENNReal.ofReal_zero, ENNReal.inv_zero]
       _ ≤ ∫⁻ x : ℝ, (ENNReal.ofReal x)⁻¹ ∂μ := setLIntegral_le_lintegral _ _
   exact top_unique hge
+
+/-- The rate vanishes if zero has positive probability (main.tex:760–764). -/
+theorem harmonicSusceptibilityRate_eq_zero_of_singleton_zero_pos {μ : Measure ℝ}
+    (h0 : 0 < μ {0}) : harmonicSusceptibilityRate μ = 0 := by
+  simp [harmonicSusceptibilityRate, lintegral_inv_eq_top_of_singleton_zero_pos h0]
 
 /-- Remark (`main.tex:764-766`): for `Λ ~ Gamma(α, κ)` with `0 < α ≤ 1`, `1 / Λ` is not
 integrable. -/
@@ -474,7 +490,7 @@ theorem harmonicSusceptibilityRate_gammaMeasure {α κ : ℝ} (hα : 1 < α) (h�
       ∫ x : ℝ, x⁻¹ ∂(gammaMeasure α κ) = κ * Real.Gamma (α - 1) / Real.Gamma α := hpow
       _ = κ * Real.Gamma (α - 1) / ((α - 1) * Real.Gamma (α - 1)) := by rw [hgamma]
       _ = κ / (α - 1) := by field_simp [hgpos, hα1.ne']
-  rw [harmonicSusceptibilityRate_def, hint, inv_div]
+  rw [harmonicSusceptibilityRate_eq_of_ae_pos (ae_pos_gammaMeasure α κ), hint, inv_div]
 
 /-- Remark (`main.tex:756-760`): Matching the mean Sellke threshold (`λ* = (𝔼[1 / Λ])⁻¹`) rather
 than the mean susceptibility `𝔼[Λ]` can reverse Proposition `thm:final_size`. Specifically, for
