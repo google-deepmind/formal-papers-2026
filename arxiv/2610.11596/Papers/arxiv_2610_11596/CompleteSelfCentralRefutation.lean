@@ -1,5 +1,17 @@
 module
 
+/- Source paper attribution (adapted work):
+   Adapted from: Oleksiy Dovgoshey and Olga Rovenska, "On the Graph Corresponding
+   to Center of Distances of Metric Space", arXiv:2610.11596 (v1),
+   https://arxiv.org/abs/2610.11596. Copyright (c) 2026 Oleksiy Dovgoshey and
+   Olga Rovenska, licensed under CC BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/,
+   https://creativecommons.org/licenses/by/4.0/legalcode), provided without
+   warranties (Section 5). Modifications: explicit 64-point XOR metric counterexample
+   and formal refutation of Conjecture 4.1 (`CompleteSelfCentralConjecture`) in Lean 4;
+   no endorsement by the original authors is implied. See README.md.
+-/
+
 public import Papers.arxiv_2610_11596.Bicentral
 public import Papers.arxiv_2610_11596.Conjectures
 public import Papers.arxiv_2610_11596.Defs
@@ -11,20 +23,6 @@ public import Mathlib.Data.Nat.Bitwise
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
-
-/-
-Released under Apache 2.0 license as described in the file LICENSE.
-Source paper attribution (adapted work):
-   Adapted from: Oleksiy Dovgoshey and Olga Rovenska, "On the Graph Corresponding
-   to Center of Distances of Metric Space", arXiv:2610.11596 (v1),
-   https://arxiv.org/abs/2610.11596. Copyright (c) 2026 Oleksiy Dovgoshey and
-   Olga Rovenska, licensed under CC BY 4.0
-   (https://creativecommons.org/licenses/by/4.0/,
-   https://creativecommons.org/licenses/by/4.0/legalcode), provided without
-   warranties (Section 5). Modifications: explicit 64-point XOR metric counterexample
-   and formal refutation of Conjecture 4.1 (`CompleteSelfCentralConjecture`) in Lean 4;
-   no endorsement by the original authors is implied. See README.md.
--/
 
 /-!
 # Refutation of the Complete Self-Central Conjecture
