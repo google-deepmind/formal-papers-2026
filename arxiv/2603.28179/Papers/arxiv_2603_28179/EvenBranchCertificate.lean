@@ -1,12 +1,9 @@
 module
-
-/-
-Released under Apache 2.0 license as described in the file LICENSE.
-Source paper attribution (adapted work):
-   Adapted from: Michael T. M. Emmerich, "Critical phase transitions in minimum-energy
-   configurations for the exponential kernel family $e^{-|x-y|^q}$ on the unit interval",
-   arXiv:2603.28179 (v2), https://arxiv.org/abs/2603.28179. Original paper copyright (c)
-   2026 the author(s), licensed under CC BY 4.0
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Michael T. M. Emmerich, "Critical phase
+   transitions in minimum-energy configurations for the exponential kernel family $e^{-|x-y|^q}$
+   on the unit interval", arXiv:2603.28179 (v2), https://arxiv.org/abs/2603.28179. Original paper
+   copyright (c) 2026 the author(s), licensed under CC BY 4.0
    (https://creativecommons.org/licenses/by/4.0/), provided without warranties (see
    https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: pure-kernel
    interval certificate and asymmetric witness refuting the even-k symmetric-branch global
@@ -14,6 +11,7 @@ Source paper attribution (adapted work):
    implied. See README.md.
 -/
 
+public import Papers.arxiv_2603_28179.CriticalExponents
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -35,33 +33,15 @@ import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 namespace Papers.arxiv_2603_28179.EvenBranchCertificate
 
-/-- An ordered finite configuration of `k` points in the unit interval `[0,1]`:
-`x₁ ≤ x₂ ≤ ⋯ ≤ x_k` and every coordinate lies in `[0,1]`. -/
-def IsOrderedConfig (k : ℕ) (X : Fin k → ℝ) : Prop :=
-  Monotone X ∧ ∀ i : Fin k, 0 ≤ X i ∧ X i ≤ 1
-
-/-- The pairwise exponential energy `E_{k,q}(X) = ∑_{i<j} exp(-|x_j - x_i|^q)`. -/
-noncomputable def configEnergy (k : ℕ) (q : ℝ) (X : Fin k → ℝ) : ℝ :=
-  ∑ i : Fin k, ∑ j ∈ Finset.univ.filter (fun j : Fin k => j < i),
-    Real.exp (-|X i - X j| ^ q)
-
-/-- The balanced endpoint energy `E_even,end = m(m-1) + m² e^{-1}` of the
-configuration with `m` points at `0` and `m` points at `1`. -/
-noncomputable def endpointEnergy (m : ℕ) : ℝ :=
+private noncomputable def endpointEnergy (m : ℕ) : ℝ :=
   (m : ℝ) * ((m : ℝ) - 1) + (m : ℝ) ^ 2 * Real.exp (-1)
 
-/-- The even symmetric interior branch
-`E_even,int(a;q) = (m-1)(m-2) + (m-1)² e^{-1}
-  + 2(m-1)(exp(-a^q) + exp(-(1-a)^q)) + exp(-(1-2a)^q)`
-for `X_even,int(a) = (0^{m-1}, a, 1-a, 1^{m-1})`, `0 ≤ a ≤ 1/2`. -/
-noncomputable def branchEnergy (m : ℕ) (q a : ℝ) : ℝ :=
+private noncomputable def branchEnergy (m : ℕ) (q a : ℝ) : ℝ :=
   ((m : ℝ) - 1) * ((m : ℝ) - 2) + ((m : ℝ) - 1) ^ 2 * Real.exp (-1) +
     2 * ((m : ℝ) - 1) * (Real.exp (-(a ^ q)) + Real.exp (-((1 - a) ^ q))) +
     Real.exp (-((1 - 2 * a) ^ q))
 
-/-- The auxiliary function `h(t) = t^{q-1} exp(-t^q)` appearing in the derivative
-of the symmetric branch. -/
-noncomputable def branchAux (q t : ℝ) : ℝ :=
+private noncomputable def branchAux (q t : ℝ) : ℝ :=
   t ^ (q - 1) * Real.exp (-(t ^ q))
 
 /-- The verified exponent `q = 29/25 > 1`. -/
@@ -76,9 +56,11 @@ by the balanced endpoint configuration, that endpoint is a global energy
 minimizer over all ordered configurations in `[0,1]^{2m}`. -/
 def EvenBranchCapturesGlobalTransition : Prop :=
   ∀ m : ℕ, 2 ≤ m → m ≤ 10 → ∀ q : ℝ, 1 < q →
-    (∀ a : ℝ, 0 ≤ a → a ≤ 1 / 2 → endpointEnergy m ≤ branchEnergy m q a) →
-      ∀ X : Fin (2 * m) → ℝ, IsOrderedConfig (2 * m) X →
-        endpointEnergy m ≤ configEnergy (2 * m) q X
+    (∀ a ∈ Set.Icc (0 : ℝ) (1 / 2),
+      pointEnergy (2 * m) q (evenEndpointConfig m) ≤
+        pointEnergy (2 * m) q (evenInteriorConfig m a)) →
+    ∀ X ∈ orderedUnitConfigs (2 * m),
+      pointEnergy (2 * m) q (evenEndpointConfig m) ≤ pointEnergy (2 * m) q X
 
 private lemma witnessConfig_mk_zero (h : 0 < 6) : witnessConfig ⟨0, h⟩ = 0 := rfl
 
@@ -94,7 +76,8 @@ private lemma witnessConfig_mk_five (h : 5 < 6) : witnessConfig ⟨5, h⟩ = 1 :
 
 /-- The witness `(0,0,0,3/4,1,1)` is ordered and all its coordinates lie in
 `[0,1]`. -/
-theorem asymmetric_witness_admissible : IsOrderedConfig 6 witnessConfig := by
+theorem asymmetric_witness_admissible : witnessConfig ∈ orderedUnitConfigs 6 := by
+  rw [mem_orderedUnitConfigs_iff]
   refine ⟨?_, ?_⟩
   · intro ⟨i, hi⟩ ⟨j, hj⟩ hij
     have hij' : i ≤ j := hij
@@ -112,7 +95,7 @@ theorem asymmetric_witness_admissible : IsOrderedConfig 6 witnessConfig := by
       (simp only [witnessConfig_mk_zero, witnessConfig_mk_one, witnessConfig_mk_two,
         witnessConfig_mk_three, witnessConfig_mk_four, witnessConfig_mk_five]; norm_num)
 
-theorem branch_at_zero_eq_endpoint (m : ℕ) (q : ℝ) (hq : 0 < q) :
+private lemma branch_at_zero_eq_endpoint (m : ℕ) (q : ℝ) (hq : 0 < q) :
     branchEnergy m q 0 = endpointEnergy m := by
   unfold branchEnergy endpointEnergy
   simp only [sub_zero, mul_zero, Real.zero_rpow hq.ne', Real.one_rpow,
@@ -121,7 +104,7 @@ theorem branch_at_zero_eq_endpoint (m : ℕ) (q : ℝ) (hq : 0 < q) :
 
 /-- For `m = 3` and `q = 29/25`, the derivative of the symmetric branch on
 `0 < a < 1/2` is `4q(h(1-a) - h(a)) + 2q h(1-2a)`, where `h(t) = t^{q-1}e^{-t^q}`. -/
-theorem branch_derivative_formula {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1 / 2) :
+private lemma branch_derivative_formula {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1 / 2) :
     HasDerivAt (branchEnergy 3 witnessExponent)
       (4 * witnessExponent * (branchAux witnessExponent (1 - a) - branchAux witnessExponent a) +
         2 * witnessExponent * branchAux witnessExponent (1 - 2 * a)) a := by
@@ -751,7 +734,7 @@ strictly positive on the near-endpoint box `(0, 1/100]`, while on the remaining
 boxes `[1/100, 1/2]` the branch energy itself is certified to be at least the
 balanced endpoint energy.  (Global derivative positivity on all of `(0,1/2)`
 is false: the derivative is negative near `a = 3/25`.) -/
-theorem branch_interval_certificate :
+private lemma branch_interval_certificate :
     (∀ a : ℝ, 0 < a → a ≤ 1 / 100 →
       0 < 4 * witnessExponent *
             (branchAux witnessExponent (1 - a) - branchAux witnessExponent a) +
@@ -807,9 +790,7 @@ private lemma continuous_branchEnergy : Continuous (branchEnergy 3 witnessExpone
   unfold branchEnergy
   exact (continuous_const.add ((he0.add he1).const_mul _)).add he2
 
-/-- At `q = 29/25` and `m = 3`, every `a ∈ [0,1/2]` has symmetric-branch energy
-at least the balanced endpoint energy. -/
-theorem symmetric_branch_minimized_at_zero :
+private lemma symmetric_branch_minimized_at_zero_aux :
     ∀ a : ℝ, 0 ≤ a → a ≤ 1 / 2 → endpointEnergy 3 ≤ branchEnergy 3 witnessExponent a := by
   intro a ha0 ha1
   rcases eq_or_lt_of_le ha0 with rfl | ha_pos
@@ -839,6 +820,20 @@ theorem symmetric_branch_minimized_at_zero :
       exact hlt.le
     · exact branch_interval_certificate.2 a (le_of_not_ge hsmall) ha1
 
+/-- At `q = 29/25` and `m = 3`, every `a ∈ [0,1/2]` has symmetric-branch energy
+at least the balanced endpoint energy. -/
+theorem symmetric_branch_minimized_at_zero :
+    ∀ a ∈ Set.Icc (0 : ℝ) (1 / 2),
+      pointEnergy 6 witnessExponent (evenEndpointConfig 3) ≤
+        pointEnergy 6 witnessExponent (evenInteriorConfig 3 a) := by
+  intro a ha
+  have hq : 0 < witnessExponent := by norm_num [witnessExponent]
+  change pointEnergy (2 * 3) witnessExponent (evenEndpointConfig 3) ≤
+    pointEnergy (2 * 3) witnessExponent (evenInteriorConfig 3 a)
+  rw [pointEnergy_evenEndpointConfig 3 hq,
+    pointEnergy_evenInteriorConfig (by norm_num : 1 ≤ 3) ha hq]
+  exact symmetric_branch_minimized_at_zero_aux a ha.1 ha.2
+
 /-- Non-vacuity: the range, exponent, symmetric-branch minimality and
 admissibility hypotheses occurring in the refuted claim are jointly satisfiable
 on a non-degenerate instance (`m = 3`, `q = 29/25`,
@@ -846,8 +841,10 @@ on a non-degenerate instance (`m = 3`, `q = 29/25`,
 theorem nonvacuity_witness :
     ∃ (m : ℕ) (q : ℝ) (X : Fin (2 * m) → ℝ),
       2 ≤ m ∧ m ≤ 10 ∧ 1 < q ∧
-      (∀ a : ℝ, 0 ≤ a → a ≤ 1 / 2 → endpointEnergy m ≤ branchEnergy m q a) ∧
-      IsOrderedConfig (2 * m) X := by
+      (∀ a ∈ Set.Icc (0 : ℝ) (1 / 2),
+        pointEnergy (2 * m) q (evenEndpointConfig m) ≤
+          pointEnergy (2 * m) q (evenInteriorConfig m a)) ∧
+      X ∈ orderedUnitConfigs (2 * m) := by
   refine ⟨3, witnessExponent, witnessConfig, by norm_num, by norm_num,
     by norm_num [witnessExponent], symmetric_branch_minimized_at_zero,
     asymmetric_witness_admissible⟩
@@ -867,14 +864,18 @@ private lemma witnessConfig_apply_five : witnessConfig 5 = 1 := rfl
 /-- The energy of `(0,0,0,3/4,1,1)` at `q = 29/25` equals
 `4 + 6/e + 3 exp(-(3/4)^{29/25}) + 2 exp(-(1/4)^{29/25})`. -/
 theorem witness_energy_formula :
-    configEnergy 6 witnessExponent witnessConfig =
+    pointEnergy 6 witnessExponent witnessConfig =
       4 + 6 * Real.exp (-1) +
         3 * Real.exp (-(((3 : ℝ) / 4) ^ witnessExponent)) +
         2 * Real.exp (-(((1 : ℝ) / 4) ^ witnessExponent)) := by
   have hq : witnessExponent ≠ 0 := by norm_num [witnessExponent]
-  unfold configEnergy
-  simp only [Finset.sum_filter, Fin.sum_univ_six, Fin.lt_def]
-  simp only [witnessConfig_apply_zero, witnessConfig_apply_one, witnessConfig_apply_two,
+  rw [pointEnergy_apply]
+  have hIoi : ∀ i : Fin 6,
+      Finset.Ioi i = Finset.univ.filter (fun j : Fin 6 => i < j) := by
+    intro i; ext j; simp
+  simp_rw [hIoi, Finset.sum_filter, expKernel_apply]
+  simp only [Fin.sum_univ_six, Fin.lt_def,
+    witnessConfig_apply_zero, witnessConfig_apply_one, witnessConfig_apply_two,
     witnessConfig_apply_three, witnessConfig_apply_four, witnessConfig_apply_five]
   norm_num
   repeat rw [Real.zero_rpow hq]
@@ -953,7 +954,7 @@ private lemma exp_neg_upper_of_taylor {x c : ℝ}
 
 /-- Rational enclosures for the two rational powers and the two exponentials
 occurring in the witness energy formula. -/
-theorem witness_power_exp_bounds :
+private lemma witness_power_exp_bounds :
     (7162 : ℝ) / 10000 ≤ ((3 : ℝ) / 4) ^ witnessExponent ∧
       ((3 : ℝ) / 4) ^ witnessExponent ≤ (7163 : ℝ) / 10000 ∧
     (2002 : ℝ) / 10000 ≤ ((1 : ℝ) / 4) ^ witnessExponent ∧
@@ -1054,9 +1055,12 @@ theorem witness_power_exp_bounds :
 /-- The explicit six-point witness has energy strictly below the balanced
 endpoint energy `6 + 9/e` at `q = 29/25`. -/
 theorem witness_beats_balanced_endpoint :
-    configEnergy 6 witnessExponent witnessConfig < endpointEnergy 3 := by
-  have hend : endpointEnergy 3 = 6 + 9 * Real.exp (-1) := by
-    unfold endpointEnergy
+    pointEnergy 6 witnessExponent witnessConfig <
+      pointEnergy 6 witnessExponent (evenEndpointConfig 3) := by
+  have hend :
+      pointEnergy 6 witnessExponent (evenEndpointConfig 3) = 6 + 9 * Real.exp (-1) := by
+    change pointEnergy (2 * 3) witnessExponent (evenEndpointConfig 3) = 6 + 9 * Real.exp (-1)
+    rw [pointEnergy_evenEndpointConfig 3 (by norm_num [witnessExponent])]
     norm_num
   rw [witness_energy_formula, hend]
   rcases witness_power_exp_bounds with ⟨_, _, _, _, _, h3, _, h1⟩
@@ -1069,10 +1073,15 @@ theorem witness_beats_balanced_endpoint :
         norm_num)
   linarith
 
+/-- For `m = 3` and `q = 29/25`, the symmetric branch is minimized by the
+balanced endpoint, but the balanced endpoint is not a global minimizer. -/
 theorem even_symmetric_branch_not_global :
-    (∀ a : ℝ, 0 ≤ a → a ≤ 1 / 2 → endpointEnergy 3 ≤ branchEnergy 3 witnessExponent a) ∧
-    (∃ X : Fin 6 → ℝ, IsOrderedConfig 6 X ∧
-      configEnergy 6 witnessExponent X < endpointEnergy 3) := by
+    (∀ a ∈ Set.Icc (0 : ℝ) (1 / 2),
+      pointEnergy 6 witnessExponent (evenEndpointConfig 3) ≤
+        pointEnergy 6 witnessExponent (evenInteriorConfig 3 a)) ∧
+    (∃ X ∈ orderedUnitConfigs 6,
+      pointEnergy 6 witnessExponent X <
+        pointEnergy 6 witnessExponent (evenEndpointConfig 3)) := by
   refine ⟨symmetric_branch_minimized_at_zero, ?_⟩
   exact ⟨witnessConfig, asymmetric_witness_admissible, witness_beats_balanced_endpoint⟩
 
