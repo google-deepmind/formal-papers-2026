@@ -1,19 +1,13 @@
 module
 
-/-
-Copyright 2026 Google LLC
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    https://www.apache.org/licenses/LICENSE-2.0
-
-Adapted from Sagar Mandal and Neetu, "Exact and Asymptotic Counts of MSTD, MDTS, and
-Balanced Sets in Dicyclic Groups", arXiv:2602.09073 (v1),
-https://arxiv.org/abs/2602.09073. The source paper is licensed under CC BY 4.0,
-https://creativecommons.org/licenses/by/4.0/. Modifications consist of the Lean 4
-formalization and proofs in this file; no endorsement by the authors is implied.
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Sagar Mandal, Neetu, "Exact and Asymptotic
+   Counts of MSTD, MDTS, and Balanced Sets in Dicyclic Groups", arXiv:2602.09073 (v1),
+   https://arxiv.org/abs/2602.09073. Original paper copyright (c) 2026 the author(s), licensed
+   under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties
+   (see https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
+   statements and proofs translated and formalized in Lean 4; no endorsement by the original
+   authors is implied. See README.md.
 -/
 
 public import Papers.arxiv_2602_09073.SizeThreeMain
