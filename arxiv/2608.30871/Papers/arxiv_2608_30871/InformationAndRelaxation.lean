@@ -13,6 +13,7 @@ module
 public import Papers.arxiv_2608_30871.OccupationDynamics
 public import PaperLib.InformationTheory.Entropy.Shannon
 public import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
+public import Mathlib.Data.EReal.Basic
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
@@ -33,7 +34,11 @@ convergence of $L^1$ error, expectations, marginals, and entropy under global re
 - `Papers.arxiv_2608_30871.discreteShannonEntropy`, `Papers.arxiv_2608_30871.discreteLogLoss`,
   `Papers.arxiv_2608_30871.discreteLogLoss_eq_entropy_add_klDiv`,
   `Papers.arxiv_2608_30871.discreteShannonEntropy_le_discreteLogLoss`,
-  `Papers.arxiv_2608_30871.discreteLogLoss_eq_entropy_iff`: log-loss decomposition and Gibbs
+  `Papers.arxiv_2608_30871.discreteLogLoss_eq_entropy_iff`,
+  `Papers.arxiv_2608_30871.discreteLogLossEffectiveDomain`,
+  `Papers.arxiv_2608_30871.discreteLogLossEReal`,
+  `Papers.arxiv_2608_30871.discreteShannonEntropy_le_discreteLogLossEReal`,
+  `Papers.arxiv_2608_30871.discreteLogLossEReal_eq_entropy_iff`: log-loss decomposition and Gibbs
   optimality (Main Text Eqs. (8)–(9)).
 - `Papers.arxiv_2608_30871.mutualInfoRV_id_eq_shannonEntropyRV`,
   `Papers.arxiv_2608_30871.mutualInfoRV_binOf_flow_eq_shannonEntropyRV`,
@@ -157,9 +162,13 @@ theorem discreteShannonEntropy_nonneg {p : ι → ℝ}
     (hp0 : ∀ i : ι, 0 ≤ p i) (hp1 : ∀ i : ι, p i ≤ 1) : 0 ≤ discreteShannonEntropy p :=
   Finset.sum_nonneg fun i _ ↦ Real.negMulLog_nonneg (hp0 i) (hp1 i)
 
-/-- Expected negative log-likelihood (log-loss / cross-entropy)
+/-- Real-valued expected negative log-likelihood (log-loss / cross-entropy)
 $L_p[q] = -\sum_{i \in \iota} p_i \log q_i$ of predictor probabilities $q$ under data
-probabilities $p$ (Main Text Eq. (8)). -/
+probabilities $p$ (Main Text Eq. (8)).
+
+Because `Real.log 0 = 0` in Lean, this real-valued carrier assigns `0` to terms with
+$p_i \neq 0$ and $q_i = 0$ and is only faithful on `discreteLogLossEffectiveDomain p q`; see
+`discreteLogLossEReal` for the extended-real cross-entropy returning `⊤` outside that domain. -/
 @[expose] noncomputable def discreteLogLoss (p q : ι → ℝ) : ℝ := -∑ i : ι, p i * Real.log (q i)
 
 /-- Definitional unfolding of `discreteLogLoss`. -/
@@ -239,6 +248,73 @@ theorem discreteLogLoss_eq_entropy_iff {p q : ι → ℝ}
       have hexp := Real.add_one_lt_exp (sub_ne_zero.mpr hne)
       rw [← hlog_r, Real.exp_log hr_pos] at hexp; linarith
     rw [hqi, hr_one, mul_one]
+
+/-- Effective domain of `discreteLogLoss`: $q_i > 0$ on every bin where $p_i \neq 0$. -/
+@[expose] def discreteLogLossEffectiveDomain (p q : ι → ℝ) : Prop :=
+  ∀ i : ι, p i ≠ 0 → 0 < q i
+
+/-- Extended-real expected negative log-likelihood returning `(discreteLogLoss p q : EReal)` on
+`discreteLogLossEffectiveDomain p q` and `⊤` outside it. -/
+noncomputable def discreteLogLossEReal (p q : ι → ℝ) : EReal := by
+  classical
+  exact if discreteLogLossEffectiveDomain p q then (discreteLogLoss p q : EReal) else ⊤
+
+theorem discreteLogLossEReal_eq_coe_of_mem {p q : ι → ℝ}
+    (h : discreteLogLossEffectiveDomain p q) :
+    discreteLogLossEReal p q = (discreteLogLoss p q : EReal) := by
+  classical simp [discreteLogLossEReal, h]
+
+theorem discreteLogLossEReal_eq_top_of_not_mem {p q : ι → ℝ}
+    (h : ¬discreteLogLossEffectiveDomain p q) :
+    discreteLogLossEReal p q = ⊤ := by
+  classical simp [discreteLogLossEReal, h]
+
+/-- For nonnegative weights $p$, `discreteLogLossEReal p p` equals `(discreteShannonEntropy p)`.
+-/
+theorem discreteLogLossEReal_self {p : ι → ℝ} (hp0 : ∀ i : ι, 0 ≤ p i) :
+    discreteLogLossEReal p p = (discreteShannonEntropy p : EReal) := by
+  have hdom : discreteLogLossEffectiveDomain p p := fun i hi ↦
+    lt_of_le_of_ne (hp0 i) (Ne.symm hi)
+  rw [discreteLogLossEReal_eq_coe_of_mem hdom, discreteLogLoss_self]
+
+theorem discreteLogLossEReal_lt_of_mem_of_not_mem {p q₁ q₂ : ι → ℝ}
+    (h₁ : discreteLogLossEffectiveDomain p q₁) (h₂ : ¬discreteLogLossEffectiveDomain p q₂) :
+    discreteLogLossEReal p q₁ < discreteLogLossEReal p q₂ := by
+  rw [discreteLogLossEReal_eq_coe_of_mem h₁, discreteLogLossEReal_eq_top_of_not_mem h₂]
+  exact EReal.coe_lt_top _
+
+/-- **Unconditional Gibbs' inequality for extended-real log-loss** (Main Text Eqs. (8)–(9)):
+holds over the entire probability simplex with no support restriction on $q$. -/
+theorem discreteShannonEntropy_le_discreteLogLossEReal {p q : ι → ℝ}
+    (hp0 : ∀ i : ι, 0 ≤ p i) (hq0 : ∀ i : ι, 0 ≤ q i)
+    (hp1 : ∑ i : ι, p i = 1) (hq1 : ∑ i : ι, q i = 1) :
+    (discreteShannonEntropy p : EReal) ≤ discreteLogLossEReal p q := by
+  by_cases hdom : discreteLogLossEffectiveDomain p q
+  · rw [discreteLogLossEReal_eq_coe_of_mem hdom]
+    have hsupp : ∀ i : ι, q i = 0 → p i = 0 := fun i hq ↦
+      by_contra fun hp ↦ (hdom i hp).ne' hq
+    exact EReal.coe_le_coe_iff.mpr (discreteShannonEntropy_le_discreteLogLoss hp0 hq0 hp1 hq1 hsupp)
+  · rw [discreteLogLossEReal_eq_top_of_not_mem hdom]
+    exact le_top
+
+/-- **Unconditional unique optimality under extended-real log-loss** (Main Text Eq. (9)):
+on the entire probability simplex, `discreteLogLossEReal p q = (discreteShannonEntropy p)` iff
+$p = q$, with no support assumption on $q$. -/
+theorem discreteLogLossEReal_eq_entropy_iff {p q : ι → ℝ}
+    (hp0 : ∀ i : ι, 0 ≤ p i) (hq0 : ∀ i : ι, 0 ≤ q i)
+    (hp1 : ∑ i : ι, p i = 1) (hq1 : ∑ i : ι, q i = 1) :
+    discreteLogLossEReal p q = (discreteShannonEntropy p : EReal) ↔ p = q := by
+  constructor
+  · intro heq
+    by_cases hdom : discreteLogLossEffectiveDomain p q
+    · rw [discreteLogLossEReal_eq_coe_of_mem hdom, EReal.coe_eq_coe_iff] at heq
+      have hsupp : ∀ i : ι, q i = 0 → p i = 0 := fun i hq ↦
+        by_contra fun hp ↦ (hdom i hp).ne' hq
+      exact (discreteLogLoss_eq_entropy_iff hp0 hq0 hp1 hq1 hsupp).mp heq
+    · rw [discreteLogLossEReal_eq_top_of_not_mem hdom] at heq
+      exact absurd heq (EReal.top_ne_coe _)
+  · rintro rfl
+    exact discreteLogLossEReal_self hp0
 
 /-- Real-valued Shannon entropy of the `binOf P` pushforward coincides with
 `discreteShannonEntropy (binnedProb μ P)`. -/
