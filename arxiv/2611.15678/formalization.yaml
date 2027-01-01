@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2611.15678"
+  description: "Lean 4 formalization of \"Newton's Method and Policy Iterations for Viscous Hamilton--Jacobi Equations\" (arxiv:2611.15678v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Newton's Method and Policy Iterations for Viscous Hamilton--Jacobi Equations"
+    authors:
+      - "Diogo A. Gomes"
+      - "Xiaoqin Guo"
+      - "Yeoneung Kim"
+      - "Hung V. Tran"
+      - "Yuming P. Zhang"
+    id: "arxiv:2611.15678"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.15678v2"
+    source_category: "arxiv"
+    arxiv: "2611.15678"
+    arxiv_version: "v2"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
