@@ -1,0 +1,33 @@
+name = "manoharan-hilbert-affine-rigidity"
+defaultTargets = ["Papers_manoharan_hilbert_affine_rigidity"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+warn.sorry = true
+warningAsError = true
+maxRecDepth = 20000
+maxHeartbeats = 1200000
+exponentiation.threshold = 1024
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.sorryStatement = true
+weak.linter.structurePropField = true
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+weak.linter.style.longFileDefValue = 1500
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "6fbdced1be1cb1154052f19f5ca64052e32dc819"
+
+[[lean_lib]]
+name = "Papers_manoharan_hilbert_affine_rigidity"
+roots = []
+globs = ["Papers.manoharan_hilbert_affine_rigidity.+"]

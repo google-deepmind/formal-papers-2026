@@ -1,0 +1,80 @@
+Axiom report for manoharan-hilbert-affine-rigidity
+Toolchain: leanprover/lean4:v4.36.0
+Generated locally with Lean 4.36.0 and PaperLib 6fbdced1be1cb1154052f19f5ca64052e32dc819.
+
+== lake build ==
+Build completed successfully (1976 jobs).
+
+== lake exe runLinter ==
+[Papers.manoharan_hilbert_affine_rigidity] Axiom audit: 137 declarations checked; axioms used: [Quot.sound, Classical.choice, propext]
+-- Linting passed for Papers.manoharan_hilbert_affine_rigidity.
+
+== lake exe module-system ==
+module-system: all 1 module(s) under [Papers.manoharan_hilbert_affine_rigidity] opt into the module system.
+
+== lake exe axioms --root Papers ==
+duplicate-declarations: checked 1 local modules and 2636 dependency modules; no duplicate declarations.
+axioms: audited 137 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
+axioms-used: ["propext","Classical.choice","Quot.sound"]
+
+== #print axioms / #check for main results ==
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_offset_certificate' depends on axioms: [propext]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_offset_certificate : ((Papers.manoharan_hilbert_affine_rigidity.hilbertSevenOffsets
+        7).all
+    fun c =>
+    decide
+      (Papers.manoharan_hilbert_affine_rigidity.hilbertSevenInverse * c % 65536 ^ 7 ≤
+        65536 ^ 7 - Papers.manoharan_hilbert_affine_rigidity.hilbertSevenMinimum)) =
+  true
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_original_seed_lower_bound' depends on axioms: [propext,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_original_seed_lower_bound : ∀ (n : ℕ) (u d : ℕ → ℕ),
+  n + 7 = 4 ^ 7 * u 0 →
+    0 < u 0 →
+      (∀ i < 7, 65536 * u (i + 1) = 78125 * u i + d i) →
+        (∀ i < 7, 21 ≤ d i ∧ d i ≤ 23) → 91026764661237658433659094595125241 ≤ n
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_four_seed_gap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_four_seed_gap : ∀ (u d : Fin 4 → ℕ → ℤ) (T : ℕ),
+  u 0 0 + u 2 0 = 2 * u 1 0 →
+    u 1 0 + u 3 0 = 2 * u 2 0 →
+      (∀ (a : Fin 4), ∀ i < T, 65536 * u a (i + 1) = 78125 * u a i + d a i) →
+        (∀ (a : Fin 4), ∀ i < T, 21 ≤ d a i ∧ d a i ≤ 23) → 65536 ^ T ∣ u 1 0 - u 0 0
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_constant_digit_forces_gap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_constant_digit_forces_gap : ∀ (u : ℕ → ℤ) (d : ℤ) (B : ℕ),
+  (∀ i < B, 65536 * u (i + 1) = 78125 * u i + d) → 21 ≤ d ∧ d ≤ 23 → 65536 ^ B ∣ 12589 * u 0 + d
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_midpoint_step' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_midpoint_step : ∀ (a b c a' b' c' da db dc : ℤ),
+  a + c = 2 * b →
+    65536 * a' = 78125 * a + da →
+      65536 * b' = 78125 * b + db →
+        65536 * c' = 78125 * c + dc → 21 ≤ da ∧ da ≤ 23 → 21 ≤ db ∧ db ≤ 23 → 21 ≤ dc ∧ dc ≤ 23 → a' + c' = 2 * b'
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_three_shift_coefficient' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_three_shift_coefficient : ∀ (j k : ℕ),
+  j < k → 65536 ^ k + 78125 ^ k - 2 * 78125 ^ j * 65536 ^ (k - j) ≠ 0
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_affine_rigidity' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_affine_rigidity : ∀ (a m b u v d e f g : ℤ),
+  0 < a →
+    0 < m →
+      m * v = a * u + b →
+        m * e = a * d - 12589 * b →
+          m * g = a * f - 12589 * b →
+            21 ≤ d ∧ d ≤ 23 → 21 ≤ e ∧ e ≤ 23 → 21 ≤ f ∧ f ≤ 23 → 21 ≤ g ∧ g ≤ 23 → d ≠ f → a = m ∧ b = 0
+'Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_pair_gap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_pair_gap : ∀ (u v u' v' d e : ℤ),
+  65536 * u' = 78125 * u + d →
+    65536 * v' = 78125 * v + e →
+      21 ≤ d ∧ d ≤ 23 →
+        21 ≤ e ∧ e ≤ 23 →
+          u < v →
+            65536 * (v' - u') = 78125 * (v - u) + (e - d) ∧
+              -2 ≤ e - d ∧ e - d ≤ 2 ∧ v - u < v' - u' ∧ 65536 * (v' - u' + 1) ≤ 78125 * (v - u + 1)

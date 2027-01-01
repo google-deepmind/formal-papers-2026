@@ -1,0 +1,62 @@
+version: "v0.4"
+project:
+  name: "manoharan-hilbert-affine-rigidity"
+  description: "Supporting exact arithmetic and finite certificates for the Hilbert map fixed-seven trajectory analysis."
+  authors: ["Ilakkuvaselvi Manoharan"]
+  license: "Apache-2.0"
+sources:
+  - title: "Affine Rigidity and Survivor Exclusions for the Hilbert Collatz-Type Map"
+    authors: ["Ilakkuvaselvi Manoharan"]
+    id: "manoharan-hilbert-affine-rigidity"
+    type: "article"
+    location: "SciLayer preprint, Sections 1–5"
+    url: "https://sci-layer.vercel.app/articles/hilbert-affine-rigidity"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    year: 2026
+    source_category: "other"
+related_formalizations:
+  - id: "https://github.com/ilakkmanoharan/open-math-agents/blob/91fb95b061ebf385d38da18c8a995c7cffe616c1/research/hilbert-cycle-residue-evidence/hilbert-density-arithmetic.lean"
+    relationship: "builds-on"
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "AI-assisted manuscript, original Lean development, and port of its proved arithmetic and finite certificates."
+status:
+  scope: "Partial formalization: finite-prefix certificate, finite four-start gap, midpoint and affine arithmetic, pair-gap and filter bounds. Infinite-orbit deductions relying on real asymptotic limits or subset-sum counting are paper-level, not established by this port. Individual infinite survivor and universal cycle entry are open."
+  main_results:
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_offset_certificate"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_original_seed_lower_bound"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_four_seed_gap"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_constant_digit_forces_gap"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_midpoint_step"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_three_shift_coefficient"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_affine_rigidity"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_hilbert_affine_rigidity.hilbert_seven_pair_gap"
+      file: "Papers/manoharan_hilbert_affine_rigidity/HilbertArithmetic.lean"
+      sorry_count: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+review:
+  status: "agent-reviewed"
+  notes: "Partial formalization of the supporting arithmetic and finite certificates. Verified locally on Lean 4.36.0."
