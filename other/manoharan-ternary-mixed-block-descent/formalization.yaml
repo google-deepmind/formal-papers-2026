@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-ternary-mixed-block-descent"
+  description: "Exact finite block arithmetic and sharp descent for a ternary Collatz-type map."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Exact Descent for Short Mixed Blocks of a Ternary Collatz-Type Map"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-ternary-mixed-block-descent"
+    type: "article"
+    location: "Zenodo version DOI 10.5281/zenodo.25213506, Sections 1–3"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://doi.org/10.5281/zenodo.25213506"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted the source and adapted and extended its pinned Lean companion."
+
+status:
+  scope: "Finite affine and residue statements in Section 1, sharp descent and the table in Section 2, and integer block comparisons in Section 3."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.realizes_iff_dvd"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.existsUnique_residue"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.three_expansions_descend_iff"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.three_expansion_rows_verified"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.shorter_block_descends"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_ternary_mixed_block_descent.longer_block_increases"
+      file: "Papers/manoharan_ternary_mixed_block_descent/MixedBlocks.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Compared with the manuscript archived by DOI 10.5281/zenodo.25213506."
