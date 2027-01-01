@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "hec-ladder-facets"
+  description: "Lean 4 formalization of \"Two Ladder Families of Facets of the Holographic Entropy Cone\" (Hexagon 2612.05294v1)."
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Two Ladder Families of Facets of the Holographic Entropy Cone"
+    authors:
+      - "Samuil Petkov"
+    id: "hexagon:2612.05294v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://hexagonmath.org/2612.05294v1"
+    source_category: "other"
+    language: "en"
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/hec-ladder-facets"
+    name: "hec-ladder-facets"
+    relationship: "adapts"
+    url: "https://github.com/SamPetkov/hec-ladder-facets/tree/f0c88645a68632d08205919476f2792d7a343a85"
+    note: "Author's companion Lean 4 formalization ported from v4.36.0 to Lean 4 v4.37.0 and PaperLib module layout under Apache-2.0."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "AI coding assistance was used in the companion formalization and this Lean 4 v4.37.0 port."
+
+status:
+  scope: "Complete discrete all-N (N >= 6) facet verification for both K_{2,4}-derived holographic entropy cone ladder families: validity over ordered weight monoids including nonnegative rationals, primitivity and exact support count, hyperplane uniqueness on saturating weighted stars, coincidence through N = 8 and inequivalence modulo signed/scaled permutations for all N >= 9, conical indecomposability, and the exact tripartite identity for the two-ladder family."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.hec_ladder_facets.HECK24.k24_both_families_all_n_facets"
+      file: "Papers/hec_ladder_facets/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.hec_ladder_facets.HECK24.family2_valid_rat"
+      file: "Papers/hec_ladder_facets/Family2Ladder2.lean"
+      sorry_count: 0
+    - declaration: "Papers.hec_ladder_facets.HECK24.family2_hyperplane_unique"
+      file: "Papers/hec_ladder_facets/Family2Ladder.lean"
+      sorry_count: 0
+    - declaration: "Papers.hec_ladder_facets.HECK24.family3_valid_rat"
+      file: "Papers/hec_ladder_facets/Family3Ladder2.lean"
+      sorry_count: 0
+    - declaration: "Papers.hec_ladder_facets.HECK24.family3_hyperplane_unique"
+      file: "Papers/hec_ladder_facets/Family3Ladder.lean"
+      sorry_count: 0
+    - declaration: "Papers.hec_ladder_facets.HECK24.k24_2ladder_ne_3ladder"
+      file: "Papers/hec_ladder_facets/Separation.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Ported from the author's published companion repository and verified with Lean 4 v4.37.0 and PaperLib CI gates (zero native_decide)."

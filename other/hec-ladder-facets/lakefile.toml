@@ -1,0 +1,18 @@
+name = "other-hec-ladder-facets"
+defaultTargets = ["Papers_hec_ladder_facets"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+weak.linter.mathlibStandardSet = true
+weak.linter.style.longFile = 1500
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers.git"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "Papers_hec_ladder_facets"
+roots = []
+globs = ["Papers.hec_ladder_facets.+"]
