@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2612-40165"
+  description: "The lower bound theorem for cubical polytopes, its equality cases, the extension to homology manifolds and the closed cubical g-cone in dimension seven."
+  authors:
+    - "Caius Folkerts"
+  license: "Apache-2.0"
+
+sources:
+  - title: "The lower bound theorem for cubical polytopes"
+    authors:
+      - "Caius Folkerts"
+    type: "article"
+    relationship: "formalizes"
+    author_endorsement: "participated"
+    year: 2026
+    id: "arXiv:2612.40165v1"
+    source_category: "arxiv"
+    arxiv: "2612.40165"
+    arxiv_version: "v1"
+    url: "https://arxiv.org/abs/2612.40165v1"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    submitted_date: "2026-12-24"
+    note: "All statements and page references follow arXiv:2612.40165v1. PDF SHA-256 2c1fe27c4a9f5a2d014fdd0ac7004c3741dc7c2605f7d5df4e10f448d4c1bb35."
+
+related_formalizations:
+  - id: "https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/cubical_lower_bound"
+    relationship: "adapts"
+    note: "Caius Folkerts’s Apache-2.0 Lean proofs, ported and extended for arXiv:2612.40165v1."
+  - id: "https://github.com/caiusfolkerts/cubical_lower_bound/tree/99eebcc7ea45b1bc2638160db1100941a4ff77a9"
+    relationship: "adapts"
+    note: "Registered v9 source for the geometric and homology manifold arguments."
+  - id: "PALOMAR-2026-12-06-000027 v1"
+    url: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-06-000027&version=1"
+    relationship: "other"
+    note: "Earlier comparison of 25 declarations at 99eebcc7ea45b1bc2638160db1100941a4ff77a9. The record lists the exact declarations checked at that revision."
+  - id: "https://github.com/google-deepmind/formal-papers/tree/7f25530861ff70bbdf0eaaf1e2710275dd63c378"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+      models:
+        - "GPT-6"
+      tool_setup: "Codex assisted with the port, new proofs, manuscript comparison, documentation and verification. The original source includes AI-assisted formalization."
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+  scope: "Theorems 1.1 and 2.1, the rigidity and equality arguments of §§3–4, Theorems 5.1–5.2, Corollaries 5.3–5.4 and the attained-vector results. Corollary 5.4 proves Conjecture 1.2 in dimension seven only. The closing results include the relative interiors of all three facets on p. 16."
+  main_results:
+    - declaration: "Papers.arxiv_2612_40165.edge_lower_bound"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.edge_equality_iff_stacked"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.refined_edge_bound"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.face_lower_bound"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.facet_lower_bound"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.manifold_face_bounds"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.facet_augmentation"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.closed_cone_seven"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2612_40165.attained_on_second_facet"
+      file: "Papers/arxiv_2612_40165/Main.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "The statements and hypotheses were compared with arXiv:2612.40165v1 using Codex. Palomar v1 covers only the 25 declarations checked in the v9 snapshot."
