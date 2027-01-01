@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers.other_polar_noise_window"
+  description: >-
+    The optimal polar filter beats scaled summation and least squares on a sharp noise
+    interval for two experiments. The ratio of the endpoints is at least nine. A
+    cubic moment inequality also bounds two directed Pearson divergences.
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "A Sharp Noise Window for Polar Filtering"
+    authors:
+      - "Samuil Petkov"
+    id: "Hexagon:2612.10473v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "other"
+    year: 2026
+    url: "https://hexagonmath.org/2612.10473v1"
+    source_category: "other"
+    submitted_date: "2026-12-28"
+    venue: "Hexagon"
+    language: "en"
+    note: >-
+      Five-page preprint dated 28 December 2026. The archived TeX and bibliography
+      match the pinned companion byte for byte. The source author
+      provided the original proofs and released them under Apache 2.0.
+      No independent review or endorsement of this port is claimed.
+
+classification:
+  msc2020: ["15A45", "15A60", "62J07"]
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/polar-noise-window/tree/f06f1b53e7cf86419853ef92a98382425479cbe9/lean"
+    relationship: "adapts"
+    note: >-
+      Samuil Petkov's five Apache-2.0 Lean files, with AI assistance, ported to the
+      module system. The longest file was divided into two at a namespace boundary.
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: >-
+    The paper discloses AI assistance in analysis, drafting and Lean proofs.
+    Codex prepared the module port, metadata and documentation.
+
+status:
+  scope: >-
+    Theorem 2.1 for noise on the map and on the inputs, the sharp family in Section 4,
+    the free-gain optimum in Section 5, and Corollary 6.1.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.other_polar_noise_window.Spectrum.weight_window"
+      file: "Papers/other_polar_noise_window/Spectrum.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Spectrum.input_window"
+      file: "Papers/other_polar_noise_window/Spectrum.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Realization.critical_realization"
+      file: "Papers/other_polar_noise_window/Realization.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Realization.realized_window"
+      file: "Papers/other_polar_noise_window/Realization.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Law.wiener_optimal"
+      file: "Papers/other_polar_noise_window/Law.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Realization.wiener_match"
+      file: "Papers/other_polar_noise_window/Realization.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Divergence.shifted_product"
+      file: "Papers/other_polar_noise_window/Divergence.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_polar_noise_window.Divergence.sum_product_bounds"
+      file: "Papers/other_polar_noise_window/Divergence.lean"
+      sorry_count: 0
+
+review:
+  status: "unchecked"
+  notes: "The public companion's recorded checks cover the original files. The port needs separate review."
