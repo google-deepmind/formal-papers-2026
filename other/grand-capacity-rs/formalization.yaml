@@ -1,0 +1,130 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.grand_capacity_rs"
+  description: "Lean 4.36.0 formalization of Sections 2 through 5 and all 56 concrete benchmark cells of Table 2 in Jonas Hertner's paper 'From Two Words to Many: Concrete Reed-Solomon Proximity Gaps Beyond the Johnson Bound' (hexagon:2612.01155v2, December 15, 2026). Proves the characteristic-free lossless pair-to-m-row correlated agreement lift (Theorem 2.1), nested-cap order-1 jet interpolation with bilateral triangular z-degree cap A_* (Lemma 3.1), finite-point Cauchy-Kowalewski lifting and basepoint avoidance (Lemmas 3.3 and 3.4), weighted Sylvester and valuation-ring multi-branch resultant elimination (Lemmas 4.1, 4.3, and 4.4), scalar list and unified affine-line pair bounds (Theorems 4.5 and 4.7), and the master multi-row proximity theorem (Theorem 4.8). Certifies all 14 x 4 = 56 concrete bit-security inequalities of Table 2 across KoalaBear^6, Goldilocks^3, secp256k1, and P-384."
+  authors:
+    - "Jonas Hertner"
+  license: "Apache-2.0"
+
+sources:
+  - title: "From Two Words to Many: Concrete Reed-Solomon Proximity Gaps Beyond the Johnson Bound"
+    authors:
+      - "Jonas Hertner"
+    id: "hexagon:2612.01155v2"
+    type: "article"
+    url: "https://hexagonmath.org/2612.01155v2"
+    relationship: "formalizes"
+    license: "MIT"
+    license_url: "https://opensource.org/licenses/MIT"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    location: "Sections 2 through 5 (Theorems 2.1, 4.5, 4.7, 4.8; Lemmas 3.1, 3.3, 3.4, 4.1, 4.3, 4.4; Remark 4.6; Table 2)"
+    note: "Published December 15, 2026 on Hexagon (hexagon:2612.01155v2). Mechanizes all universal theorems in Sections 2 through 5 and all 56 concrete integer soundness cells of Table 2 in Lean 4.36.0."
+  - title: "GrandCapacityRS Companion Preprint Source (Pinned Commit a0acb2f3e46aa06e79347c25d5b35244cf8072e9)"
+    authors:
+      - "Jonas Hertner"
+    id: "https://github.com/jonashertner/grand-capacity-rs/blob/a0acb2f3e46aa06e79347c25d5b35244cf8072e9/paper/main.tex"
+    type: "other"
+    url: "https://github.com/jonashertner/grand-capacity-rs/blob/a0acb2f3e46aa06e79347c25d5b35244cf8072e9/paper/main.tex"
+    relationship: "formalizes"
+    license: "MIT"
+    license_url: "https://opensource.org/licenses/MIT"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    location: "Sections 2 through 5 and Appendix A (Table 2 and Table 4)"
+    note: "Immutable GitHub commit SHA pin (a0acb2f3e46aa06e79347c25d5b35244cf8072e9) of the companion LaTeX source and Lean 4.36.0 artifact repository (MIT License)."
+
+classification:
+  arxiv:
+    - "cs.IT"
+    - "cs.CR"
+    - "cs.CC"
+    - "math.CO"
+
+related_formalizations:
+  - id: "https://github.com/jonashertner/grand-capacity-rs/blob/a0acb2f3e46aa06e79347c25d5b35244cf8072e9/lean4/GrandCapacityRS.lean"
+    relationship: "adapts"
+    note: "Pinned upstream standalone 7-module Lean 4.36.0 package (commit a0acb2f3e46aa06e79347c25d5b35244cf8072e9, MIT License) packaged into the formal-papers-2026 module layout (16 modules under Papers.grand_capacity_rs.*, every file <= 1,322 lines, max column 100, module-system opted in with selective per-declaration @[expose], zero set_option, zero nolint)."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  scope: "16 modules (15,648 LOC, 1,343 audited declarations, max file 1,322 LOC, max column 100) verified in Lean 4.36.0 under strictly standard axioms [propext, Classical.choice, Quot.sound] with zero sorry, zero admit, zero custom axiom, zero native_decide, zero set_option, zero nolint, and zero PaperLib megatheorems. Scope boundaries: proves the global-promise scalar linear and affine combination experiment (distinct from exact-support mutual correlated agreement and position-dependent affine combiners); Section 6 (Propositions 6.1 to 6.3), illustrative examples, and the hundredth-of-a-bit decimal power conversions in Table 2 remain outside this Lean package and are checked by the companion script in the pinned upstream repository."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.grand_capacity_rs.exists_gu1_param_poly_star"
+      file: "Papers/grand_capacity_rs/NestedCapRank.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.ckEvalPoly1_eval_eq"
+      file: "Papers/grand_capacity_rs/CauchyKowalewskiLiftR1.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.ckEvalPoly0_eval_eq"
+      file: "Papers/grand_capacity_rs/CauchyKowalewski.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.exists_good_basepoint_r1"
+      file: "Papers/grand_capacity_rs/CauchyKowalewski.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.sylvester_shaveR1_sub"
+      file: "Papers/grand_capacity_rs/SylvesterShaveCore.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.lemma6_eps_multibranch"
+      file: "Papers/grand_capacity_rs/SylvesterShaveR1.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.rsList_finset_card_le_verR"
+      file: "Papers/grand_capacity_rs/ScalarListR1.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.rsList_finset_card_le_verR_errset"
+      file: "Papers/grand_capacity_rs/ScalarListR1.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.derivative_drop_tree_conservation"
+      file: "Papers/grand_capacity_rs/ZeroOodPolyHelpers.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.badAffineShifts_card_le_verR_star"
+      file: "Papers/grand_capacity_rs/ZeroOodPairCA.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.mcaLift_pair_to_multiRow"
+      file: "Papers/grand_capacity_rs/LosslessMcaLift.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.grandCapacity_full_mRow_mca_verR"
+      file: "Papers/grand_capacity_rs/LosslessMcaLift.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.grandCapacityRS_versionR_master"
+      file: "Papers/grand_capacity_rs/LosslessMcaLift.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.certify_verR_row"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarksCore.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.benchmark_koala6_n18_rate2_delta2940"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarksCore.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.benchmark_koala6_n18_rate2_e77459"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarksCore.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.benchmark_goldilocks3_n18_rate2_delta2940"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarks.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.benchmark_prime256_n18_rate2_delta2940"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarks.lean"
+      sorry_count: 0
+    - declaration: "Papers.grand_capacity_rs.benchmark_prime384_n18_rate2_delta2940"
+      file: "Papers/grand_capacity_rs/ProductionBenchmarks.lean"
+      sorry_count: 0
+
+review:
+  status: "author-verified"
