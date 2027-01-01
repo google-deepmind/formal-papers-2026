@@ -1,0 +1,30 @@
+name = "arxiv-2604-00681"
+defaultTargets = ["Papers_arxiv_2604_00681"]
+platformIndependent = true
+enableArtifactCache = true
+restoreAllArtifacts = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+warn.sorry = true
+warningAsError = true
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.sorryStatement = true
+weak.linter.structurePropField = true
+weak.linter.style.header = false
+weak.linter.style.longFile = 1500
+weak.linter.style.longFileDefValue = 1500
+
+[[require]]
+name = "PaperLib"
+git = "https://github.com/google-deepmind/formal-papers"
+rev = "91adefe6461210c45db016e24d90cbff62062886"
+
+[[lean_lib]]
+name = "Papers_arxiv_2604_00681"
+roots = []
+globs = ["Papers.arxiv_2604_00681.+"]
