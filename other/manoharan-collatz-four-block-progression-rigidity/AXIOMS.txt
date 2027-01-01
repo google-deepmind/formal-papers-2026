@@ -1,0 +1,70 @@
+Papers.manoharan_collatz_four_block_progression_rigidity.allowed_iff_parityWord : ∀ (n : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.allowed n ↔
+    Papers.manoharan_collatz_four_block_progression_rigidity.parityWord n 5 ∈
+      [[true, true, true, true, false], [true, true, true, false, true], [true, true, false, true, true],
+        [true, false, true, true, true]]
+'Papers.manoharan_collatz_four_block_progression_rigidity.allowed_iff_parityWord' depends on axioms: [propext,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_residues_mod_64 : ∀ (a d : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 a →
+    Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 (a + d) →
+      Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 (a + 2 * d) →
+        (a + d) % 64 = a % 64 ∧ (a + 2 * d) % 64 = a % 64
+'Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_residues_mod_64' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_propagates : ∀ (a d : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 a →
+    Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 (a + d) →
+      Papers.manoharan_collatz_four_block_progression_rigidity.survives 2 (a + 2 * d) →
+        ∃ q,
+          d = 32 * q ∧
+            Papers.manoharan_collatz_four_block_progression_rigidity.block (a + d) =
+                Papers.manoharan_collatz_four_block_progression_rigidity.block a + 81 * q ∧
+              Papers.manoharan_collatz_four_block_progression_rigidity.block (a + 2 * d) =
+                Papers.manoharan_collatz_four_block_progression_rigidity.block a + 2 * (81 * q)
+'Papers.manoharan_collatz_four_block_progression_rigidity.midpoint_propagates' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_normalized_gap : ∀ (b a d : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) a →
+    Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + d) →
+      Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + 2 * d) →
+        ∃ q, d = 32 ^ b * q ∧ (q % 32 = 0 ∨ q % 32 = 12 ∨ q % 32 = 20)
+'Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_normalized_gap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap_quotient : ∀ (b a d : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) a →
+    Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + d) →
+      Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + 2 * d) →
+        32 ^ b ∣ d ∧ (d / 32 ^ b % 32 = 0 ∨ d / 32 ^ b % 32 = 12 ∨ d / 32 ^ b % 32 = 20)
+'Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap_quotient' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap : ∀ (b a d : ℕ),
+  Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) a →
+    Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + d) →
+      Papers.manoharan_collatz_four_block_progression_rigidity.survives (b + 1) (a + 2 * d) → 4 * 32 ^ b ∣ d
+'Papers.manoharan_collatz_four_block_progression_rigidity.surviving_progression_gap' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.no_infinite_surviving_progression : ∀ (a d : ℕ),
+  0 < d →
+    (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b a) →
+      (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b (a + d)) →
+        (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b (a + 2 * d)) → False
+'Papers.manoharan_collatz_four_block_progression_rigidity.no_infinite_surviving_progression' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_four_block_progression_rigidity.infinite_surviving_progression_gap_zero : ∀ (a d : ℕ),
+  (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b a) →
+    (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b (a + d)) →
+      (∀ (b : ℕ), Papers.manoharan_collatz_four_block_progression_rigidity.survives b (a + 2 * d)) → d = 0
+'Papers.manoharan_collatz_four_block_progression_rigidity.infinite_surviving_progression_gap_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+Package audit
+duplicate-declarations: checked 1 local modules and 2204 dependency modules; no duplicate declarations.
+axioms: audited 63 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
