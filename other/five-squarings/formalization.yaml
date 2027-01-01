@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers.other_five_squarings"
+  description: >-
+    The unique odd polynomial of degree at most 33 preserving the unit interval
+    and maximizing slope at zero has a factor that costs exactly five squarings
+    under a two-buffer evaluation rule. Four writes incur strict quantitative
+    losses even under coefficientwise limits.
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Five Squarings for an Extremal Odd Polynomial"
+    authors:
+      - "Samuil Petkov"
+    id: "https://github.com/SamPetkov/five-squarings/blob/b007e0d46c197516ddde971f2c13095fcb154434/paper/main.pdf"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "other"
+    year: 2026
+    url: "https://github.com/SamPetkov/five-squarings/blob/b007e0d46c197516ddde971f2c13095fcb154434/paper/main.pdf"
+    source_category: "other"
+    submitted_date: "2026-12-30"
+    language: "en"
+    note: >-
+      The ten-page manuscript is dated 30 December 2026. Hexagon published
+      version 2612.12074v1. The author released the original Lean
+      proofs under Apache 2.0. This source notice does not imply review of
+      the adapted package.
+
+classification:
+  msc2020: ["41A10", "41A44", "65F60"]
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/five-squarings/tree/b007e0d46c197516ddde971f2c13095fcb154434/lean"
+    relationship: "adapts"
+    note: >-
+      The author's Apache-2.0 companion has thirty modules. This adaptation
+      partitions three of them into shorter files and preserves the
+      mathematical content of their numerical literals.
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: >-
+    OpenAI Codex and Gemini 4 Neon contributed to the mathematical arguments,
+    formalization and writing of the original work. OpenAI Codex prepared
+    the module port, metadata and documentation.
+
+status:
+  scope: >-
+    Theorems 1.1 and 1.2, Lemma 4.1 and Proposition 8.1. Lean uses a dyadic
+    certificate in place of the shorter numerical calculation in Section 7.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.other_five_squarings.Paper46CertifiedConclusion.quantitative_gaps"
+      file: "Papers/other_five_squarings/Paper46CertifiedConclusion.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_five_squarings.Paper46Five.exact_cost"
+      file: "Papers/other_five_squarings/Paper46Five.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_five_squarings.Paper46Five.four_of_monic_octic"
+      file: "Papers/other_five_squarings/Paper46Five.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_five_squarings.Paper46Tower.compress"
+      file: "Papers/other_five_squarings/Paper46Tower.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_five_squarings.Paper46Tower.closure_subset_four"
+      file: "Papers/other_five_squarings/Paper46Tower.lean"
+      sorry_count: 0
+
+review:
+  status: "unchecked"
+  notes: "The companion's recorded checks cover the original files. The adapted package requires separate review."
