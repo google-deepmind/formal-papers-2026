@@ -1174,7 +1174,11 @@ theorem glmDualFeasible_def (X : Matrix (Fin n) (Fin p) ℝ) (lam : ℝ) : glmDu
     glmDualFeasible X lam Θ ↔
       (∑ i : Fin n, Θ i = 0) ∧ ∀ j : Fin p, |∑ i : Fin n, X i j * Θ i| ≤ lam := Iff.rfl
 
-/-- Fenchel dual objective $D(\Theta) = -\frac{1}{n} \sum_{i=1}^n f^*(n \Theta_i; y_i)$. -/
+/-- Real-valued Fenchel dual objective $D(\Theta) = -\frac{1}{n} \sum_{i=1}^n f^*(n \Theta_i; y_i)$.
+
+Because `(⊤ : EReal).toReal = 0` in Lean, this real-valued carrier assigns `0` to out-of-domain
+terms where $n \Theta_i \notin \mathrm{dom}\, f^*(\cdot; y_i)$; see `glmDualDomainFeasible` and
+`glmDualObjectiveEReal` for the extended-real dual objective returning `⊥` outside the domain. -/
 noncomputable def glmDualObjective (f : ℝ → ℝ → ℝ) (y Θ : Fin n → ℝ) : ℝ :=
   -(n : ℝ)⁻¹ * ∑ i : Fin n, (glmFenchelConjugate f (y i) ((n : ℝ) * Θ i)).toReal
 
@@ -1228,6 +1232,70 @@ theorem glmDualObjective_le_primalObjective {f : ℝ → ℝ → ℝ}
       rw [← abs_mul]; exact neg_le_abs _
     linarith [mul_le_mul_of_nonneg_left (hbox j) (abs_nonneg (β j))]
   rw [glmDualObjective_apply, primalObjective_apply]; linarith
+
+/-- Dual feasibility bundled with conjugate domain membership
+$n \Theta_i \in \mathrm{dom}\, f^*(\cdot; y_i)$ for every observation $i$. -/
+def glmDualDomainFeasible (X : Matrix (Fin n) (Fin p) ℝ) (lam : ℝ)
+    (f : ℝ → ℝ → ℝ) (y Θ : Fin n → ℝ) : Prop :=
+  glmDualFeasible X lam Θ ∧ ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) ≠ ⊤
+
+@[simp] theorem glmDualDomainFeasible_iff (X : Matrix (Fin n) (Fin p) ℝ) (lam : ℝ)
+    (f : ℝ → ℝ → ℝ) (y Θ : Fin n → ℝ) :
+    glmDualDomainFeasible X lam f y Θ ↔
+      glmDualFeasible X lam Θ ∧ ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) ≠ ⊤ :=
+  Iff.rfl
+
+/-- Extended-real Fenchel dual objective returning `(glmDualObjective f y Θ : EReal)` when every
+conjugate term is finite (`≠ ⊤`) and `⊥` otherwise. -/
+noncomputable def glmDualObjectiveEReal (f : ℝ → ℝ → ℝ) (y Θ : Fin n → ℝ) : EReal := by
+  classical
+  exact if ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) ≠ ⊤ then
+    (glmDualObjective f y Θ : EReal) else ⊥
+
+theorem glmDualObjectiveEReal_eq_coe_of_mem {f : ℝ → ℝ → ℝ} {y Θ : Fin n → ℝ}
+    (hdom : ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) ≠ ⊤) :
+    glmDualObjectiveEReal f y Θ = (glmDualObjective f y Θ : EReal) := by
+  unfold glmDualObjectiveEReal
+  split_ifs
+  rfl
+
+theorem glmDualObjectiveEReal_eq_bot_of_exists_top {f : ℝ → ℝ → ℝ} {y Θ : Fin n → ℝ}
+    (h : ∃ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) = ⊤) :
+    glmDualObjectiveEReal f y Θ = ⊥ := by
+  unfold glmDualObjectiveEReal
+  split_ifs with hall
+  · obtain ⟨i, hi⟩ := h; exact absurd hi (hall i)
+  · rfl
+
+theorem glmDualObjectiveEReal_lt_of_not_mem_of_mem {f : ℝ → ℝ → ℝ} {y Θ₁ Θ₂ : Fin n → ℝ}
+    (h₁ : ¬∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ₁ i) ≠ ⊤)
+    (h₂ : ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ₂ i) ≠ ⊤) :
+    glmDualObjectiveEReal f y Θ₁ < glmDualObjectiveEReal f y Θ₂ := by
+  rw [glmDualObjectiveEReal_eq_coe_of_mem h₂]
+  have hbot : glmDualObjectiveEReal f y Θ₁ = ⊥ := by
+    unfold glmDualObjectiveEReal
+    split_ifs
+    rfl
+  rw [hbot]
+  exact EReal.bot_lt_coe _
+
+/-- Unconditional extended-real Fenchel weak duality for every `glmDualFeasible` vector `Θ`
+(no explicit `hdom` hypothesis required). -/
+theorem glmDualObjectiveEReal_le_primalObjective {f : ℝ → ℝ → ℝ}
+    {X : Matrix (Fin n) (Fin p) ℝ} {y Θ : Fin n → ℝ} {lam : ℝ}
+    (hn : 0 < n) (β₀ : ℝ) (β : EuclideanSpace ℝ (Fin p))
+    (hfeas : glmDualFeasible X lam Θ) :
+    glmDualObjectiveEReal f y Θ ≤
+      (primalObjective (empiricalLoss f X y) (fun _ u ↦ lam * |u|) β₀ β : EReal) := by
+  by_cases hdom : ∀ i : Fin n, glmFenchelConjugate f (y i) ((n : ℝ) * Θ i) ≠ ⊤
+  · rw [glmDualObjectiveEReal_eq_coe_of_mem hdom]
+    exact EReal.coe_le_coe_iff.mpr (glmDualObjective_le_primalObjective hn β₀ β hfeas hdom)
+  · have hbot : glmDualObjectiveEReal f y Θ = ⊥ := by
+      unfold glmDualObjectiveEReal
+      split_ifs
+      rfl
+    rw [hbot]
+    exact bot_le
 
 private lemma glmFenchelConjugate_combo_ne_top {f : ℝ → ℝ → ℝ} {y u₁ u₂ a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1)
