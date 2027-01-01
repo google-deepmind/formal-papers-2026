@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-collatz-synchronized-seed-quotas"
+  description: "Synchronized inverse codes, shortcut parity quotas, and exact ordinary Collatz first-hit times."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Synchronized Collatz Seeds with Exact First Hitting Times"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-collatz-synchronized-seed-quotas"
+    type: "article"
+    location: "SciLayer preprint version 1, December 16, 2026, Sections 1–3 and 5"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    year: 2026
+    url: "https://sci-layer.vercel.app/articles/collatz-synchronized-seed-quotas"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/ilakkmanoharan/open-math-agents/blob/5d524b7bebf29077cbabb9810515fa02963eab81/research/collatz-synchronized-quota/Solution.lean"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted the manuscript, the original Lean proofs and the PaperLib port."
+
+status:
+  scope: "The synchronized code, exact shortcut and ordinary clocks, all-prefix quotas at the stated block lengths, equal-depth injection, and both seed size bounds."
+  axioms:
+    - propext
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.shortcut_clock"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.six_step_quota"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.odd_step_quota"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.exact_stopping_time"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.stopping_time_bound"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.seeds_distinct"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.weighted_size"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_synchronized_seed_quotas.lower_size"
+      file: "Papers/manoharan_collatz_synchronized_seed_quotas/SynchronizedSeeds.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Statements and hypotheses compared against the source version 1 manuscript."
