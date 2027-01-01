@@ -125,3 +125,17 @@ carriers (`InformationTheory.AutoregressiveLaw`, `PMF`, and `InformationTheory.k
    $q_{\psi^{(t)}} \ne p_\theta$), `better_than_kl_only` and `step_better_than_kl_only` establish
    the exact strict ELBO and exponential-bound advantage over $q_{\mathrm{KL}} = p_\theta$,
    witnessed explicitly by `exists_nondegenerate_vsd_witness`.
+2. **Real-valued totalization conventions and extended-real companions (`Defs.lean`, `VariationalOptimality.lean`, `EmAlgorithmAndTopK.lean`)**:
+   In Lean, `Real.log 0 = 0` and `(⊤ : ℝ≥0∞).toReal = 0`. Accordingly, the real-valued carriers
+   `vsdObjective`, `selfVsdObjective`, and `topKLoss` are kept backward-compatible for their
+   guarded theorems (`hsupp`, `hκ`, `hq`) and return totalized real values outside their effective
+   domains. To capture the paper's extended-real behavior unconditionally:
+   - `oracleGate` compares `pathValidityProb p q z ≥ pathValidityProb p q zBar` directly, agreeing
+     with `log κ` comparison on `(0, 1]` while rejecting zero-validity paths against
+     positive-validity baselines (`oracleGate_eq_zero_of_lt`).
+   - `vsdObjectiveEReal` and `selfVsdObjectiveEReal` return `⊥` outside `vsdEffectiveDomain`,
+     giving unconditional optimality theorems (`vsdObjectiveEReal_le_log_marginalValidity`,
+     `vsdObjectiveEReal_eq_log_marginalValidity_iff`, `selfVsdObjectiveEReal_le_zero`,
+     `selfVsdObjectiveEReal_eq_zero_iff`).
+   - `topKLossEReal` returns `⊤` outside `topKLossEffectiveDomain`, giving unconditional Gibbs
+     optimality (`topKLossEReal_self`, `topKLossEReal_ge_self`, `topKLossEReal_eq_self_iff`).

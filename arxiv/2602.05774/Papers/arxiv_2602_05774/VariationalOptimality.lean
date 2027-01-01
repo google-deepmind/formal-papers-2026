@@ -743,6 +743,83 @@ theorem exists_nondegenerate_vsd_witness :
     simpa using expectedAcceptedLength_ge_mul_exp_selfVsdObjective witnessTarget witnessDraft
       (fun z _ ↦ hκ_pos z)
 
+/-! ### Unconditional Extended-Real Optimality -/
+
+/-- Unconditional ELBO inequality for `vsdObjectiveEReal`: holds for every candidate `q` with no
+support restriction on `q`. -/
+theorem vsdObjectiveEReal_le_log_marginalValidity {α : Type*} [Fintype α] [MeasurableSpace α]
+    [DiscreteMeasurableSpace α]
+    (p : PMF α) (κ : α → ℝ) (hκ : ∀ z, 0 ≤ κ z) (hκ_pos : ∀ z, p z ≠ 0 → 0 < κ z)
+    (q : PMF α) :
+    vsdObjectiveEReal p q κ ≤ (Real.log (marginalValidity p κ) : EReal) := by
+  by_cases hdom : vsdEffectiveDomain p q κ
+  · rw [vsdObjectiveEReal_eq_coe_of_mem hdom]
+    exact EReal.coe_le_coe_iff.mpr (vsdObjective_le_log_marginalValidity p κ hκ hκ_pos hdom.1)
+  · rw [vsdObjectiveEReal_eq_bot_of_not_mem hdom]
+    exact bot_le
+
+/-- Unconditional characterization of equality in the extended-real fixed-`κ` ELBO: no support
+hypothesis on `q` is needed. -/
+theorem vsdObjectiveEReal_eq_log_marginalValidity_iff {α : Type*} [Fintype α] [MeasurableSpace α]
+    [DiscreteMeasurableSpace α]
+    (p : PMF α) (κ : α → ℝ) (hκ : ∀ z, 0 ≤ κ z) (hκ_pos : ∀ z, p z ≠ 0 → 0 < κ z)
+    (q : PMF α) :
+    vsdObjectiveEReal p q κ = (Real.log (marginalValidity p κ) : EReal) ↔
+      q = validPathPosterior p κ hκ (marginalValidity_pos p hκ hκ_pos) := by
+  set hZ : 0 < marginalValidity p κ := marginalValidity_pos p hκ hκ_pos
+  constructor
+  · intro heq
+    by_cases hdom : vsdEffectiveDomain p q κ
+    · rw [vsdObjectiveEReal_eq_coe_of_mem hdom, EReal.coe_eq_coe_iff] at heq
+      exact (vsdObjective_eq_log_marginalValidity_iff p κ hκ hκ_pos hdom.1).mp heq
+    · rw [vsdObjectiveEReal_eq_bot_of_not_mem hdom] at heq
+      exact absurd heq (EReal.bot_ne_coe _)
+  · rintro rfl
+    have hdom : vsdEffectiveDomain p (validPathPosterior p κ hκ hZ) κ :=
+      ⟨fun z hz ↦ ((validPathPosterior_ne_zero_iff p κ hκ hZ z).mp hz).1,
+        fun z hz ↦ ((validPathPosterior_ne_zero_iff p κ hκ hZ z).mp hz).2⟩
+    rw [vsdObjectiveEReal_eq_coe_of_mem hdom, vsdObjective_validPathPosterior p κ hκ hκ_pos]
+
+/-- Unconditional non-positivity of `selfVsdObjectiveEReal`. -/
+theorem selfVsdObjectiveEReal_le_zero {ℓ : ℕ} {V : Type*} [Fintype V]
+    [MeasurableSpace (Fin ℓ → V)] (p q : AutoregressiveLaw ℓ V) :
+    selfVsdObjectiveEReal p q ≤ (0 : EReal) := by
+  by_cases hdom : vsdEffectiveDomain p.seqPMF q.seqPMF (pathValidityProb p q)
+  · rw [selfVsdObjectiveEReal_eq_coe_of_mem hdom]
+    exact EReal.coe_le_coe_iff.mpr (selfVsdObjective_le_zero p q)
+  · rw [selfVsdObjectiveEReal_eq_bot_of_not_mem hdom]
+    exact bot_le
+
+/-- The target law achieves `selfVsdObjectiveEReal p p = 0`. -/
+theorem selfVsdObjectiveEReal_self_eq_zero {ℓ : ℕ} {V : Type*} [Fintype V]
+    [MeasurableSpace (Fin ℓ → V)] (p : AutoregressiveLaw ℓ V) :
+    selfVsdObjectiveEReal p p = (0 : EReal) := by
+  have hdom : vsdEffectiveDomain p.seqPMF p.seqPMF (pathValidityProb p p) :=
+    ⟨fun _ h ↦ h, fun z hz ↦ pathValidityProb_pos_of_seqPMF_ne_zero hz hz⟩
+  rw [selfVsdObjectiveEReal_eq_coe_of_mem hdom, selfVsdObjective_self_eq_zero p]
+  rfl
+
+/-- Unconditional unique optimality of `selfVsdObjectiveEReal`: equals `0` iff `q.seqPMF = p.seqPMF`
+with no extra positivity assumption on `pathValidityProb`. -/
+theorem selfVsdObjectiveEReal_eq_zero_iff {ℓ : ℕ} {V : Type*} [Fintype V]
+    [MeasurableSpace (Fin ℓ → V)] [DiscreteMeasurableSpace (Fin ℓ → V)]
+    (p q : AutoregressiveLaw ℓ V) :
+    selfVsdObjectiveEReal p q = (0 : EReal) ↔ q.seqPMF = p.seqPMF := by
+  constructor
+  · intro h0
+    by_cases hdom : vsdEffectiveDomain p.seqPMF q.seqPMF (pathValidityProb p q)
+    · rw [selfVsdObjectiveEReal_eq_coe_of_mem hdom] at h0
+      exact (selfVsdObjective_eq_zero_iff p q hdom.2).mp (EReal.coe_eq_coe_iff.mp h0)
+    · rw [selfVsdObjectiveEReal_eq_bot_of_not_mem hdom] at h0
+      exact absurd h0 (EReal.bot_ne_coe 0)
+  · intro heq
+    have hdom : vsdEffectiveDomain p.seqPMF q.seqPMF (pathValidityProb p q) :=
+      ⟨fun z hz ↦ heq ▸ hz,
+        fun z hz ↦ pathValidityProb_pos_of_seqPMF_ne_zero (heq ▸ hz) hz⟩
+    rw [selfVsdObjectiveEReal_eq_coe_of_mem hdom]
+    exact congrArg (fun r : ℝ ↦ (r : EReal))
+      ((selfVsdObjective_eq_zero_iff p q hdom.2).mpr heq)
+
 end Papers.arxiv_2602_05774
 
 end

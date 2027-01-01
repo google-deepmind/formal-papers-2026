@@ -54,7 +54,7 @@ open PaperLib.InformationTheory InformationTheory
 private theorem oracleGate_eq {ℓ : ℕ} {V : Type*}
     (p q : AutoregressiveLaw ℓ V) (w : ℝ) (z zBar : Fin ℓ → V) :
     oracleGate p q w z zBar =
-      if Real.log (pathValidityProb p q z) ≥ Real.log (pathValidityProb p q zBar) then w else 0 :=
+      if pathValidityProb p q z ≥ pathValidityProb p q zBar then w else 0 :=
   rfl
 
 /-- A proposal identical to the greedy target baseline `zBar` always passes the verification oracle
@@ -66,15 +66,23 @@ theorem oracleGate_self {ℓ : ℕ} {V : Type*}
   simp
 
 /-- When both the candidate path `z` and the greedy baseline `zBar` have positive validity
-probability, comparing log-validity in `oracleGate` is equivalent to comparing `pathValidityProb`
-directly. -/
+probability, `oracleGate` agrees with direct comparison of `pathValidityProb`. -/
 theorem oracleGate_eq_ite_ge {ℓ : ℕ} {V : Type*}
     {p q : AutoregressiveLaw ℓ V} {w : ℝ} {z zBar : Fin ℓ → V}
     (hz : 0 < pathValidityProb p q z) (hzBar : 0 < pathValidityProb p q zBar) :
     oracleGate p q w z zBar =
       if pathValidityProb p q z ≥ pathValidityProb p q zBar then w else 0 := by
+  let _ := hz; let _ := hzBar
+  exact oracleGate_eq p q w z zBar
+
+/-- A candidate path with strictly smaller validity probability than the baseline `zBar` is
+rejected by `oracleGate`, even when `pathValidityProb p q z = 0`. -/
+theorem oracleGate_eq_zero_of_lt {ℓ : ℕ} {V : Type*}
+    {p q : AutoregressiveLaw ℓ V} {w : ℝ} {z zBar : Fin ℓ → V}
+    (hlt : pathValidityProb p q z < pathValidityProb p q zBar) :
+    oracleGate p q w z zBar = 0 := by
   rw [oracleGate_eq]
-  simp only [ge_iff_le, Real.log_le_log_iff hzBar hz]
+  simp [not_le.mpr hlt]
 
 /-- Under a nonnegative length weight `w`, the verification oracle returns a nonnegative value. -/
 theorem oracleGate_nonneg {ℓ : ℕ} {V : Type*}
@@ -490,6 +498,48 @@ theorem exists_nondegenerate_arw_car_topK_witness :
     (carWeight_lt_iff (fun b : Bool ↦ if b then (1 : ℝ) else 0) (by norm_num) false true).mpr
       (by norm_num),
     by linarith, by linarith, hp_ne, hq_ne, hloss_lt⟩
+
+/-! ### Unconditional Extended-Real Top-`K` Loss Optimality -/
+
+/-- When `p` carries positive mass on `topSet`, `topKLossEReal p p topSet` equals the coerced
+real-valued entropy `(topKLoss p p topSet : EReal)`. -/
+theorem topKLossEReal_self {V : Type*} {p : PMF V} {topSet : Finset V}
+    (hp : 0 < ∑ u ∈ topSet, (p u).toReal) :
+    topKLossEReal p p topSet = (topKLoss p p topSet : EReal) :=
+  topKLossEReal_eq_coe_of_mem ⟨hp, hp, fun _ _ h ↦ h⟩
+
+/-- Unconditional Gibbs inequality for `topKLossEReal`: no support or positive-mass assumption on
+`q` is needed. -/
+theorem topKLossEReal_ge_self {V : Type*} {p q : PMF V} {topSet : Finset V}
+    (hp : 0 < ∑ u ∈ topSet, (p u).toReal) :
+    (topKLoss p p topSet : EReal) ≤ topKLossEReal p q topSet := by
+  let _ := hp
+  by_cases hdom : topKLossEffectiveDomain p q topSet
+  · rw [topKLossEReal_eq_coe_of_mem hdom]
+    exact EReal.coe_le_coe_iff.mpr (topKLoss_ge_self hdom.1 hdom.2.1 hdom.2.2)
+  · rw [topKLossEReal_eq_top_of_not_mem hdom]
+    exact le_top
+
+/-- Unconditional optimality characterization for `topKLossEReal`: equals `(topKLoss p p topSet)`
+iff `q` lies in `topKLossEffectiveDomain p q topSet` and matches `p`'s renormalization on
+`topSet`. -/
+theorem topKLossEReal_eq_self_iff {V : Type*} {p q : PMF V} {topSet : Finset V}
+    (hp : 0 < ∑ u ∈ topSet, (p u).toReal) (hp_pos : ∀ v ∈ topSet, p v ≠ 0) :
+    topKLossEReal p q topSet = (topKLoss p p topSet : EReal) ↔
+      topKLossEffectiveDomain p q topSet ∧
+        ∀ v ∈ topSet, topKRenorm q topSet v = topKRenorm p topSet v := by
+  let _ := hp
+  constructor
+  · intro heq
+    by_cases hdom : topKLossEffectiveDomain p q topSet
+    · rw [topKLossEReal_eq_coe_of_mem hdom, EReal.coe_eq_coe_iff] at heq
+      exact ⟨hdom, (topKLoss_eq_self_iff hdom.1 hdom.2.1 hdom.2.2 hp_pos).mp heq⟩
+    · rw [topKLossEReal_eq_top_of_not_mem hdom] at heq
+      exact absurd heq (EReal.top_ne_coe _)
+  · rintro ⟨hdom, hrenorm⟩
+    rw [topKLossEReal_eq_coe_of_mem hdom]
+    exact congrArg (fun r : ℝ ↦ (r : EReal))
+      ((topKLoss_eq_self_iff hdom.1 hdom.2.1 hdom.2.2 hp_pos).mpr hrenorm)
 
 end Papers.arxiv_2602_05774
 
