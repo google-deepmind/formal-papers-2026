@@ -509,7 +509,9 @@ theorem isAdmissibleTriple_counterexampleA2 :
       fin_cases i <;> simp [counterexampleEntryCLM_apply, EuclideanSpace.single]
   rw [isAdmissibleTriple_def]
   refine ⟨⟨isClosed_counterexampleA2_toPMap, dense_domain_counterexampleA2_toPMap⟩,
-    ⟨zero_lt_one, norm_counterexampleGamma2_le⟩, hJ2,
+    ⟨zero_lt_one, norm_counterexampleGamma2_le⟩,
+    ⟨hJ2, fun _ ↦ ContinuousLinearMap.ext fun _ ↦ PiLp.ext fun i ↦ by
+      fin_cases i <;> simp [counterexampleEntryCLM_apply, EuclideanSpace.single]⟩,
     fun X x ↦ ⟨counterexampleA2_toPMap_mem _, ?_⟩,
     fun _ _ hcomm hJY ↦ ?_,
     fun X _ hδ ↦ counterexampleA2_resolvent_decay X hδ⟩

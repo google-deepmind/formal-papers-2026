@@ -1075,7 +1075,8 @@ theorem isAdmissibleTriple_truncated (bc : BoundaryType) {k : ℕ} (hk : 0 < k) 
   rw [isAdmissibleTriple_def]
   exact ⟨⟨isClosed_unperturbedOp bc k, dense_domain_unperturbedOp bc k⟩,
     ⟨hγ, norm_truncatedFriedrichsTransform_le bc hk l⟩,
-    truncatedDiagTransform_comp_self bc l,
+    ⟨truncatedDiagTransform_comp_self bc l,
+      truncatedDiagTransform_comp_truncatedFriedrichsTransform bc k l⟩,
     fun X x ↦ ⟨truncatedFriedrichsTransform_mem_unperturbedOpDomain bc hk l X x,
       unperturbedOp_truncatedFriedrichsTransform_comm bc hk l X x⟩,
     fun X Y hcomm hJY ↦ eq_truncatedFriedrichsTransform_of_comm bc hk l X Y
