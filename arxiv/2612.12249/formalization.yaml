@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2612.12249"
+  description: "Lean 4 formalization of arXiv:2612.12249v1, Cusick's Sum-of-Digits Inequality Characterizes Base Two (D. Tarłowski)."
+  authors:
+    - "WEIWENLAN"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Cusick's Sum-of-Digits Inequality Characterizes Base Two"
+    authors:
+      - "Dawid Tarłowski"
+    id: "arxiv:2612.12249"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.12249v1"
+    source_category: "arxiv"
+    arxiv: "2612.12249"
+    arxiv_version: "v1"
+    submitted_date: "2026-12-08"
+    updated_date: "2026-12-08"
+
+classification:
+  arxiv:
+    - "math.NT"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
