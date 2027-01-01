@@ -1,0 +1,22 @@
+# Source records and adaptations
+
+The [companion Lean project](https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard), its [provenance record](https://github.com/caiusdfolkerts/research/blob/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard/docs/Provenance.md) and its [NOTICE](NOTICE) identify the original sources. The port combines related modules under `Papers.HeineShephard`, updates imports and proofs for Lean 4.37.0, and adds results for the current text. Original source hashes identify the inputs to those adaptations. They do not describe the edited Lean files here.
+
+## Adapted proofs
+
+| Authors and source | Use in this package |
+| --- | --- |
+| Caius Folkerts, [related public volume-polynomial development](https://github.com/caiusdfolkerts/research/tree/e0696fddcd3d10b5d6461e62e9b2f02c4195be37/volume_polynomials) · [input hashes](https://github.com/caiusdfolkerts/research/blob/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard/licenses/previous-source.json) | The local snapshot identified by the original hashes supplies mixed volumes, affine normalization, binary forms, polygonal edges and the analytic obstruction. The present development uses these results for the two-parameter cubic and its lifts. |
+| Caius Folkerts, [mixed-volume realization](https://github.com/caiusdfolkerts/research/tree/e0696fddcd3d10b5d6461e62e9b2f02c4195be37/mixed_volume_realization/source) · [machine sources](https://github.com/caiusdfolkerts/research/blob/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard/licenses/automata-source.json) · [effective sources](https://github.com/caiusdfolkerts/research/blob/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard/licenses/effective-source.json) | The machine encoding, exact rational input and rejection by finite tests are used by `Decidability`, `Reduction` and `Effective`. The effective sources came from a separate local snapshot identified by the original hashes. |
+| OpenAI, [projection volume geometry](https://github.com/openai/math/tree/adc7f1241b42e322a6451854ab7e4b4c146bf78a/lean/OAI/Geometry/ProjectionVolume) · [file hashes](licenses/openai-polytope.json) · [Apache 2.0](licenses/vendor/openai_math/license) | Finite polytope, facet and exposed-face arguments in [`VolumePolynomial.PolytopeFoundation`](Papers/HeineShephard/VolumePolynomial/PolytopeFoundation.lean), [`VolumePolynomial.FixedFacetNormals`](Papers/HeineShephard/VolumePolynomial/FixedFacetNormals.lean) and [`VolumePolynomial.FiniteRepresentedPolygons`](Papers/HeineShephard/VolumePolynomial/FiniteRepresentedPolygons.lean). |
+| The Tau Ceti contributors, [real algebraic geometry](https://github.com/TauCetiProject/TauCeti/tree/d91980bdc255e6e50506be147ad9bcb88eb9fcc0) · [Apache 2.0](licenses/TauCeti/LICENSE) | [`PlanarRealization.RationalCAD`](Papers/HeineShephard/PlanarRealization/RationalCAD.lean) adapts the sign and root-count arguments to keep the defining polynomials rational on real inputs. |
+
+## Four-pair correspondence problem
+
+Vesa Halava and Ville Salo, [*The Post Correspondence Problem with Four Pairs*, v2](https://arxiv.org/abs/2612.09469v2), §§2–4, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), without warranties. The [guarded tag construction](Papers/HeineShephard/Decidability/Guarded/Universal.lean) and [opening constraint](Papers/HeineShephard/Reduction/Radix/Opening.lean) implement the mathematical reduction with an explicit input coding. The Lean proofs are independent of [the related PCP4 project](https://github.com/vosalo/PCP4).
+
+## Imported libraries
+
+The [Lake manifest](lake-manifest.json) pins [Google DeepMind PaperLib](https://github.com/google-deepmind/formal-papers/tree/7f25530861ff70bbdf0eaaf1e2710275dd63c378), [Tau Ceti](https://github.com/TauCetiProject/TauCeti/tree/8da081f38942c3b2b4930ac863f772106d6ef9d8) and [Mathlib](https://github.com/leanprover-community/mathlib4/tree/b19a33db3379b26e9dd8e640ee93c4f0548fca0a). The Cauchy transform, computability lemmas and Euclidean mixed-volume inequalities used here come from these releases. The [companion project's library manifest](https://github.com/caiusdfolkerts/research/blob/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard/licenses/source-manifest.json) identifies the earlier bundled files.
+
+The [Apache 2.0 license](LICENSE) covers this Lean adaptation. Original copyright notices remain in the corresponding modules. The [manuscript](README.md#source--attribution) has its own license.

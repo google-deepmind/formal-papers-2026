@@ -1,0 +1,20 @@
+{
+  "commit": "adc7f1241b42e322a6451854ab7e4b4c146bf78a",
+  "files": {
+    "lean/OAI/Geometry/ProjectionVolume/Basic.lean": "241fadb593edf602f91235669f16893fba0f13a98e405dbaf05203d9f7b71347",
+    "lean/OAI/Geometry/ProjectionVolume/ExposedBounds.lean": "ed415f32ab1664539b5dd4b773ec6588a578541c0bcc57983d1ba3ad31ca3d2e",
+    "lean/OAI/Geometry/ProjectionVolume/ExposedProduct.lean": "91f999e212c1b92e5a30720d74bb2cb5a2288d27395d97079cff2e0ca38df94e",
+    "lean/OAI/Geometry/ProjectionVolume/FacetExhaustiveness.lean": "caf4c8540633b00f0a622cc018e5b90ff5aa7ae265167047f5182d3ee6b76a20",
+    "lean/OAI/Geometry/ProjectionVolume/FacetUniqueness.lean": "4c80cfe2c58c742b5880bbabedfff6a8904c3aef17ef4f1c5fa22e03ab665a0b",
+    "lean/OAI/Geometry/ProjectionVolume/FiniteVertices.lean": "2cc2087441d54fe6c3c116870e922ee731eacdca7eaa91de37a3aa265deb6f7c",
+    "lean/OAI/Geometry/ProjectionVolume/Model.lean": "c717082885d43f9fe055a0954f8dbcc81cf2aed7cf167cdfbf5dc27f32440354",
+    "lean/OAI/Geometry/ProjectionVolume/PolarRepresentation.lean": "7b14434c800d30843c102629a6583ea89a8534f9885d1506c7824f35be14849e",
+    "lean/OAI/Geometry/ProjectionVolume/PolytopeDefinitions.lean": "b91f97bbb81b8c48467865e1f5ab8be0e8d33c205528bebf34aa9c58fbf1498f",
+    "lean/OAI/Geometry/ProjectionVolume/PolytopeFaceGeometry.lean": "1d3075567979b82554411e9092f9a28281f2c226e360161ec21205ab4c3248da",
+    "lean/OAI/Geometry/ProjectionVolume/PolytopeFacets.lean": "9afe2d87e84e742df2bd4b172e1adba57b83ecd7793b423691e55d8ccd6bca48",
+    "lean/OAI/Geometry/ProjectionVolume/PolytopeOperations.lean": "118c67f522cb5c4ab24bceef35db9377c378603dd410cbccc9c4d356df9f26a0",
+    "lean/OAI/Geometry/ProjectionVolume/SupportGeometry.lean": "43d01969b6eacc0285966acd0fe710d81c057df29c77b0ad29f20edb3a812297"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/openai/math"
+}

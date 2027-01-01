@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "volume-polynomials"
+  description: "The volume locus is semialgebraic exactly when n ≤ 2 or d ≤ 2. The formalization gives an ordered Gram criterion in the plane, effective quadratic tests in every dimension and the many-one completeness of rational nonmembership for each fixed n ≥ 17 and d ≥ 3."
+  authors:
+    - "Caius Folkerts"
+  license: "Apache-2.0"
+
+sources:
+  - title: "The Heine-Shephard problem"
+    authors:
+      - "Caius Folkerts"
+    id: "arXiv:2612.47584v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "LicenseRef-arXiv-nonexclusive-distrib-1.0"
+    license_url: "https://arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.47584v1"
+    source_category: "arxiv"
+    arxiv: "2612.47584"
+    arxiv_version: "v1"
+    submitted_date: "2026-12-30"
+    note: "Author contribution. PDF SHA-256 52c66fd21676d2b7829b2243f13b864f14f54b355cc9762d20a54a601fa1e3ea."
+  - title: "The Heine–Shephard problem"
+    authors:
+      - "Caius Folkerts"
+    id: "doi:10.5281/zenodo.25635213"
+    type: "article"
+    relationship: "background"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://doi.org/10.5281/zenodo.25635213"
+    source_category: "other"
+    doi: "10.5281/zenodo.25635213"
+    note: "Earlier edition used for the Lean development and additional results. Zenodo v2, 25 December 2026. PDF SHA-256 deefb6570fc0ac655bb0a577975d601eca123c17cda3bee0aa848a995620ba34."
+  - title: "The Post Correspondence Problem with Four Pairs"
+    authors:
+      - "Vesa Halava"
+      - "Ville Salo"
+    id: "arXiv:2612.09469v2"
+    type: "article"
+    relationship: "background"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.09469v2"
+    source_category: "arxiv"
+    arxiv: "2612.09469"
+    arxiv_version: "v2"
+    note: "The guarded tag system and four-pair construction in §§2–4 supply the prerequisite for the stronger bound in the acknowledgements."
+
+related_formalizations:
+  - id: "https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/heine_shephard"
+    relationship: "adapts"
+    note: "Apache-2.0 companion formalization by Caius Folkerts. Reorganized, ported to Lean 4.37 and extended for the 25 December text."
+  - id: "PALOMAR-2026-11-20-000005 v3"
+    relationship: "other"
+    url: "https://palomar-registry.org/entry?id=PALOMAR-2026-11-20-000005&version=3"
+    note: "Comparison of 29 declarations at a700e0ff2d2c1c460a3ef5c156a1a26a93d28f86 in the earlier companion project. It does not cover this package."
+  - id: "https://github.com/vosalo/PCP4"
+    relationship: "independent"
+    note: "Related formalization of the four-pair prerequisite. The proofs here are independent of that code."
+  - id: "https://github.com/google-deepmind/formal-papers/tree/7f25530861ff70bbdf0eaaf1e2710275dd63c378"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti/tree/8da081f38942c3b2b4930ac863f772106d6ef9d8"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4/tree/b19a33db3379b26e9dd8e640ee93c4f0548fca0a"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  scope: "Main results of arXiv:2612.47584v1, Theorems 1.2–1.5, 3.1, 4.1 and 6.1. The proof of 6.1 uses the stronger 17-variable reduction. See Coverage.md for the precise correspondence and differences in intermediate results."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.HeineShephard.semialgebraic_iff_two"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.planar_realization"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.logarithmic_gap"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.approximations"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.auxiliary_systems"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.coefficient_systems"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.prescribed_polygons"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.rational_cubic"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.no_polytopes"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.rational_nonmembership"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.HeineShephard.separator_heights"
+      file: "Papers/HeineShephard/Main.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "The original declaration audit used the earlier edition. The main statements and proof differences were checked against arXiv v1. The README and Coverage.md use arXiv numbering."

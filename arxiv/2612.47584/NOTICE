@@ -1,0 +1,23 @@
+The Heine–Shephard problem
+Copyright 2026 Caius Folkerts
+
+The original Lean development and its documentation use the Apache
+License, Version 2.0. The manuscript paper.pdf retains its original
+copyright. Reused software retains its own authorship and notices.
+
+This package includes parts of the earlier Folkerts volume-polynomial
+and mixed-volume projects, selected Google DeepMind PaperLib sources,
+Tau Ceti sources and adapted supporting work credited to OpenAI.
+The source headers, docs/Provenance.md and licenses/ record credits,
+modifications, revisions and source digests. The imported mathematical
+results are proved in Lean. No third-party endorsement is implied.
+
+Changes in this adaptation
+
+The preceding notice describes the companion source at
+caiusdfolkerts/research, revision 4b455f80df437627864bbf3b44ccd44e03a92de8.
+This package reorganizes and extends its Lean proofs under
+Papers.HeineShephard for Lean 4.37.0. PaperLib and Tau Ceti are provided
+by Lake. The original paper is available separately under CC BY 4.0.
+See README.md and THIRD_PARTY.md for the pinned manuscript, authorship,
+adaptations and source records. No endorsement is implied.
