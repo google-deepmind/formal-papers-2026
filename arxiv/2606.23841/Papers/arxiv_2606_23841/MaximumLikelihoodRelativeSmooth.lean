@@ -11,6 +11,7 @@ original authors is implied. See README.md. -/
 public import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Data.EReal.Basic
 public import Papers.arxiv_2606_23841.BezierDistribution
 
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -332,7 +333,10 @@ theorem inner_mleCoeffVec_pos {n : ℕ} (hn : 1 ≤ n) {s : ℝ} (hs : s ∈ Set
   exact lt_of_lt_of_le hterm hle
 
 /-- Simplex-reduced negative log-likelihood objective
-$l(\mathbf{w}) = -\sum_{j=1}^m \ln \langle \mathbf{a}_j, \mathbf{w} \rangle$. -/
+$l(\mathbf{w}) = -\sum_{j=1}^m \ln \langle \mathbf{a}_j, \mathbf{w} \rangle$.
+Note: because Lean assigns `Real.log 0 = 0`, this real-valued function takes finite values on
+zero-likelihood boundary points outside `bezierSimplexNllEffectiveDomain n t`; minimize it only
+over `bezierSimplexNllEffectiveDomain n t`, or use `bezierSimplexNllObjEReal` on `probSimplex n`. -/
 @[expose]
 noncomputable def bezierSimplexNllObj (n : ℕ) {m : ℕ} (t : Fin m → ℝ)
     (w : EuclideanSpace ℝ (Fin n)) : ℝ :=
@@ -342,6 +346,68 @@ noncomputable def bezierSimplexNllObj (n : ℕ) {m : ℕ} (t : Fin m → ℝ)
 lemma bezierSimplexNllObj_def (n : ℕ) {m : ℕ} (t : Fin m → ℝ)
     (w : EuclideanSpace ℝ (Fin n)) :
     bezierSimplexNllObj n t w = -∑ j : Fin m, Real.log ⟪mleCoeffVec n (t j), w⟫_ℝ := rfl
+
+/-- Effective domain of `bezierSimplexNllObj n t`, requiring every sample factor
+$\langle \mathbf{a}_j, \mathbf{w} \rangle$ to be strictly positive. -/
+@[expose]
+def bezierSimplexNllEffectiveDomain (n : ℕ) {m : ℕ} (t : Fin m → ℝ) :
+    Set (EuclideanSpace ℝ (Fin n)) :=
+  {w | ∀ j : Fin m, 0 < ⟪mleCoeffVec n (t j), w⟫_ℝ}
+
+/-- Membership characterization for `bezierSimplexNllEffectiveDomain`. -/
+theorem mem_bezierSimplexNllEffectiveDomain_iff {n m : ℕ} {t : Fin m → ℝ}
+    {w : EuclideanSpace ℝ (Fin n)} :
+    w ∈ bezierSimplexNllEffectiveDomain n t ↔
+      ∀ j : Fin m, 0 < ⟪mleCoeffVec n (t j), w⟫_ℝ := Iff.rfl
+
+/-- For `n ≥ 1` and samples in `[0, 1]`, `posSimplex n` lies inside
+`bezierSimplexNllEffectiveDomain n t`. -/
+theorem posSimplex_subset_bezierSimplexNllEffectiveDomain {n m : ℕ} (hn : 1 ≤ n)
+    {t : Fin m → ℝ} (ht : ∀ j : Fin m, t j ∈ Set.Icc (0 : ℝ) 1) :
+    posSimplex n ⊆ bezierSimplexNllEffectiveDomain n t :=
+  fun _ hw j ↦ inner_mleCoeffVec_pos hn (ht j) (posSimplex_subset_posOrthant n hw)
+
+/-- Extended-real simplex negative log-likelihood objective agreeing with `bezierSimplexNllObj`
+on `bezierSimplexNllEffectiveDomain n t` and equal to `⊤` wherever any likelihood factor is
+nonpositive. -/
+@[expose]
+noncomputable def bezierSimplexNllObjEReal (n : ℕ) {m : ℕ} (t : Fin m → ℝ)
+    (w : EuclideanSpace ℝ (Fin n)) : EReal :=
+  open Classical in
+  if w ∈ bezierSimplexNllEffectiveDomain n t then (bezierSimplexNllObj n t w : EReal) else ⊤
+
+/-- On the effective domain, `bezierSimplexNllObjEReal` agrees with
+`(bezierSimplexNllObj : EReal)`. -/
+theorem bezierSimplexNllObjEReal_eq_coe_of_mem {n m : ℕ} {t : Fin m → ℝ}
+    {w : EuclideanSpace ℝ (Fin n)} (hw : w ∈ bezierSimplexNllEffectiveDomain n t) :
+    bezierSimplexNllObjEReal n t w = (bezierSimplexNllObj n t w : EReal) := by
+  classical
+  simp [bezierSimplexNllObjEReal, hw]
+
+/-- Outside the effective domain, `bezierSimplexNllObjEReal` equals `⊤`. -/
+theorem bezierSimplexNllObjEReal_eq_top_of_not_mem {n m : ℕ} {t : Fin m → ℝ}
+    {w : EuclideanSpace ℝ (Fin n)} (hw : w ∉ bezierSimplexNllEffectiveDomain n t) :
+    bezierSimplexNllObjEReal n t w = ⊤ := by
+  classical
+  simp [bezierSimplexNllObjEReal, hw]
+
+/-- Every in-domain fit strictly improves on every point outside the effective domain. -/
+theorem bezierSimplexNllObjEReal_lt_of_mem_of_not_mem {n m : ℕ} {t : Fin m → ℝ}
+    {w₁ w₂ : EuclideanSpace ℝ (Fin n)}
+    (hw₁ : w₁ ∈ bezierSimplexNllEffectiveDomain n t)
+    (hw₂ : w₂ ∉ bezierSimplexNllEffectiveDomain n t) :
+    bezierSimplexNllObjEReal n t w₁ < bezierSimplexNllObjEReal n t w₂ := by
+  rw [bezierSimplexNllObjEReal_eq_coe_of_mem hw₁, bezierSimplexNllObjEReal_eq_top_of_not_mem hw₂]
+  exact EReal.coe_lt_top _
+
+/-- On `posSimplex n` (for `n ≥ 1` and samples in `[0, 1]`), `bezierSimplexNllObjEReal` agrees
+with `(bezierSimplexNllObj : EReal)`. -/
+theorem bezierSimplexNllObjEReal_eq_coe_of_mem_posSimplex {n m : ℕ} (hn : 1 ≤ n)
+    {t : Fin m → ℝ} (ht : ∀ j : Fin m, t j ∈ Set.Icc (0 : ℝ) 1)
+    {w : EuclideanSpace ℝ (Fin n)} (hw : w ∈ posSimplex n) :
+    bezierSimplexNllObjEReal n t w = (bezierSimplexNllObj n t w : EReal) :=
+  bezierSimplexNllObjEReal_eq_coe_of_mem
+    (posSimplex_subset_bezierSimplexNllEffectiveDomain hn ht hw)
 
 /-- Reduction of the full NLL $\mathcal{L}(\mathbf{x}, \mathbf{z})$ to the simplex NLL
 $l(\Delta \mathbf{z})$ plus a constant depending only on $(\mathbf{x}, \mathbf{t})$. -/
