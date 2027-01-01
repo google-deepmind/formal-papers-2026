@@ -1,0 +1,106 @@
+module
+
+/-
+Copyright (c) 2026 Samuil Petkov. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Samuil Petkov
+-/
+
+/- Source paper attribution (adapted work):
+Samuil Petkov, "Obligatory Triple Systems: An Alternative Proof and Lean Verification",
+Hexagon 2611.00563v1 (2026), https://hexagonmath.org/2611.00563v1, CC BY 4.0.
+Adapted from https://github.com/SamPetkov/Erdos593-formalization/tree/f4b4f91128d1ba8d65daf3f92fc3a03e5355cad5
+Shared proof architecture credited to Eric Li (arXiv:2606.24882).
+-/
+
+public import Papers.erdos_593_obligatory_triple_systems.TripleSystem.SequenceLiftBaseFiberSupportForestOrder
+public import Papers.erdos_593_obligatory_triple_systems.TripleSystem.SequenceLiftBaseFiberSupportOverlapGraph
+
+/-!
+# From acyclic support-overlap graphs to base-fibre running orders
+
+This module transports a finite forest leaf-elimination order of active base
+nodes to the tail-degree-one support order used by the base-fibre assembly
+theorems.  Its hypothesis is deliberately graph-theoretic: pairwise
+linearity alone does not imply support-overlap acyclicity.
+-/
+
+namespace Papers.erdos_593_obligatory_triple_systems
+
+@[expose] public section
+
+namespace Erdos593
+
+universe u
+
+namespace SequenceLift
+
+variable {V : Type u} {G : _root_.SimpleGraph V}
+
+/-- A tail-degree-one order in the active support-overlap graph gives the
+corresponding tail-degree-one order of the underlying canonical base nodes. -/
+theorem baseFiberSupportTailAtMostOneNeighbor_of_overlapGraphTailOrder
+    {S : Set (Edge G)} {qs : List (activeBaseNodeIndex S)}
+    (hnodup : qs.Nodup)
+    (htail : SimpleGraph.tailAtMostOneNeighbor (baseFiberSupportOverlapGraph S) qs) :
+    baseFiberSupportTailAtMostOneNeighbor S (qs.map Subtype.val) := by
+  induction qs with
+  | nil =>
+      trivial
+  | cons q qs ih =>
+      change SimpleGraph.tailAtMostOneNeighbor (baseFiberSupportOverlapGraph S) qs ∧ _ at htail
+      rcases htail with ⟨htailTail, htailHead⟩
+      rw [List.map_cons]
+      refine ⟨ih (List.nodup_cons.mp hnodup).2 htailTail, ?_⟩
+      intro u hu v hv hqu hqv
+      rcases List.mem_map.1 hu with ⟨u', hu', rfl⟩
+      rcases List.mem_map.1 hv with ⟨v', hv', rfl⟩
+      change baseFiberSupportOverlap S q.val u'.val at hqu
+      change baseFiberSupportOverlap S q.val v'.val at hqv
+      have hquNe : q ≠ u' := by
+        intro hEq
+        apply (List.nodup_cons.mp hnodup).1
+        simpa [hEq] using hu'
+      have hqvNe : q ≠ v' := by
+        intro hEq
+        apply (List.nodup_cons.mp hnodup).1
+        simpa [hEq] using hv'
+      have hquAdj : (baseFiberSupportOverlapGraph S).Adj q u' :=
+        baseFiberSupportOverlapGraph_adj_iff.mpr ⟨hquNe, hqu⟩
+      have hqvAdj : (baseFiberSupportOverlapGraph S).Adj q v' :=
+        baseFiberSupportOverlapGraph_adj_iff.mpr ⟨hqvNe, hqv⟩
+      exact congrArg Subtype.val (htailHead u' hu' v' hv' hquAdj hqvAdj)
+
+/-- If the finite active base-fibre support-overlap graph is acyclic, then
+the selected family admits a noduplicated base-node cover with tail support
+degree at most one.  The order is existential; this theorem makes no claim
+about the fixed canonical active-base enumeration. -/
+theorem exists_baseFiberSupportTailAtMostOneNeighbor_order_of_supportOverlapAcyclic
+    {S : Set (Edge G)} (hS : S.Finite)
+    (hacyclic : (baseFiberSupportOverlapGraph S).IsAcyclic) :
+    ∃ nodes : List (Node G),
+      nodes.Nodup ∧
+        (∀ e, e ∈ S → baseNode e ∈ nodes) ∧
+        baseFiberSupportTailAtMostOneNeighbor S nodes := by
+  classical
+  let : Fintype (activeBaseNodeIndex S) := activeBaseNodeIndexFintype hS
+  obtain ⟨qs, hnodup, hqs, htail⟩ :=
+    SimpleGraph.IsAcyclic.exists_tailAtMostOneNeighborOrder hacyclic
+  refine ⟨qs.map Subtype.val, hnodup.map Subtype.val_injective, ?_, ?_⟩
+  · intro e he
+    let q : activeBaseNodeIndex S := ⟨baseNode e, ⟨e, he, rfl⟩⟩
+    have hqmemFinset : q ∈ qs.toFinset := by
+      rw [hqs]
+      exact Finset.mem_univ q
+    have hqmem : q ∈ qs := List.mem_toFinset.mp hqmemFinset
+    change q.val ∈ qs.map Subtype.val
+    exact List.mem_map_of_mem hqmem
+  · exact baseFiberSupportTailAtMostOneNeighbor_of_overlapGraphTailOrder hnodup htail
+
+end SequenceLift
+
+end Erdos593
+
+end
+
+end Papers.erdos_593_obligatory_triple_systems
