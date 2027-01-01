@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2612.42617"
+  description: "Lean 4 formalization of High-Dimensional Prediction with Covariate Measurement Error: Minimax Rates and Spectral Instance Optimality."
+  authors:
+    - "Pratik Patil"
+  license: "Apache-2.0"
+
+sources:
+  - title: "High-Dimensional Prediction with Covariate Measurement Error: Minimax Rates and Spectral Instance Optimality"
+    authors:
+      - "Hien Dang"
+      - "Pratik Patil"
+      - "Alessandro Rinaldo"
+    id: "arxiv:2612.42617"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.42617v1"
+    source_category: "arxiv"
+    arxiv: "2612.42617"
+    arxiv_version: "v1"
+
+related_formalizations:
+  - id: "https://pratikpatil.io/lean/measurement-error/"
+    relationship: "adapts"
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+
+status:
+  scope: "The ten numbered results in the main text, eighteen numbered results in the supplement, and selected supporting claims indexed by the companion."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_2612_42617.observedRegression_pinv"
+      file: "Papers/arxiv_2612_42617/MeasurementErrorIdentities.lean"
+    - declaration: "Papers.arxiv_2612_42617.predictionRisk_pinv"
+      file: "Papers/arxiv_2612_42617/MeasurementErrorIdentities.lean"
+    - declaration: "Papers.arxiv_2612_42617.modelLearningRisk_eq_predictionDifference"
+      file: "Papers/arxiv_2612_42617/MeasurementErrorIdentities.lean"
+    - declaration: "Papers.arxiv_2612_42617.general_minimax_lower_bound"
+      file: "Papers/arxiv_2612_42617/GeneralMinimax.lean"
+    - declaration: "Papers.arxiv_2612_42617.thresholdTikhonov_minimax_matching_rate_of_vanishingTrace"
+      file: "Papers/arxiv_2612_42617/TraceOptimality.lean"
+    - declaration: "Papers.arxiv_2612_42617.allSpectralInstanceOptimality_of_vanishingTrace"
+      file: "Papers/arxiv_2612_42617/TraceOptimality.lean"
+    - declaration: "Papers.arxiv_2612_42617.polynomial_minimax_printed_tuning"
+      file: "Papers/arxiv_2612_42617/PolynomialPrintedTuning.lean"
+    - declaration: "Papers.arxiv_2612_42617.polynomial_allSpectralInstance_printed_tuning"
+      file: "Papers/arxiv_2612_42617/PolynomialInstanceCorollary.lean"
+    - declaration: "Papers.arxiv_2612_42617.polynomial_unthresholded_tikhonov_lower"
+      file: "Papers/arxiv_2612_42617/UnthresholdedPolynomial.lean"
+    - declaration: "Papers.arxiv_2612_42617.polynomial_cleanExcess_printed_tuning"
+      file: "Papers/arxiv_2612_42617/PolynomialCleanExcess.lean"
+    - declaration: "Papers.arxiv_2612_42617.polynomial_allSpectralInstance_cleanExcess"
+      file: "Papers/arxiv_2612_42617/PolynomialInstanceCorollary.lean"
+    - declaration: "Papers.arxiv_2612_42617.exponential_minimax_printed_tuning"
+      file: "Papers/arxiv_2612_42617/ExponentialPrintedTuning.lean"
+    - declaration: "Papers.arxiv_2612_42617.exponential_allSpectralInstance_printed_tuning"
+      file: "Papers/arxiv_2612_42617/ExponentialInstanceCorollary.lean"
+    - declaration: "Papers.arxiv_2612_42617.gaussianDecay_minimax_printed_tuning"
+      file: "Papers/arxiv_2612_42617/GaussianDecayPrintedTuning.lean"
+    - declaration: "Papers.arxiv_2612_42617.gaussianDecay_allSpectralInstance_printed_tuning"
+      file: "Papers/arxiv_2612_42617/GaussianDecayInstanceCorollary.lean"
+    - declaration: "Papers.arxiv_2612_42617.finiteRank_thresholdTikhonov_matching_rate"
+      file: "Papers/arxiv_2612_42617/FiniteRankMinimax.lean"
+    - declaration: "Papers.arxiv_2612_42617.finiteRank_allSpectralInstanceOptimality"
+      file: "Papers/arxiv_2612_42617/FiniteRankInstance.lean"
+
+review:
+  status: "unchecked"
