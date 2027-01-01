@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "sandpile-density"
+  description: "Lean 4 formalization of \"Explicit Density Bounds for a Single-Source Sandpile on the Infinite Percolation Cluster\" (Hexagon 2612.02621v1)."
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Explicit Density Bounds for a Single-Source Sandpile on the Infinite Percolation Cluster"
+    authors:
+      - "Samuil Petkov"
+    id: "hexagon:2612.02621v1"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "participated"
+    year: 2026
+    url: "https://hexagonmath.org/2612.02621v1"
+    source_category: "other"
+    language: "en"
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/sandpile-density"
+    name: "sandpile-density"
+    relationship: "adapts"
+    url: "https://github.com/SamPetkov/sandpile-density/tree/13010f88ea0f0efa326730246503d5b718a3c29c"
+    note: "Author's companion Lean 4 formalization ported from v4.35.0-rc2 to standalone Lean 4 v4.37.0 and PaperLib module layout under Apache-2.0."
+  - id: "https://github.com/nitromannitol/Sandpile-Percolation-Ball"
+    name: "Sandpile-Percolation-Ball"
+    relationship: "adapts"
+    url: "https://github.com/nitromannitol/Sandpile-Percolation-Ball/tree/bdd562e88db5bf18f57a774aa02834962936cec7"
+    note: "Minimal foundational lattice, bond percolation, ergodic theorem, and Abelian sandpile definitions/lemmas adapted under Apache-2.0 in Papers/sandpile_density/Foundations/."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: "AI coding assistance was used in the companion formalization and this standalone Lean 4 v4.37.0 port."
+
+status:
+  scope: "Complete standalone Lean 4 formalization of Hexagon 2612.02621v1: Proposition 1 (explicit refined and strict grain density bounds conditioned on Bou-Rabee's two ball-theorem conclusions HasBallLimit, unconditional conditional half-degree bounds and three-term p -> 1^- expansion, and attachment/endpoint asymptotics), Lemma 2 (burning / maximal-action comparison and explicit square/leaf/ladder counts), Lemma 3 (exit-to-infinity and reflection intensity bounds), and Proposition 4 (ball-free local density theorem for arbitrary subsequential weak limits)."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.sandpile_density.SandpileIntegration.density_theorem"
+      file: "Papers/sandpile_density/DensityFinal.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.HasBallLimit.sharp"
+      file: "Papers/sandpile_density/DensitySharp.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.clusterHalfDegree_bounds"
+      file: "Papers/sandpile_density/DensityFinal.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.clusterHalfDegree_expansion"
+      file: "Papers/sandpile_density/DensityFinal.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.cluster_attachment_limits"
+      file: "Papers/sandpile_density/DensityFinal.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.density_endpoint_gains"
+      file: "Papers/sandpile_density/DensityEndpoints.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.density_endpoint_limits"
+      file: "Papers/sandpile_density/DensityEndpoints.lean"
+      sorry_count: 0
+    - declaration: "Papers.sandpile_density.SandpileIntegration.ae_local_density_without_ball"
+      file: "Papers/sandpile_density/FreeLocal.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Standalone port of Hexagon 2612.02621v1 verified with Lean 4 v4.37.0 and PaperLib CI gates."
