@@ -47,7 +47,9 @@ suboptimality bounds used by those diagnostics are proved in Lean.
   for safeguarded Newton intercept steps, canonical link/inverse-link identities, Binomial/Poisson
   strict convexity, concrete 30-observation logistic example (`eq-logistic-example`), joint
   intended-domain non-vacuity of `first_update_profile_equiv` for Gaussian and Binomial GLMs, and
-  Fenchel weak-duality shared relative suboptimality bounds (`eq-shared-suboptimality`).
+  Fenchel weak-duality shared relative suboptimality bounds (`eq-shared-suboptimality`), plus
+  extended-real dual carriers `glmDualDomainFeasible`, `glmDualObjectiveEReal`, and unconditional
+  weak duality `glmDualObjectiveEReal_le_primalObjective`.
 - `Papers/arxiv_2610_18043/FrozenBlockRate.lean` — Frozen positive-definite active-set two-block
   Hessian `frozenBlockHessian` and quadratic model `frozenQuadratic`, collective coupling
   `collectiveCoupling` ($\kappa \in [0, 1)$), block Schur-complement `PosDef` characterization,
@@ -75,7 +77,8 @@ suboptimality bounds used by those diagnostics are proved in Lean.
   Sherman–Morrison inverse (`eq-multinomial-intercept-inverse`), stationarity prevalence identity,
   absent reference-class common-shift strict decrease and nonexistence of finite intercept
   minimizers (Supplement S2.2), and concrete $K = 3$ multinomial and binary logistic instantiations.
-- `## Formalization Notes` — Formalization notes log (`None.`).
+- `## Formalization Notes` — Documents `(⊤ : EReal).toReal = 0` in real-valued `glmDualObjective`
+  and the extended-real dual companion `glmDualObjectiveEReal`.
 
 ## Source & Attribution
 
@@ -86,3 +89,15 @@ suboptimality bounds used by those diagnostics are proved in Lean.
 - **Source Paper License**: Creative Commons Attribution 4.0 International (CC BY 4.0) (https://creativecommons.org/licenses/by/4.0/, legal code: https://creativecommons.org/licenses/by/4.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Section 5 of CC BY 4.0; see https://creativecommons.org/licenses/by/4.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` is an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
+
+## Formalization Notes
+
+1. **Out-of-domain Fenchel conjugates in real-valued `glmDualObjective` (`IRLS.lean`)**:
+   In `main.tex:3132–3133`, the solver evaluates `glmFenchelConjugate` only after verifying domain
+   membership; accordingly, `glmDualObjective_le_primalObjective` carries an explicit `hdom`
+   hypothesis. Because Lean's `(⊤ : EReal).toReal = 0` collapses out-of-domain conjugates to `0`
+   inside the real-valued `glmDualObjective`, `glmDualFeasible` points outside the conjugate domain
+   can exceed `primalObjective` under the real-valued carrier. For an unconditional extended-real
+   statement, `glmDualDomainFeasible` bundles `glmDualFeasible` with conjugate domain membership,
+   and `glmDualObjectiveEReal` returns `⊥` whenever any conjugate equals `⊤`, satisfying
+   `glmDualObjectiveEReal_le_primalObjective` for every `glmDualFeasible` point without `hdom`.
