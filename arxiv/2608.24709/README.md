@@ -65,6 +65,17 @@ DOI `10.1109/LCSYS.2026.3706924`).
   explicitly (discharged unconditionally for countable $\mathbf{U}$ by
   `measurable_bellmanOp_of_countable`), and `measurable_optimalQWeighted_of_iterate` deduces
   measurability of `optimalQWeighted` whenever Bellman iterates remain measurable.
+- **Optimal value over summable policies and weighted drift hypothesis (`BellmanLP.lean`, Section II)**:
+  Because Lean's real-valued `tsum` assigns `0` to nonsummable series, `optimalValue` now infimizes
+  only over policies satisfying `PolicySummable`, preventing divergent policies from undercutting
+  finite-cost policies. Companion extended-nonnegative-real definitions `extendedPolicyValue` and
+  `extendedOptimalValue` (`ENNReal`) assign `⊤` to divergent nonnegative series
+  (`extendedPolicyValue_eq_top_of_not_summable`) and agree with `ENNReal.ofReal (policyValue ...)`
+  on summable series (`extendedPolicyValue_eq_ofReal`). In addition,
+  `contractingWith_bellmanOpWeighted` and `contractingWith_bellmanOpMeasurable` explicitly require
+  the weighted drift bound `w(f(x, u), u') ≤ α * w(x, u)` with `γ * α < 1` (contraction factor
+  `γ * α`, rather than bare `γ`); without this drift condition, distinct fixed points can coexist
+  in `WeightedMeasurableFun w`.
 - **Reduced symmetric parameterization in Propositions 1–3 (`PolynomialFeatures.lean`, `MomentMatching.lean`, Section IV.B)**:
   Proposition 1 (`polySymmDataLP_bounded_iff_exists_nonneg_mat`), Proposition 2
   (`quadSymmDataLP_bounded_iff_exists_posSemidef` and
