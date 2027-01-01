@@ -48,6 +48,18 @@ Section 8 presents numerical optimization experiments (Nelder–Mead and BFGS) s
 | Section 7 (Lemma 7.2, endpoint & step-2 inverses) | [`TillsonEndpointInv.lean`](Papers/arxiv_2610_33653/TillsonEndpointInv.lean) | `endpointArcInv_spec`, `dTwoArcInv_spec` |
 | Section 7 (Lemma 7.2, Tillson decomposition) | [`TillsonDecomposition.lean`](Papers/arxiv_2610_33653/TillsonDecomposition.lean) | `exists_directedCycleCover_even_ge_ten`, `exists_directedCycleCover_even`, `lem_hamilton` |
 | Section 1 (Theorem 1.6), Section 7 (Proposition 7.1, Equation (7.1)) | [`Arrangements.lean`](Papers/arxiv_2610_33653/Arrangements.lean) | `offDiagPairSum`, `prop_arr_ineq`, `prop_arr_cycleCover`, `thm_arrangement_exists`, `validArrangementSet`, `thm_arrangement_volume` |
+| Section 1 (Conjecture 1.3 refutation) | [`ConjectureRefutation.lean`](Papers/arxiv_2610_33653/ConjectureRefutation.lean) | `conjectureWitnessA`, `conjectureWitnessB`, `conjectureWitnessRoots`, `conjectureWitnessTuple`, `conjectureWitnessTuple_pos`, `not_holdsFor_conjectureWitness_three`, `thresholdNStar_conjectureWitness_eq_three`, `thresholdN_conjectureWitness_le_two`, `thresholdN_conjectureWitness_lt_thresholdNStar`, `not_arrangementConjecture` |
+
+## Formalization Notes
+
+### Counterexample to Conjecture 1.3 (`ArrangementConjecture`, Section 1 & Section 8)
+
+- **Compiled source**: `arrangement_revised.tex` (`arXiv:2610.33653v1`, Section 1 `\label{conj:main}` and Section 8 `\label{sec:conj}`).
+- **Finding**: Conjecture 1.3 asserts that $N(a, b) = N^*(a, b)$ for all $a, b \ge 0$ with $a + b \ne 1$ (`ArrangementConjecture` in `Defs.lean`). This conjecture is **false**, witnessed by an explicit strictly positive $n = 3$ tuple (`ConjectureRefutation.lean`):
+  - **Parameters**: $a = 17/8$, $b = 1/8$ (`conjectureWitnessA`, `conjectureWitnessB`), so $a, b > 0$, $a + b = 9/4 \ne 1$, and $c = (a + b + 1)/2 = 13/8$.
+  - **Spectral bound**: $(a + b - 1)^2 / (8ab) = 25/34 \le 3/4 = \sin^2(\pi/3)$ while $25/34 > 1/2 = \sin^2(\pi/4)$, yielding $N^*(17/8, 1/8) = 3$ (`thresholdNStar_conjectureWitness_eq_three`).
+  - **Explicit $n = 3$ counterexample**: Taking $x_i = r_i^{16}$ with $(r_1, r_2, r_3) = (10064, 10000, 9936)$ (`conjectureWitnessRoots`, `conjectureWitnessTuple`, `conjectureWitnessTuple_pos`) reduces all real powers to exact positive integers ($x_i^a = r_i^{34}$, $x_i^b = r_i^2$, $x_i^c = r_i^{26}$) and yields $\sum x_i \sum x_i^a x_{i+1}^b > (\sum x_i^c)^2$ (`not_holdsFor_conjectureWitness_three`).
+  - **Consequence**: Combined with downward closure of `HoldsFor` (`holdsFor_of_le` in `SpectralUpper.lean`), this proves $N(17/8, 1/8) \le 2 < 3 = N^*(17/8, 1/8)$ (`thresholdN_conjectureWitness_le_two`, `thresholdN_conjectureWitness_lt_thresholdNStar`) and refutes `ArrangementConjecture` (`not_arrangementConjecture`).
 
 ## Source & Attribution
 
