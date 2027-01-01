@@ -1,0 +1,12 @@
+.lake/
+.gemini/
+/build/
+/.source/
+/source/
+*.olean
+*.olean.*
+*.ilean
+*.trace
+*.hash
+.source/
+source/
