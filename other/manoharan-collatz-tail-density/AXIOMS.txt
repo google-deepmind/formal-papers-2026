@@ -1,0 +1,60 @@
+Axiom report for manoharan-collatz-tail-density
+Toolchain: leanprover/lean4:v4.36.0
+Generated locally with Lean 4.36.0 and PaperLib 6fbdced1be1cb1154052f19f5ca64052e32dc819.
+
+== lake build ==
+Build completed successfully (1800 jobs).
+
+== lake exe runLinter ==
+[Papers.manoharan_collatz_tail_density] Axiom audit: 63 declarations checked; axioms used: [Quot.sound, Classical.choice, propext]
+-- Linting passed for Papers.manoharan_collatz_tail_density.
+
+== lake exe module-system ==
+module-system: all 1 module(s) under [Papers.manoharan_collatz_tail_density] opt into the module system.
+
+== lake exe axioms --root Papers ==
+duplicate-declarations: checked 1 local modules and 2548 dependency modules; no duplicate declarations.
+axioms: audited 63 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
+axioms-used: ["propext","Classical.choice","Quot.sound"]
+
+== #print axioms / #check for main results ==
+'Papers.manoharan_collatz_tail_density.shortcut_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+Papers.manoharan_collatz_tail_density.shortcut_prefix : ∀ (t x : ℕ),
+  Papers.manoharan_collatz_tail_density.ordinary^[t + Papers.manoharan_collatz_tail_density.oddCount t x] x =
+      Papers.manoharan_collatz_tail_density.shortcut^[t] x ∧
+    Papers.manoharan_collatz_tail_density.evenCount (t + Papers.manoharan_collatz_tail_density.oddCount t x) x = t
+'Papers.manoharan_collatz_tail_density.densitySlack_pays' depends on axioms: [propext, Classical.choice, Quot.sound]
+Papers.manoharan_collatz_tail_density.densitySlack_pays : ∀ (x D : ℕ),
+  Papers.manoharan_collatz_tail_density.DensitySlack x →
+    ∃ m, 27 * m + D ≤ 44 * Papers.manoharan_collatz_tail_density.evenCount m x
+'Papers.manoharan_collatz_tail_density.residue27_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+Papers.manoharan_collatz_tail_density.residue27_residual : ∀ (v k e : ℕ),
+  Papers.manoharan_collatz_tail_density.DensitySlack v →
+    ∃ m, 27 * m + 39 + 10 * k ≤ 44 * Papers.manoharan_collatz_tail_density.evenCount m v + 17 * e
+'Papers.manoharan_collatz_tail_density.product_above_cutoff' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_tail_density.product_above_cutoff : ∀ (t x : ℕ),
+  (∀ i < t, 256 ≤ Papers.manoharan_collatz_tail_density.shortcut^[i] x) →
+    2 ^ t * 256 ^ Papers.manoharan_collatz_tail_density.oddCount t x *
+        Papers.manoharan_collatz_tail_density.shortcut^[t] x ≤
+      769 ^ Papers.manoharan_collatz_tail_density.oddCount t x * x
+'Papers.manoharan_collatz_tail_density.densitySlack_hits_cutoff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_tail_density.densitySlack_hits_cutoff : ∀ (x : ℕ),
+  Papers.manoharan_collatz_tail_density.DensitySlack x → ∃ t, Papers.manoharan_collatz_tail_density.shortcut^[t] x < 256
+'Papers.manoharan_collatz_tail_density.small_seed_hits_one' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_tail_density.small_seed_hits_one : ∀ (x : ℕ),
+  0 < x → x < 256 → ∃ t, Papers.manoharan_collatz_tail_density.shortcut^[t] x = 1
+'Papers.manoharan_collatz_tail_density.densitySlack_iff_hits_one' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_collatz_tail_density.densitySlack_iff_hits_one : ∀ (x : ℕ),
+  0 < x →
+    (Papers.manoharan_collatz_tail_density.DensitySlack x ↔
+      ∃ t, Papers.manoharan_collatz_tail_density.shortcut^[t] x = 1)
+'Papers.manoharan_collatz_tail_density.small_tail_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+Papers.manoharan_collatz_tail_density.small_tail_residual : ∀ (v k e : ℕ),
+  0 < v → v < 256 → ∃ m, 27 * m + 39 + 10 * k ≤ 44 * Papers.manoharan_collatz_tail_density.evenCount m v + 17 * e
+'Papers.manoharan_collatz_tail_density.residue27_q9_densitySlack' depends on axioms: [propext, Quot.sound]
+Papers.manoharan_collatz_tail_density.residue27_q9_densitySlack : Papers.manoharan_collatz_tail_density.DensitySlack
+  44321

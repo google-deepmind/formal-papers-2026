@@ -1,0 +1,65 @@
+version: "v0.4"
+project:
+  name: "manoharan-collatz-tail-density"
+  description: "Exact rational-margin odd-density criterion for shortcut Collatz convergence and parity-debt witnesses."
+  authors: ["Ilakkuvaselvi Manoharan"]
+  license: "Apache-2.0"
+sources:
+  - title: "An Odd-Density Criterion for Collatz Convergence"
+    authors: ["Ilakkuvaselvi Manoharan"]
+    id: "manoharan-collatz-tail-density"
+    type: "article"
+    location: "SciLayer preprint v1, December 10, 2026, Sections 1–4"
+    url: "https://sci-layer.vercel.app/articles/collatz-tail-density-equivalence"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    year: 2026
+    source_category: "other"
+related_formalizations:
+  - id: "https://github.com/ilakkmanoharan/SciLayer/tree/4f5ebb26a080268e36b6db9452ce1a11902c4c11/content/articles/collatz-tail-density-equivalence"
+    relationship: "builds-on"
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "OpenAI Codex assisted the preprint, the original checked Lean development, and this PaperLib port."
+status:
+  scope: "Natural-number rational margin predicate, prefix correspondence, product bound, finite cutoff and debt applications. The liminf interpretation and universal Collatz conjecture are not formalized as theorems."
+  main_results:
+    - declaration: "Papers.manoharan_collatz_tail_density.shortcut_prefix"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.densitySlack_pays"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.residue27_residual"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.product_above_cutoff"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.densitySlack_hits_cutoff"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.small_seed_hits_one"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.densitySlack_iff_hits_one"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.small_tail_residual"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_collatz_tail_density.residue27_q9_densitySlack"
+      file: "Papers/manoharan_collatz_tail_density/TailDensity.lean"
+      sorry_count: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+review:
+  status: "agent-reviewed"
+  notes: "Statements and hypotheses compared against the source version 1 manuscript. Verified locally on Lean 4.36.0."
