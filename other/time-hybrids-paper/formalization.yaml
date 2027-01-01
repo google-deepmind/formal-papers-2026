@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# Copyright 2026 Luc Duponcheel.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+version: "v0.4"
+
+project:
+  name: "time-hybrids-paper"
+  description: >-
+    Pointfree profunctorial formalization of dynamic Reality, movement,
+    immobility, zero-transition absorption, and ordered transition posets
+    inspired by Fred Van Oystaeyen's Time Hybrids, together with concrete
+    non-degenerate models proving non-vacuity and non-collapse.
+  authors:
+    - "Luc Duponcheel"
+  license: "Apache-2.0"
+
+sources:
+  - id: "time-hybrids-paper"
+    title: "Formalizing Fred Van Oystaeyen's Time Hybrids: A Profunctorial Model of Reality, Movement, Zero Absorption, and Order"
+    authors:
+      - "Luc Duponcheel"
+    year: 2026
+    type: "other"
+    source_category: "other"
+    author_endorsement: "participated"
+    url: "https://github.com/LucDuponcheelAtGitHub/utrecht_2026_10_26"
+    license: "Apache-2.0"
+    relationship: "formalizes"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini 4"
+
+status:
+  scope: >-
+    Formalization of the profunctorial Reality specification, profunctor
+    hom-action laws (left/right identity, composition, interchange),
+    ObjectConstrainedFunctor transition transport, pointfree movement and
+    immobility, ThereIsNoEscapeFromZeroTransition, OrderedReality with its
+    derived transition PartialOrder, and four concrete non-degenerate models
+    proving non-vacuity, non-collapse, co-moving invariance, zero absorption,
+    and strict transition ordering.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "Papers.time_hybrids_paper.action_comm"
+      file: "Papers/time_hybrids_paper/Defs.lean"
+      sorry_count: 0
+    - declaration: "Papers.time_hybrids_paper.OrderedReality.derivedTransitionPartialOrder"
+      file: "Papers/time_hybrids_paper/Defs.lean"
+      sorry_count: 0
+    - declaration: "Papers.time_hybrids_paper.exists_reality_with_movement_and_not_immobile"
+      file: "Papers/time_hybrids_paper/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.time_hybrids_paper.exists_comoving_reality_immobile_at_swap"
+      file: "Papers/time_hybrids_paper/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.time_hybrids_paper.exists_zero_reality_noEscape_and_nonCollapse"
+      file: "Papers/time_hybrids_paper/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.time_hybrids_paper.exists_nontrivial_orderedReality"
+      file: "Papers/time_hybrids_paper/Main.lean"
+      sorry_count: 0
+
+fidelity:
+  divergences: >-
+    Ports the Cubical Agda specification from utrecht_2026_10_26
+    (TimeHybrids.lagda.md and TimeHybridsModel.lagda.md) into Lean 4 using
+    Mathlib's CategoryTheory.Profunctor and Eq.rec transition transport,
+    together with OrderedReality's derived transition partial order.
+
+review:
+  status: "agent-reviewed"
