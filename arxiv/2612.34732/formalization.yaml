@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2612.34732"
+  description: "Lean 4 formalization of arXiv:2612.34732v1, A Sharp Bound on the Palindromic Length of Factors and Binary Extremal Words (G. Khaziev)."
+  authors:
+    - "WEIWENLAN"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Sharp Bound on the Palindromic Length of Factors and Binary Extremal Words"
+    authors:
+      - "Georgii Khaziev"
+    id: "arxiv:2612.34732"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.34732"
+    source_category: "arxiv"
+    arxiv: "2612.34732"
+    arxiv_version: "v1"
+    submitted_date: "2026-12-21"
+    updated_date: "2026-12-21"
+
+classification:
+  arxiv:
+    - "math.CO"
+    - "cs.DM"
+    - "cs.FL"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://arxiv.org/src/2612.34732v1/anc/SharpFactorPalindromicLength.lean"
+    name: "SharpFactorPalindromicLength.lean (the author's ancillary Lean 4 file)"
+    relationship: "independent"
+    note: "The paper's own Lean 4 formalization of the upper bound and the binary construction, distributed with the arXiv source. This package is a separate formalization with its own definitions and proofs; it does not import or copy that file."
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
