@@ -1,0 +1,76 @@
+Finite Parity Words and Exact Descent Tests for Shortcut Collatz
+Ilakkuvaselvi Manoharan
+Independent Researcher, Naperville, Illinois, USA
+ORCID 0009-0008-8073-5416
+
+Temporary local build and audit on macOS arm64
+Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
+PaperLib: 6fbdced1be1cb1154052f19f5ca64052e32dc819
+Mathlib: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+Lean source: Papers/manoharan_finite_parity_words_collatz/ParityWord.lean
+Source SHA-256: c74274761fc3c4d65a561ed9b26ae49765896f5abd2b429f14de76f72ec77b59
+Command: lake env lean -t 0 -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true ClaimAxioms.lean
+The scratch file imports Papers.manoharan_finite_parity_words_collatz.ParityWord
+and prints axioms for the declarations listed below.
+Exit status: 0. Declarations reported: 32.
+
+'Papers.manoharan_finite_parity_words_collatz.shortcut_pos' depends on axioms: [propext, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.iterate_pos' depends on axioms: [propext, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.parityWord_length' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.parityWord_append' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.parityWord_prefix' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.AffineBlock.identity_comp' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.AffineBlock.comp_identity' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.AffineBlock.comp_assoc' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.toAffineBlock_append' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.toAffineBlock_denominator' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.toAffineBlock_multiplier' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.affineCorrection_append_bit' depends on axioms: [propext]
+'Papers.manoharan_finite_parity_words_collatz.iterate_eq_affine_word' depends on axioms: [propext, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.iterate_eq_affine_quotient' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.parityWord_lift' depends on axioms: [propext, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.iterate_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.next_parity_flip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.residue_lift_children' depends on axioms: [propext, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.parity_eq_iff_modEq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.unique_parity_residue' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.parityResidueEquiv' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.descent_iff_affine_inequality' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.descent_threshold' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.noncontracting_word_no_descent' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survives_mono' does not depend on any axioms
+'Papers.manoharan_finite_parity_words_collatz.survivorSet_nested' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survives_iff_all_prefix_inequalities' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survives_iff_contracting_thresholds' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survivalUpper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survivalUpper_eq_top_of_no_contracting' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.coe_le_survivalUpper_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Papers.manoharan_finite_parity_words_collatz.survives_in_residue_interval' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
