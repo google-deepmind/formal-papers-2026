@@ -35,6 +35,8 @@ This formalization covers all compiled mathematical definitions, lemmas, proposi
 | Section 5 & Theorem 1.3 | `Papers/arxiv_2605_01695/Qualitative.lean` | `qualitative_zero_inertia_sync`, `qualitative_zero_inertia_sync_of_mem_Ioo` |
 | Section 6–7 (Lemma 6.1, Question 6.2, Conjectures 7.1–7.2) | `Papers/arxiv_2605_01695/VolumeAndConjectures.lean` | `velocityCylinderRadius`, `closedVelBall`, `volume_form_R_only_obstruction`, `RefinedLyapunovConjecture`, `UniformPathwiseSyncConjecture`, `LargeInertiaGlobalSyncConjecture` |
 | Formalization note counterexample (Proposition 3.5) | `Papers/arxiv_2605_01695/Errata.lean` | `errataTikhonovSol`, `tikhonov_half_factor_counterexample` |
+| Section 7 open conjectures refutation (Conjectures 7.1–7.2) | `Papers/arxiv_2605_01695/ConjecturesRefutation.lean` | `dilutionSol`, `not_hasOscillatorDeath_dilutionSol`, `not_uniformPathwiseSyncConjecture`, `not_largeInertiaGlobalSyncConjecture` |
+| Section 6 open question refutation (Question 6.2) | `Papers/arxiv_2605_01695/LyapunovRefutation.lean` | `periodic_lyapunov_int`, `exists_lyapunov_lower_bound`, `not_refinedLyapunovConjecture`, `not_open_conjectures` |
 
 ## Formalization Notes
 
