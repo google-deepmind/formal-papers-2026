@@ -15,6 +15,7 @@
 ## Conditional Hypotheses
 
 - **Explicit conjecture/preprint hypotheses (not kernel axioms):** `EpsBergmanThickeningQuestion` (`Papers/arxiv_2602_24095/ThickeningAndOutlook.lean`) and `CombinatorialTypeRecoveryQuestion` (`Papers/arxiv_2602_24095/ThickeningAndOutlook.lean`) formalize the open questions in Section 4.1 (`q:epsilon_ultra_metric`) and Section 5 (`sec:outlook`) as explicit `Prop` definitions rather than axioms.
+- **Resolution of Section 4.1 (`q:epsilon_ultra_metric`):** `Papers/arxiv_2602_24095/ThickeningRefutation.lean` proves shift non-invariance of `IsRawEpsUltrametric` (`not_isRawEpsUltrametric_shift_invariant`), the positive small-set case (`epsBergmanThickeningQuestion_of_card_le_two`), and refutes BOTH Parts 1 and 2 of `EpsBergmanThickeningQuestion X` for every `X` with `4 ≤ Fintype.card X` (`not_epsBergmanThickeningQuestion_of_four_le_card`, `not_epsBergmanThickeningQuestion_fin_four`).
 
 ## Scope & Formalization Notes
 
