@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers.other_matrix_lasso_rank"
+  description: >-
+    A sharp restricted isometry condition guarantees a unique matrix LASSO
+    minimizer of rank below a prescribed integer. The bound includes equality
+    and allows bounded adjoint noise. A positive definite quadratic loss
+    admits an equivalent formulation in terms of its condition number.
+  authors:
+    - "Samuil Petkov"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "A Sharp Rank Bound for the Matrix LASSO"
+    authors:
+      - "Samuil Petkov"
+    id: "https://github.com/SamPetkov/matrix-lasso-rank/blob/b1409641268527b05988c5a1c278e4d99e47a3d0/paper/main.pdf"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "other"
+    year: 2026
+    url: "https://github.com/SamPetkov/matrix-lasso-rank/blob/b1409641268527b05988c5a1c278e4d99e47a3d0/paper/main.pdf"
+    source_category: "other"
+    submitted_date: "2026-12-30"
+    language: "en"
+    note: >-
+      The seven-page manuscript is dated 29 December 2026. Section and theorem
+      numbers refer to the pinned PDF. Hexagon published version 2612.12070v1 on
+      30 December 2026. The author released the original Lean
+      proofs under Apache 2.0.
+
+classification:
+  msc2020: ["62J07", "90C25", "15A18"]
+
+related_formalizations:
+  - id: "https://github.com/SamPetkov/matrix-lasso-rank/tree/b1409641268527b05988c5a1c278e4d99e47a3d0/lean"
+    relationship: "adapts"
+    note: >-
+      This package adapts Samuil Petkov's eight Apache-2.0 proof files
+      to Lean modules with a common paper namespace and public imports.
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: >-
+    The paper discloses the use of OpenAI models for the mathematics,
+    examples, Lean proofs and writing. Codex prepared this module port,
+    metadata and documentation.
+
+status:
+  scope: >-
+    The sharp noisy rank criterion for finite measurements in Theorem 1.1,
+    its quadratic-loss version, and the condition-number characterization in
+    Corollary 5.1, including the noiseless specialization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.other_matrix_lasso_rank.RipMeasurements.measured_rank_bound_iff"
+      file: "Papers/other_matrix_lasso_rank/RipMeasurements.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_matrix_lasso_rank.RipSharpness.noisy_rank_bound_iff"
+      file: "Papers/other_matrix_lasso_rank/RipSharpness.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_matrix_lasso_rank.RipFiniteCondition.condition_jump_iff"
+      file: "Papers/other_matrix_lasso_rank/RipFiniteCondition.lean"
+      sorry_count: 0
+    - declaration: "Papers.other_matrix_lasso_rank.RipFiniteCondition.noiseless_condition_jump_iff"
+      file: "Papers/other_matrix_lasso_rank/RipFiniteCondition.lean"
+      sorry_count: 0
+
+review:
+  status: "unchecked"
+  notes: "The companion's recorded checks cover the original files. The module port requires separate review."
