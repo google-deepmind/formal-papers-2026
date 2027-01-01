@@ -1,0 +1,6 @@
+/.lake/
+/.source/
+build/
+*.olean
+*.ilean
+*.ir
