@@ -125,13 +125,48 @@ lemma policyValue_def (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ) (π
     policyValue f ℓ γ π x =
       ∑' k : ℕ, γ ^ k * ℓ (policyTrajectory f π x k) (π (policyTrajectory f π x k)) := rfl
 
-/-- Optimal value function `v⋆(x) = inf_π v_π(x)` over all stationary feedback policies. -/
+/-- A stationary policy `π` has a summable discounted cost series from initial state `x`. -/
+@[expose] def PolicySummable (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ)
+    (π : X → U) (x : X) : Prop :=
+  Summable fun k : ℕ ↦ γ ^ k * ℓ (policyTrajectory f π x k) (π (policyTrajectory f π x k))
+
+/-- Optimal value function `v⋆(x) = inf_π v_π(x)` over stationary feedback policies with summable
+discounted cost from `x`, preventing divergent policies (`tsum = 0` in `ℝ`) from undercutting
+finite-cost policies. -/
 @[expose] noncomputable def optimalValue (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ) (x : X) : ℝ :=
-  sInf (Set.range fun π : X → U ↦ policyValue f ℓ γ π x)
+  sInf {v : ℝ | ∃ π : X → U, PolicySummable f ℓ γ π x ∧ policyValue f ℓ γ π x = v}
 
 /-- Definitional equation for `optimalValue`. -/
 lemma optimalValue_def (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ) (x : X) :
-    optimalValue f ℓ γ x = sInf (Set.range fun π : X → U ↦ policyValue f ℓ γ π x) := rfl
+    optimalValue f ℓ γ x =
+      sInf {v : ℝ | ∃ π : X → U, PolicySummable f ℓ γ π x ∧ policyValue f ℓ γ π x = v} := rfl
+
+/-- Extended-nonnegative-real discounted cost assigning `⊤` to divergent nonnegative cost series. -/
+@[expose] noncomputable def extendedPolicyValue (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ)
+    (π : X → U) (x : X) : ENNReal :=
+  ∑' k : ℕ, ENNReal.ofReal (γ ^ k * ℓ (policyTrajectory f π x k) (π (policyTrajectory f π x k)))
+
+/-- Extended-nonnegative-real optimal value over all stationary feedback policies. -/
+@[expose] noncomputable def extendedOptimalValue (f : X → U → X) (ℓ : X → U → ℝ) (γ : ℝ)
+    (x : X) : ENNReal :=
+  ⨅ π : X → U, extendedPolicyValue f ℓ γ π x
+
+/-- For a summable nonnegative discounted cost series, `extendedPolicyValue` agrees with
+`ENNReal.ofReal (policyValue ...)`. -/
+theorem extendedPolicyValue_eq_ofReal (f : X → U → X) {ℓ : X → U → ℝ} {γ : ℝ}
+    (hγ₀ : 0 ≤ γ) (hℓ : ∀ x u, 0 ≤ ℓ x u) {π : X → U} {x : X}
+    (hs : PolicySummable f ℓ γ π x) :
+    extendedPolicyValue f ℓ γ π x = ENNReal.ofReal (policyValue f ℓ γ π x) :=
+  (ENNReal.ofReal_tsum_of_nonneg (fun k ↦ mul_nonneg (pow_nonneg hγ₀ k) (hℓ _ _)) hs).symm
+
+/-- For a divergent nonnegative discounted cost series, `extendedPolicyValue` equals `⊤`. -/
+theorem extendedPolicyValue_eq_top_of_not_summable (f : X → U → X) {ℓ : X → U → ℝ} {γ : ℝ}
+    (hγ₀ : 0 ≤ γ) (hℓ : ∀ x u, 0 ≤ ℓ x u) {π : X → U} {x : X}
+    (hns : ¬ PolicySummable f ℓ γ π x) :
+    extendedPolicyValue f ℓ γ π x = ⊤ := by
+  by_contra hne
+  exact hns ((ENNReal.summable_toReal hne).congr fun k ↦
+    ENNReal.toReal_ofReal (mul_nonneg (pow_nonneg hγ₀ k) (hℓ _ _)))
 
 /-- Policy $Q$-function `q_π(x, u) = ℓ(x, u) + γ v_π(f(x, u))` representing the discounted cost of
 applying action `u` at state `x` and following `π` thereafter. -/
@@ -786,9 +821,11 @@ theorem greedyPolicyWeighted_isOptimal [Nonempty U]
       optimalQWeighted_fixedPoint f ℓ w γ α hγ₀ hα₀ hγα hℓ_nonneg hℓ_bdd hw_drift z]
   refine ⟨hq_eq, hv_eq, fun x ↦ ?_⟩
   rw [optimalValue_def]
+  have hS : ∀ π : X → U, PolicySummable f ℓ γ π x := fun π ↦
+    summable_policyTrajectory_cost_weighted f hγ₀ hα₀ hγα hℓ_nonneg hℓ_bdd hw_drift π x
   refine le_antisymm ?_ ?_
-  · refine le_csInf (Set.range_nonempty _) ?_
-    rintro _ ⟨π, rfl⟩
+  · refine le_csInf ⟨policyValue f ℓ γ πOpt x, πOpt, hS πOpt, rfl⟩ ?_
+    rintro _ ⟨π, -, rfl⟩
     rw [hv_eq x]
     have hbdd : BddBelow (Set.range fun u : U ↦ qOpt (x, u)) :=
       ⟨0, by rintro _ ⟨u, rfl⟩; exact hqOpt_nonneg _⟩
@@ -799,8 +836,8 @@ theorem greedyPolicyWeighted_isOptimal [Nonempty U]
           π (x, π x)
       _ = policyValue f ℓ γ π x :=
         (policyValue_eq_add_succ_weighted f hγ₀ hα₀ hγα hℓ_nonneg hℓ_bdd hw_drift π x).symm
-  · exact csInf_le ⟨0, by rintro _ ⟨π, rfl⟩; exact policyValue_nonneg f hγ₀ hℓ_nonneg π x⟩
-      ⟨πOpt, rfl⟩
+  · exact csInf_le ⟨0, by rintro _ ⟨π, -, rfl⟩; exact policyValue_nonneg f hγ₀ hℓ_nonneg π x⟩
+      ⟨πOpt, hS πOpt, rfl⟩
 
 /-- **Weighted link between optimal value and $Q$-function** (`v⋆(x) = inf_{u ∈ U} qOpt(x, u)`). -/
 theorem optimalValue_eq_sInf_optimalQWeighted [Nonempty U]
@@ -1384,9 +1421,11 @@ theorem greedyPolicy_isOptimal [Nonempty U] (f : X → U → X) (ℓ : X → U �
       optimalQ_fixedPoint f ℓ γ hγ₀ hγ₁ hℓ_nonneg hℓ_bdd z]
   refine ⟨hq_eq, hv_eq, fun x ↦ ?_⟩
   rw [optimalValue_def]
+  have hS : ∀ π : X → U, PolicySummable f ℓ γ π x := fun π ↦
+    summable_policyTrajectory_cost f hγ₀ hγ₁ hℓ_nonneg hℓ_bdd π x
   refine le_antisymm ?_ ?_
-  · refine le_csInf (Set.range_nonempty _) ?_
-    rintro _ ⟨π, rfl⟩
+  · refine le_csInf ⟨policyValue f ℓ γ πOpt x, πOpt, hS πOpt, rfl⟩ ?_
+    rintro _ ⟨π, -, rfl⟩
     rw [hv_eq x]
     have hbdd : BddBelow (Set.range fun u : U ↦ qOpt (x, u)) :=
       ⟨-‖qOpt‖, by rintro _ ⟨u, rfl⟩; exact (abs_le.mp (hqOpt_bdd _)).1⟩
@@ -1396,8 +1435,8 @@ theorem greedyPolicy_isOptimal [Nonempty U] (f : X → U → X) (ℓ : X → U �
         optimalQ_le_policyQValue f ℓ γ hγ₀ hγ₁ hℓ_nonneg hℓ_bdd π (x, π x)
       _ = policyValue f ℓ γ π x :=
         (policyValue_eq_add_succ f hγ₀ hγ₁ hℓ_nonneg hℓ_bdd π x).symm
-  · exact csInf_le ⟨0, by rintro _ ⟨π, rfl⟩; exact policyValue_nonneg f hγ₀ hℓ_nonneg π x⟩
-      ⟨πOpt, rfl⟩
+  · exact csInf_le ⟨0, by rintro _ ⟨π, -, rfl⟩; exact policyValue_nonneg f hγ₀ hℓ_nonneg π x⟩
+      ⟨πOpt, hS πOpt, rfl⟩
 
 /-- **Link between optimal value function and optimal $Q$-function** (Section II, line 154):
 whenever a greedy optimal policy exists, `v⋆(x) = inf_{u ∈ U} qOpt(x, u)`. -/
