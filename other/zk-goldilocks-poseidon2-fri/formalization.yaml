@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "Papers.zk_goldilocks_poseidon2_fri"
+  description: "Lean 4 formalization of the 64-bit Goldilocks prime field, width-4/8/12 Poseidon2 permutations with pinned Rabin irreducibility certificates, and ZK-STARK FRI 2-to-1 folding soundness."
+  authors:
+    - "Haris Mekic"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Goldilocks Prime Field, Poseidon2 Width-4 Permutation, and FRI Folding Soundness"
+    authors:
+      - "Haris Mekic"
+    id: "zk-goldilocks-poseidon2-fri"
+    type: "other"
+    relationship: "formalizes"
+    license: "Apache-2.0"
+    license_url: "https://www.apache.org/licenses/LICENSE-2.0"
+    author_endorsement: "participated"
+    year: 2026
+    source_category: "other"
+    language: "en"
+    note: "Original Apache-2.0 Lean 4 formalization of the 64-bit Goldilocks prime field, width-4/8/12 Poseidon2 permutations with pinned Rabin irreducibility certificates, and FRI 2-to-1 folding soundness."
+
+classification:
+  arxiv:
+    - "cs.CR"
+    - "cs.LO"
+  msc2020:
+    - "94A60"
+    - "11T71"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "manual"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "self-assessed"
