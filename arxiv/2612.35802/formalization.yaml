@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2612.35802"
+  description: "Lean 4 formalization of the exact anti-Ramsey numbers of disjoint unions of even-order paths."
+  authors:
+    - "Duo-Lei Wang"
+  license: "Apache-2.0"
+  lean_toolchain: "leanprover/lean4:v4.37.0"
+
+sources:
+  - title: "Anti-Ramsey Numbers of Linear Forests with Even-Order Paths"
+    authors:
+      - "Duo-Lei Wang"
+    id: "arxiv:2612.35802"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "endorsed"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.35802v1"
+    source_category: "arxiv"
+    arxiv: "2612.35802"
+    arxiv_version: "v1"
+    submitted_date: "2026-12-16"
+    language: "en"
+
+classification:
+  arxiv:
+    - "math.CO"
+
+related_formalizations:
+  - id: "https://github.com/linmuidanya/even-forest-lean"
+    name: "Even Forest Lean"
+    relationship: "adapts"
+    url: "https://github.com/linmuidanya/even-forest-lean/tree/9a969f527ebd725c7401e3369b31a91b4520e416"
+    note: "Author-approved adaptation of the companion proofs with an additional Mathlib and PaperLib graph interface."
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "AI assistance was used for the companion formalization, this adaptation and its checks."
+
+status:
+  scope: "Theorem 1.1, the matching evaluation, Sections 2 to 4 and Appendix A."
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "The formal statements were checked against the compiled arXiv v1. No independent human review of this adaptation is claimed."
