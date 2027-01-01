@@ -373,7 +373,8 @@ def IsGeneralAdmissibleTriple (A : H →ₗ.[ℂ] H) (ι : U →ₗ[ℂ] (A.doma
   (A.IsClosed ∧ Dense (A.domain : Set H)) ∧
   (Function.Injective ι ∧
     ∃ C : ℝ, 0 ≤ C ∧ ∀ X : U, ∀ x : A.domain, ‖ι X x‖ ≤ C * ‖X‖ * (‖(x : H)‖ + ‖A x‖)) ∧
-  J.comp J = J ∧
+  (J.comp J = J ∧
+    ∀ X : U, ∃ Z : U, (∀ x : A.domain, ι Z x = (Γ X) (x : H)) ∧ J Z = 0) ∧
   ((∀ X : U, ∀ x : A.domain, ∃ hx : (Γ X) (x : H) ∈ A.domain,
       A ⟨(Γ X) (x : H), hx⟩ - (Γ X) (A x) = ι (X - J X) x) ∧
     ∀ X : U, ∀ Y : H →L[ℂ] H,
@@ -400,7 +401,8 @@ theorem isGeneralAdmissibleTriple_def (A : H →ₗ.[ℂ] H) (ι : U →ₗ[ℂ]
       (Function.Injective ι ∧
         ∃ C : ℝ, 0 ≤ C ∧
           ∀ X : U, ∀ x : A.domain, ‖ι X x‖ ≤ C * ‖X‖ * (‖(x : H)‖ + ‖A x‖)) ∧
-      J.comp J = J ∧
+      (J.comp J = J ∧
+        ∀ X : U, ∃ Z : U, (∀ x : A.domain, ι Z x = (Γ X) (x : H)) ∧ J Z = 0) ∧
       ((∀ X : U, ∀ x : A.domain, ∃ hx : (Γ X) (x : H) ∈ A.domain,
           A ⟨(Γ X) (x : H), hx⟩ - (Γ X) (A x) = ι (X - J X) x) ∧
         ∀ X : U, ∀ Y : H →L[ℂ] H,
@@ -440,7 +442,11 @@ theorem IsGeneralAdmissibleTriple.subordinate_bound (hadm : IsGeneralAdmissibleT
 
 theorem IsGeneralAdmissibleTriple.proj_idem (hadm : IsGeneralAdmissibleTriple A ι J Γ γ)
     (X : U) : J (J X) = J X :=
-  DFunLike.congr_fun hadm.2.2.1 X
+  DFunLike.congr_fun hadm.2.2.1.1 X
+
+theorem IsGeneralAdmissibleTriple.exists_normalized_rep (hadm : IsGeneralAdmissibleTriple A ι J Γ γ)
+    (X : U) : ∃ Z : U, (∀ x : A.domain, ι Z x = (Γ X) (x : H)) ∧ J Z = 0 :=
+  hadm.2.2.1.2 X
 
 theorem IsGeneralAdmissibleTriple.gamma_apply_mem_domain
     (hadm : IsGeneralAdmissibleTriple A ι J Γ γ) (X : U) (x : A.domain) :
@@ -603,7 +609,7 @@ def IsAdmissibleTriple (A : H →ₗ.[ℂ] H)
     (J Γ : (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H)) (γ : ℝ) : Prop :=
   (A.IsClosed ∧ Dense (A.domain : Set H)) ∧
   (0 < γ ∧ ‖Γ‖ ≤ γ) ∧
-  J.comp J = J ∧
+  (J.comp J = J ∧ ∀ X : H →L[ℂ] H, J (Γ X) = 0) ∧
   (∀ X : H →L[ℂ] H, ∀ x : A.domain,
     ∃ hx : (Γ X) (x : H) ∈ A.domain,
       A ⟨(Γ X) (x : H), hx⟩ - (Γ X) (A x) = (X - J X) (x : H)) ∧
@@ -619,7 +625,7 @@ theorem isAdmissibleTriple_def (A : H →ₗ.[ℂ] H)
     IsAdmissibleTriple A J Γ γ ↔
       (A.IsClosed ∧ Dense (A.domain : Set H)) ∧
       (0 < γ ∧ ‖Γ‖ ≤ γ) ∧
-      J.comp J = J ∧
+      (J.comp J = J ∧ ∀ X : H →L[ℂ] H, J (Γ X) = 0) ∧
       (∀ X : H →L[ℂ] H, ∀ x : A.domain,
         ∃ hx : (Γ X) (x : H) ∈ A.domain,
           A ⟨(Γ X) (x : H), hx⟩ - (Γ X) (A x) = (X - J X) (x : H)) ∧
@@ -649,7 +655,10 @@ theorem IsAdmissibleTriple.norm_gamma_le (hadm : IsAdmissibleTriple A J Γ γ) :
 
 theorem IsAdmissibleTriple.proj_idem (hadm : IsAdmissibleTriple A J Γ γ) (X : H →L[ℂ] H) :
     J (J X) = J X :=
-  DFunLike.congr_fun hadm.2.2.1 X
+  DFunLike.congr_fun hadm.2.2.1.1 X
+
+theorem IsAdmissibleTriple.proj_gamma_eq_zero (hadm : IsAdmissibleTriple A J Γ γ)
+    (X : H →L[ℂ] H) : J (Γ X) = 0 := hadm.2.2.1.2 X
 
 theorem IsAdmissibleTriple.gamma_apply_mem_domain (hadm : IsAdmissibleTriple A J Γ γ)
     (X : H →L[ℂ] H) (x : A.domain) : (Γ X) (x : H) ∈ A.domain :=
@@ -676,7 +685,8 @@ theorem IsAdmissibleTriple.resolvent_decay (hadm : IsAdmissibleTriple A J Γ γ)
 `boundedEmbed A`. -/
 theorem IsAdmissibleTriple.toGeneral (hadm : IsAdmissibleTriple A J Γ γ) :
     IsGeneralAdmissibleTriple A (boundedEmbed A) J Γ γ := by
-  refine ⟨hadm.1, ⟨fun X Y hXY ↦ ?_, ⟨1, zero_le_one, fun X x ↦ ?_⟩⟩, hadm.2.2.1,
+  refine ⟨hadm.1, ⟨fun X Y hXY ↦ ?_, ⟨1, zero_le_one, fun X x ↦ ?_⟩⟩,
+    ⟨hadm.2.2.1.1, fun X ↦ ⟨Γ X, fun _ ↦ rfl, hadm.proj_gamma_eq_zero X⟩⟩,
     ⟨hadm.2.2.2.1, fun X Y hcomm ⟨Z, hZY, hJZ⟩ ↦ ?_⟩,
     ⟨hadm.2.1, fun X Y ↦ ⟨X.comp (Γ Y), ?_, ?_⟩, fun X Y ↦ ⟨(Γ X).comp Y, ?_, ?_⟩⟩,
     fun X δ hδ ↦ ?_⟩

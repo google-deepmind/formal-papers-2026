@@ -94,7 +94,7 @@ theorem isAdmissibleTriple_unperturbedOp (bc : BoundaryType) {k : ℕ} (hk : 0 <
   rw [isAdmissibleTriple_def]
   exact ⟨⟨isClosed_unperturbedOp bc k, dense_domain_unperturbedOp bc k⟩,
     ⟨hγ, norm_friedrichsTransform_le bc k⟩,
-    diagTransform_comp_self bc,
+    ⟨diagTransform_comp_self bc, diagTransform_comp_friedrichsTransform bc k⟩,
     fun X u ↦ ⟨friedrichsTransform_mem_unperturbedOpDomain bc hk X u,
       unperturbedOp_friedrichsTransform_comm bc hk X u⟩,
     fun X Y hcomm hJY ↦ eq_friedrichsTransform_of_comm bc hk X Y
