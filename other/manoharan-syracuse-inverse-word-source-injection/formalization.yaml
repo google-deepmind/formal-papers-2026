@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "manoharan-syracuse-inverse-word-source-injection"
+  description: "Affine Syracuse inverse-source injection and finite rational weight preservation for an admissible family."
+  authors:
+    - "Ilakkuvaselvi Manoharan"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Shorter Lean Proof of Syracuse Inverse-Word Source Injection"
+    authors:
+      - "Ilakkuvaselvi Manoharan"
+    id: "manoharan-syracuse-inverse-word-source-injection"
+    type: "article"
+    location: "SciLayer preprint version 1, December 14, 2026, Sections 1–3"
+    note: "Independent Researcher, Naperville, Illinois, USA. ORCID 0009-0008-8073-5416."
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    author_endorsement: "endorsed"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    year: 2026
+    url: "https://sci-layer.vercel.app/articles/syracuse-inverse-word-source-injection"
+    source_category: "other"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/ilakkmanoharan/open-math-agents/blob/3dc88059cb959c7998ef93d61eaf019b36081ddf/proofs/CollatzConjecture.collatz_conjecture.R3.H2.R1.H3.R4.H2.R1.H2.R1.H2.lean"
+    relationship: "builds-on"
+
+  - id: "https://github.com/lefttosolve2/open-math-agents/pull/145708"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "OpenAI Codex"
+  notes: "Codex assisted with Manoharan's shorter proof, manuscript, and PaperLib port. @Twalways authored the original complete H2 proof in Left to Solve PR #145708."
+
+status:
+  scope: "Exact registered H2, endpoint and chain equivalence, uniqueness, successful replay, and exact finite weight preservation."
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.equation_to_chain"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.chain_to_equation"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.label_unique"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.chain_unique"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.chain_replay"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.admissibleSourceFamily"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+    - declaration: "Papers.manoharan_syracuse_inverse_word_source_injection.exactH2"
+      file: "Papers/manoharan_syracuse_inverse_word_source_injection/SyracuseInjection.lean"
+      sorry_count: 0
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Statements and hypotheses compared against the source version 1 manuscript."

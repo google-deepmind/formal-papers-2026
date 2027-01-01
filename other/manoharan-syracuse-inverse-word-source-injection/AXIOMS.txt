@@ -1,0 +1,69 @@
+@Papers.manoharan_syracuse_inverse_word_source_injection.equation_to_chain : ∀ {M : ℕ},
+  M % 2 = 1 →
+    ∀ (w : List ℕ) (x : ℕ),
+      (∀ e ∈ w, 1 ≤ e) →
+        3 ^ w.length * x + Papers.manoharan_syracuse_inverse_word_source_injection.offset w = 2 ^ w.sum * M →
+          x % 2 = 1 ∧ Papers.manoharan_syracuse_inverse_word_source_injection.Chain w x M
+'Papers.manoharan_syracuse_inverse_word_source_injection.equation_to_chain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+@Papers.manoharan_syracuse_inverse_word_source_injection.chain_to_equation : ∀ {M : ℕ} (w : List ℕ) (x : ℕ),
+  Papers.manoharan_syracuse_inverse_word_source_injection.Chain w x M →
+    (∀ e ∈ w, 1 ≤ e) ∧
+      3 ^ w.length * x + Papers.manoharan_syracuse_inverse_word_source_injection.offset w = 2 ^ w.sum * M
+'Papers.manoharan_syracuse_inverse_word_source_injection.chain_to_equation' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+@Papers.manoharan_syracuse_inverse_word_source_injection.label_unique : ∀ {e f y z : ℕ},
+  2 ^ e * y = 2 ^ f * z → y % 2 = 1 → z % 2 = 1 → e = f
+'Papers.manoharan_syracuse_inverse_word_source_injection.label_unique' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+@Papers.manoharan_syracuse_inverse_word_source_injection.chain_unique : ∀ {M : ℕ},
+  (∀ (w : List ℕ),
+      w ≠ [] →
+        (∀ e ∈ w, 1 ≤ e) →
+          3 ^ w.length * M + Papers.manoharan_syracuse_inverse_word_source_injection.offset w ≠ 2 ^ w.sum * M) →
+    ∀ (w v : List ℕ) (x : ℕ),
+      Papers.manoharan_syracuse_inverse_word_source_injection.Chain w x M →
+        Papers.manoharan_syracuse_inverse_word_source_injection.Chain v x M → w = v
+'Papers.manoharan_syracuse_inverse_word_source_injection.chain_unique' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+@Papers.manoharan_syracuse_inverse_word_source_injection.chain_replay : ∀ {M : ℕ} (w : List ℕ) (x : ℕ),
+  Papers.manoharan_syracuse_inverse_word_source_injection.Chain w x M →
+    List.foldl Papers.manoharan_syracuse_inverse_word_source_injection.replay (x, true) w = (M, true)
+'Papers.manoharan_syracuse_inverse_word_source_injection.chain_replay' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_syracuse_inverse_word_source_injection.admissibleSourceFamily : ∀ (M j W : ℕ) (F : Finset (List ℕ)),
+  M % 2 = 1 →
+    (∀ (u : List ℕ),
+        u ≠ [] →
+          (∀ e ∈ u, 1 ≤ e) →
+            3 ^ u.length * M + Papers.manoharan_syracuse_inverse_word_source_injection.offset u ≠ 2 ^ u.sum * M) →
+      (∀ w ∈ F,
+          (∀ e ∈ w, 1 ≤ e) ∧
+            3 ^ w.length * 2 ^ (j - W) + Papers.manoharan_syracuse_inverse_word_source_injection.offset w ≤
+                2 ^ w.sum * M ∧
+              2 ^ w.sum * M < 3 ^ w.length * 2 ^ j + Papers.manoharan_syracuse_inverse_word_source_injection.offset w ∧
+                3 ^ w.length ∣ 2 ^ w.sum * M - Papers.manoharan_syracuse_inverse_word_source_injection.offset w) →
+        ∃ S w,
+          (∀ m ∈ S,
+              2 ^ (j - W) ≤ m ∧
+                m < 2 ^ j ∧
+                  List.foldl Papers.manoharan_syracuse_inverse_word_source_injection.replay (m, true) (w m) =
+                    (M, true)) ∧
+            ∑ m ∈ S, Papers.manoharan_syracuse_inverse_word_source_injection.weight (w m) =
+              ∑ v ∈ F, Papers.manoharan_syracuse_inverse_word_source_injection.weight v
+'Papers.manoharan_syracuse_inverse_word_source_injection.admissibleSourceFamily' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Papers.manoharan_syracuse_inverse_word_source_injection.exactH2 : Papers.manoharan_syracuse_inverse_word_source_injection.SourceInjection
+'Papers.manoharan_syracuse_inverse_word_source_injection.exactH2' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+
+Package audit
+duplicate-declarations: checked 1 local modules and 2639 dependency modules; no duplicate declarations.
+axioms: audited 30 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
