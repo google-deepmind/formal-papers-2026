@@ -32,6 +32,9 @@ $D^L(G)$ and distance signless Laplacian $D^Q(G)$ of $\mathcal{C}$-graphs $C(\al
   - **Open Conjecture** (`Conjecture 5.5`, `ArXiv.tex:534–536`): formalized as an explicit `Prop`
     definition `ConjDQDilworth` (`DilworthAndConjecture.lean`) rather than assumed, together with
     the equality-attainment theorem `ex_1_3_1_2_attains_conjDQDilworth` on `C(1, 3, 1, 2)`.
+  - **Conjecture 5.5 Refutation** (`ConjectureRefutation.lean`): disproves `ConjDQDilworth` on the
+    8-vertex threshold $\mathcal{C}$-graph $C(1, 1, 1, 1, 1, 1, 1, 1)$ (`not_conjDQDilworth`),
+    where $\nabla(G) = 1$, $\mathcal{T}^Q(G) = \emptyset$, and $\theta = 8$ has multiplicity $\ge 2$.
   - **Source Discrepancies**: Three compiled statement discrepancies in `ArXiv.tex` (`Theorem 3.9` at
     `θ = 2n`, `Example 3.14` in Section 3.4 at `α₂ = 1`, and `Theorem 3.16`'s product
     indexing) are disproved on genuine connected $\mathcal{C}$-graphs and repaired sharply in
