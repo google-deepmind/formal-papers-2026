@@ -16,7 +16,7 @@ Lean 4 formalization of Kenichi Takemura, *Rank Duality of Circulant Matrices fr
 
 ## Conditional Hypotheses
 
-- **Explicit conjecture/preprint hypotheses (not kernel axioms):** None (the paper's open conjecture on the Smith normal form diagonal $\mathrm{diag}(1, p, \dots, p, 0, \dots, 0)$ of $T_p$ for odd primes $p$, `main.tex`, Section 7, lines 340–346, is stated as a standalone `Prop` in `Papers.arxiv_2601_10757.smithNormalFormConjecture` without being assumed as a hypothesis or axiom; the $p = 5, 7, 11$ cases are proved unconditionally).
+- **Explicit conjecture/preprint hypotheses (not kernel axioms):** None (the paper's open conjecture on the Smith normal form diagonal $\mathrm{diag}(1, p, \dots, p, 0, \dots, 0)$ of $T_p$ for odd primes $p$, `main.tex`, Section 7, lines 340–346, is stated as a standalone `Prop` in `Papers.arxiv_2601_10757.smithNormalFormConjecture` without being assumed as a hypothesis or axiom; the $p = 5, 7, 11$ cases are proved unconditionally, and the general conjecture is formally **refuted** at the minimal counterexample prime $p = 23, g = 5$ in `Papers.arxiv_2601_10757.not_smithNormalFormConjecture` (`Papers/arxiv_2601_10757/ConjectureRefutation.lean`)).
 
 ## Overview
 
@@ -49,6 +49,9 @@ This formalization establishes the paper's main rank duality theorem and all sup
 2. **Row-scaling exponent in the proof of Theorem 1(2) (`main.tex:237`, `arXiv:2601.10757v1`)**:
    - **Source proof step**: Under the right cyclic shift definition of $T_p$ (`main.tex:73`, illustrated by $T_5$ at `main.tex:248–253`), the proof of Theorem 1(2) writes $R_j = g^{j-1} R_1$ (`main.tex:237`).
    - **Observation & resolution**: Right cyclic shifting multiplies the first row by $g^{-i}$ rather than $g^i$ (for $p = 5, g = 2$, row $1$ is $(3, 1, 2, 4) = 2^{-1} R_0 \neq 2 R_0 = (2, 4, 3, 1)$, verified in `Papers.arxiv_2601_10757.primRootCirculantZMod_five_two_row_one_ne_g_smul`). The exact right-shift relation $R_i = g^{-i} R_0$ is proved in `Papers.arxiv_2601_10757.primRootCirculantZMod_row_eq_smul` (`Papers/arxiv_2601_10757/RankDuality.lean`), yielding $\mathrm{rank}_{\mathbb{F}_p}(T_p) = 1$ unchanged (`rank_primRootCirculantZMod`).
+3. **Refutation of the Section 7 Smith normal form conjecture (`main.tex:340–346`, `arXiv:2601.10757v1`)**:
+   - **Source conjecture**: Section 7 conjectures that for every odd prime $p$ and primitive root $g \bmod p$, the Smith normal form of $T_p$ is $\mathrm{diag}(1, p, \dots, p, 0, \dots, 0)$ with $(p - 1)/2$ copies of $p$ (`Papers.arxiv_2601_10757.smithNormalFormConjecture`).
+   - **Counterexample & formal proof**: At the minimal counterexample prime $p = 23$ with primitive root $g = 5$ (reflecting the first nontrivial relative cyclotomic class number $h^-(\mathbb{Q}(\zeta_{23})) = 3$, giving invariant factor $69 = 3 \cdot 23$), the reduction of $T_{23}$ modulo $3$ annihilates an explicit linearly independent family of $11$ vectors over $\mathbb{F}_3$, so $\operatorname{rank}_{\mathbb{F}_3}(T_{23}) \le 11 < 12 = \operatorname{rank}_{\mathbb{F}_3}(\mathrm{diag}(1, 23, \dots, 23, 0, \dots, 0))$. Because integer unimodular equivalence preserves rank modulo $3$, `Papers/arxiv_2601_10757/ConjectureRefutation.lean` proves `not_smithEquivalent_primRootCirculantNat_twentyThree_five` and `not_smithNormalFormConjecture : ¬ smithNormalFormConjecture` under standard Lean axioms.
 
 ## Module Map
 
@@ -57,4 +60,5 @@ This formalization establishes the paper's main rank duality theorem and all sup
 - [Papers/arxiv_2601_10757/GaussJacobi.lean](Papers/arxiv_2601_10757/GaussJacobi.lean): Gauss sum nonvanishing/modulus, Jacobi–Gauss sum relation, Lemma 1 evaluation and nonvanishing of $S(\chi_k)$, and $p = 5$ counterexamples/universal refutations for the closed-form ratios in Lemma 1(2).
 - [Papers/arxiv_2601_10757/RankDuality.lean](Papers/arxiv_2601_10757/RankDuality.lean): Discrete Fourier diagonalization, Corollary 1 eigenvalue count, row proportionality over $\mathbb{F}_p$, and Theorem 1 rank duality.
 - [Papers/arxiv_2601_10757/ExamplesAndApplications.lean](Papers/arxiv_2601_10757/ExamplesAndApplications.lean): Section 5 examples ($p = 5, 7, 11$), Section 6 coding-theoretic and spectral graph applications, Section 7 Smith normal form witnesses ($p = 5, 7, 11$) and open conjecture, and standing-hypothesis non-vacuity witness.
+- [Papers/arxiv_2601_10757/ConjectureRefutation.lean](Papers/arxiv_2601_10757/ConjectureRefutation.lean): Explicit $p = 23, g = 5$ mod-$3$ rank certificate (`witness_circulant_kernel_certificate`) refuting Section 7 `smithNormalFormConjecture` (`not_smithNormalFormConjecture`).
 - [Papers/arxiv_2601_10757/formalization.yaml](formalization.yaml): Machine-readable formalization metadata (`v0.4`).
